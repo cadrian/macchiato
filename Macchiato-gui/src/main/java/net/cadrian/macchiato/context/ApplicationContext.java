@@ -16,10 +16,12 @@
  */
 package net.cadrian.macchiato.context;
 
+import java.awt.event.InputEvent;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
@@ -27,43 +29,46 @@ import java.util.Map;
  */
 public class ApplicationContext {
 
-	private static final MenuActions NO_MENU_ACTIONS = (MenuActions) Proxy.newProxyInstance(
-			MenuActions.class.getClassLoader(), new Class<?>[] { MenuActions.class },
+	private static final GuiActions NO_GUI_ACTIONS = (GuiActions) Proxy.newProxyInstance(
+			GuiActions.class.getClassLoader(), new Class<?>[] { GuiActions.class },
 			(InvocationHandler) (proxy, method, args) -> {
 				System.out.println("Called menu method: " + method.getName());
 				return null;
 			});
 
 	private final Map<Float, MusicFont> musicFont = new HashMap<>();
-	private MenuActions menuActions;
+	private final AtomicReference<GuiActions> guiActions = new AtomicReference<>(NO_GUI_ACTIONS);
 
 	public ApplicationContext() {
-		menuActions = NO_MENU_ACTIONS;
 	}
 
-	public void onMenuAction(final MenuActions menuActions) {
-		this.menuActions = menuActions != null ? menuActions : NO_MENU_ACTIONS;
+	public GuiActions getGuiActions() {
+		return guiActions.get();
 	}
 
-	public MenuActions getMenuActions() {
-		return menuActions;
-	}
-
-	public void onKeyPressed(final int keyCode, final GuiActions actions) {
-		switch (keyCode) {
-		case 33: // Page up
-			actions.previousStaff();
-			break;
-		case 34: // Page down
-			actions.nextStaff();
-			break;
-		default:
-			break;
-		}
+	public void setGuiActions(final GuiActions guiActions) {
+		this.guiActions.set(guiActions != null ? guiActions : NO_GUI_ACTIONS);
 	}
 
 	public MusicFont getMusicFont(final float size) {
 		return musicFont.computeIfAbsent(size, s -> new MusicFont(s));
+	}
+
+	public void onKeyPressed(final int keyCode, final int modifiersEx) {
+		switch (keyCode) {
+		case 33: // Page up
+			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+				guiActions.get().previousStaff();
+			}
+			break;
+		case 34: // Page down
+			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+				guiActions.get().nextStaff();
+			}
+			break;
+		default:
+			System.out.println("Unhandled key pressed: " + keyCode);
+		}
 	}
 
 }
