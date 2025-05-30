@@ -19,8 +19,8 @@ package net.cadrian.macchiato.ruleset.ast;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class Inheritance implements Node {
 

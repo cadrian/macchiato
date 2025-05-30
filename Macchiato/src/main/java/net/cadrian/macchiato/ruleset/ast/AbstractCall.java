@@ -20,8 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public abstract class AbstractCall implements Node {
 

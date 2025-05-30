@@ -16,6 +16,8 @@
  */
 package net.cadrian.macchiato.interpreter.functions.natfun;
 
+import net.cadrian.macchiato.common.parser.ParserBuffer;
+import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.interpreter.objects.MacBoolean;
 import net.cadrian.macchiato.interpreter.objects.MacNumber;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
@@ -23,8 +25,6 @@ import net.cadrian.macchiato.interpreter.objects.MacString;
 import net.cadrian.macchiato.interpreter.objects.container.MacArray;
 import net.cadrian.macchiato.interpreter.objects.container.MacDictionary;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.parser.ParserBuffer;
-import net.cadrian.macchiato.ruleset.parser.ParserException;
 
 abstract class AbstractObjectReaderFunction extends AbstractNativeFunction {
 

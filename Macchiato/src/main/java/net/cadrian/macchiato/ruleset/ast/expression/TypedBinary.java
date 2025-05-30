@@ -19,10 +19,10 @@ package net.cadrian.macchiato.ruleset.ast.expression;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Expression;
 import net.cadrian.macchiato.ruleset.ast.Node;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 @SuppressWarnings("PMD.GodClass")
 public class TypedBinary extends Binary implements TypedExpression {

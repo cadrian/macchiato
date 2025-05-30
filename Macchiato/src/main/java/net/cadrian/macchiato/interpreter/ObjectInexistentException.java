@@ -1,6 +1,6 @@
 package net.cadrian.macchiato.interpreter;
 
-import net.cadrian.macchiato.ruleset.parser.Position;
+import net.cadrian.macchiato.common.parser.Position;
 
 public class ObjectInexistentException extends InterpreterException {
 

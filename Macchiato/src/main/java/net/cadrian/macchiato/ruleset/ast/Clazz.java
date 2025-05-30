@@ -20,8 +20,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class Clazz implements Node {
 

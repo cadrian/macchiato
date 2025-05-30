@@ -16,9 +16,9 @@
  */
 package net.cadrian.macchiato.ruleset.ast;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.objects.MacBoolean;
 import net.cadrian.macchiato.ruleset.ast.expression.TypedExpression;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class ConditionFilter extends Filter {
 

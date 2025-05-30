@@ -16,10 +16,10 @@
  */
 package net.cadrian.macchiato.interpreter.objects;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class MacFunction extends MacCallable {
 

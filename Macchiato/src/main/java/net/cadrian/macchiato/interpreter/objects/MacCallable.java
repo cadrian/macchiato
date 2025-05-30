@@ -16,6 +16,7 @@
  */
 package net.cadrian.macchiato.interpreter.objects;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.Method;
@@ -25,7 +26,6 @@ import net.cadrian.macchiato.interpreter.core.LocalContext;
 import net.cadrian.macchiato.interpreter.objects.container.MacDictionary;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public abstract class MacCallable implements MacObject {
 

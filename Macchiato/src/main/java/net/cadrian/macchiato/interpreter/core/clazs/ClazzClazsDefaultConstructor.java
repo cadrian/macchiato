@@ -16,6 +16,7 @@
  */
 package net.cadrian.macchiato.interpreter.core.clazs;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Clazs;
 import net.cadrian.macchiato.interpreter.ClazsConstructor;
 import net.cadrian.macchiato.interpreter.Identifiers;
@@ -24,7 +25,6 @@ import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 class ClazzClazsDefaultConstructor implements ClazsConstructor {
 

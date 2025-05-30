@@ -16,11 +16,11 @@
  */
 package net.cadrian.macchiato.ruleset.ast.instruction;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.midi.Message;
 import net.cadrian.macchiato.ruleset.ast.Instruction;
 import net.cadrian.macchiato.ruleset.ast.Node;
 import net.cadrian.macchiato.ruleset.ast.expression.TypedExpression;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class Emit implements Instruction {
 

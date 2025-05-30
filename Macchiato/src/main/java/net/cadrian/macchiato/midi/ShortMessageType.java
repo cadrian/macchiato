@@ -23,6 +23,7 @@ import java.util.Map;
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.ShortMessage;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Method;
 import net.cadrian.macchiato.interpreter.objects.MacComparable;
@@ -39,7 +40,6 @@ import net.cadrian.macchiato.midi.message.s.PolyPressureMessage;
 import net.cadrian.macchiato.midi.message.s.ProgramChangeMessage;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public enum ShortMessageType implements MacComparable<ShortMessageType> {
 	NOTE_OFF(0x80) {

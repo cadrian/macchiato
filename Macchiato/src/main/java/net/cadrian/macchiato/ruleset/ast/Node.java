@@ -16,7 +16,7 @@
  */
 package net.cadrian.macchiato.ruleset.ast;
 
-import net.cadrian.macchiato.ruleset.parser.Position;
+import net.cadrian.macchiato.common.parser.Position;
 
 public interface Node {
 

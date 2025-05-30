@@ -21,6 +21,8 @@ import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.common.parser.ParserBuffer;
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.Identifiers;
 import net.cadrian.macchiato.interpreter.InterpreterException;
@@ -29,8 +31,6 @@ import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.interpreter.objects.MacString;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.ParserBuffer;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 class ReadFunction extends AbstractObjectReaderFunction implements Function {
 

@@ -24,6 +24,7 @@ import java.util.Map;
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MetaMessage;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Method;
 import net.cadrian.macchiato.interpreter.objects.MacComparable;
@@ -46,7 +47,6 @@ import net.cadrian.macchiato.midi.message.m.TimeSignatureMessage;
 import net.cadrian.macchiato.midi.message.m.TrackNameMessage;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public enum MetaMessageType implements MacComparable<MetaMessageType> {
 	SEQUENCE_NUMBER(0x00) {

@@ -24,6 +24,9 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.common.parser.ParserBuffer;
+import net.cadrian.macchiato.common.parser.ParserException;
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.conf.Platform;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.objects.MacBoolean;
@@ -74,9 +77,9 @@ import net.cadrian.macchiato.ruleset.ast.instruction.ProcedureCall;
 import net.cadrian.macchiato.ruleset.ast.instruction.While;
 
 @SuppressWarnings("PMD.CyclomaticComplexity")
-public class Parser {
+public class RulesetParser {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(Parser.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(RulesetParser.class);
 
 	private final File relativeDirectory;
 	private final ParserBuffer buffer;
@@ -85,7 +88,7 @@ public class Parser {
 	private boolean inDef;
 	private boolean inEnsure;
 
-	public Parser(final File relativeDirectory, final String path) throws IOException {
+	public RulesetParser(final File relativeDirectory, final String path) throws IOException {
 		this.relativeDirectory = relativeDirectory;
 		buffer = ParserBuffer.getParserBuffer(path);
 	}
@@ -96,7 +99,7 @@ public class Parser {
 
 	Ruleset parse(final Position position) {
 		LOGGER.debug("<-- {}", buffer.position());
-		final Ruleset result = new Ruleset(position, buffer.path);
+		final Ruleset result = new Ruleset(position, buffer.getPath());
 
 		boolean allowImport = true;
 		while (!buffer.off()) {
@@ -148,7 +151,7 @@ public class Parser {
 
 		final Ruleset ruleset;
 		try {
-			final Parser rulesetParser = new Parser(rulesetFile.getParentFile(), rulesetFile.getPath());
+			final RulesetParser rulesetParser = new RulesetParser(rulesetFile.getParentFile(), rulesetFile.getPath());
 			ruleset = rulesetParser.parse(p);
 		} catch (final IOException e) {
 			throw new ParserException(error("Could read " + rulesetFile.getPath(), p1), e);
@@ -1583,7 +1586,7 @@ public class Parser {
 
 	static int run(final String... args) throws IOException {
 		final File file = new File(args[0]);
-		final Parser parser = new Parser(file.getParentFile(), file.getPath());
+		final RulesetParser parser = new RulesetParser(file.getParentFile(), file.getPath());
 		try {
 			final Ruleset ruleset = parser.parse();
 			System.out.println("Ruleset: " + ruleset);

@@ -14,7 +14,7 @@
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
-package net.cadrian.macchiato.ruleset.parser;
+package net.cadrian.macchiato.common.parser;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -37,7 +37,7 @@ public final class ParserBuffer {
 
 	private static final Map<String, ParserBuffer> FLYWEIGHT = new ConcurrentHashMap<>();
 
-	final String path;
+	private final String path;
 
 	private final Reader reader;
 	private boolean eof;
@@ -63,12 +63,16 @@ public final class ParserBuffer {
 		result.rewind(0);
 		return result;
 	}
+	
+	public String getPath() {
+		return path;
+	}
 
 	public static ParserBuffer getParserBuffer(final Reader reader) throws IOException {
 		return new ParserBuffer(null, reader);
 	}
 
-	private ParserBuffer(final String path, final Reader reader) throws IOException {
+	public ParserBuffer(final String path, final Reader reader) throws IOException {
 		this.path = path;
 		this.reader = reader == null ? Files.newBufferedReader(Paths.get(path)) : reader;
 		content = new char[4096];
@@ -382,7 +386,7 @@ public final class ParserBuffer {
 		return b.toString();
 	}
 
-	Pattern readRegex() {
+	public Pattern readRegex() {
 		assert current() == '/';
 		final int pos = offset;
 		next();

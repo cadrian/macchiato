@@ -14,7 +14,7 @@
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
-package net.cadrian.macchiato.ruleset.parser;
+package net.cadrian.macchiato.common.parser;
 
 import java.io.Serializable;
 

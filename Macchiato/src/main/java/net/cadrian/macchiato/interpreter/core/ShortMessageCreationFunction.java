@@ -16,6 +16,7 @@
  */
 package net.cadrian.macchiato.interpreter.core;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.Identifiers;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
@@ -23,7 +24,6 @@ import net.cadrian.macchiato.midi.ShortMessageType;
 import net.cadrian.macchiato.midi.message.ShortMessage;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class ShortMessageCreationFunction implements Function {
 

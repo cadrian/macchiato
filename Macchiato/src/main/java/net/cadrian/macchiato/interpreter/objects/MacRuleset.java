@@ -3,6 +3,7 @@ package net.cadrian.macchiato.interpreter.objects;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Method;
 import net.cadrian.macchiato.interpreter.core.Context;
@@ -10,7 +11,6 @@ import net.cadrian.macchiato.interpreter.core.DefFunction;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedDef;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class MacRuleset implements MacObject {
 

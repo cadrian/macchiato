@@ -18,6 +18,7 @@ package net.cadrian.macchiato.interpreter.core.clazs;
 
 import java.util.Arrays;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Clazs;
 import net.cadrian.macchiato.interpreter.ClazsConstructor;
 import net.cadrian.macchiato.interpreter.Identifiers;
@@ -28,7 +29,6 @@ import net.cadrian.macchiato.ruleset.ast.Def;
 import net.cadrian.macchiato.ruleset.ast.FormalArgs;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 class ClazzClazsConstructor implements ClazsConstructor {
 

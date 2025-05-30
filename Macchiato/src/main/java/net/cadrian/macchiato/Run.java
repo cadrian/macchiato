@@ -28,11 +28,11 @@ import javax.sound.midi.InvalidMidiDataException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.core.Interpreter;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.parser.Parser;
-import net.cadrian.macchiato.ruleset.parser.ParserException;
+import net.cadrian.macchiato.ruleset.parser.RulesetParser;
 
 public final class Run {
 
@@ -53,7 +53,7 @@ public final class Run {
 			final String rulesetName = getRulesetName(args);
 			final String midiInputName = getMidiInputName(args);
 			final File rulesetFile = new File(rulesetName);
-			final Parser parser = new Parser(rulesetFile.getParentFile(), rulesetFile.getPath());
+			final RulesetParser parser = new RulesetParser(rulesetFile.getParentFile(), rulesetFile.getPath());
 			final Ruleset ruleset = getRuleset(rulesetName, parser);
 			if (ruleset == null) {
 				return 1;
@@ -65,7 +65,7 @@ public final class Run {
 		}
 	}
 
-	private static int execute(final String[] args, final String midiInputName, final Parser parser,
+	private static int execute(final String[] args, final String midiInputName, final RulesetParser parser,
 			final Ruleset ruleset) throws InvalidMidiDataException, IOException {
 		try {
 			final Interpreter interpreter = new Interpreter(ruleset);
@@ -86,7 +86,7 @@ public final class Run {
 		return 0;
 	}
 
-	private static Ruleset getRuleset(final String rulesetName, final Parser parser) {
+	private static Ruleset getRuleset(final String rulesetName, final RulesetParser parser) {
 		final Ruleset ruleset;
 		try {
 			LOGGER.info("Parsing ruleset: {}", rulesetName);

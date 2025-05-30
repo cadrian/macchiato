@@ -16,11 +16,11 @@
  */
 package net.cadrian.macchiato.interpreter.objects;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 class ReadWriteField<T extends MacObject, R extends MacObject> implements Field<T, R> {
 

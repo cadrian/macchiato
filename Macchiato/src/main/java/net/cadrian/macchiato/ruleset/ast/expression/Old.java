@@ -18,10 +18,10 @@ package net.cadrian.macchiato.ruleset.ast.expression;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Expression;
 import net.cadrian.macchiato.ruleset.ast.Node;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 public class Old implements Expression {
 

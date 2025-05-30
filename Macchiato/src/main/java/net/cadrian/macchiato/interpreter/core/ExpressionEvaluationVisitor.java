@@ -22,6 +22,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.interpreter.Callable;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Function;
@@ -55,7 +56,6 @@ import net.cadrian.macchiato.ruleset.ast.expression.Old;
 import net.cadrian.macchiato.ruleset.ast.expression.Result;
 import net.cadrian.macchiato.ruleset.ast.expression.TypedBinary;
 import net.cadrian.macchiato.ruleset.ast.expression.TypedUnary;
-import net.cadrian.macchiato.ruleset.parser.Position;
 
 @SuppressWarnings("PMD.CyclomaticComplexity")
 public class ExpressionEvaluationVisitor implements ExpressionVisitor {
