@@ -61,6 +61,8 @@ public class MainFrame extends JFrame {
 		setContentPane(content);
 
 		noteEditor.requestFocusInWindow();
+		
+		setJMenuBar(new MainMenuBar(context));
 
 		setSize(800, 600);
 	}

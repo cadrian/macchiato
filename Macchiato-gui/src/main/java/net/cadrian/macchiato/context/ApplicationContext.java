@@ -16,6 +16,8 @@
  */
 package net.cadrian.macchiato.context;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,10 +27,26 @@ import java.util.Map;
  */
 public class ApplicationContext {
 
+	private static final MenuActions NO_MENU_ACTIONS = (MenuActions) Proxy.newProxyInstance(
+			MenuActions.class.getClassLoader(), new Class<?>[] { MenuActions.class },
+			(InvocationHandler) (proxy, method, args) -> {
+				System.out.println("Called menu method: " + method.getName());
+				return null;
+			});
+
 	private final Map<Float, MusicFont> musicFont = new HashMap<>();
+	private MenuActions menuActions;
 
 	public ApplicationContext() {
-		// nothing... for now
+		menuActions = NO_MENU_ACTIONS;
+	}
+
+	public void onMenuAction(final MenuActions menuActions) {
+		this.menuActions = menuActions != null ? menuActions : NO_MENU_ACTIONS;
+	}
+
+	public MenuActions getMenuActions() {
+		return menuActions;
 	}
 
 	public void onKeyPressed(final int keyCode, final GuiActions actions) {
