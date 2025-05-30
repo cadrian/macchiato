@@ -129,7 +129,6 @@ public class StaffEditor extends JComponent {
 		}
 		// recompute preferredWidth
 		preferredWidth = bars.stream().mapToInt(BarEditor::getPreferredWidth).sum();
-		System.out.println("staff preferred width changed: " + preferredWidth);
 		noteEditor.computePreferredSize();
 	}
 

@@ -621,7 +621,6 @@ public class NoteEditor extends JComponent {
 			preferredWidth = Math.max(preferredWidth, size.width);
 			preferredHeight += size.height;
 		}
-		System.out.println("preferred width: " + preferredWidth + ", preferred height: " + preferredHeight);
 		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 		revalidate();
 	}
@@ -665,7 +664,6 @@ public class NoteEditor extends JComponent {
 				barWidth = Math.max(preferredBarWidth, staff.getBar(index).getPreferredWidth());
 			}
 		}
-		System.out.println("Bar width: bar#" + index + " => " + barWidth);
 		for (final StaffEditor staff : staves) {
 			staff.getBar(index).setWidth(barWidth);
 			barWidths.set(index, barWidth);

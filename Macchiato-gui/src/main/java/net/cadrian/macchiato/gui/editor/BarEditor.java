@@ -55,11 +55,13 @@ public class BarEditor {
 	public void addElement(final BarElement element) {
 		elements.add(element);
 		dirty = true;
+		staffEditor.revalidate();
 	}
 
 	public void removeElement(final BarElement element) {
 		elements.remove(element);
 		dirty = true;
+		staffEditor.revalidate();
 	}
 
 	private void refresh() {
