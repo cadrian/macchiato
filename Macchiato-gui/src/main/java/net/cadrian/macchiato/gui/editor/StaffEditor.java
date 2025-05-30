@@ -38,28 +38,20 @@ public class StaffEditor extends JComponent {
 
 	private final ApplicationContext context;
 	private final List<BarEditor> bars = new ArrayList<>();
+	private final NoteEditor noteEditor;
 
 	private int preferredWidth;
 
-	public StaffEditor(final ApplicationContext context) {
+	StaffEditor(final ApplicationContext context, final NoteEditor noteEditor) {
 		this.context = context;
+		this.noteEditor = noteEditor;
 		setLayout(null);
 		setOpaque(true);
 		setFocusable(true);
-		// TODO this is an example, remove later
-		for (int i = 0; i < 32; i++) {
-			addBar();
-		}
 	}
 
-	public BarEditor addBar() {
-		final BarEditor bar = new BarEditor(context);
-		// TODO this is an example, remove later
-		bar.addElement(new BarNote(context));
-		bar.addElement(new BarNote(context));
-		bar.addElement(new BarNote(context));
-		bar.addElement(new BarNote(context));
-
+	BarEditor addBar() {
+		final BarEditor bar = new BarEditor(context, this);
 		preferredWidth += bar.getWidth();
 		bars.add(bar);
 		return bar;
@@ -77,7 +69,7 @@ public class StaffEditor extends JComponent {
 		return focused;
 	}
 
-	public void setFocused(final boolean focused) {
+	void setFocused(final boolean focused) {
 		this.focused = focused;
 	}
 
@@ -128,6 +120,17 @@ public class StaffEditor extends JComponent {
 	@Override
 	public Dimension getPreferredSize() {
 		return new Dimension(preferredWidth, 100); // TODO: Adjust size based on content
+	}
+
+	void preferredWidthChanged(final BarEditor barEditor, final int preferredBarWidth) {
+		final int index = bars.indexOf(barEditor);
+		if (index >= 0) {
+			noteEditor.preferredWidthChanged(this, index, preferredBarWidth);
+		}
+		// recompute preferredWidth
+		preferredWidth = bars.stream().mapToInt(BarEditor::getPreferredWidth).sum();
+		System.out.println("staff preferred width changed: " + preferredWidth);
+		noteEditor.computePreferredSize();
 	}
 
 }

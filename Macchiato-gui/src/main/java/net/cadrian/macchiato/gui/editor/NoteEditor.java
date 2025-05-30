@@ -38,6 +38,14 @@ import net.cadrian.macchiato.nwc.model.StemDirection;
 
 public class NoteEditor extends JComponent {
 
+	private static final long serialVersionUID = 4176582520170180662L;
+
+	private final List<StaffEditor> staves = new ArrayList<>();
+	private final List<Integer> barWidths = new ArrayList<>();
+	private int focusedStaff;
+
+	private final ApplicationContext context;
+
 	private final class GuiActionsImpl implements GuiActions {
 		@Override
 		public void previousStaff() {
@@ -56,502 +64,495 @@ public class NoteEditor extends JComponent {
 		@Override
 		public void newBar() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void openBar() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void saveBar() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void saveBarAs() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void saveAllBars() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showBarInfo() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showBarHistory() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void undo() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void redo() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void cut() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void copy() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void paste() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void removeChordNote() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setBeam(boolean selected) {
+		public void setBeam(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setTriplet(boolean selected) {
+		public void setTriplet(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void find() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void findNext() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void findPrevious() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void gotoBar() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showLyricsEditor() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showProperties() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void showLabelPanel(boolean selected) {
+		public void showLabelPanel(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void showBarNumberPanel(boolean selected) {
+		public void showBarNumberPanel(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setLayeringInEditMode(boolean selected) {
+		public void setLayeringInEditMode(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setViewerMode(boolean selected) {
+		public void setViewerMode(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void zoomIn() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void zoomOut() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void resetZoom() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void showStatusBar(boolean selected) {
+		public void showStatusBar(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void addStaff() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void deleteStaff() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void moveStaffUp() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void moveStaffDown() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setMuteStaff(boolean selected) {
+		public void setMuteStaff(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setBracketWithNext(boolean selected) {
+		public void setBracketWithNext(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setBraceWithNext(boolean selected) {
+		public void setBraceWithNext(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setConnectBars(boolean selected) {
+		public void setConnectBars(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setLayerWithNext(boolean selected) {
+		public void setLayerWithNext(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showStaffProperties() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertNote() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertRest() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertChordMember() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertBarLine() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertMultiMeasureRest() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertSpacer() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertBoundaryChange() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertMarker() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertBarLineDecorated() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertClef() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertDynamic() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertDynamicVariance() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertFlowDirection() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertKeySignature() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertPerformanceStyle() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertSpecialEnding() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertSustainPedal() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertTempo() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertTempoVariance() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertText() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertTimeSignature() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertInstrumentChange() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertMultiPointController() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void insertObject() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setNoteDuration(NoteDuration duration) {
+		public void setNoteDuration(final NoteDuration duration) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setGraceNote(boolean selected) {
+		public void setGraceNote(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setAccidental(Accidental accidental) {
+		public void setAccidental(final Accidental accidental) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setHairPin(HairPin hairPin) {
+		public void setHairPin(final HairPin hairPin) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setAccent(boolean selected) {
+		public void setAccent(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setDot(boolean selected) {
+		public void setDot(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setDoubleDot(boolean selected) {
+		public void setDoubleDot(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setMarcato(boolean selected) {
+		public void setMarcato(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setSlur(boolean selected) {
+		public void setSlur(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setStaccatissimo(boolean selected) {
+		public void setStaccatissimo(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setStaccato(boolean selected) {
+		public void setStaccato(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setTenuto(boolean selected) {
+		public void setTenuto(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setTie(boolean selected) {
+		public void setTie(final boolean selected) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
-		public void setStemDirection(StemDirection stemDirection) {
+		public void setStemDirection(final StemDirection stemDirection) {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showMuteList() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showTransposeStaff() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showOptions() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showHelp() {
 			// TODO Auto-generated method stub
-			
+
 		}
 
 		@Override
 		public void showAbout() {
 			// TODO Auto-generated method stub
-			
+
 		}
 	}
-
-	private static final long serialVersionUID = 4176582520170180662L;
-
-	private final List<StaffEditor> staves = new ArrayList<>();
-	private int focusedStaff;
-
-	private final ApplicationContext context;
 
 	public NoteEditor(final ApplicationContext context) {
 		this.context = context;
@@ -560,8 +561,8 @@ public class NoteEditor extends JComponent {
 		setForeground(Color.black);
 		setOpaque(true);
 		setFocusable(true);
-		setPreferredSize(new Dimension(1000, 1000));
-		
+		setPreferredSize(new Dimension(0, 0));
+
 		context.setGuiActions(new GuiActionsImpl());
 
 		addKeyListener(new KeyAdapter() {
@@ -581,6 +582,13 @@ public class NoteEditor extends JComponent {
 		repaint();
 	}
 
+	public void setFocusedStaff(final StaffEditor staffEditor) {
+		final int index = staves.indexOf(staffEditor);
+		if (index >= 0) {
+			setFocusedStaff(index);
+		}
+	}
+
 	@Override
 	public void addNotify() {
 		super.addNotify();
@@ -588,10 +596,24 @@ public class NoteEditor extends JComponent {
 		repaint();
 	}
 
-	public void addStaff(final StaffEditor staff) {
-		final int nextFocus = staves.size();
-		staves.add(staff);
+	public StaffEditor addStaff() {
+		final StaffEditor result = new StaffEditor(context, this);
 
+		final int nextFocus = staves.size();
+		staves.add(result);
+
+		for (int i = 0; i < barWidths.size(); i++) {
+			result.addBar().setWidth(barWidths.get(i));
+		}
+
+		computePreferredSize();
+
+		setFocusedStaff(nextFocus);
+
+		return result;
+	}
+
+	void computePreferredSize() {
 		int preferredWidth = 0;
 		int preferredHeight = 0;
 		for (final StaffEditor staffEditor : staves) {
@@ -599,9 +621,9 @@ public class NoteEditor extends JComponent {
 			preferredWidth = Math.max(preferredWidth, size.width);
 			preferredHeight += size.height;
 		}
+		System.out.println("preferred width: " + preferredWidth + ", preferred height: " + preferredHeight);
 		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
-
-		setFocusedStaff(nextFocus);
+		revalidate();
 	}
 
 	@Override
@@ -627,6 +649,28 @@ public class NoteEditor extends JComponent {
 				staff.paint(gs);
 			}
 		}
+	}
+
+	public void addBar() {
+		barWidths.add(0);
+		for (final StaffEditor staff : staves) {
+			staff.addBar();
+		}
+	}
+
+	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final int preferredBarWidth) {
+		int barWidth = 0;
+		for (final StaffEditor staff : staves) {
+			if (staff != staffEditor) {
+				barWidth = Math.max(preferredBarWidth, staff.getBar(index).getPreferredWidth());
+			}
+		}
+		System.out.println("Bar width: bar#" + index + " => " + barWidth);
+		for (final StaffEditor staff : staves) {
+			staff.getBar(index).setWidth(barWidth);
+			barWidths.set(index, barWidth);
+		}
+		computePreferredSize();
 	}
 
 }

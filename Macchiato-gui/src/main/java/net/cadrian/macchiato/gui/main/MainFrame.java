@@ -24,8 +24,10 @@ import javax.swing.JScrollPane;
 import javax.swing.WindowConstants;
 
 import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.gui.editor.BarEditor;
 import net.cadrian.macchiato.gui.editor.NoteEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.gui.editor.element.BarNote;
 
 public class MainFrame extends JFrame {
 
@@ -50,18 +52,31 @@ public class MainFrame extends JFrame {
 		content.add(noteEditorScroll, BorderLayout.CENTER);
 
 		// TODO this is an example, remove it later
-		final StaffEditor staff1 = new StaffEditor(context);
-		staff1.setFocused(true); // Set the first staff as focused
-		final StaffEditor staff2 = new StaffEditor(context);
-		final StaffEditor staff3 = new StaffEditor(context);
-		noteEditor.addStaff(staff1);
-		noteEditor.addStaff(staff2);
-		noteEditor.addStaff(staff3);
+
+		final StaffEditor staff1 = noteEditor.addStaff();
+		final StaffEditor staff2 = noteEditor.addStaff();
+		final StaffEditor staff3 = noteEditor.addStaff();
+
+		noteEditor.setFocusedStaff(staff1); // Set the focused staff in the note editor
+		for (int i = 0; i < 32; i++) {
+			noteEditor.addBar();
+		}
+
+		for (int i = 0; i < 32; i++) {
+			final BarEditor bar = staff1.getBar(i);
+
+			bar.addElement(new BarNote(context));
+			bar.addElement(new BarNote(context));
+			bar.addElement(new BarNote(context));
+			bar.addElement(new BarNote(context));
+		}
+
+		// end of example
 
 		setContentPane(content);
 
 		noteEditor.requestFocusInWindow();
-		
+
 		setJMenuBar(new MainMenuBar(context));
 
 		setSize(800, 600);

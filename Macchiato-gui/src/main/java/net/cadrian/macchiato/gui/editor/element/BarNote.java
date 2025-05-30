@@ -14,13 +14,14 @@
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
-package net.cadrian.macchiato.gui.editor;
+package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
+import net.cadrian.macchiato.gui.editor.BarElement;
 
 public class BarNote implements BarElement {
 

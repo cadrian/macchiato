@@ -27,12 +27,14 @@ public class BarEditor {
 	private final ApplicationContext context;
 
 	private final List<BarElement> elements = new ArrayList<>();
+	private final StaffEditor staffEditor;
 	private int width;
 	private int preferredWidth;
 	private boolean dirty;
 
-	BarEditor(final ApplicationContext context) {
+	BarEditor(final ApplicationContext context, final StaffEditor staffEditor) {
 		this.context = context;
+		this.staffEditor = staffEditor;
 	}
 
 	int getWidth() {
@@ -61,7 +63,11 @@ public class BarEditor {
 	}
 
 	private void refresh() {
+		final int oldPreferredWidth = preferredWidth;
 		preferredWidth = elements.stream().mapToInt(BarElement::getPreferredWidth).sum();
+		if (preferredWidth != oldPreferredWidth) {
+			staffEditor.preferredWidthChanged(this, preferredWidth);
+		}
 		dirty = false;
 	}
 
