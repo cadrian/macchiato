@@ -1,0 +1,32 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+package net.cadrian.macchiato;
+
+import com.formdev.flatlaf.FlatDarkLaf;
+
+import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.gui.main.MainFrame;
+
+public class MacchiatoGui {
+
+	public static void main(final String... arg) {
+		FlatDarkLaf.setup();
+		final ApplicationContext context = new ApplicationContext();
+		new MainFrame(context).setVisible(true);
+	}
+
+}

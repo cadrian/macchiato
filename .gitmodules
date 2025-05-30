@@ -1,0 +1,6 @@
+[submodule "Macchiato-gui/src/main/resources/fonts/bravura"]
+	path = Macchiato-gui/src/main/resources/fonts/bravura
+	url = https://github.com/steinbergmedia/bravura.git
+[submodule "Macchiato-gui/src/main/resources/fonts/smufl"]
+	path = Macchiato-gui/src/main/resources/fonts/smufl
+	url = https://github.com/w3c/smufl.git

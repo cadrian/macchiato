@@ -1,0 +1,53 @@
+| This file is part of Macchiato.
+|
+| Macchiato is free software: you can redistribute it and/or modify
+| it under the terms of the GNU General Public License as published by
+| the Free Software Foundation, version 3 of the License.
+|
+| Macchiato is distributed in the hope that it will be useful,
+| but WITHOUT ANY WARRANTY; without even the implied warranty of
+| MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+| GNU General Public License for more details.
+|
+| You should have received a copy of the GNU General Public License
+| along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+
+* Main objective
+
+Emulate NoteWorthy Composer (NWC)'s behaviour
+
+Continue where NWC stopped (there has been no new release for too long a time)
+
+Prettier, multi-OS, FOSS GUI
+
+Be more FOSS than NWC (obviously), but also than MuseScore (no need to try very hard indeed, I think MuseScore lost its original spirit)
+
+Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Useful and powerful for composers and performers.
+
+* To keep from NWC
+
+- Free bar size
+- Hidden elements
+- MPC
+- Keyboard control (which is ingrained in my fingers)
+- nwctxt format
+
+** Maybe later
+
+- Native binary nwc retro-engineering
+- Lua plugins
+
+* Improvement ideas
+
+- Chord: mute notes one by one
+- Stems: straight/reverse (to help compose chords on several staves)
+- Native n-uplets
+- Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes)
+- Free/small notes
+- Staff size per staff
+- Clusters
+- When inserting a new clef, Option to keep the true value of the notes that follow the intertion point (until the next clef, of course)
+- More MPC
+- Import/export to a standard file format such as musicxml
+- MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
+- Obviously native ability to use a Macchiato file for extra MIDI tuning
