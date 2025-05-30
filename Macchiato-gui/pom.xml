@@ -72,7 +72,7 @@
           <minimumTokens>100</minimumTokens>
           <targetJdk>21</targetJdk>
           <rulesets>
-            <ruleset>ruleset.xml</ruleset>
+            <ruleset>../ruleset.xml</ruleset>
           </rulesets>
           <failOnViolation>true</failOnViolation>
           <failurePriority>4</failurePriority>
