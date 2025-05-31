@@ -42,9 +42,9 @@ public class BarNote implements BarElement {
 		final MusicFont musicFont = context.getMusicFont(48f);
 		g2.setFont(musicFont.getFont());
 		final Glyph notehead = musicFont.getGlyph("noteheadBlackSmall");
-		g2.drawString(String.valueOf(notehead.getCharacter()), x + 20, y + 25);
+		g2.drawString(String.valueOf(notehead.getCharacter()), x + 20, y + 65);
 		final Glyph stem = musicFont.getGlyph("stem");
-		g2.drawString(String.valueOf(stem.getCharacter()), x + 20 + notehead.getWidth() * 13.5f, y + 25);
+		g2.drawString(String.valueOf(stem.getCharacter()), x + 20 + notehead.getWidth() * 13.5f, y + 65);
 
 	}
 
