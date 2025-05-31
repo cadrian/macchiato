@@ -70,4 +70,16 @@ public class StandardBar extends VisibleElement implements Bar {
 		elements.add(element);
 	}
 
+	@Override
+	void copy(final VisibleElement element) {
+		super.copy(element);
+		if (element instanceof StandardBar bar) {
+			style = bar.style;
+			sysBreak = bar.sysBreak;
+			excludeFromBarCount = bar.excludeFromBarCount;
+			elements.clear();
+			elements.addAll(bar.elements);
+		}
+	}
+
 }

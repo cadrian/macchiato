@@ -49,4 +49,10 @@ public class VisibleElement {
 		this.position = position;
 	}
 
+	void copy(final VisibleElement element) {
+		visibility = element.visibility;
+		color = element.color;
+		position = element.position;
+	}
+
 }

@@ -59,4 +59,15 @@ public class MultiRestBar extends StandardBar implements Bar {
 		this.showRests = showRests;
 	}
 
+	@Override
+	void copy(final VisibleElement element) {
+		super.copy(element);
+		if (element instanceof MultiRestBar bar) {
+			barCount = bar.barCount;
+			printOnce = bar.printOnce;
+			showBars = bar.showBars;
+			showRests = bar.showRests;
+		}
+	}
+
 }

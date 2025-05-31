@@ -18,6 +18,7 @@ package net.cadrian.macchiato.nwc.parser;
 import net.cadrian.macchiato.nwc.model.Editor;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.SongInfo;
+import net.cadrian.macchiato.nwc.model.Staff;
 
 public class TestNwcModelBuilder {
 
@@ -33,9 +34,12 @@ public class TestNwcModelBuilder {
 			final SongInfo songInfo = score.getProperties().getSongInfo();
 			System.out.println("Title: " + songInfo.getTitle());
 			System.out.println("Author: " + songInfo.getAuthor());
+			final int startingBar = score.getProperties().getPageSetup().getStartingBar();
 			System.out.println("Staves:");
 			for (int i = 0; i < score.getStaffCount(); i++) {
-				System.out.println("  " + (i + 1) + " - " + score.getStaff(i).getName());
+				final Staff staff = score.getStaff(i);
+				System.out.println("  " + (i + 1) + " - " + staff.getName() + " -- " + staff.barCount() + " bars ("
+						+ startingBar + "-" + (startingBar + staff.barCount() - 1) + ")");
 			}
 		} catch (final Exception e) {
 			System.err.println("Error parsing NWC text: " + e.getMessage());
