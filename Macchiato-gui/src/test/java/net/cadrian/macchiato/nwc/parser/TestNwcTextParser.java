@@ -15,6 +15,9 @@
  */
 package net.cadrian.macchiato.nwc.parser;
 
+import java.util.Map;
+import java.util.TreeMap;
+
 public class TestNwcTextParser {
 
 	public static void main(final String... args) {
@@ -22,7 +25,19 @@ public class TestNwcTextParser {
 		try {
 			final NwcTextParser parser = new NwcTextParser(path);
 			final NwcText nwcText = parser.parse();
-			System.out.println("Parsed NWC Text: " + nwcText);
+			Map<String, Integer> counters = new TreeMap<>();
+			System.out.println();
+			System.out.println(nwcText.getHeader());
+			for (int i = 0; i < nwcText.size(); i++) {
+				final NwcTextElement element = nwcText.get(i);
+				// System.out.println("Element " + i + ": " + element);
+				counters.merge(element.getElementType(), 1, Integer::sum);
+			}
+			System.out.println();
+			System.out.println("Element counters:");
+			for (final Map.Entry<String, Integer> entry : counters.entrySet()) {
+				System.out.println("  - " + entry.getKey() + ": " + entry.getValue());
+			}
 		} catch (final Exception e) {
 			System.err.println("Error parsing NWC text: " + e.getMessage());
 			e.printStackTrace();

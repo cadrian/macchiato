@@ -37,4 +37,9 @@ public class NwcTextValue {
 		return value;
 	}
 
+	@Override
+	public String toString() {
+		return "NwcTextValue [type=" + type + ", value=" + value + "]";
+	}
+
 }
