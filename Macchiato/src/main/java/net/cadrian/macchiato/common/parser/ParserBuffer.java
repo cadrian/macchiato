@@ -18,6 +18,7 @@ package net.cadrian.macchiato.common.parser;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -63,7 +64,7 @@ public final class ParserBuffer {
 		result.rewind(0);
 		return result;
 	}
-	
+
 	public String getPath() {
 		return path;
 	}
@@ -107,6 +108,7 @@ public final class ParserBuffer {
 	}
 
 	private void readMore() {
+		LOGGER.debug("Reading more from {} at offset {}", path, offset);
 		final char[] buffer = new char[4096];
 		final int n;
 		try {
@@ -114,16 +116,18 @@ public final class ParserBuffer {
 		} catch (final IOException e) {
 			throw new ParserException(error("Error while reading input file"), e);
 		}
-		final int startLength = length;
+		final int contentLength = length;
 		if (n == -1) {
+			LOGGER.debug("End of file reached at offset {}", offset);
 			eof = true;
 			try {
 				reader.close();
 			} catch (final IOException e) {
 				LOGGER.debug("Ignored close exception", e);
 			}
-		} else {
-			System.arraycopy(buffer, 0, ensureContentLength(startLength + n), startLength, n);
+		} else if (n > 0) {
+			LOGGER.debug("Read {} characters from {} at offset {}", n, path, offset);
+			System.arraycopy(buffer, 0, ensureContentLength(contentLength + n), contentLength, n);
 			length += n;
 		}
 	}
@@ -191,13 +195,17 @@ public final class ParserBuffer {
 
 	private void fillErrorToEndOfLine(final int offset, final StringBuilder text) {
 		if (offset < length && content[offset] != '\n') {
-			text.append(content[offset]);
 			rewind(offset);
 			next();
+			if (content[offset] != '\r') {
+				text.append(content[offset]);
+			}
 			while (!off() && current() != '\n') {
 				final char c = current();
-				text.append(c);
 				next();
+				if (c != '\r') {
+					text.append(c);
+				}
 			}
 		}
 	}
@@ -226,6 +234,8 @@ public final class ParserBuffer {
 				result.append('\n').append(error(null, position));
 			}
 		}
+		//result.append('\n').append("Buffer information:\neof=").append(eof)
+		//		.append("\nlength=").append(length).append("\noffset=").append(offset).append('\n');
 		return result.toString();
 	}
 
@@ -234,9 +244,13 @@ public final class ParserBuffer {
 		for (int i = startPosition; i < offset && i < length; i++) {
 			final char c = content[i];
 			text.append(c);
-			if (c == '\t') {
+			switch (c) {
+			case '\t':
 				carret.append('\t');
-			} else {
+				break;
+			case '\r':
+				break;
+			default:
 				carret.append(' ');
 			}
 		}
@@ -343,6 +357,34 @@ public final class ParserBuffer {
 		return new BigInteger(b.toString());
 	}
 
+	public BigDecimal readBigDecimal() {
+		assert Character.isDigit(current()) || current() == '-' || current() == '.';
+		final StringBuilder b = new StringBuilder();
+		if (current() == '-') {
+			b.append('-');
+			next();
+		}
+		if (off() || !Character.isDigit(current())) {
+			throw new ParserException("Invalid number: " + current() + " at " + offset);
+		}
+		do {
+			b.append(current());
+			next();
+		} while (!off() && Character.isDigit(current()));
+		if (!off() && current() == '.') {
+			b.append(current());
+			next();
+			if (off() || !Character.isDigit(current())) {
+				throw new ParserException("Invalid number: " + current() + " at " + offset);
+			}
+			do {
+				b.append(current());
+				next();
+			} while (!off() && Character.isDigit(current()));
+		}
+		return new BigDecimal(b.toString());
+	}
+
 	public String readString() {
 		assert current() == '"';
 		final int pos = offset;
@@ -377,6 +419,7 @@ public final class ParserBuffer {
 				default:
 					b.append(current());
 				}
+				state = 0;
 				break;
 			default:
 				throw new ParserException(error("BUG: unexpected state " + state, pos));
