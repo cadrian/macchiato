@@ -15,11 +15,15 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class StandardBar extends VisibleElement implements Bar {
 
 	private BarStyle style = BarStyle.SINGLE;
 	private boolean sysBreak;
 	private boolean excludeFromBarCount;
+	private final List<VisibleElement> elements = new ArrayList<>();
 
 	StandardBar() {
 		// package only
@@ -52,6 +56,18 @@ public class StandardBar extends VisibleElement implements Bar {
 
 	public void setExcludeFromBarCount(final boolean excludeFromBarCount) {
 		this.excludeFromBarCount = excludeFromBarCount;
+	}
+
+	public int getElementsCount() {
+		return elements.size();
+	}
+
+	public VisibleElement getElement(final int index) {
+		return elements.get(index);
+	}
+
+	public void addElement(final VisibleElement element) {
+		elements.add(element);
 	}
 
 }
