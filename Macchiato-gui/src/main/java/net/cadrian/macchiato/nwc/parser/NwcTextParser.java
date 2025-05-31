@@ -155,16 +155,16 @@ public class NwcTextParser {
 				final NwcTextValue value;
 				switch (identifier) {
 				case "Pos":
-					value = parseSpecific(NwcTextValue.Type.POSITION);
+					value = parseSpecial(NwcTextValue.Type.POSITION);
 					break;
 				case "Dur":
-					value = parseSpecific(NwcTextValue.Type.DURATION);
+					value = parseSpecial(NwcTextValue.Type.DURATION);
 					break;
 				case "Signature":
 					value = parseSpecial(NwcTextValue.Type.SIGNATURE);
 					break;
 				default:
-					value = parseValue();
+					value = parseValue(NwcTextValue.Type.SPECIAL);
 					break;
 				}
 
@@ -187,7 +187,7 @@ public class NwcTextParser {
 		return result;
 	}
 
-	private NwcTextValue parseValue() {
+	private NwcTextValue parseValue(final NwcTextValue.Type type) {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextValue result;
 
@@ -212,7 +212,7 @@ public class NwcTextParser {
 			result = parseNumbers();
 			break;
 		default:
-			result = parseSpecial(NwcTextValue.Type.SPECIAL);
+			result = parseSpecial(type);
 		}
 
 		LOGGER.debug("--> {}", result);
@@ -231,23 +231,23 @@ public class NwcTextParser {
 		return result;
 	}
 
-	private NwcTextValue parseSpecial(NwcTextValue.Type type) {
+	private NwcTextValue parseSpecial(final NwcTextValue.Type type) {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextValue result;
 
 		final Position startPosition = buffer.position();
 
 		final List<NwcTextSpecial<?>> values = new ArrayList<>();
-		values.add(parseSpecialValue());
+		values.add(parseSpecialValue(type));
 		while (!buffer.off() && buffer.current() == ',') {
 			buffer.next();
-			values.add(parseSpecialValue());
+			values.add(parseSpecialValue(type));
 		}
 		result = new NwcTextValue(type, values, startPosition);
 		return result;
 	}
 
-	private NwcTextSpecial<?> parseSpecialValue() {
+	private NwcTextSpecial<?> parseSpecialValue(final NwcTextValue.Type type) {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextSpecial<?> result;
 
@@ -265,7 +265,7 @@ public class NwcTextParser {
 			if (buffer.off()) {
 				throw new ParserException(error("Unexpected end of file after '='", buffer.position()));
 			}
-			final NwcTextValue val = parseValue();
+			final NwcTextValue val = parseValue(type);
 			if (val == null) {
 				throw new ParserException(error("Invalid value after '='", buffer.position()));
 			}
@@ -337,27 +337,6 @@ public class NwcTextParser {
 			buffer.next();
 		}
 		result = sb.toString();
-
-		LOGGER.debug("--> {}", result);
-		return result;
-	}
-
-	private NwcTextValue parseSpecific(final NwcTextValue.Type type) {
-		LOGGER.debug("<-- {}", buffer.position());
-		final NwcTextValue result;
-
-		final Position startPosition = buffer.position();
-
-		if (buffer.off()) {
-			throw new ParserException(error("Unexpected end of file while parsing value", buffer.position()));
-		}
-
-		final StringBuilder sb = new StringBuilder();
-		while (!isEndOfLine() && buffer.current() != '|') {
-			sb.append(buffer.current());
-			buffer.next();
-		}
-		result = new NwcTextValue(type, sb.toString(), startPosition);
 
 		LOGGER.debug("--> {}", result);
 		return result;

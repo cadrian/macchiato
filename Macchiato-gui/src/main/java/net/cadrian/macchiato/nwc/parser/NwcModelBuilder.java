@@ -24,10 +24,12 @@ import java.util.regex.Pattern;
 
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
+import net.cadrian.macchiato.nwc.model.Articulation;
 import net.cadrian.macchiato.nwc.model.BarNumbers;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.ClefOctaveShift;
 import net.cadrian.macchiato.nwc.model.ClefType;
+import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.Dynamics;
 import net.cadrian.macchiato.nwc.model.Editor;
 import net.cadrian.macchiato.nwc.model.EndingBar;
@@ -39,8 +41,11 @@ import net.cadrian.macchiato.nwc.model.LyricsAlignment;
 import net.cadrian.macchiato.nwc.model.LyricsPlacement;
 import net.cadrian.macchiato.nwc.model.Margins;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
+import net.cadrian.macchiato.nwc.model.NuppletPosition;
 import net.cadrian.macchiato.nwc.model.PageSetup;
+import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.SongInfo;
 import net.cadrian.macchiato.nwc.model.Staff;
@@ -58,6 +63,8 @@ import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
 public class NwcModelBuilder {
 
 	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
+	private static final Pattern POSITION = Pattern
+			.compile("(?<accidental>[nb#xv])?(?<position>-?\\d+)(?<extra>[)^]*)");
 
 	private static final String ERROR_INVALID_TYPE = "Invalid type";
 	private static final String ERROR_INVALID_VALUE = "Invalid value";
@@ -102,7 +109,7 @@ public class NwcModelBuilder {
 				break;
 			case "AddStaff":
 				final int o = i;
-				i = parseStaff(text, result, o);
+				i = parseStaff(text, result, o, result.getProperties().getPageSetup().getStartingBar());
 				if (i == o) {
 					throw new ParserException(
 							element.getStartPosition().error("Parse error: parser stuck at line " + i));
@@ -263,7 +270,7 @@ public class NwcModelBuilder {
 		}
 	}
 
-	private int parseStaff(final NwcText text, final Score score, int i) {
+	private int parseStaff(final NwcText text, final Score score, int i, final int startingBar) {
 		final Staff staff = new Staff();
 
 		parseStaffHeader(staff, text.get(i));
@@ -293,7 +300,11 @@ public class NwcModelBuilder {
 				done = true;
 				break;
 			default:
-				parseStaffElement(staff, element);
+				try {
+					parseStaffElement(staff, element);
+				} catch (final ParserException e) {
+					throw new ParserException(e.getMessage() + "\nBar: " + (staff.barCount() + startingBar), e);
+				}
 				i++;
 			}
 		} while (i < text.size() && !done);
@@ -347,22 +358,26 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue withNextStaff = element.getValue("WithNextStaff");
 		if (withNextStaff != null) {
-			for (final NwcTextString opt : getSpecials(withNextStaff)) {
-				switch (opt.getValue()) {
-				case "Bracket":
-					properties.getWithNextStaff().setBracket(true);
-					break;
-				case "Brace":
-					properties.getWithNextStaff().setBrace(true);
-					break;
-				case "ConnectBars":
-					properties.getWithNextStaff().setConnectBars(true);
-					break;
-				case "Layer":
-					properties.getWithNextStaff().setLayer(true);
-					break;
-				default:
-					throw new ParserException(opt.getStartPosition().error(ERROR_INVALID_VALUE));
+			for (final NwcTextSpecial<?> special : getSpecials(withNextStaff)) {
+				if (special instanceof final NwcTextString opt) {
+					switch (opt.getValue()) {
+					case "Bracket":
+						properties.getWithNextStaff().setBracket(true);
+						break;
+					case "Brace":
+						properties.getWithNextStaff().setBrace(true);
+						break;
+					case "ConnectBars":
+						properties.getWithNextStaff().setConnectBars(true);
+						break;
+					case "Layer":
+						properties.getWithNextStaff().setLayer(true);
+						break;
+					default:
+						throw new ParserException(opt.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+				} else {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
 				}
 			}
 		}
@@ -559,21 +574,6 @@ public class NwcModelBuilder {
 		}
 	}
 
-	private void parseVisibility(final VisibleElement abstractElement, final NwcTextElement element) {
-		final NwcTextValue visibility = element.getValue("Visibility");
-		if (visibility != null) {
-			final Visibility value = Visibility.of(getSpecial(visibility));
-			if (value == null) {
-				throw new ParserException(visibility.getStartPosition().error(ERROR_INVALID_VALUE));
-			}
-			abstractElement.setVisibility(value);
-		}
-		final NwcTextValue color = element.getValue("Color");
-		if (color != null) {
-			abstractElement.setColor(getSpecial(color));
-		}
-	}
-
 	private void parseBar(final Staff staff, final NwcTextElement element) {
 		final StandardBar newBar = staff.addStandardBar();// XBarCnt,SysBreak,Style
 		final NwcTextValue sysBreak = element.getValue("SysBreak");
@@ -638,77 +638,81 @@ public class NwcModelBuilder {
 		final KeySignature key = new KeySignature();
 		final NwcTextValue signature = element.getValue("Signature");
 		if (signature != null) {
-			final List<NwcTextString> sig = getSpecials(signature, Type.SIGNATURE);
+			final List<NwcTextSpecial<?>> sig = getSpecials(signature, Type.SIGNATURE);
 			if (sig == null) {
 				throw new ParserException(signature.getStartPosition().error(ERROR_INVALID_VALUE));
 			}
-			for (final NwcTextString tone : sig) {
-				switch (tone.getValue()) {
-				case "A":
-					key.setA(Accidental.NATURAL);
-					break;
-				case "B":
-					key.setB(Accidental.NATURAL);
-					break;
-				case "C":
-					key.setC(Accidental.NATURAL);
-					break;
-				case "D":
-					key.setD(Accidental.NATURAL);
-					break;
-				case "E":
-					key.setE(Accidental.NATURAL);
-					break;
-				case "F":
-					key.setF(Accidental.NATURAL);
-					break;
-				case "G":
-					key.setG(Accidental.NATURAL);
-					break;
-				case "Ab":
-					key.setA(Accidental.FLAT);
-					break;
-				case "Bb":
-					key.setB(Accidental.FLAT);
-					break;
-				case "Cb":
-					key.setC(Accidental.FLAT);
-					break;
-				case "Db":
-					key.setD(Accidental.FLAT);
-					break;
-				case "Eb":
-					key.setE(Accidental.FLAT);
-					break;
-				case "Fb":
-					key.setF(Accidental.FLAT);
-					break;
-				case "Gb":
-					key.setG(Accidental.FLAT);
-					break;
-				case "A#":
-					key.setA(Accidental.SHARP);
-					break;
-				case "B#":
-					key.setB(Accidental.SHARP);
-					break;
-				case "C#":
-					key.setC(Accidental.SHARP);
-					break;
-				case "D#":
-					key.setD(Accidental.SHARP);
-					break;
-				case "E#":
-					key.setE(Accidental.SHARP);
-					break;
-				case "F#":
-					key.setF(Accidental.SHARP);
-					break;
-				case "G#":
-					key.setG(Accidental.SHARP);
-					break;
-				default:
-					throw new ParserException(tone.getStartPosition().error(ERROR_INVALID_VALUE));
+			for (final NwcTextSpecial<?> special : sig) {
+				if (special instanceof final NwcTextString tone) {
+					switch (tone.getValue()) {
+					case "A":
+						key.setA(Accidental.NATURAL);
+						break;
+					case "B":
+						key.setB(Accidental.NATURAL);
+						break;
+					case "C":
+						key.setC(Accidental.NATURAL);
+						break;
+					case "D":
+						key.setD(Accidental.NATURAL);
+						break;
+					case "E":
+						key.setE(Accidental.NATURAL);
+						break;
+					case "F":
+						key.setF(Accidental.NATURAL);
+						break;
+					case "G":
+						key.setG(Accidental.NATURAL);
+						break;
+					case "Ab":
+						key.setA(Accidental.FLAT);
+						break;
+					case "Bb":
+						key.setB(Accidental.FLAT);
+						break;
+					case "Cb":
+						key.setC(Accidental.FLAT);
+						break;
+					case "Db":
+						key.setD(Accidental.FLAT);
+						break;
+					case "Eb":
+						key.setE(Accidental.FLAT);
+						break;
+					case "Fb":
+						key.setF(Accidental.FLAT);
+						break;
+					case "Gb":
+						key.setG(Accidental.FLAT);
+						break;
+					case "A#":
+						key.setA(Accidental.SHARP);
+						break;
+					case "B#":
+						key.setB(Accidental.SHARP);
+						break;
+					case "C#":
+						key.setC(Accidental.SHARP);
+						break;
+					case "D#":
+						key.setD(Accidental.SHARP);
+						break;
+					case "E#":
+						key.setE(Accidental.SHARP);
+						break;
+					case "F#":
+						key.setF(Accidental.SHARP);
+						break;
+					case "G#":
+						key.setG(Accidental.SHARP);
+						break;
+					default:
+						throw new ParserException(tone.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+				} else {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
 				}
 			}
 		}
@@ -735,8 +739,17 @@ public class NwcModelBuilder {
 	}
 
 	private void parseNote(final StandardBar currentBar, final NwcTextElement element) {
-		// TODO Auto-generated method stub
+		final Note note = new Note();
+		note.setDuration(parseDuration(element, note));
 
+		final Integer position = parsePosition(element, note);
+		if (position == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		note.setPosition(position);
+
+		parseVisibility(note, element, false);
+		currentBar.addElement(note);
 	}
 
 	private void parsePerformanceStyle(final StandardBar currentBar, final NwcTextElement element) {
@@ -745,8 +758,11 @@ public class NwcModelBuilder {
 	}
 
 	private void parseRest(final StandardBar currentBar, final NwcTextElement element) {
-		// TODO Auto-generated method stub
+		final Rest rest = new Rest();
+		rest.setDuration(parseDuration(element, null));
 
+		parseVisibility(rest, element);
+		currentBar.addElement(rest);
 	}
 
 	private void parseRestChord(final StandardBar currentBar, final NwcTextElement element) {
@@ -766,16 +782,20 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue whenHidden = element.getValue("WhenHidden");
 		if (whenHidden != null) {
-			for (final NwcTextString string : getSpecials(whenHidden)) {
-				switch (string.getValue()) {
-				case "ShowBars":
-					newBar.setShowBars(true);
-					break;
-				case "ShowRests":
-					newBar.setShowRests(true);
-					break;
-				default:
-					throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+			for (final NwcTextSpecial<?> special : getSpecials(whenHidden)) {
+				if (special instanceof final NwcTextString string) {
+					switch (string.getValue()) {
+					case "ShowBars":
+						newBar.setShowBars(true);
+						break;
+					case "ShowRests":
+						newBar.setShowRests(true);
+						break;
+					default:
+						throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+				} else {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
 				}
 			}
 		}
@@ -803,7 +823,7 @@ public class NwcModelBuilder {
 			final TimeSig timeSig = TimeSig.of(sig);
 			if (timeSig == null) {
 				timeSignature.setSig(TimeSig.STANDARD);
-				Matcher m = STANDARD_TIME_SIGNATURE.matcher(sig);
+				final Matcher m = STANDARD_TIME_SIGNATURE.matcher(sig);
 				if (!m.matches()) {
 					throw new ParserException(signature.getStartPosition().error(ERROR_INVALID_VALUE));
 				}
@@ -820,6 +840,140 @@ public class NwcModelBuilder {
 	private void parseUser(final StandardBar currentBar, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
+	}
+
+	private Duration parseDuration(final NwcTextElement element, final Note note) {
+		final Duration duration = new Duration();
+		final NwcTextValue durValue = element.getValue("Dur");
+		if (durValue == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final List<NwcTextSpecial<?>> specials = getSpecials(durValue, Type.DURATION);
+		if (specials.isEmpty()) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		if (!(specials.get(0) instanceof NwcTextString)) {
+			throw new ParserException(specials.get(0).getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final NoteDuration dur = NoteDuration.of(((NwcTextString) specials.get(0)).getValue());
+		if (dur == null) {
+			throw new ParserException(durValue.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		for (int i = 1; i < specials.size(); i++) {
+			final NwcTextSpecial<?> special = specials.get(i);
+			if (special instanceof final NwcTextString opt) {
+				switch (opt.getValue()) {
+				case "Dotted":
+					duration.setDotted(true);
+					break;
+				case "Triplet":
+					duration.setNuppletDivisor(3);
+					duration.setNuppletPosition(NuppletPosition.MIDDLE);
+					break;
+				default:
+					if (note == null) {
+						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+					final Articulation articulation = Articulation.of(opt.getValue());
+					if (articulation == null) {
+						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+					note.addArticulation(articulation);
+					break;
+				}
+			} else if (special instanceof final NwcTextProperty prop) {
+				switch (prop.getKey()) {
+				case "Triplet":
+					duration.setNuppletDivisor(3);
+					@SuppressWarnings("unchecked")
+					final List<NwcTextSpecial<?>> pos = (List<NwcTextSpecial<?>>) prop.getValue().getValue();
+					if (pos != null && pos.size() == 1 && pos.get(0) instanceof final NwcTextString string) {
+						final NuppletPosition position = NuppletPosition.of(string.getValue());
+						if (position == null) {
+							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+						}
+						duration.setNuppletPosition(position);
+					} else {
+						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+					}
+					break;
+				default:
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+			} else {
+				throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+		}
+		duration.setDuration(dur);
+		return duration;
+	}
+
+	private Integer parsePosition(final NwcTextElement element, final Note note) {
+		final NwcTextValue posValue = element.getValue("Pos");
+		if (posValue == null) {
+			return null;
+		}
+		final List<NwcTextSpecial<?>> specials = getSpecials(posValue, Type.POSITION);
+		if (specials.size() != 1) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		if (specials.get(0) instanceof final NwcTextString string) {
+			final String value = string.getValue();
+			if (value == null || value.isBlank()) {
+				throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			try {
+				final Matcher m = POSITION.matcher(value);
+				if (m.matches()) {
+					final String extra = m.group("extra");
+					if (extra != null) {
+						if (extra.indexOf('^') != -1) {
+							note.setTie(true);
+						}
+						if (extra.indexOf(')') != -1) {
+							note.setCourtesyAccidental(true);
+						}
+					}
+					final String accidental = m.group("accidental");
+					if (accidental != null) {
+						note.setAccidental(Accidental.of(accidental));
+					}
+					return Integer.valueOf(m.group("position"));
+				} else {
+					throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+			} catch (final NumberFormatException e) {
+				throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE), e);
+			}
+		} else {
+			throw new ParserException(specials.get(0).getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+	private void parseVisibility(final VisibleElement visibleElement, final NwcTextElement element) {
+		parseVisibility(visibleElement, element, true);
+	}
+
+	private void parseVisibility(final VisibleElement visibleElement, final NwcTextElement element,
+			final boolean parsePosition) {
+		final NwcTextValue visibility = element.getValue("Visibility");
+		if (visibility != null) {
+			final Visibility value = Visibility.of(getSpecial(visibility));
+			if (value == null) {
+				throw new ParserException(visibility.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			visibleElement.setVisibility(value);
+		}
+		final NwcTextValue color = element.getValue("Color");
+		if (color != null) {
+			visibleElement.setColor(getSpecial(color));
+		}
+		if (parsePosition) {
+			final Integer position = parsePosition(element, null);
+			if (position != null) {
+				visibleElement.setPosition(position);
+			}
+		}
 	}
 
 	// Basic value getters
@@ -905,23 +1059,25 @@ public class NwcModelBuilder {
 		}
 	}
 
-	private List<NwcTextString> getSpecials(final NwcTextValue value) {
+	private List<NwcTextSpecial<?>> getSpecials(final NwcTextValue value) {
 		return getSpecials(value, Type.SPECIAL);
 	}
 
-	private List<NwcTextString> getSpecials(final NwcTextValue value, final Type type) {
+	private List<NwcTextSpecial<?>> getSpecials(final NwcTextValue value, final Type type) {
 		if (value.getType() != type) {
 			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE + ": " + value.getType()));
 		}
 		@SuppressWarnings("unchecked")
-		final List<NwcTextSpecial<?>> values = (List<NwcTextSpecial<?>>) value.getValue();
-		final List<NwcTextString> result = new ArrayList<>(values.size());
-		for (final NwcTextSpecial<?> val : values) {
+		final List<NwcTextSpecial<?>> result = (List<NwcTextSpecial<?>>) value.getValue();
+		for (final NwcTextSpecial<?> val : result) {
 			if (val instanceof final NwcTextString string) {
 				if (string.getValue() == null) {
 					throw new ParserException(val.getStartPosition().error(ERROR_INVALID_VALUE));
 				}
-				result.add(string);
+			} else if (val instanceof final NwcTextProperty property) {
+				if (property.getKey() == null || property.getValue() == null) {
+					throw new ParserException(val.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
 			} else {
 				throw new ParserException(val.getStartPosition().error(ERROR_INVALID_VALUE));
 			}

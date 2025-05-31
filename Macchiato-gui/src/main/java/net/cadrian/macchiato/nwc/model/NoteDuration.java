@@ -20,23 +20,32 @@ import java.util.TreeMap;
 
 public enum NoteDuration {
 
-	WHOLE(1), HALF(2), QUARTER(4), EIGHTH(8), SIXTEENTH(16), THIRTY_SECOND(32), SIXTY_FOURTH(64);
+	WHOLE(1, "Whole"), HALF(2, "Half"), QUARTER(4, "4th"), EIGHTH(8, "8th"), SIXTEENTH(16, "16th"),
+	THIRTY_SECOND(32, "32nd"), SIXTY_FOURTH(64, "64th");
 
-	final int value;
+	final int duration;
+	final String name;
 
-	private static final Map<Integer, NoteDuration> MAP = new TreeMap<>();
+	private static final Map<Integer, NoteDuration> DURATION_MAP = new TreeMap<>();
+	private static final Map<String, NoteDuration> NAME_MAP = new TreeMap<>();
 	static {
 		for (final NoteDuration value : values()) {
-			MAP.put(value.value, value);
+			DURATION_MAP.put(value.duration, value);
+			NAME_MAP.put(value.name, value);
 		}
 	}
 
-	public static NoteDuration of(final int value) {
-		return MAP.get(value);
+	public static NoteDuration of(final int duration) {
+		return DURATION_MAP.get(duration);
 	}
 
-	NoteDuration(final int value) {
-		this.value = value;
+	public static NoteDuration of(final String name) {
+		return NAME_MAP.get(name);
+	}
+
+	NoteDuration(final int duration, final String name) {
+		this.duration = duration;
+		this.name = name;
 	}
 
 }

@@ -15,8 +15,28 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public enum Accidental {
 
-	NATURAL, SHARP, FLAT, DOUBLE_SHARP, DOUBLE_FLAT;
+	NATURAL("n"), SHARP("#"), FLAT("b"), DOUBLE_SHARP("x"), DOUBLE_FLAT("v");
+
+	final String value;
+
+	private static final Map<String, Accidental> MAP = new HashMap<>();
+	static {
+		for (final Accidental value : values()) {
+			MAP.put(value.value, value);
+		}
+	}
+
+	public static Accidental of(final String value) {
+		return MAP.get(value);
+	}
+
+	Accidental(final String value) {
+		this.value = value;
+	}
 
 }

@@ -19,6 +19,7 @@ public class VisibleElement {
 
 	private Visibility visibility;
 	private String color;
+	private int position;
 
 	protected VisibleElement() {
 
@@ -38,6 +39,14 @@ public class VisibleElement {
 
 	public void setColor(final String color) {
 		this.color = color;
+	}
+
+	public int getPosition() {
+		return position;
+	}
+
+	public void setPosition(final int position) {
+		this.position = position;
 	}
 
 }
