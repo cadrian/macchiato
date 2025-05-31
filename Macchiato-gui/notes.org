@@ -39,6 +39,8 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 * Improvement ideas
 
+- Option to disallow improvements not understood by NWC (for compatibility)
+
 - Chord: mute notes one by one
 - Stems: straight/reverse (to help compose chords on several staves)
 - Native n-uplets
