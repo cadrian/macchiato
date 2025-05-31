@@ -160,6 +160,9 @@ public class NwcTextParser {
 				case "Dur":
 					value = parseSpecific(NwcTextValue.Type.DURATION);
 					break;
+				case "Signature":
+					value = parseSpecial(NwcTextValue.Type.SIGNATURE);
+					break;
 				default:
 					value = parseValue();
 					break;
@@ -209,7 +212,7 @@ public class NwcTextParser {
 			result = parseNumbers();
 			break;
 		default:
-			result = parseSpecial();
+			result = parseSpecial(NwcTextValue.Type.SPECIAL);
 		}
 
 		LOGGER.debug("--> {}", result);
@@ -228,7 +231,7 @@ public class NwcTextParser {
 		return result;
 	}
 
-	private NwcTextValue parseSpecial() {
+	private NwcTextValue parseSpecial(NwcTextValue.Type type) {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextValue result;
 
@@ -240,7 +243,7 @@ public class NwcTextParser {
 			buffer.next();
 			values.add(parseSpecialValue());
 		}
-		result = new NwcTextValue(NwcTextValue.Type.SPECIAL, values, startPosition);
+		result = new NwcTextValue(type, values, startPosition);
 		return result;
 	}
 
@@ -287,13 +290,36 @@ public class NwcTextParser {
 			throw new ParserException(error("Invalid number format", buffer.position()));
 		}
 		numbers.add(number);
-		while (!buffer.off() && buffer.current() == ',') {
+		boolean done = false;
+		while (!buffer.off() && buffer.current() == ',' && !done) {
+			final Position p = buffer.position();
 			buffer.next();
-			number = buffer.readBigDecimal();
-			if (number == null) {
-				throw new ParserException(error("Invalid number format", buffer.position()));
+			if (buffer.off()) {
+				throw new ParserException(error("Invalid number format", p));
 			}
-			numbers.add(number);
+			switch (buffer.current()) {
+			case '-':
+			case '0':
+			case '1':
+			case '2':
+			case '3':
+			case '4':
+			case '5':
+			case '6':
+			case '7':
+			case '8':
+			case '9':
+				number = buffer.readBigDecimal();
+				if (number == null) {
+					throw new ParserException(error("Invalid number format", buffer.position()));
+				}
+				numbers.add(number);
+				break;
+			default:
+				buffer.rewind(p);
+				done = true;
+				break;
+			}
 		}
 		result = new NwcTextValue(NwcTextValue.Type.NUMBER, numbers, startPosition);
 

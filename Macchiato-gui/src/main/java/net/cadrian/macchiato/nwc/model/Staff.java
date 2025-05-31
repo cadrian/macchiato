@@ -86,9 +86,8 @@ public class Staff {
 	public MultiRestBar addMultiBar(final int count) {
 		final MultiRestBar bar = new MultiRestBar();
 		bar.setBarCount(count);
-		bars.add(bar);
-		for (int i = 1; i < count; i++) {
-			bars.add(null);
+		for (int i = 0; i < count; i++) {
+			bars.add(bar);
 		}
 		return bar;
 	}

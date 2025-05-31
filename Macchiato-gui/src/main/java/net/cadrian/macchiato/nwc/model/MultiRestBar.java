@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-public class MultiRestBar extends VisibleElement implements Bar {
+public class MultiRestBar extends StandardBar implements Bar {
 
 	private int barCount;
 	private boolean printOnce;

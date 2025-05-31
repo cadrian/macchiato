@@ -20,7 +20,7 @@ import java.util.Map;
 
 public enum ClefType {
 
-	TREBLE("Treble"), BASS("BASS"), ALTO("Alto"), TENOR("Tenor"), PERCUSSION("Percussion");
+	TREBLE("Treble"), BASS("Bass"), ALTO("Alto"), TENOR("Tenor"), PERCUSSION("Percussion");
 
 	final String value;
 

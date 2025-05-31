@@ -19,6 +19,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
@@ -37,6 +39,7 @@ import net.cadrian.macchiato.nwc.model.LyricsAlignment;
 import net.cadrian.macchiato.nwc.model.LyricsPlacement;
 import net.cadrian.macchiato.nwc.model.Margins;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.PageSetup;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.SongInfo;
@@ -45,12 +48,16 @@ import net.cadrian.macchiato.nwc.model.StaffInstrument;
 import net.cadrian.macchiato.nwc.model.StaffLabels;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 import net.cadrian.macchiato.nwc.model.StandardBar;
+import net.cadrian.macchiato.nwc.model.TimeSig;
+import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Tonic;
 import net.cadrian.macchiato.nwc.model.Visibility;
 import net.cadrian.macchiato.nwc.model.VisibleElement;
 import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
 
 public class NwcModelBuilder {
+
+	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
 
 	private static final String ERROR_INVALID_TYPE = "Invalid type";
 	private static final String ERROR_INVALID_VALUE = "Invalid value";
@@ -507,11 +514,17 @@ public class NwcModelBuilder {
 		case "DynamicVariance":
 			parseDynamicVariance((StandardBar) staff.getLastBar(), element);
 			break;
+		case "Instrument":
+			parseInstrument((StandardBar) staff.getLastBar(), element);
+			break;
 		case "Key":
 			parseKey((StandardBar) staff.getLastBar(), element);
 			break;
 		case "Marker":
 			parseMarker((StandardBar) staff.getLastBar(), element);
+			break;
+		case "MPC":
+			parseMPC((StandardBar) staff.getLastBar(), element);
 			break;
 		case "Note":
 			parseNote((StandardBar) staff.getLastBar(), element);
@@ -616,12 +629,20 @@ public class NwcModelBuilder {
 
 	}
 
+	private void parseInstrument(final StandardBar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
 	private void parseKey(final StandardBar currentBar, final NwcTextElement element) {
-		KeySignature key = new KeySignature();
+		final KeySignature key = new KeySignature();
 		final NwcTextValue signature = element.getValue("Signature");
 		if (signature != null) {
-			List<NwcTextString> sig = getSpecials(signature);
-			for (NwcTextString tone : sig) {
+			final List<NwcTextString> sig = getSpecials(signature, Type.SIGNATURE);
+			if (sig == null) {
+				throw new ParserException(signature.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			for (final NwcTextString tone : sig) {
 				switch (tone.getValue()) {
 				case "A":
 					key.setA(Accidental.NATURAL);
@@ -693,7 +714,7 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue tonic = element.getValue("Tonic");
 		if (tonic != null) {
-			Tonic t = Tonic.valueOf(getSpecial(tonic));
+			final Tonic t = Tonic.valueOf(getSpecial(tonic));
 			if (t == null) {
 				throw new ParserException(tonic.getStartPosition().error(ERROR_INVALID_VALUE));
 			}
@@ -704,6 +725,11 @@ public class NwcModelBuilder {
 	}
 
 	private void parseMarker(final StandardBar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseMPC(final StandardBar currentBar, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
@@ -739,16 +765,18 @@ public class NwcModelBuilder {
 			newBar.setPrintOnce(getBoolean(printOnce));
 		}
 		final NwcTextValue whenHidden = element.getValue("WhenHidden");
-		for (final NwcTextString string : getSpecials(whenHidden)) {
-			switch (string.getValue()) {
-			case "ShowBars":
-				newBar.setShowBars(true);
-				break;
-			case "ShowRests":
-				newBar.setShowRests(true);
-				break;
-			default:
-				throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+		if (whenHidden != null) {
+			for (final NwcTextString string : getSpecials(whenHidden)) {
+				switch (string.getValue()) {
+				case "ShowBars":
+					newBar.setShowBars(true);
+					break;
+				case "ShowRests":
+					newBar.setShowRests(true);
+					break;
+				default:
+					throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
 			}
 		}
 		parseVisibility(newBar, element);
@@ -764,17 +792,37 @@ public class NwcModelBuilder {
 
 	}
 
-	// Basic value getters
-
 	private void parseTimeSig(final StandardBar currentBar, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final TimeSignature timeSignature = new TimeSignature();
+		final NwcTextValue signature = element.getValue("Signature");
+		if (signature != null) {
+			final String sig = getSpecial(signature, Type.SIGNATURE);
+			if (sig == null) {
+				throw new ParserException(signature.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			final TimeSig timeSig = TimeSig.of(sig);
+			if (timeSig == null) {
+				timeSignature.setSig(TimeSig.STANDARD);
+				Matcher m = STANDARD_TIME_SIGNATURE.matcher(sig);
+				if (!m.matches()) {
+					throw new ParserException(signature.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				timeSignature.setBeats(Integer.parseInt(m.group("num")));
+				timeSignature.setBeatValue(NoteDuration.of(Integer.parseInt(m.group("den"))));
+			} else {
+				timeSignature.setSig(timeSig);
+			}
+		}
+		parseVisibility(timeSignature, element);
+		currentBar.addElement(timeSignature);
 	}
 
 	private void parseUser(final StandardBar currentBar, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
+
+	// Basic value getters
 
 	private int getInteger(final NwcTextValue value) {
 		try {
@@ -834,7 +882,11 @@ public class NwcModelBuilder {
 	}
 
 	private String getSpecial(final NwcTextValue value) {
-		if (value.getType() != Type.SPECIAL) {
+		return getSpecial(value, Type.SPECIAL);
+	}
+
+	private String getSpecial(final NwcTextValue value, final Type type) {
+		if (value.getType() != type) {
 			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
 		}
 		@SuppressWarnings("unchecked")
@@ -854,8 +906,12 @@ public class NwcModelBuilder {
 	}
 
 	private List<NwcTextString> getSpecials(final NwcTextValue value) {
-		if (value.getType() != Type.SPECIAL) {
-			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		return getSpecials(value, Type.SPECIAL);
+	}
+
+	private List<NwcTextString> getSpecials(final NwcTextValue value, final Type type) {
+		if (value.getType() != type) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE + ": " + value.getType()));
 		}
 		@SuppressWarnings("unchecked")
 		final List<NwcTextSpecial<?>> values = (List<NwcTextSpecial<?>>) value.getValue();

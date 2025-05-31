@@ -20,7 +20,7 @@ import net.cadrian.macchiato.common.parser.Position;
 public class NwcTextValue {
 
 	public enum Type {
-		STRING, NUMBER, SPECIAL, POSITION, DURATION
+		STRING, NUMBER, SPECIAL, POSITION, DURATION, SIGNATURE
 	}
 
 	private final Type type;

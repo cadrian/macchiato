@@ -33,6 +33,10 @@ public class TestNwcModelBuilder {
 			final SongInfo songInfo = score.getProperties().getSongInfo();
 			System.out.println("Title: " + songInfo.getTitle());
 			System.out.println("Author: " + songInfo.getAuthor());
+			System.out.println("Staves:");
+			for (int i = 0; i < score.getStaffCount(); i++) {
+				System.out.println("  " + (i + 1) + " - " + score.getStaff(i).getName());
+			}
 		} catch (final Exception e) {
 			System.err.println("Error parsing NWC text: " + e.getMessage());
 			e.printStackTrace();

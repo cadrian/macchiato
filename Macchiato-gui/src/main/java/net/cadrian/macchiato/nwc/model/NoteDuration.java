@@ -15,8 +15,28 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
+import java.util.Map;
+import java.util.TreeMap;
+
 public enum NoteDuration {
 
-	WHOLE, HALF, QUARTER, EIGHTH, SIXTEENTH, THIRTY_SECOND, SIXTY_FOURTH;
+	WHOLE(1), HALF(2), QUARTER(4), EIGHTH(8), SIXTEENTH(16), THIRTY_SECOND(32), SIXTY_FOURTH(64);
+
+	final int value;
+
+	private static final Map<Integer, NoteDuration> MAP = new TreeMap<>();
+	static {
+		for (final NoteDuration value : values()) {
+			MAP.put(value.value, value);
+		}
+	}
+
+	public static NoteDuration of(final int value) {
+		return MAP.get(value);
+	}
+
+	NoteDuration(final int value) {
+		this.value = value;
+	}
 
 }

@@ -40,4 +40,12 @@ public class Score {
 		staves.add(staff);
 	}
 
+	public int getStaffCount() {
+		return staves.size();
+	}
+
+	public Staff getStaff(final int index) {
+		return staves.get(index);
+	}
+
 }
