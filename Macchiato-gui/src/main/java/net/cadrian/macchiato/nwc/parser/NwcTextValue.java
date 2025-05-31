@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiato.nwc.parser;
 
+import net.cadrian.macchiato.common.parser.Position;
+
 public class NwcTextValue {
 
 	public enum Type {
@@ -23,10 +25,12 @@ public class NwcTextValue {
 
 	private final Type type;
 	private final Object value;
+	private final Position startPosition;
 
-	NwcTextValue(final Type type, final Object value) {
+	NwcTextValue(final Type type, final Object value, final Position startPosition) {
 		this.type = type;
 		this.value = value;
+		this.startPosition = startPosition;
 	}
 
 	public Type getType() {
@@ -35,6 +39,10 @@ public class NwcTextValue {
 
 	public Object getValue() {
 		return value;
+	}
+
+	public Position getStartPosition() {
+		return startPosition;
 	}
 
 	@Override

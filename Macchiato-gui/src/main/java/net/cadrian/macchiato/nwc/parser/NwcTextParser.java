@@ -99,6 +99,8 @@ public class NwcTextParser {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextElement result;
 
+		final Position startPosition = buffer.position();
+
 		if (buffer.off()) {
 			throw new ParserException(error("Unexpected end of file while parsing element", buffer.position()));
 		}
@@ -127,9 +129,9 @@ public class NwcTextParser {
 			}
 			final String tag = sb.toString();
 			LOGGER.debug("User tag: {}", tag);
-			result = new NwcTextElement(elementType, tag);
+			result = new NwcTextElement(elementType, tag, startPosition);
 		} else {
-			result = new NwcTextElement(elementType);
+			result = new NwcTextElement(elementType, startPosition);
 		}
 
 		while (!buffer.off() && !isEndOfLine()) {
@@ -191,8 +193,7 @@ public class NwcTextParser {
 		}
 		switch (buffer.current()) {
 		case '"':
-			final String string = buffer.readString();
-			result = new NwcTextValue(NwcTextValue.Type.STRING, string);
+			result = parseString();
 			break;
 		case '-':
 		case '0':
@@ -215,20 +216,40 @@ public class NwcTextParser {
 		return result;
 	}
 
-	private NwcTextValue parseSpecial() {
+	private NwcTextValue parseString() {
 		final NwcTextValue result;
-		final List<NwcTextSpecial> values = new ArrayList<>();
+
+		final Position startPosition = buffer.position();
+
+		final String string = buffer.readString();
+		result = new NwcTextValue(NwcTextValue.Type.STRING, string, startPosition);
+
+		LOGGER.debug("--> {}", result);
+		return result;
+	}
+
+	private NwcTextValue parseSpecial() {
+		LOGGER.debug("<-- {}", buffer.position());
+		final NwcTextValue result;
+
+		final Position startPosition = buffer.position();
+
+		final List<NwcTextSpecial<?>> values = new ArrayList<>();
 		values.add(parseSpecialValue());
 		while (!buffer.off() && buffer.current() == ',') {
 			buffer.next();
 			values.add(parseSpecialValue());
 		}
-		result = new NwcTextValue(NwcTextValue.Type.SPECIAL, values);
+		result = new NwcTextValue(NwcTextValue.Type.SPECIAL, values, startPosition);
 		return result;
 	}
 
-	private NwcTextSpecial parseSpecialValue() {
-		final NwcTextSpecial special;
+	private NwcTextSpecial<?> parseSpecialValue() {
+		LOGGER.debug("<-- {}", buffer.position());
+		final NwcTextSpecial<?> result;
+
+		final Position startPosition = buffer.position();
+
 		final String value = readSpecial();
 		if (value == null) {
 			throw new ParserException(error("Invalid value", buffer.position()));
@@ -245,15 +266,21 @@ public class NwcTextParser {
 			if (val == null) {
 				throw new ParserException(error("Invalid value after '='", buffer.position()));
 			}
-			special = new NwcTextProperty(value, val);
+			result = new NwcTextProperty(value, val, startPosition);
 		} else {
-			special = new NwcTextString(value);
+			result = new NwcTextString(value, startPosition);
 		}
-		return special;
+
+		LOGGER.debug("--> {}", result);
+		return result;
 	}
 
 	private NwcTextValue parseNumbers() {
+		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextValue result;
+
+		final Position startPosition = buffer.position();
+
 		final List<BigDecimal> numbers = new ArrayList<>();
 		BigDecimal number = buffer.readBigDecimal();
 		if (number == null) {
@@ -268,7 +295,9 @@ public class NwcTextParser {
 			}
 			numbers.add(number);
 		}
-		result = new NwcTextValue(NwcTextValue.Type.NUMBER, numbers);
+		result = new NwcTextValue(NwcTextValue.Type.NUMBER, numbers, startPosition);
+
+		LOGGER.debug("--> {}", result);
 		return result;
 	}
 
@@ -291,6 +320,8 @@ public class NwcTextParser {
 		LOGGER.debug("<-- {}", buffer.position());
 		final NwcTextValue result;
 
+		final Position startPosition = buffer.position();
+
 		if (buffer.off()) {
 			throw new ParserException(error("Unexpected end of file while parsing value", buffer.position()));
 		}
@@ -300,7 +331,7 @@ public class NwcTextParser {
 			sb.append(buffer.current());
 			buffer.next();
 		}
-		result = new NwcTextValue(type, sb.toString());
+		result = new NwcTextValue(type, sb.toString(), startPosition);
 
 		LOGGER.debug("--> {}", result);
 		return result;

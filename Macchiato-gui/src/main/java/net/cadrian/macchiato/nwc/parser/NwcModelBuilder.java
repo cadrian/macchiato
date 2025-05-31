@@ -1,0 +1,784 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiato.nwc.parser;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import net.cadrian.macchiato.common.parser.ParserException;
+import net.cadrian.macchiato.nwc.model.Bar;
+import net.cadrian.macchiato.nwc.model.BarNumbers;
+import net.cadrian.macchiato.nwc.model.Dynamics;
+import net.cadrian.macchiato.nwc.model.Editor;
+import net.cadrian.macchiato.nwc.model.EndingBar;
+import net.cadrian.macchiato.nwc.model.Font;
+import net.cadrian.macchiato.nwc.model.Fonts;
+import net.cadrian.macchiato.nwc.model.Lyrics;
+import net.cadrian.macchiato.nwc.model.LyricsAlignment;
+import net.cadrian.macchiato.nwc.model.LyricsPlacement;
+import net.cadrian.macchiato.nwc.model.Margins;
+import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.PageSetup;
+import net.cadrian.macchiato.nwc.model.Score;
+import net.cadrian.macchiato.nwc.model.SongInfo;
+import net.cadrian.macchiato.nwc.model.Staff;
+import net.cadrian.macchiato.nwc.model.StaffInstrument;
+import net.cadrian.macchiato.nwc.model.StaffLabels;
+import net.cadrian.macchiato.nwc.model.StaffProperties;
+import net.cadrian.macchiato.nwc.model.StandardBar;
+import net.cadrian.macchiato.nwc.model.Visibility;
+import net.cadrian.macchiato.nwc.model.VisibleElement;
+import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
+
+public class NwcModelBuilder {
+
+	private static final String ERROR_INVALID_TYPE = "Invalid type";
+	private static final String ERROR_INVALID_VALUE = "Invalid value";
+
+	private final String filename;
+
+	public NwcModelBuilder(final String filename) {
+		this.filename = filename;
+	}
+
+	public Score read() throws IOException {
+		final NwcTextParser parser = new NwcTextParser(filename);
+		final NwcText text = parser.parse();
+		return parseNwcText(text);
+	}
+
+	private Score parseNwcText(final NwcText text) {
+		final Score result = new Score(text.getHeader());
+		int i = 0;
+		while (i < text.size()) {
+			final NwcTextElement element = text.get(i);
+			switch (element.getElementType()) {
+			case "Editor":
+				parseEditorElement(result.getProperties().getEditor(), element);
+				i++;
+				break;
+			case "SongInfo":
+				parseSongInfoElement(result.getProperties().getSongInfo(), element);
+				i++;
+				break;
+			case "PgSetup":
+				parsePageSetupElement(result.getProperties().getPageSetup(), element);
+				i++;
+				break;
+			case "PgMargins":
+				parsePageMarginsElement(result.getProperties().getPageSetup().getMargins(), element);
+				i++;
+				break;
+			case "Font":
+				parseFontElement(result.getProperties().getPageSetup().getFonts(), element);
+				i++;
+				break;
+			case "AddStaff":
+				final int o = i;
+				i = parseStaff(text, result, o);
+				if (i == o) {
+					throw new ParserException(
+							element.getStartPosition().error("Parse error: parser stuck at line " + i));
+				}
+				break;
+			default:
+				throw new ParserException(
+						element.getStartPosition().error("Unexpected element: " + element.getElementType()));
+			}
+		}
+		return result;
+	}
+
+	private void parseEditorElement(final Editor editor, final NwcTextElement element) {
+		final NwcTextValue activeStaff = element.getValue("ActiveStaff");
+		if (activeStaff != null) {
+			editor.setActiveStaff(getInteger(activeStaff));
+		}
+		final NwcTextValue caretIndex = element.getValue("CaretIndex");
+		if (caretIndex != null) {
+			editor.setCaretIndex(getInteger(caretIndex));
+		}
+		final NwcTextValue caretPos = element.getValue("CaretPos");
+		if (caretPos != null) {
+			editor.setCaretPos(getInteger(caretPos));
+		}
+	}
+
+	private void parseSongInfoElement(final SongInfo songInfo, final NwcTextElement element) {
+		final NwcTextValue title = element.getValue("Title");
+		if (title != null) {
+			songInfo.setTitle(getString(title));
+		}
+		final NwcTextValue author = element.getValue("Author");
+		if (author != null) {
+			songInfo.setAuthor(getString(author));
+		}
+		final NwcTextValue lyricist = element.getValue("Lyricist");
+		if (lyricist != null) {
+			songInfo.setLyricist(getString(lyricist));
+		}
+		final NwcTextValue copyright1 = element.getValue("Copyright1");
+		if (copyright1 != null) {
+			songInfo.setCopyright1(getString(copyright1));
+		}
+		final NwcTextValue copyright2 = element.getValue("Copyright2");
+		if (copyright2 != null) {
+			songInfo.setCopyright2(getString(copyright2));
+		}
+	}
+
+	private void parsePageSetupElement(final PageSetup pageSetup, final NwcTextElement element) {
+		final NwcTextValue staffSize = element.getValue("StaffSize");
+		if (staffSize != null) {
+			pageSetup.setStaffSize(getFloat(staffSize));
+		}
+		final NwcTextValue zoom = element.getValue("Zoom");
+		if (zoom != null) {
+			pageSetup.setZoom(getInteger(zoom));
+		}
+		final NwcTextValue titlePage = element.getValue("TitlePage");
+		if (titlePage != null) {
+			pageSetup.setTitlePage(getBoolean(titlePage));
+		}
+		final NwcTextValue justifyVertically = element.getValue("JustifyVertically");
+		if (justifyVertically != null) {
+			pageSetup.setJustifyVertically(getBoolean(justifyVertically));
+		}
+		final NwcTextValue printSystemSepMark = element.getValue("PrintSystemSepMark");
+		if (printSystemSepMark != null) {
+			pageSetup.setPrintSystemSeparatorMark(getBoolean(printSystemSepMark));
+		}
+		final NwcTextValue extendLastSystem = element.getValue("ExtendLastSystem");
+		if (extendLastSystem != null) {
+			pageSetup.setExtendLastSystem(getBoolean(extendLastSystem));
+		}
+		final NwcTextValue durationPadding = element.getValue("DurationPadding");
+		if (durationPadding != null) {
+			pageSetup.setDurationPadding(getBoolean(durationPadding));
+		}
+		final NwcTextValue pageNumbers = element.getValue("PageNumbers");
+		if (pageNumbers != null) {
+			pageSetup.setPageNumbers(getInteger(pageNumbers));
+		}
+		final NwcTextValue staffLabels = element.getValue("StaffLabels");
+		if (staffLabels != null) {
+			final StaffLabels value = StaffLabels.of(getSpecial(staffLabels));
+			if (value == null) {
+				throw new ParserException(staffLabels.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			pageSetup.setStaffLabels(value);
+		}
+		final NwcTextValue barNumbers = element.getValue("BarNumbers");
+		if (barNumbers != null) {
+			final BarNumbers value = BarNumbers.of(getSpecial(barNumbers));
+			if (value == null) {
+				throw new ParserException(barNumbers.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			pageSetup.setBarNumbers(value);
+		}
+		final NwcTextValue startingBar = element.getValue("StartingBar");
+		if (startingBar != null) {
+			pageSetup.setStartingBar(getInteger(startingBar));
+		}
+	}
+
+	private void parsePageMarginsElement(final Margins margins, final NwcTextElement element) {
+		final NwcTextValue left = element.getValue("Left");
+		if (left != null) {
+			margins.setLeft(getFloat(left));
+		}
+		final NwcTextValue top = element.getValue("Top");
+		if (top != null) {
+			margins.setTop(getFloat(top));
+		}
+		final NwcTextValue right = element.getValue("Right");
+		if (right != null) {
+			margins.setRight(getFloat(right));
+		}
+		final NwcTextValue bottom = element.getValue("Bottom");
+		if (bottom != null) {
+			margins.setBottom(getFloat(bottom));
+		}
+		final NwcTextValue mirror = element.getValue("Mirror");
+		if (mirror != null) {
+			margins.setMirror(getBoolean(mirror));
+		}
+	}
+
+	private void parseFontElement(final Fonts fonts, final NwcTextElement element) {
+		final Font font;
+		final NwcTextValue style = element.getValue("Style");
+		if (style == null) {
+			throw new ParserException(element.getStartPosition().error("Missing font Style"));
+		}
+		font = fonts.getFont(getSpecial(style));
+		final NwcTextValue typeface = element.getValue("Typeface");
+		if (typeface == null) {
+			throw new ParserException(element.getStartPosition().error("Missing font Typeface"));
+		}
+		font.setTypeface(getString(typeface));
+		final NwcTextValue size = element.getValue("Size");
+		if (size == null) {
+			throw new ParserException(element.getStartPosition().error("Missing font Size"));
+		}
+		font.setSize(getFloat(size));
+		final NwcTextValue bold = element.getValue("Bold");
+		if (bold != null) {
+			font.setBold(getBoolean(bold));
+		}
+		final NwcTextValue italic = element.getValue("Italic");
+		if (italic != null) {
+			font.setItalic(getBoolean(italic));
+		}
+		final NwcTextValue charSet = element.getValue("CharSet");
+		if (charSet != null) {
+			font.setCharSet(getInteger(charSet));
+		}
+	}
+
+	private int parseStaff(final NwcText text, final Score score, int i) {
+		final Staff staff = new Staff();
+
+		parseStaffHeader(staff, text.get(i));
+		i++;
+
+		boolean done = false;
+		do {
+			final NwcTextElement element = text.get(i);
+			switch (element.getElementType()) {
+			case "StaffProperties":
+				parseStaffPropertiesElement(staff.getProperties(), element);
+				i++;
+				break;
+			case "StaffInstrument":
+				parseStaffInstrumentElement(staff.getInstrument(), element);
+				i++;
+				break;
+			case "Lyrics":
+				parseLyricsElement(staff.getLyrics(), element);
+				i++;
+				break;
+			case "Lyric1", "Lyric2", "Lyric3", "Lyric4", "Lyric5", "Lyric6", "Lyric7", "Lyric8":
+				parseLyricsTextElement(staff.getLyrics(), element);
+				i++;
+				break;
+			case "AddStaff":
+				done = true;
+				break;
+			default:
+				parseStaffElement(staff, element);
+				i++;
+			}
+		} while (i < text.size() && !done);
+		score.addStaff(staff);
+		return i;
+	}
+
+	private void parseStaffHeader(final Staff staff, final NwcTextElement element) {
+		final NwcTextValue name = element.getValue("Name");
+		if (name != null) {
+			staff.setName(getString(name));
+		}
+		final NwcTextValue label = element.getValue("Label");
+		if (label != null) {
+			staff.setLabel(getString(label));
+		}
+		final NwcTextValue labelAbbr = element.getValue("LabelAbbr");
+		if (labelAbbr != null) {
+			staff.setLabelAbbr(getString(labelAbbr));
+		}
+		final NwcTextValue group = element.getValue("Group");
+		if (group != null) {
+			staff.setGroup(getString(group));
+		}
+	}
+
+	private void parseStaffPropertiesElement(final StaffProperties properties, final NwcTextElement element) {
+		final NwcTextValue endingBar = element.getValue("EndingBar");
+		if (endingBar != null) {
+			final EndingBar value = EndingBar.of(getSpecial(endingBar));
+			if (value == null) {
+				throw new ParserException(endingBar.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			properties.setEndingBar(value);
+		}
+		final NwcTextValue visible = element.getValue("Visible");
+		if (visible != null) {
+			properties.setVisible(getBoolean(visible));
+		}
+		final NwcTextValue boundaryTop = element.getValue("BoundaryTop");
+		if (boundaryTop != null) {
+			properties.setBoundaryTop(getInteger(boundaryTop));
+		}
+		final NwcTextValue boundaryBottom = element.getValue("BoundaryBottom");
+		if (boundaryBottom != null) {
+			properties.setBoundaryBottom(getInteger(boundaryBottom));
+		}
+		final NwcTextValue lines = element.getValue("Lines");
+		if (lines != null) {
+			properties.setLines(getInteger(lines));
+		}
+		final NwcTextValue withNextStaff = element.getValue("WithNextStaff");
+		if (withNextStaff != null) {
+			for (final NwcTextString opt : getSpecials(withNextStaff)) {
+				switch (opt.getValue()) {
+				case "Bracket":
+					properties.getWithNextStaff().setBracket(true);
+					break;
+				case "Brace":
+					properties.getWithNextStaff().setBrace(true);
+					break;
+				case "ConnectBars":
+					properties.getWithNextStaff().setConnectBars(true);
+					break;
+				case "Layer":
+					properties.getWithNextStaff().setLayer(true);
+					break;
+				default:
+					throw new ParserException(opt.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+			}
+		}
+		final NwcTextValue color = element.getValue("Color");
+		if (color != null) {
+			properties.setColor(getSpecial(color));
+		}
+		final NwcTextValue muted = element.getValue("Muted");
+		if (muted != null) {
+			properties.setMuted(getBoolean(muted));
+		}
+		final NwcTextValue volume = element.getValue("Volume");
+		if (volume != null) {
+			properties.setVolume(getInteger(volume));
+		}
+		final NwcTextValue stereoPan = element.getValue("StereoPan");
+		if (stereoPan != null) {
+			properties.setStereoPan(getInteger(stereoPan));
+		}
+		final NwcTextValue device = element.getValue("Device");
+		if (device != null) {
+			properties.setDevice(getInteger(device));
+		}
+		final NwcTextValue channel = element.getValue("Channel");
+		if (channel != null) {
+			properties.setStereoPan(getInteger(channel));
+		}
+	}
+
+	private void parseStaffInstrumentElement(final StaffInstrument instrument, final NwcTextElement element) {
+		final NwcTextValue name = element.getValue("Name");
+		if (name != null) {
+			instrument.setName(getString(name));
+		}
+		final NwcTextValue patch = element.getValue("Patch");
+		if (patch != null) {
+			instrument.setPatch(getInteger(patch));
+		}
+		final NwcTextValue bank = element.getValue("Bank");
+		if (bank != null) {
+			final List<Integer> bankValues = getIntegers(bank);
+			if (bankValues.size() != 2) {
+				throw new ParserException(bank.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			instrument.setBankMSB(bankValues.get(0));
+			instrument.setBankLSB(bankValues.get(1));
+		}
+		final NwcTextValue transposition = element.getValue("Trans");
+		if (transposition != null) {
+			instrument.setTransposition(getInteger(transposition));
+		}
+		final NwcTextValue dynVel = element.getValue("DynVel");
+		if (dynVel != null) {
+			final List<Integer> dynVelValues = getIntegers(dynVel);
+			if (dynVelValues.size() != 8) {
+				throw new ParserException(dynVel.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			instrument.setDynVel(Dynamics.PIANISSISSIMO, dynVelValues.get(0));
+			instrument.setDynVel(Dynamics.PIANISSIMO, dynVelValues.get(1));
+			instrument.setDynVel(Dynamics.PIANISSIMO, dynVelValues.get(2));
+			instrument.setDynVel(Dynamics.MEZZO_PIANO, dynVelValues.get(3));
+			instrument.setDynVel(Dynamics.MEZZO_FORTE, dynVelValues.get(4));
+			instrument.setDynVel(Dynamics.FORTE, dynVelValues.get(5));
+			instrument.setDynVel(Dynamics.FORTISSIMO, dynVelValues.get(6));
+			instrument.setDynVel(Dynamics.FORTISSIMIMO, dynVelValues.get(7));
+		}
+	}
+
+	private void parseLyricsElement(final Lyrics lyrics, final NwcTextElement element) {
+		final NwcTextValue placement = element.getValue("Placement");
+		if (placement != null) {
+			final LyricsPlacement value = LyricsPlacement.of(getSpecial(placement));
+			if (value == null) {
+				throw new ParserException(placement.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			lyrics.setPlacement(value);
+		}
+		final NwcTextValue alignment = element.getValue("Align");
+		if (alignment != null) {
+			final LyricsAlignment value = LyricsAlignment.of(getSpecial(alignment));
+			if (value == null) {
+				throw new ParserException(alignment.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			lyrics.setAlignment(value);
+		}
+		final NwcTextValue offset = element.getValue("Offset");
+		if (offset != null) {
+			lyrics.setOffset(getInteger(offset));
+		}
+	}
+
+	private void parseLyricsTextElement(final Lyrics lyrics, final NwcTextElement element) {
+		final NwcTextValue textValue = element.getValue("Text");
+		if (textValue == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final String text = getString(textValue);
+		if (text == null) {
+			throw new ParserException(textValue.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		switch (element.getElementType()) {
+		case "Lyric1":
+			lyrics.setLyrics(0, text);
+			break;
+		case "Lyric2":
+			lyrics.setLyrics(1, text);
+			break;
+		case "Lyric3":
+			lyrics.setLyrics(2, text);
+			break;
+		case "Lyric4":
+			lyrics.setLyrics(3, text);
+			break;
+		case "Lyric5":
+			lyrics.setLyrics(4, text);
+			break;
+		case "Lyric6":
+			lyrics.setLyrics(5, text);
+			break;
+		case "Lyric7":
+			lyrics.setLyrics(6, text);
+			break;
+		case "Lyric8":
+			lyrics.setLyrics(7, text);
+			break;
+		default:
+			throw new ParserException(
+					element.getStartPosition().error("Unexpected element: " + element.getElementType()));
+		}
+	}
+
+	private void parseStaffElement(final Staff staff, final NwcTextElement element) {
+		switch (element.getElementType()) {
+		case "Bar":
+			parseBar(staff, element);
+			break;
+		case "Boundary":
+			parseBoundary(staff.getLastBar(), element);
+			break;
+		case "Chord":
+			parseChord(staff.getLastBar(), element);
+			break;
+		case "Clef":
+			parseClef(staff.getLastBar(), element);
+			break;
+		case "Dynamic":
+			parseDynamic(staff.getLastBar(), element);
+			break;
+		case "DynamicVariance":
+			parseDynamicVariance(staff.getLastBar(), element);
+			break;
+		case "Key":
+			parseKey(staff.getLastBar(), element);
+			break;
+		case "Marker":
+			parseMarker(staff.getLastBar(), element);
+			break;
+		case "Note":
+			parseNote(staff.getLastBar(), element);
+			break;
+		case "PerformanceStyle":
+			parsePerformanceStyle(staff.getLastBar(), element);
+			break;
+		case "Rest":
+			parseRest(staff.getLastBar(), element);
+			break;
+		case "RestChord":
+			parseRestChord(staff.getLastBar(), element);
+			break;
+		case "RestMultiBar":
+			parseMultiRestBar(staff, element);
+			break;
+		case "Tempo":
+			parseTempo(staff.getLastBar(), element);
+			break;
+		case "Text":
+			parseText(staff.getLastBar(), element);
+			break;
+		case "TimeSig":
+			parseTimeSig(staff.getLastBar(), element);
+			break;
+		case "User":
+			parseUser(staff.getLastBar(), element);
+			break;
+		default:
+			throw new ParserException(
+					element.getStartPosition().error("Unexpected element: " + element.getElementType()));
+		}
+	}
+
+	private void parseVisibility(final VisibleElement abstractElement, final NwcTextElement element) {
+		final NwcTextValue visibility = element.getValue("Visibility");
+		if (visibility != null) {
+			final Visibility value = Visibility.of(getSpecial(visibility));
+			if (value == null) {
+				throw new ParserException(visibility.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			abstractElement.setVisibility(value);
+		}
+		final NwcTextValue color = element.getValue("Color");
+		if (color != null) {
+			abstractElement.setColor(getSpecial(color));
+		}
+	}
+
+	private void parseBar(final Staff staff, final NwcTextElement element) {
+		final StandardBar newBar = staff.addStandardBar();// XBarCnt,SysBreak,Style
+		final NwcTextValue sysBreak = element.getValue("SysBreak");
+		if (sysBreak != null) {
+			newBar.setSysBreak(getBoolean(sysBreak));
+		}
+		final NwcTextValue xBarCnt = element.getValue("XBarCnt");
+		if (xBarCnt != null) {
+			newBar.setExcludeFromBarCount(getBoolean(xBarCnt));
+		}
+		parseVisibility(newBar, element);
+	}
+
+	private void parseBoundary(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseChord(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseClef(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseDynamic(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseDynamicVariance(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseKey(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseMarker(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseNote(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parsePerformanceStyle(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseRest(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseRestChord(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseMultiRestBar(final Staff staff, final NwcTextElement element) {
+		final NwcTextValue count = element.getValue("NumBars");
+		if (count == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final MultiRestBar newBar = staff.addMultiBar(getInteger(count));
+		final NwcTextValue printOnce = element.getValue("PrintOnce");
+		if (printOnce != null) {
+			newBar.setPrintOnce(getBoolean(printOnce));
+		}
+		final NwcTextValue whenHidden = element.getValue("WhenHidden");
+		for (final NwcTextString string : getSpecials(whenHidden)) {
+			switch (string.getValue()) {
+			case "ShowBars":
+				newBar.setShowBars(true);
+				break;
+			case "ShowRests":
+				newBar.setShowRests(true);
+				break;
+			default:
+				throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+		}
+		parseVisibility(newBar, element);
+	}
+
+	private void parseTempo(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseText(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	// Basic value getters
+
+	private void parseTimeSig(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseUser(final Bar currentBar, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private int getInteger(final NwcTextValue value) {
+		try {
+			return getBigDecimal(value).intValueExact();
+		} catch (final ArithmeticException e) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+	private List<Integer> getIntegers(final NwcTextValue value) {
+		try {
+			final List<BigDecimal> values = getBigDecimals(value);
+			final List<Integer> result = new ArrayList<>(values.size());
+			for (final BigDecimal val : values) {
+				result.add(val.intValueExact());
+			}
+			return result;
+		} catch (final ArithmeticException e) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+	private float getFloat(final NwcTextValue value) {
+		try {
+			return getBigDecimal(value).floatValue();
+		} catch (final ArithmeticException e) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+	private BigDecimal getBigDecimal(final NwcTextValue value) {
+		final List<BigDecimal> values = getBigDecimals(value);
+		if (values.size() != 1) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final BigDecimal result = values.get(0);
+		if (result == null) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		return result;
+	}
+
+	private List<BigDecimal> getBigDecimals(final NwcTextValue value) {
+		if (value.getType() != Type.NUMBER) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		}
+		@SuppressWarnings("unchecked")
+		final List<BigDecimal> values = (List<BigDecimal>) value.getValue();
+		return values;
+	}
+
+	private String getString(final NwcTextValue value) {
+		if (value.getType() != Type.STRING) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		}
+		return (String) value.getValue();
+	}
+
+	private String getSpecial(final NwcTextValue value) {
+		if (value.getType() != Type.SPECIAL) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		}
+		@SuppressWarnings("unchecked")
+		final List<NwcTextSpecial<?>> values = (List<NwcTextSpecial<?>>) value.getValue();
+		if (values.size() != 1) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		if (values.get(0) instanceof final NwcTextString string) {
+			final String result = string.getValue();
+			if (result == null) {
+				throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			return result;
+		} else {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+	private List<NwcTextString> getSpecials(final NwcTextValue value) {
+		if (value.getType() != Type.SPECIAL) {
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		}
+		@SuppressWarnings("unchecked")
+		final List<NwcTextSpecial<?>> values = (List<NwcTextSpecial<?>>) value.getValue();
+		final List<NwcTextString> result = new ArrayList<>(values.size());
+		for (final NwcTextSpecial<?> val : values) {
+			if (val instanceof final NwcTextString string) {
+				if (string.getValue() == null) {
+					throw new ParserException(val.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				result.add(string);
+			} else {
+				throw new ParserException(val.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+		}
+		return result;
+	}
+
+	private boolean getBoolean(final NwcTextValue value) {
+		final String special = getSpecial(value);
+		switch (special) {
+		case "Y":
+			return true;
+		case "N":
+			return false;
+		default:
+			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+	}
+
+}

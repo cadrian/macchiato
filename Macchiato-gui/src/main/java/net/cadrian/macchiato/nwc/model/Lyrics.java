@@ -1,0 +1,71 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiato.nwc.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Lyrics {
+
+	private LyricsPlacement placement = LyricsPlacement.BOTTOM;
+	private LyricsAlignment alignment = LyricsAlignment.STANDARD;
+	private int offset;
+
+	private final List<String> lyrics = new ArrayList<>();
+
+	Lyrics() {
+		// package only
+	}
+
+	public LyricsPlacement getPlacement() {
+		return placement;
+	}
+
+	public void setPlacement(final LyricsPlacement placement) {
+		this.placement = placement;
+	}
+
+	public LyricsAlignment getAlignment() {
+		return alignment;
+	}
+
+	public void setAlignment(final LyricsAlignment alignment) {
+		this.alignment = alignment;
+	}
+
+	public int getOffset() {
+		return offset;
+	}
+
+	public void setOffset(final int offset) {
+		this.offset = offset;
+	}
+
+	public String getLyrics(final int i) {
+		if (i >= 0 && i < lyrics.size()) {
+			return lyrics.get(i);
+		}
+		return null;
+	}
+
+	public void setLyrics(final int i, final String text) {
+		while (lyrics.size() <= i) {
+			lyrics.add(null);
+		}
+		lyrics.set(i, text);
+	}
+
+}

@@ -18,19 +18,23 @@ package net.cadrian.macchiato.nwc.parser;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.cadrian.macchiato.common.parser.Position;
+
 public class NwcTextElement {
 
 	private final String elementType;
 	private final Map<String, NwcTextValue> values = new HashMap<>();
 	private final String tag;
+	private final Position startPosition;
 
-	NwcTextElement(final String elementType) {
-		this(elementType, null);
+	NwcTextElement(final String elementType, final Position startPosition) {
+		this(elementType, null, startPosition);
 	}
 
-	public NwcTextElement(final String elementType, final String tag) {
+	public NwcTextElement(final String elementType, final String tag, final Position startPosition) {
 		this.elementType = elementType;
 		this.tag = tag;
+		this.startPosition = startPosition;
 	}
 
 	public String getElementType() {
@@ -39,6 +43,14 @@ public class NwcTextElement {
 
 	public String getTag() {
 		return tag;
+	}
+
+	public Position getStartPosition() {
+		return startPosition;
+	}
+
+	public NwcTextValue getValue(final String identifier) {
+		return values.get(identifier);
 	}
 
 	void addValue(final String identifier, final NwcTextValue value) {

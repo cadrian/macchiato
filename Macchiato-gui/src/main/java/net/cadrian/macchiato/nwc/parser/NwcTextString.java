@@ -15,16 +15,26 @@
  */
 package net.cadrian.macchiato.nwc.parser;
 
-public class NwcTextString implements NwcTextSpecial {
+import net.cadrian.macchiato.common.parser.Position;
+
+public class NwcTextString implements NwcTextSpecial<String> {
 
 	private final String value;
+	private Position startPosition;
+	
 
-	NwcTextString(final String value) {
+	NwcTextString(final String value, Position startPosition) {
 		this.value = value;
+		this.startPosition=startPosition;
 	}
 
 	public String getValue() {
 		return value;
+	}
+	
+	@Override
+	public Position getStartPosition() {
+		return startPosition;
 	}
 
 }

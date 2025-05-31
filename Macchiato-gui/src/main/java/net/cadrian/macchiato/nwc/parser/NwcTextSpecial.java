@@ -15,6 +15,12 @@
  */
 package net.cadrian.macchiato.nwc.parser;
 
-public interface NwcTextSpecial {
+import net.cadrian.macchiato.common.parser.Position;
+
+public interface NwcTextSpecial<T> {
+
+	Position getStartPosition();
+
+	T getValue();
 
 }

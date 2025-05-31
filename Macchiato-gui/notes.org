@@ -53,3 +53,5 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - Import/export to a standard file format such as musicxml
 - MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
 - Obviously native ability to use a Macchiato file for extra MIDI tuning
+- Save Device by name instead of by number in the options list (allows to reorder devices without having to modify old scores)
+- More colors (keep the default values: Default, Highlightx -- but allow the standard #rrggbb notation too)
