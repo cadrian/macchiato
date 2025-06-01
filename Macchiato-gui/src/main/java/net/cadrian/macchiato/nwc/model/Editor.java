@@ -46,7 +46,7 @@ public class Editor {
 	}
 
 	public void setCaretPos(final int cartPos) {
-		this.caretPos = cartPos;
+		caretPos = cartPos;
 	}
 
 }

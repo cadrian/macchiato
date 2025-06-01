@@ -37,16 +37,16 @@ public class StaffEditor extends JComponent {
 
 	private boolean focused;
 
-	private final List<BarEditor> bars = new ArrayList<>();
-	private final NoteEditor noteEditor;
+	private final List<MeasureEditor> measures = new ArrayList<>();
+	private final ScoreEditor scoreEditor;
 
 	private final MusicFont musicFont;
 	private final Glyph staffGlyph;
 
 	private int preferredWidth;
 
-	StaffEditor(final ApplicationContext context, final NoteEditor noteEditor) {
-		this.noteEditor = noteEditor;
+	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {
+		this.scoreEditor = scoreEditor;
 
 		musicFont = context.getMusicFont();
 		staffGlyph = musicFont.getGlyph("staff5Lines");
@@ -56,20 +56,20 @@ public class StaffEditor extends JComponent {
 		setFocusable(true);
 	}
 
-	public BarEditor addBar() {
-		final BarEditor bar = new BarEditor(this);
-		preferredWidth += bar.getPreferredWidth();
-		bars.add(bar);
+	public MeasureEditor addMeasure() {
+		final MeasureEditor measure = new MeasureEditor(this);
+		preferredWidth += measure.getPreferredWidth();
+		measures.add(measure);
 		revalidate();
-		return bar;
+		return measure;
 	}
 
-	public int getBarCount() {
-		return bars.size();
+	public int getMeasureCount() {
+		return measures.size();
 	}
 
-	public BarEditor getBar(final int index) {
-		return bars.get(index);
+	public MeasureEditor getMeasure(final int index) {
+		return measures.get(index);
 	}
 
 	public boolean isFocused() {
@@ -99,7 +99,7 @@ public class StaffEditor extends JComponent {
 			g2.setColor(Color.black);
 		}
 
-		final double zoom = noteEditor.getZoom();
+		final double zoom = scoreEditor.getZoom();
 		final float strokeWidth = (float) (zoom / 33.0);
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
@@ -116,15 +116,15 @@ public class StaffEditor extends JComponent {
 		// Draw the bars
 		int x = 0;
 		final int clipmax = clip.x + clip.width;
-		for (final BarEditor bar : bars) {
-			bar.setHeight(staffHeight);
-			final int barWidth = bar.getWidth();
+		for (final MeasureEditor measure : measures) {
+			measure.setHeight(staffHeight);
+			final int barWidth = measure.getWidth();
 			if (x + barWidth >= clip.x) {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
 				final Graphics2D g2b = (Graphics2D) g2.create();
-				bar.draw(g2b, x, y, zoom);
+				measure.draw(g2b, x, y, zoom);
 				g2b.dispose();
 			}
 			x += barWidth;
@@ -134,7 +134,7 @@ public class StaffEditor extends JComponent {
 	}
 
 	private void drawStaff(final Graphics2D g2, final double zoom, final int y) {
-		final double dx = staffGlyph.getWidth() * zoom / NoteEditor.DEFAULT_ZOOM;
+		final double dx = staffGlyph.getWidth() * zoom / ScoreEditor.DEFAULT_ZOOM;
 		double x = 0;
 		g2.setFont(musicFont.getFont(zoom));
 		while (x < getWidth()) {
@@ -147,17 +147,17 @@ public class StaffEditor extends JComponent {
 
 	@Override
 	public Dimension getPreferredSize() {
-		return new Dimension(preferredWidth, (int) (2 * noteEditor.getZoom() + .5));
+		return new Dimension(preferredWidth, (int) (2 * scoreEditor.getZoom() + .5));
 	}
 
-	void preferredWidthChanged(final BarEditor barEditor, final double preferredBarWidth) {
-		final int index = bars.indexOf(barEditor);
+	void preferredWidthChanged(final MeasureEditor barEditor, final double preferredBarWidth) {
+		final int index = measures.indexOf(barEditor);
 		if (index >= 0) {
-			noteEditor.preferredWidthChanged(this, index, preferredBarWidth);
+			scoreEditor.preferredWidthChanged(this, index, preferredBarWidth);
 		}
-		preferredWidth = (int) ((bars.stream().mapToDouble(BarEditor::getPreferredWidth).sum() + .5)
-				* noteEditor.getZoom());
-		noteEditor.computePreferredSize();
+		preferredWidth = (int) ((measures.stream().mapToDouble(MeasureEditor::getPreferredWidth).sum() + .5)
+				* scoreEditor.getZoom());
+		scoreEditor.computePreferredSize();
 	}
 
 }

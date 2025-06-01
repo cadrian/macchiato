@@ -34,7 +34,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
-import net.cadrian.macchiato.gui.editor.NoteEditor;
+import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.menu.FileActions;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 import net.cadrian.macchiato.nwc.model.Score;
@@ -60,8 +60,8 @@ public class MainFrame extends JFrame {
 		public void newFile() {
 			LOGGER.debug("new file");
 			// TODO select template (for now, open a blank editor)
-			final NoteEditor noteEditor = createEditor("Unsaved " + NEW_FILE_COUNTER.incrementAndGet(), null);
-			LOGGER.debug("new file created: {}", noteEditor.getName());
+			final ScoreEditor scoreEditor = createEditor("Unsaved " + NEW_FILE_COUNTER.incrementAndGet(), null);
+			LOGGER.debug("new file created: {}", scoreEditor.getName());
 		}
 
 		@Override
@@ -93,8 +93,8 @@ public class MainFrame extends JFrame {
 				try {
 					final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
 					final Score score = converter.read();
-					final NoteEditor noteEditor = createEditor(fileName, score);
-					LOGGER.debug("file opened: {}", noteEditor.getName());
+					final ScoreEditor scoreEditor = createEditor(fileName, score);
+					LOGGER.debug("file opened: {}", scoreEditor.getName());
 				} catch (final IOException e) {
 					LOGGER.debug("could not open file");
 				}
@@ -149,23 +149,23 @@ public class MainFrame extends JFrame {
 		setSize(800, 600);
 	}
 
-	private NoteEditor createEditor(final String title, final Score score) {
-		final NoteEditor noteEditor = new NoteEditor(title, context, menubar);
+	private ScoreEditor createEditor(final String title, final Score score) {
+		final ScoreEditor result = new ScoreEditor(title, context, menubar);
 
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());
-		final JScrollPane noteEditorScroll = new JScrollPane(noteEditor);
+		final JScrollPane noteEditorScroll = new JScrollPane(result);
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		if (score != null) {
-			new NoteEditorBuider(context, noteEditor).fillEditor(score);
+			new NoteEditorBuider(context, result).fillEditor(score);
 		}
 
-		noteEditor.requestFocusInWindow();
+		result.requestFocusInWindow();
 
 		addTab(title, noteEditorPanel);
 
-		return noteEditor;
+		return result;
 	}
 
 	private void addTab(final String title, final JPanel noteEditorPanel) {

@@ -26,10 +26,10 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
-import net.cadrian.macchiato.gui.editor.BarElement;
+import net.cadrian.macchiato.gui.editor.MeasureElement;
 import net.cadrian.macchiato.nwc.model.Rest;
 
-public class RestElement implements BarElement {
+public class RestElement implements MeasureElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(RestElement.class);
 

@@ -69,7 +69,7 @@ public class Font {
 	}
 
 	public void setCharSet(final int charset) {
-		this.charSet = charset;
+		charSet = charset;
 	}
 
 }

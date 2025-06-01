@@ -54,7 +54,7 @@ public abstract class VisibleElement {
 		color = element.color;
 		position = element.position;
 	}
-	
+
 	public abstract void accept(VisibleElementVisitor visitor);
 
 }

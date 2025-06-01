@@ -17,7 +17,7 @@ package net.cadrian.macchiato.gui.editor;
 
 import java.awt.Graphics2D;
 
-public interface BarElement {
+public interface MeasureElement {
 
 	double getPreferredWidth();
 

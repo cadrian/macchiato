@@ -38,9 +38,9 @@ import net.cadrian.macchiato.context.KeyActions;
 import net.cadrian.macchiato.gui.menu.FileMenu;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
-public class NoteEditor extends JComponent {
+public class ScoreEditor extends JComponent {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(NoteEditor.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreEditor.class);
 
 	private static final long serialVersionUID = 4176582520170180662L;
 
@@ -78,7 +78,7 @@ public class NoteEditor extends JComponent {
 
 	}
 
-	public NoteEditor(final String name, final ApplicationContext context, final MainMenuBar menubar) {
+	public ScoreEditor(final String name, final ApplicationContext context, final MainMenuBar menubar) {
 		this.context = context;
 		keyActions = new KeyActionsImpl();
 
@@ -197,15 +197,15 @@ public class NoteEditor extends JComponent {
 		double barWidth = preferredBarWidth;
 		for (final StaffEditor staff : staves) {
 			if (staff != staffEditor) {
-				if (index < staff.getBarCount()) {
-					barWidth = Math.max(preferredBarWidth, staff.getBar(index).getPreferredWidth());
+				if (index < staff.getMeasureCount()) {
+					barWidth = Math.max(preferredBarWidth, staff.getMeasure(index).getPreferredWidth());
 				}
 			}
 		}
 		final int finalBarWidth = (int) ((barWidth + .5) * zoom);
 		for (final StaffEditor staff : staves) {
-			if (index < staff.getBarCount()) {
-				staff.getBar(index).setWidth(finalBarWidth);
+			if (index < staff.getMeasureCount()) {
+				staff.getMeasure(index).setWidth(finalBarWidth);
 			}
 			while (barWidths.size() <= index) {
 				barWidths.add(0);

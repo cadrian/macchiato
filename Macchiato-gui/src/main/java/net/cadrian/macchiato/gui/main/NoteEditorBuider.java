@@ -1,8 +1,23 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
 package net.cadrian.macchiato.gui.main;
 
 import net.cadrian.macchiato.context.ApplicationContext;
-import net.cadrian.macchiato.gui.editor.BarEditor;
-import net.cadrian.macchiato.gui.editor.NoteEditor;
+import net.cadrian.macchiato.gui.editor.MeasureEditor;
+import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
@@ -21,25 +36,25 @@ import net.cadrian.macchiato.nwc.model.VisibleElementVisitor;
 class NoteEditorBuider implements VisibleElementVisitor {
 
 	private final ApplicationContext context;
-	private final NoteEditor noteEditor;
+	private final ScoreEditor scoreEditor;
 	private StaffEditor staffEditor;
-	private BarEditor barEditor;
+	private MeasureEditor barEditor;
 
-	NoteEditorBuider(final ApplicationContext context, final NoteEditor noteEditor) {
+	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
-		this.noteEditor = noteEditor;
+		this.scoreEditor = scoreEditor;
 	}
 
 	void fillEditor(final Score score) {
 		final int ns = score.getStaffCount();
 		for (int s = 0; s < ns; s++) {
 			final Staff staff = score.getStaff(s);
-			staffEditor = noteEditor.addStaff();
+			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
 			final int nb = staff.getBarCount();
 			for (int b = 0; b < nb; b++) {
 				final Bar bar = staff.getBar(b);
-				barEditor = staffEditor.addBar();
+				barEditor = staffEditor.addMeasure();
 				final int ne = bar.getElementsCount();
 				for (int e = 0; e < ne; e++) {
 					bar.getElement(e).accept(this);

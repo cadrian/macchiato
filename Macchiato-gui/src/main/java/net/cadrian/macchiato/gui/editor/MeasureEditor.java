@@ -22,17 +22,17 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class BarEditor {
+public class MeasureEditor {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(BarEditor.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(MeasureEditor.class);
 
-	private final List<BarElement> elements = new ArrayList<>();
+	private final List<MeasureElement> elements = new ArrayList<>();
 	private final StaffEditor staffEditor;
 	private int width;
 	private int height;
 	private double preferredWidth;
 
-	BarEditor(final StaffEditor staffEditor) {
+	MeasureEditor(final StaffEditor staffEditor) {
 		this.staffEditor = staffEditor;
 	}
 
@@ -56,13 +56,13 @@ public class BarEditor {
 		return preferredWidth;
 	}
 
-	public void addElement(final BarElement element) {
+	public void addElement(final MeasureElement element) {
 		elements.add(element);
 		refresh();
 		staffEditor.revalidate();
 	}
 
-	public void removeElement(final BarElement element) {
+	public void removeElement(final MeasureElement element) {
 		elements.remove(element);
 		refresh();
 		staffEditor.revalidate();
@@ -70,7 +70,7 @@ public class BarEditor {
 
 	private void refresh() {
 		final double oldPreferredWidth = preferredWidth;
-		preferredWidth = elements.stream().mapToDouble(BarElement::getPreferredWidth).sum();
+		preferredWidth = elements.stream().mapToDouble(MeasureElement::getPreferredWidth).sum();
 		if (preferredWidth != oldPreferredWidth) {
 			staffEditor.preferredWidthChanged(this, preferredWidth);
 		}
@@ -79,7 +79,7 @@ public class BarEditor {
 	void draw(final Graphics2D g2, final int x, final int y, final double zoom) {
 		double currentX = x;
 		final double currentY = y;
-		for (final BarElement element : elements) {
+		for (final MeasureElement element : elements) {
 			final Graphics2D g2e = (Graphics2D) g2.create();
 			element.draw(g2e, currentX, currentY, zoom);
 			g2e.dispose();

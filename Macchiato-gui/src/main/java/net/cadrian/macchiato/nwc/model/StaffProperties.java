@@ -63,7 +63,7 @@ public class StaffProperties {
 	}
 
 	public void setBoundaryBottom(final int boudaryBottom) {
-		this.boundaryBottom = boudaryBottom;
+		boundaryBottom = boudaryBottom;
 	}
 
 	public int getLines() {
