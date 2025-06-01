@@ -30,10 +30,15 @@ import java.util.List;
 
 import javax.swing.JComponent;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.KeyActions;
 
 public class NoteEditor extends JComponent {
+	
+	private static final Logger LOGGER = LoggerFactory.getLogger(NoteEditor.class);
 
 	private static final long serialVersionUID = 4176582520170180662L;
 
@@ -41,8 +46,10 @@ public class NoteEditor extends JComponent {
 	private final List<Integer> barWidths = new ArrayList<>();
 	private int focusedStaff;
 
+	private final String name;
 	private final ApplicationContext context;
 	private final KeyActions keyActions;
+
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -66,7 +73,8 @@ public class NoteEditor extends JComponent {
 
 	}
 
-	public NoteEditor(final ApplicationContext context) {
+	public NoteEditor(String name,final ApplicationContext context) {
+		this.name=name;
 		this.context = context;
 		keyActions = new KeyActionsImpl();
 
@@ -87,6 +95,7 @@ public class NoteEditor extends JComponent {
 		addFocusListener(new FocusAdapter() {
 			@Override
 			public void focusGained(final FocusEvent e) {
+				LOGGER.debug("Focused editor: {}", name);
 				context.setKeyActions(keyActions);
 			}
 		});

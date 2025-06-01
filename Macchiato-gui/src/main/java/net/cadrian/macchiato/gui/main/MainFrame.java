@@ -26,7 +26,6 @@ import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 
 import net.cadrian.macchiato.context.ApplicationContext;
-import net.cadrian.macchiato.context.KeyActions;
 import net.cadrian.macchiato.gui.editor.BarEditor;
 import net.cadrian.macchiato.gui.editor.NoteEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
@@ -62,7 +61,9 @@ public class MainFrame extends JFrame {
 	}
 
 	private void openExample() {
-		final NoteEditor noteEditor = new NoteEditor(context);
+		final String title = "example";
+
+		final NoteEditor noteEditor = new NoteEditor(title, context);
 
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());
@@ -93,7 +94,7 @@ public class MainFrame extends JFrame {
 
 		noteEditor.requestFocusInWindow();
 
-		addTab("example", noteEditorPanel);
+		addTab(title, noteEditorPanel);
 	}
 
 	private void addTab(final String title, final JPanel noteEditorPanel) {
