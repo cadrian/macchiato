@@ -16,6 +16,7 @@
 package net.cadrian.macchiato.context;
 
 import java.awt.event.InputEvent;
+import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -46,6 +47,9 @@ public class ApplicationContext {
 	private final AtomicReference<ToolsActions> toolsActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<HelpActions> helpActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<KeyActions> keyActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+
+	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
+			new File(System.getProperty("user.home")));
 
 	public ApplicationContext() {
 	}
@@ -141,6 +145,15 @@ public class ApplicationContext {
 		default:
 			System.out.println("Unhandled key pressed: " + keyCode);
 		}
+	}
+
+	public File getCurrentDirectory() {
+		return currentDirectory.get();
+	}
+
+	public void setCurrentDirectory(final File currentDirectory) {
+		assert currentDirectory.isDirectory();
+		this.currentDirectory.set(currentDirectory);
 	}
 
 }

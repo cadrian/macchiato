@@ -184,6 +184,7 @@ public class NoteEditor extends JComponent {
 	}
 
 	public void addBar() {
+		// TODO this is wrong. All staves do not have the same number of bars.
 		barWidths.add(0);
 		for (final StaffEditor staff : staves) {
 			staff.addBar();

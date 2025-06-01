@@ -86,7 +86,20 @@ class ButtonTabComponent extends JPanel {
 		this.pane = Objects.requireNonNull(pane);
 		setOpaque(false);
 
-		final JLabel label = new JLabel(title);
+		final JLabel label = new JLabel() {
+			private static final long serialVersionUID = 6642431354686113865L;
+
+			@Override
+			public String getText() {
+				// the title may have changed (e.g., when saved/saved as)
+				final int i = pane.indexOfTabComponent(ButtonTabComponent.this);
+				if (i != -1) {
+					return pane.getTitleAt(i);
+				}
+				// fall back to the given title
+				return title;
+			}
+		};
 
 		add(label);
 		label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 5));

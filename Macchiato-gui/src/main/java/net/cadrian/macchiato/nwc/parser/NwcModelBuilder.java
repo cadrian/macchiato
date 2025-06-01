@@ -303,7 +303,7 @@ public class NwcModelBuilder {
 				try {
 					parseStaffElement(staff, element);
 				} catch (final ParserException e) {
-					throw new ParserException(e.getMessage() + "\nBar: " + (staff.barCount() - 1 + startingBar), e);
+					throw new ParserException(e.getMessage() + "\nBar: " + (staff.getBarCount() - 1 + startingBar), e);
 				}
 				i++;
 			}

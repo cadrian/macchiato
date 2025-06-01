@@ -96,7 +96,7 @@ public class Staff {
 		return newBar;
 	}
 
-	public int barCount() {
+	public int getBarCount() {
 		return bars.size();
 	}
 
