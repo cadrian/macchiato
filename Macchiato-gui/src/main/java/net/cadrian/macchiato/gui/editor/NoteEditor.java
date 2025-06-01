@@ -37,7 +37,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.KeyActions;
 
 public class NoteEditor extends JComponent {
-	
+
 	private static final Logger LOGGER = LoggerFactory.getLogger(NoteEditor.class);
 
 	private static final long serialVersionUID = 4176582520170180662L;
@@ -46,10 +46,8 @@ public class NoteEditor extends JComponent {
 	private final List<Integer> barWidths = new ArrayList<>();
 	private int focusedStaff;
 
-	private final String name;
 	private final ApplicationContext context;
 	private final KeyActions keyActions;
-
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -73,11 +71,11 @@ public class NoteEditor extends JComponent {
 
 	}
 
-	public NoteEditor(String name,final ApplicationContext context) {
-		this.name=name;
+	public NoteEditor(final String name, final ApplicationContext context) {
 		this.context = context;
 		keyActions = new KeyActionsImpl();
 
+		setName(name);
 		setLayout(null);
 		setBackground(Color.lightGray);
 		setForeground(Color.black);
