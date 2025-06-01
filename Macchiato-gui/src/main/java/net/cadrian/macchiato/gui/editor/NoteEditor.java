@@ -35,6 +35,8 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.KeyActions;
+import net.cadrian.macchiato.gui.menu.FileMenu;
+import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
 public class NoteEditor extends JComponent {
 
@@ -71,7 +73,7 @@ public class NoteEditor extends JComponent {
 
 	}
 
-	public NoteEditor(final String name, final ApplicationContext context) {
+	public NoteEditor(final String name, final ApplicationContext context, final MainMenuBar menubar) {
 		this.context = context;
 		keyActions = new KeyActionsImpl();
 
@@ -95,6 +97,9 @@ public class NoteEditor extends JComponent {
 			public void focusGained(final FocusEvent e) {
 				LOGGER.debug("Focused editor: {}", name);
 				context.setKeyActions(keyActions);
+				final FileMenu fileMenu = menubar.getFileMenu();
+				fileMenu.getSaveItem().setEnabled(true);
+				fileMenu.getSaveAsItem().setEnabled(true);
 			}
 		});
 	}

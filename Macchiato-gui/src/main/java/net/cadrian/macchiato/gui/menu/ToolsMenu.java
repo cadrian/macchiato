@@ -40,18 +40,21 @@ public class ToolsMenu extends JMenu {
 		muteListItem = new JMenuItem("Mute List", KeyEvent.VK_M);
 		muteListItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0));
 		muteListItem.addActionListener(e -> context.getToolsActions().showMuteList());
+		muteListItem.setEnabled(false);
 		add(muteListItem);
 
 		addSeparator();
 
 		transposeStaffItem = new JMenuItem("Transpose Staff", KeyEvent.VK_T);
 		transposeStaffItem.addActionListener(e -> context.getToolsActions().showTransposeStaff());
+		transposeStaffItem.setEnabled(false);
 		add(transposeStaffItem);
 
 		addSeparator();
 
 		optionsItem = new JMenuItem("Options…", KeyEvent.VK_O);
 		optionsItem.addActionListener(e -> context.getToolsActions().showOptions());
+		optionsItem.setEnabled(false);
 		add(optionsItem);
 	}
 

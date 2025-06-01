@@ -51,10 +51,12 @@ public class EditMenu extends JMenu {
 		undoItem = new JMenuItem("Undo", KeyEvent.VK_U);
 		undoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK));
 		undoItem.addActionListener(e -> context.getEditActions().undo());
+		undoItem.setEnabled(false);
 		add(undoItem);
 		redoItem = new JMenuItem("Redo", KeyEvent.VK_R);
 		redoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK));
 		redoItem.addActionListener(e -> context.getEditActions().redo());
+		redoItem.setEnabled(false);
 		add(redoItem);
 
 		addSeparator();
@@ -62,14 +64,17 @@ public class EditMenu extends JMenu {
 		cutItem = new JMenuItem("Cut", KeyEvent.VK_T);
 		cutItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.CTRL_DOWN_MASK));
 		cutItem.addActionListener(e -> context.getEditActions().cut());
+		cutItem.setEnabled(false);
 		add(cutItem);
 		copyItem = new JMenuItem("Copy", KeyEvent.VK_C);
 		copyItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK));
 		copyItem.addActionListener(e -> context.getEditActions().copy());
+		copyItem.setEnabled(false);
 		add(copyItem);
 		pasteItem = new JMenuItem("Paste", KeyEvent.VK_P);
 		pasteItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
 		pasteItem.addActionListener(e -> context.getEditActions().paste());
+		pasteItem.setEnabled(false);
 		add(pasteItem);
 
 		addSeparator();
@@ -77,16 +82,19 @@ public class EditMenu extends JMenu {
 		removeChordNoteItem = new JMenuItem("Remove Chord Note", KeyEvent.VK_M);
 		removeChordNoteItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, InputEvent.CTRL_DOWN_MASK));
 		removeChordNoteItem.addActionListener(e -> context.getEditActions().removeChordNote());
+		removeChordNoteItem.setEnabled(false);
 		add(removeChordNoteItem);
 		beamItem = new JCheckBoxMenuItem("Beam", false);
 		beamItem.setMnemonic(KeyEvent.VK_B);
 		beamItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK));
 		beamItem.addActionListener(e -> context.getEditActions().setBeam(beamItem.isSelected()));
+		beamItem.setEnabled(false);
 		add(beamItem);
 		tripletItem = new JCheckBoxMenuItem("Triplet", false);
 		tripletItem.setMnemonic(KeyEvent.VK_T);
 		tripletItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK));
 		tripletItem.addActionListener(e -> context.getEditActions().setTriplet(tripletItem.isSelected()));
+		tripletItem.setEnabled(false);
 		add(tripletItem);
 
 		addSeparator();
@@ -94,18 +102,22 @@ public class EditMenu extends JMenu {
 		findItem = new JMenuItem("Find…", KeyEvent.VK_F);
 		findItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK));
 		findItem.addActionListener(e -> context.getEditActions().find());
+		findItem.setEnabled(false);
 		add(findItem);
 		findNextItem = new JMenuItem("Find Next…", KeyEvent.VK_N);
 		findNextItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0));
 		findNextItem.addActionListener(e -> context.getEditActions().findNext());
+		findNextItem.setEnabled(false);
 		add(findNextItem);
 		findPreviousItem = new JMenuItem("Find Previous…", KeyEvent.VK_V);
 		findPreviousItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK));
 		findPreviousItem.addActionListener(e -> context.getEditActions().findPrevious());
+		findPreviousItem.setEnabled(false);
 		add(findPreviousItem);
 		gotoItem = new JMenuItem("Goto…", KeyEvent.VK_G);
 		gotoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
 		gotoItem.addActionListener(e -> context.getEditActions().gotoBar());
+		gotoItem.setEnabled(false);
 		add(gotoItem);
 
 		addSeparator();
@@ -113,10 +125,12 @@ public class EditMenu extends JMenu {
 		lyricsItem = new JMenuItem("Lyrics…", KeyEvent.VK_L);
 		lyricsItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK));
 		lyricsItem.addActionListener(e -> context.getEditActions().showLyricsEditor());
+		lyricsItem.setEnabled(false);
 		add(lyricsItem);
 		propertiesItem = new JMenuItem("Properties…", KeyEvent.VK_P);
 		propertiesItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK));
 		propertiesItem.addActionListener(e -> context.getEditActions().showProperties());
+		propertiesItem.setEnabled(false);
 		add(propertiesItem);
 	}
 

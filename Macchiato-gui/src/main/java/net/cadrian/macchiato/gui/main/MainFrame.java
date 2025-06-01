@@ -63,7 +63,7 @@ public class MainFrame extends JFrame {
 	private void openExample() {
 		final String title = "example";
 
-		final NoteEditor noteEditor = new NoteEditor(title, context);
+		final NoteEditor noteEditor = new NoteEditor(title, context, menubar);
 
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());

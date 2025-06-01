@@ -46,11 +46,13 @@ public class ViewMenu extends JMenu {
 		showLabelPanelItem.setMnemonic(KeyEvent.VK_L);
 		showLabelPanelItem
 				.addActionListener(e -> context.getViewActions().showLabelPanel(showLabelPanelItem.isSelected()));
+		showLabelPanelItem.setEnabled(false);
 		add(showLabelPanelItem);
 		showBarNumberPanelItem = new JCheckBoxMenuItem("Show Bar Number Panel", true);
 		showBarNumberPanelItem.setMnemonic(KeyEvent.VK_B);
 		showBarNumberPanelItem.addActionListener(
 				e -> context.getViewActions().showBarNumberPanel(showBarNumberPanelItem.isSelected()));
+		showBarNumberPanelItem.setEnabled(false);
 		add(showBarNumberPanelItem);
 
 		addSeparator();
@@ -58,10 +60,12 @@ public class ViewMenu extends JMenu {
 		layeringInEditModeItem = new JCheckBoxMenuItem("Layering in Edit Mode", true);
 		layeringInEditModeItem.addActionListener(
 				e -> context.getViewActions().setLayeringInEditMode(layeringInEditModeItem.isSelected()));
+		layeringInEditModeItem.setEnabled(false);
 		add(layeringInEditModeItem);
 		viewerModeItem = new JCheckBoxMenuItem("Viewer Mode", false);
 		viewerModeItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0));
 		viewerModeItem.addActionListener(e -> context.getViewActions().setViewerMode(viewerModeItem.isSelected()));
+		viewerModeItem.setEnabled(false);
 		add(viewerModeItem);
 
 		addSeparator();
@@ -69,20 +73,24 @@ public class ViewMenu extends JMenu {
 		zoomInItem = new JMenuItem("Zoom In", KeyEvent.VK_I);
 		zoomInItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, InputEvent.CTRL_DOWN_MASK));
 		zoomInItem.addActionListener(e -> context.getViewActions().zoomIn());
+		zoomInItem.setEnabled(false);
 		add(zoomInItem);
 		zoomOutItem = new JMenuItem("Zoom Out", KeyEvent.VK_O);
 		zoomOutItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK));
 		zoomOutItem.addActionListener(e -> context.getViewActions().zoomOut());
+		zoomOutItem.setEnabled(false);
 		add(zoomOutItem);
 		resetZoomItem = new JMenuItem("Reset Zoom", KeyEvent.VK_R);
 		resetZoomItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_0, InputEvent.CTRL_DOWN_MASK));
 		resetZoomItem.addActionListener(e -> context.getViewActions().resetZoom());
+		resetZoomItem.setEnabled(false);
 		add(resetZoomItem);
 
 		addSeparator();
 
 		statusBarItem = new JCheckBoxMenuItem("Status Bar", true);
 		statusBarItem.addActionListener(e -> context.getViewActions().showStatusBar(statusBarItem.isSelected()));
+		statusBarItem.setEnabled(false);
 		add(statusBarItem);
 	}
 

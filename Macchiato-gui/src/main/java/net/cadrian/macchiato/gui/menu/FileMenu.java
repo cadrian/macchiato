@@ -54,11 +54,13 @@ public class FileMenu extends JMenu {
 		saveItem = new JMenuItem("Save", KeyEvent.VK_S);
 		saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK));
 		saveItem.addActionListener(e -> context.getFileActions().saveFile());
+		saveItem.setEnabled(false);
 		add(saveItem);
 		saveAsItem = new JMenuItem("Save As…", KeyEvent.VK_A);
 		saveAsItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
 		saveAsItem.addActionListener(e -> context.getFileActions().saveFileAs());
+		saveAsItem.setEnabled(false);
 		add(saveAsItem);
 		saveAllItem = new JMenuItem("Save All", KeyEvent.VK_L);
 		saveAllItem.addActionListener(e -> context.getFileActions().saveAllFiles());
@@ -69,10 +71,12 @@ public class FileMenu extends JMenu {
 		infoItem = new JMenuItem("Info", KeyEvent.VK_I);
 		infoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK));
 		infoItem.addActionListener(e -> context.getFileActions().showFileInfo());
+		infoItem.setEnabled(false);
 		add(infoItem);
 		addSeparator();
 		historyItem = new JMenuItem("History", KeyEvent.VK_H);
 		historyItem.addActionListener(e -> context.getFileActions().showFileHistory());
+		historyItem.setEnabled(false);
 		add(historyItem);
 	}
 
