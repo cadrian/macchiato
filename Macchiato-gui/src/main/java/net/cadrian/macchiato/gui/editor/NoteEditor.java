@@ -50,6 +50,8 @@ public class NoteEditor extends JComponent {
 		public void previousStaff() {
 			if (focusedStaff > 0) {
 				setFocusedStaff(focusedStaff - 1);
+			} else {
+				setFocusedStaff(staves.size() - 1);
 			}
 		}
 
@@ -57,6 +59,8 @@ public class NoteEditor extends JComponent {
 		public void nextStaff() {
 			if (focusedStaff < staves.size() - 1) {
 				setFocusedStaff(focusedStaff + 1);
+			} else {
+				setFocusedStaff(0);
 			}
 		}
 
