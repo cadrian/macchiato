@@ -77,8 +77,6 @@ public class RestElement implements MeasureElement {
 
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
-		// Note: x and y are already zoomed
-
 		final Font font = musicFont.getFont(zoom);
 		g2.setFont(font);
 

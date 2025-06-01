@@ -23,9 +23,9 @@ public interface MeasureElement {
 
 	/**
 	 * Draw this element.
-	 * 
+	 *
 	 * Note: x and y are already zoomed
-	 * 
+	 *
 	 * @param g2
 	 * @param x
 	 * @param y

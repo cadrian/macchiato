@@ -89,7 +89,7 @@ public class BarElement implements MeasureElement {
 	}
 
 	@Override
-	public double getPreferredWidth(double zoom) {
+	public double getPreferredWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
 	}
 
@@ -102,7 +102,7 @@ public class BarElement implements MeasureElement {
 	}
 
 	@Override
-	public double getGlyphWidth(double zoom) {
+	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 

@@ -20,6 +20,7 @@ import net.cadrian.macchiato.gui.editor.MeasureEditor;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
+import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.nwc.model.Bar;
@@ -74,8 +75,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	@Override
 	public void visitClef(final Clef clef) {
-		// TODO Auto-generated method stub
-
+		barEditor.addElement(new ClefElement(context, clef));
 	}
 
 	@Override
@@ -95,7 +95,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	@Override
-	public void visitClosingBar(ClosingBar closingBar) {
+	public void visitClosingBar(final ClosingBar closingBar) {
 		barEditor.setClosingBar(new BarElement(context, closingBar));
 	}
 
