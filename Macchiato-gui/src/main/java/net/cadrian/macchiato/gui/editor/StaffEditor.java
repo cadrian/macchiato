@@ -109,7 +109,9 @@ public class StaffEditor extends JComponent {
 		// So if I want to center on the 3rd (central) line, I need that kind of math.
 		// Later, we will have to adjust that to take into account the staff properties.
 		final int y = staffHeight * 3 / 4;
-		drawStaff(g2, zoom, y);
+		final Graphics2D g2s = (Graphics2D) g2.create();
+		drawStaff(g2s, zoom, y);
+		g2s.dispose();
 
 		// Draw the bars
 		int x = 0;
@@ -121,7 +123,9 @@ public class StaffEditor extends JComponent {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				bar.draw(g2, x, y, zoom);
+				final Graphics2D g2b = (Graphics2D) g2.create();
+				bar.draw(g2b, x, y, zoom);
+				g2b.dispose();
 			}
 			x += barWidth;
 		}
@@ -132,7 +136,6 @@ public class StaffEditor extends JComponent {
 	private void drawStaff(final Graphics2D g2, final double zoom, final int y) {
 		final double dx = staffGlyph.getWidth() * zoom / NoteEditor.DEFAULT_ZOOM;
 		double x = 0;
-		g2.setColor(Color.black);
 		g2.setFont(musicFont.getFont(zoom));
 		while (x < getWidth()) {
 			// here we don't round the x value, but truncate it. Make sure that there is no

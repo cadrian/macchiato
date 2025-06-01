@@ -19,7 +19,12 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class BarEditor {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(BarEditor.class);
 
 	private final List<BarElement> elements = new ArrayList<>();
 	private final StaffEditor staffEditor;
@@ -75,11 +80,14 @@ public class BarEditor {
 		double currentX = x;
 		final double currentY = y;
 		for (final BarElement element : elements) {
-			element.draw(g2, currentX, currentY, zoom);
+			final Graphics2D g2e = (Graphics2D) g2.create();
+			element.draw(g2e, currentX, currentY, zoom);
+			g2e.dispose();
 			currentX += element.getPreferredWidth() * zoom;
 		}
 
-		g2.drawLine((int)currentX, 18, (int)currentX, 80); // Draw a vertical line as an example
+		LOGGER.debug("x={} width={} y={} height={}", x, width, y, height);
+		g2.drawLine(x + width, y - height / 2, x + width, y); // Draw a vertical line as an example
 	}
 
 }

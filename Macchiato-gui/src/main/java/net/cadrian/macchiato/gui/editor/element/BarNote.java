@@ -121,7 +121,6 @@ public class BarNote implements BarElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		// Note: x and y are already zoomed
 
-		g2.setColor(Color.black);
 		final Font font = musicFont.getFont(zoom);
 		g2.setFont(font);
 
@@ -137,6 +136,7 @@ public class BarNote implements BarElement {
 		// Oh, well...
 		final int posy = (int) (y + .5 - (note.getPosition() + 4) * (lineMetrics.getAscent() / 16));
 
+		LOGGER.debug("note: ({},{})", posx, posy);
 		g2.drawString(glyphs, posx, posy);
 	}
 
