@@ -15,20 +15,37 @@
  */
 package net.cadrian.macchiato.common.parser;
 
+import java.io.IOException;
 import java.io.Serializable;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class Position implements Serializable {
 
 	private static final long serialVersionUID = -2289057144490764020L;
 
-	public static final Position NONE = new Position(null, 0);
+	private static final Logger LOGGER = LoggerFactory.getLogger(Position.class);
 
+	public static final Position NONE = new Position(null, null, 0);
+
+	private final ParserBuffer buffer;
 	public final String path;
 	public final int offset;
 
-	Position(final String path, final int position) {
+	Position(final ParserBuffer buffer, final String path, final int offset) {
+		this.buffer = buffer;
 		this.path = path;
-		offset = position;
+		this.offset = offset;
+	}
+
+	public String error(final String message) {
+		try {
+			return buffer == null ? message : buffer.error(message, this);
+		} catch (final IOException e) {
+			LOGGER.error("Cannot build error message", e);
+			return message;
+		}
 	}
 
 	@Override

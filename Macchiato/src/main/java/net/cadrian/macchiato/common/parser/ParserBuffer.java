@@ -132,7 +132,7 @@ public final class ParserBuffer {
 	}
 
 	public Position position() {
-		return new Position(path, offset);
+		return new Position(this, path, offset);
 	}
 
 	public void next() {
@@ -233,8 +233,8 @@ public final class ParserBuffer {
 				result.append('\n').append(error(null, position));
 			}
 		}
-		//result.append('\n').append("Buffer information:\neof=").append(eof)
-		//		.append("\nlength=").append(length).append("\noffset=").append(offset).append('\n');
+		// result.append('\n').append("Buffer information:\neof=").append(eof)
+		// .append("\nlength=").append(length).append("\noffset=").append(offset).append('\n');
 		return result.toString();
 	}
 
@@ -364,7 +364,7 @@ public final class ParserBuffer {
 			next();
 		}
 		if (off() || !Character.isDigit(current())) {
-			throw new ParserException("Invalid number: " + current() + " at " + offset);
+			throw new ParserException(error("Invalid number: " + current()));
 		}
 		do {
 			b.append(current());
@@ -374,7 +374,7 @@ public final class ParserBuffer {
 			b.append(current());
 			next();
 			if (off() || !Character.isDigit(current())) {
-				throw new ParserException("Invalid number: " + current() + " at " + offset);
+				throw new ParserException(error("Invalid number: " + current()));
 			}
 			do {
 				b.append(current());
