@@ -18,8 +18,11 @@ package net.cadrian.macchiato.gui.main;
 import java.awt.BorderLayout;
 
 import javax.swing.JFrame;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 
 import net.cadrian.macchiato.context.ApplicationContext;
@@ -32,9 +35,11 @@ public class MainFrame extends JFrame {
 
 	private static final long serialVersionUID = 8333866962573842094L;
 
-	private final NoteEditor noteEditor;
-
 	private final ApplicationContext context;
+
+	private final JTabbedPane tabs;
+
+	private final MainMenuBar menubar;
 
 	public MainFrame(final ApplicationContext context) {
 		super("Macchiato - Music Notation Editor");
@@ -43,12 +48,25 @@ public class MainFrame extends JFrame {
 		setResizable(true);
 
 		this.context = context;
-		noteEditor = new NoteEditor(context);
 
-		final JPanel content = new JPanel();
-		content.setLayout(new BorderLayout());
+		menubar = new MainMenuBar(context);
+		setJMenuBar(menubar);
+
+		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
+		setContentPane(tabs);
+
+		openExample();
+		setSize(800, 600);
+	}
+
+	private void openExample() {
+
+		final NoteEditor noteEditor = new NoteEditor(context);
+
+		final JPanel noteEditorPanel = new JPanel();
+		noteEditorPanel.setLayout(new BorderLayout());
 		final JScrollPane noteEditorScroll = new JScrollPane(noteEditor);
-		content.add(noteEditorScroll, BorderLayout.CENTER);
+		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		// TODO this is an example, remove it later
 
@@ -72,13 +90,19 @@ public class MainFrame extends JFrame {
 
 		// end of example
 
-		setContentPane(content);
-
 		noteEditor.requestFocusInWindow();
 
-		setJMenuBar(new MainMenuBar(context));
+		addTab("example", noteEditorPanel);
+	}
 
-		setSize(800, 600);
+	private void addTab(final String title, final JPanel noteEditorPanel) {
+		tabs.addTab(title, noteEditorPanel);
+		int index = tabs.indexOfComponent(noteEditorPanel);
+		// TODO need to ask to save before closing (if modified)
+		tabs.setTabComponentAt(index, new ButtonTabComponent(title, tabs, null));
+		final JMenuItem item = new JMenuItem(title);
+		item.addActionListener(e -> tabs.setSelectedIndex(tabs.indexOfComponent(noteEditorPanel)));
+		menubar.getWindowMenu().add(item);
 	}
 
 }

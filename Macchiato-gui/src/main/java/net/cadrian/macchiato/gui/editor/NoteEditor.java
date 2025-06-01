@@ -647,6 +647,8 @@ public class NoteEditor extends JComponent {
 				staff.paint(gs);
 			}
 		}
+		
+		g2.dispose();
 	}
 
 	public void addBar() {

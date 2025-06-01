@@ -114,6 +114,8 @@ public class StaffEditor extends JComponent {
 			}
 			x += barWidth;
 		}
+		
+		g2.dispose();
 	}
 
 	@Override

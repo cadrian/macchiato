@@ -36,8 +36,11 @@ class MainMenuBar extends JMenuBar {
 
 	private final ApplicationContext context;
 
+	private final JMenu windowMenu;
+
 	MainMenuBar(final ApplicationContext context) {
 		this.context = context;
+		windowMenu = createWindowMenu();
 
 		add(createFileMenu());
 		add(createEditMenu());
@@ -46,7 +49,12 @@ class MainMenuBar extends JMenuBar {
 		add(createInsertMenu());
 		add(createNotesMenu());
 		add(createToolsMenu());
+		add(windowMenu);
 		add(createHelpMenu());
+	}
+
+	public JMenu getWindowMenu() {
+		return windowMenu;
 	}
 
 	private JMenu createFileMenu() {
@@ -594,6 +602,13 @@ class MainMenuBar extends JMenuBar {
 		final JMenuItem optionsItem = new JMenuItem("Options…", KeyEvent.VK_O);
 		optionsItem.addActionListener(e -> context.getGuiActions().showOptions());
 		result.add(optionsItem);
+
+		return result;
+	}
+
+	private JMenu createWindowMenu() {
+		final JMenu result = new JMenu("Window");
+		result.setMnemonic(KeyEvent.VK_W);
 
 		return result;
 	}
