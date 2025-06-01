@@ -19,19 +19,15 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.cadrian.macchiato.context.ApplicationContext;
-
 public class BarEditor {
-
-	private final ApplicationContext context;
 
 	private final List<BarElement> elements = new ArrayList<>();
 	private final StaffEditor staffEditor;
 	private int width;
-	private int preferredWidth;
+	private int height;
+	private double preferredWidth;
 
-	BarEditor(final ApplicationContext context, final StaffEditor staffEditor) {
-		this.context = context;
+	BarEditor(final StaffEditor staffEditor) {
 		this.staffEditor = staffEditor;
 	}
 
@@ -43,7 +39,15 @@ public class BarEditor {
 		this.width = width;
 	}
 
-	public int getPreferredWidth() {
+	public int getHeight() {
+		return height;
+	}
+
+	public void setHeight(final int height) {
+		this.height = height;
+	}
+
+	public double getPreferredWidth() {
 		return preferredWidth;
 	}
 
@@ -60,21 +64,22 @@ public class BarEditor {
 	}
 
 	private void refresh() {
-		final int oldPreferredWidth = preferredWidth;
-		preferredWidth = elements.stream().mapToInt(BarElement::getPreferredWidth).sum();
+		final double oldPreferredWidth = preferredWidth;
+		preferredWidth = elements.stream().mapToDouble(BarElement::getPreferredWidth).sum();
 		if (preferredWidth != oldPreferredWidth) {
 			staffEditor.preferredWidthChanged(this, preferredWidth);
 		}
 	}
 
-	void draw(final Graphics2D g2) {
-		int currentX = 0;
+	void draw(final Graphics2D g2, final int x, final int y, final double zoom) {
+		double currentX = x;
+		final double currentY = y;
 		for (final BarElement element : elements) {
-			element.draw(g2, currentX, 0);
-			currentX += element.getPreferredWidth();
+			element.draw(g2, currentX, currentY, zoom);
+			currentX += element.getPreferredWidth() * zoom;
 		}
 
-		g2.drawLine(width, 18, width, 80); // Draw a vertical line as an example
+		g2.drawLine((int)currentX, 18, (int)currentX, 80); // Draw a vertical line as an example
 	}
 
 }

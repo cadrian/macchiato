@@ -38,11 +38,13 @@ public class MusicFont {
 	private static final GlyphImpl NULL_GLYPH = new GlyphImpl('\u0000', 0.0f);
 
 	private final Font font;
+	private final Map<Double, Font> fontCache = new HashMap<>();
 	private final Map<String, GlyphImpl> glyphMap = new HashMap<>();
+	private final Map<String, Double> engravingDefaults = new HashMap<>();
 
-	public MusicFont(final float size) {
+	public MusicFont() {
 		try (InputStream otf = getClass().getResourceAsStream("/fonts/bravura/redist/otf/Bravura.otf")) {
-			font = Font.createFont(Font.TRUETYPE_FONT, otf).deriveFont(size);
+			font = Font.createFont(Font.TRUETYPE_FONT, otf);
 		} catch (FontFormatException | IOException e) {
 			throw new IllegalStateException("Failed to load music font", e);
 		}
@@ -67,14 +69,21 @@ public class MusicFont {
 		try (InputStream metadata = getClass().getResourceAsStream("/fonts/bravura/redist/bravura_metadata.json")) {
 			final JsonObject root = JsonParser.parseReader(new InputStreamReader(metadata)).getAsJsonObject();
 
+			// Get engravingDefaults
+			final JsonObject engravingDefaults = root.getAsJsonObject("engravingDefaults");
+			for (final String engravingDefaultName : engravingDefaults.keySet()) {
+				final JsonElement engravingDefault = engravingDefaults.get(engravingDefaultName);
+				if (engravingDefault.isJsonPrimitive()) {
+					try {
+						this.engravingDefaults.put(engravingDefaultName, engravingDefault.getAsDouble());
+					} catch (final NumberFormatException nfe) {
+						// ignore
+					}
+				}
+			}
+
 			// Get glyphAdvanceWidths
 			final JsonObject glyphAdvanceWidths = root.getAsJsonObject("glyphAdvanceWidths");
-
-			// get glyphBBoxes
-			final JsonObject glyphBBoxes = root.getAsJsonObject("glyphBBoxes");
-
-			// get glyphsWithAnchors
-			final JsonObject glyphsWithAnchors = root.getAsJsonObject("glyphsWithAnchors");
 
 			// get glyphsWithAlternates
 			final JsonObject glyphsWithAlternates = root.getAsJsonObject("glyphsWithAlternates");
@@ -119,6 +128,26 @@ public class MusicFont {
 				}
 			}
 
+			// glyph bounding boxes
+			final JsonObject glyphBBoxes = root.getAsJsonObject("glyphBBoxes");
+			for (final String glyphName : glyphBBoxes.keySet()) {
+				final GlyphImpl glyph = glyphMap.get(glyphName);
+				if (glyph != null) {
+					final JsonObject bBoxes = glyphBBoxes.getAsJsonObject(glyphName);
+					final JsonArray bBoxNE = bBoxes.getAsJsonArray("bBoxNE");
+					final JsonArray bBoxSW = bBoxes.getAsJsonArray("bBoxSW");
+					final double xNE = bBoxNE.get(0).getAsDouble();
+					final double yNE = bBoxNE.get(1).getAsDouble();
+					final double xSW = bBoxSW.get(0).getAsDouble();
+					final double ySW = bBoxSW.get(1).getAsDouble();
+					glyph.setBoundingBoxNE(xNE, yNE);
+					glyph.setBoundingBoxSW(xSW, ySW);
+				}
+			}
+
+			// get glyphsWithAnchors
+			final JsonObject glyphsWithAnchors = root.getAsJsonObject("glyphsWithAnchors");
+
 			// get ligatures
 			final JsonObject ligatures = root.getAsJsonObject("ligatures");
 			for (final String ligatureName : ligatures.keySet()) {
@@ -131,12 +160,16 @@ public class MusicFont {
 		}
 	}
 
-	public Font getFont() {
-		return font;
+	public Font getFont(final double size) {
+		return fontCache.computeIfAbsent(size, s -> font.deriveFont(s.floatValue()));
 	}
 
 	public Glyph getGlyph(final String glyphName) {
 		return glyphMap.getOrDefault(glyphName, NULL_GLYPH);
+	}
+
+	public double getEngravingDefault(final String name) {
+		return engravingDefaults.get(name);
 	}
 
 }

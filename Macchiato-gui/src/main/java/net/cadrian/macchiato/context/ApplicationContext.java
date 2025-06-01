@@ -17,8 +17,6 @@ package net.cadrian.macchiato.context;
 
 import java.awt.event.InputEvent;
 import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import net.cadrian.macchiato.gui.menu.EditActions;
@@ -36,7 +34,7 @@ import net.cadrian.macchiato.gui.menu.ViewActions;
  */
 public class ApplicationContext {
 
-	private final Map<Float, MusicFont> musicFont = new HashMap<>();
+	private final MusicFont musicFont = new MusicFont();
 
 	private final AtomicReference<FileActions> fileActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<EditActions> editActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
@@ -126,8 +124,8 @@ public class ApplicationContext {
 		this.keyActions.set(keyActions != null ? keyActions : NoopGuiActions.INSTANCE);
 	}
 
-	public MusicFont getMusicFont(final float size) {
-		return musicFont.computeIfAbsent(size, s -> new MusicFont(s));
+	public MusicFont getMusicFont() {
+		return musicFont;
 	}
 
 	public void onKeyPressed(final int keyCode, final int modifiersEx) {

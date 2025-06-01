@@ -34,6 +34,7 @@ class NoteEditorBuider implements VisibleElementVisitor {
 		for (int s = 0; s < ns; s++) {
 			final Staff staff = score.getStaff(s);
 			staffEditor = noteEditor.addStaff();
+			staffEditor.setName(staff.getName());
 			final int nb = staff.getBarCount();
 			for (int b = 0; b < nb; b++) {
 				final Bar bar = staff.getBar(b);

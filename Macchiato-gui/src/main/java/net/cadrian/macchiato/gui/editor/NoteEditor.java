@@ -51,6 +51,11 @@ public class NoteEditor extends JComponent {
 	private final ApplicationContext context;
 	private final KeyActions keyActions;
 
+	// Default zoom is 50.0 (default staff size is twice that number => 100. That
+	// will change later.)
+	public static final double DEFAULT_ZOOM = 50.0;
+	private final double zoom = DEFAULT_ZOOM;
+
 	private final class KeyActionsImpl implements KeyActions {
 
 		@Override
@@ -147,6 +152,14 @@ public class NoteEditor extends JComponent {
 			preferredWidth = Math.max(preferredWidth, size.width);
 			preferredHeight += size.height;
 		}
+		int y = 0;
+		for (final StaffEditor staffEditor : staves) {
+			final Dimension size = staffEditor.getPreferredSize();
+			LOGGER.debug("staff {} bounds: x={} y={} w={} h={}", staffEditor.getName(), 0, y, preferredWidth,
+					size.height);
+			staffEditor.setBounds(0, y, preferredWidth, size.height);
+			y += size.height;
+		}
 		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 		setSize(preferredWidth, preferredHeight);
 		revalidate();
@@ -166,21 +179,22 @@ public class NoteEditor extends JComponent {
 		g2.setColor(getBackground());
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
+		int y = 0;
 		for (final StaffEditor staff : staves) {
-			staff.setBounds(0, staves.indexOf(staff) * 100, getWidth(), 100);
 			if (clip.intersects(staff.getBounds())) {
 				final Graphics2D gs = (Graphics2D) g2.create();
 				gs.setClip(staff.getBounds());
-				gs.translate(0, staves.indexOf(staff) * 100);
+				gs.translate(0, y);
 				staff.paint(gs);
 			}
+			y += staff.getHeight();
 		}
 
 		g2.dispose();
 	}
 
-	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final int preferredBarWidth) {
-		int barWidth = preferredBarWidth;
+	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final double preferredBarWidth) {
+		double barWidth = preferredBarWidth;
 		for (final StaffEditor staff : staves) {
 			if (staff != staffEditor) {
 				if (index < staff.getBarCount()) {
@@ -188,15 +202,20 @@ public class NoteEditor extends JComponent {
 				}
 			}
 		}
+		final int finalBarWidth = (int) ((barWidth + .5) * zoom);
 		for (final StaffEditor staff : staves) {
 			if (index < staff.getBarCount()) {
-				staff.getBar(index).setWidth(barWidth);
+				staff.getBar(index).setWidth(finalBarWidth);
 			}
 			while (barWidths.size() <= index) {
 				barWidths.add(0);
 			}
-			barWidths.set(index, barWidth);
+			barWidths.set(index, finalBarWidth);
 		}
+	}
+
+	public double getZoom() {
+		return zoom;
 	}
 
 }

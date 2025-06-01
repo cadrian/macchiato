@@ -17,10 +17,24 @@ package net.cadrian.macchiato.context;
 
 public interface Glyph {
 
+	public static class BoundingBox {
+		public double x;
+		public double y;
+
+		BoundingBox(final double x, final double y) {
+			this.x = x;
+			this.y = y;
+		}
+	}
+
 	char getCharacter();
 
 	float getWidth();
 
 	String getAlternateForName();
+
+	BoundingBox getBoundingBoxSW();
+
+	BoundingBox getBoundingBoxNE();
 
 }

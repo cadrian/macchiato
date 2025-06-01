@@ -20,12 +20,14 @@ class GlyphImpl implements Glyph {
 	private final char character;
 	private final float width;
 	private final String alternateForName;
+	private BoundingBox northEast;
+	private BoundingBox southWest;
 
 	GlyphImpl(final char character, final float width) {
 		this(character, width, null);
 	}
 
-	public GlyphImpl(final char character, final float width, final String alternateForName) {
+	GlyphImpl(final char character, final float width, final String alternateForName) {
 		this.character = character;
 		this.width = width;
 		this.alternateForName = alternateForName;
@@ -50,6 +52,24 @@ class GlyphImpl implements Glyph {
 	public String toString() {
 		return "GlyphCharacter [character=U+" + Integer.toHexString(character).toUpperCase() + ", width=" + width
 				+ ", alternateForName=" + alternateForName + "]";
+	}
+
+	@Override
+	public BoundingBox getBoundingBoxNE() {
+		return northEast;
+	}
+
+	void setBoundingBoxNE(final double x, final double y) {
+		northEast = new BoundingBox(x, y);
+	}
+
+	@Override
+	public BoundingBox getBoundingBoxSW() {
+		return southWest;
+	}
+
+	void setBoundingBoxSW(final double x, final double y) {
+		southWest = new BoundingBox(x, y);
 	}
 
 }

@@ -19,8 +19,8 @@ import java.awt.Graphics2D;
 
 public interface BarElement {
 
-	int getPreferredWidth();
+	double getPreferredWidth();
 
-	void draw(Graphics2D g2, int x, int y);
+	void draw(Graphics2D g2, double x, double y, double zoom);
 
 }

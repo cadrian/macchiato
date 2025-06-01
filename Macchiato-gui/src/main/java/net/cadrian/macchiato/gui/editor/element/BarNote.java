@@ -15,7 +15,14 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.font.LineMetrics;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
@@ -25,30 +32,112 @@ import net.cadrian.macchiato.nwc.model.Note;
 
 public class BarNote implements BarElement {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(BarNote.class);
+
 	private final ApplicationContext context;
 	private final Note note;
+	private final MusicFont musicFont;
+	private final double preferredWidth;
+	private final String glyphs;
 
 	public BarNote(final ApplicationContext context, final Note note) {
 		this.context = context;
 		this.note = note;
+		musicFont = context.getMusicFont();
+
+		final Glyph noteGlyph;
+
+		final StringBuilder glyphs = new StringBuilder();
+
+		// add ledger lines
+		final int pos = note.getPosition();
+		if (pos < 0) {
+			for (int i = -1; i >= pos; i--) {
+				glyphs.append(musicFont.getGlyph("staffPosLower" + -i).getCharacter());
+			}
+		} else if (pos > 0) {
+			for (int i = 1; i <= pos; i++) {
+				glyphs.append(musicFont.getGlyph("staffPosRaise" + i).getCharacter());
+			}
+		}
+
+		final String stemDirection;
+		switch (note.getStemDirection()) {
+		case UP:
+			stemDirection = "Up";
+			break;
+		case DOWN:
+			stemDirection = "Down";
+			break;
+		case AUTO:
+			if (note.getPosition() < 0) {
+				stemDirection = "Up";
+			} else {
+				stemDirection = "Down";
+			}
+			break;
+		default:
+			// unreachable
+			throw new IllegalStateException("invalid stem direction");
+		}
+
+		switch (note.getDuration().getDuration()) {
+		case WHOLE:
+			noteGlyph = musicFont.getGlyph("metNoteWhole");
+			break;
+		case HALF:
+			noteGlyph = musicFont.getGlyph("metNoteHalf" + stemDirection);
+			break;
+		case QUARTER:
+			noteGlyph = musicFont.getGlyph("metNoteQuarter" + stemDirection);
+			break;
+		case EIGHTH:
+			noteGlyph = musicFont.getGlyph("metNote8th" + stemDirection);
+			break;
+		case SIXTEENTH:
+			noteGlyph = musicFont.getGlyph("metNote16th" + stemDirection);
+			break;
+		case THIRTY_SECOND:
+			noteGlyph = musicFont.getGlyph("metNote32rd" + stemDirection);
+			break;
+		case SIXTY_FOURTH:
+			noteGlyph = musicFont.getGlyph("metNote64th" + stemDirection);
+			break;
+		default:
+			throw new IllegalStateException("unexpected duration");
+		}
+		glyphs.append(noteGlyph.getCharacter());
+		this.glyphs = glyphs.toString();
+
+		preferredWidth = noteGlyph.getWidth();
 	}
 
 	@Override
-	public int getPreferredWidth() {
-		return 50; // Example width, adjust as needed
+	public double getPreferredWidth() {
+		return preferredWidth;
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final int x, final int y) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+		// Note: x and y are already zoomed
 
-		// This is an example, to be removed
-		final MusicFont musicFont = context.getMusicFont(48f);
-		g2.setFont(musicFont.getFont());
-		final Glyph notehead = musicFont.getGlyph("noteheadBlackSmall");
-		g2.drawString(String.valueOf(notehead.getCharacter()), x + 20, y + 65);
-		final Glyph stem = musicFont.getGlyph("stem");
-		g2.drawString(String.valueOf(stem.getCharacter()), x + 20 + notehead.getWidth() * 13.5f, y + 65);
+		g2.setColor(Color.black);
+		final Font font = musicFont.getFont(zoom);
+		g2.setFont(font);
 
+		final FontMetrics metrics = g2.getFontMetrics(font);
+		final LineMetrics lineMetrics = metrics
+				.getLineMetrics(Character.toString(musicFont.getGlyph("staff5Lines").getCharacter()), g2);
+
+		final int posx = (int) (x + .5);
+		// 16 may feel magical... division by 4 because of the 4 intervals between the
+		// five staff lines; division by two, again, because the position is for both
+		// lines and interlines. There is yet another division by 2 I am not sure of.
+		// Maybe because the staff only occupies half the place?
+		// Oh, well...
+		final int posy = (int) (y + .5 - (note.getPosition() + 4) * (lineMetrics.getAscent() / 16));
+
+		g2.drawString(glyphs, posx, posy);
 	}
 
 }

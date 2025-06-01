@@ -28,6 +28,8 @@ import java.util.List;
 import javax.swing.JComponent;
 
 import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.context.Glyph;
+import net.cadrian.macchiato.context.MusicFont;
 
 public class StaffEditor extends JComponent {
 
@@ -35,22 +37,27 @@ public class StaffEditor extends JComponent {
 
 	private boolean focused;
 
-	private final ApplicationContext context;
 	private final List<BarEditor> bars = new ArrayList<>();
 	private final NoteEditor noteEditor;
+
+	private final MusicFont musicFont;
+	private final Glyph staffGlyph;
 
 	private int preferredWidth;
 
 	StaffEditor(final ApplicationContext context, final NoteEditor noteEditor) {
-		this.context = context;
 		this.noteEditor = noteEditor;
+
+		musicFont = context.getMusicFont();
+		staffGlyph = musicFont.getGlyph("staff5Lines");
+
 		setLayout(null);
 		setOpaque(true);
 		setFocusable(true);
 	}
 
 	public BarEditor addBar() {
-		final BarEditor bar = new BarEditor(context, this);
+		final BarEditor bar = new BarEditor(this);
 		preferredWidth += bar.getPreferredWidth();
 		bars.add(bar);
 		revalidate();
@@ -80,40 +87,41 @@ public class StaffEditor extends JComponent {
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 
+		final int staffHeight = getHeight();
+
 		if (focused) {
 			g2.setColor(Color.white);
 			g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+			g2.setColor(Color.red);
+			g2.drawRect(1, 1, getWidth() - 2, staffHeight - 2);
 			g2.setColor(Color.blue);
 		} else {
 			g2.setColor(Color.black);
 		}
 
-		final Stroke stroke = new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.0f);
+		final double zoom = noteEditor.getZoom();
+		final float strokeWidth = (float) (zoom / 33.0);
+		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		// Draw the 5 lines of the staff
-		final int staffHeight = getHeight();
-		final int lineSpacing = staffHeight / 6; // 5 lines, so 6 spaces
-		for (int i = 0; i < 5; i++) {
-			final int y = lineSpacing * (i + 1);
-			if (clip.y <= y && clip.y + clip.height >= y) {
-				g2.drawLine(0, y, getWidth(), y);
-			}
-		}
+		// For now, centered.
+		// Note that the staff lines are drawn upwards; the first line (lowest) is at y.
+		// So if I want to center on the 3rd (central) line, I need that kind of math.
+		// Later, we will have to adjust that to take into account the staff properties.
+		final int y = staffHeight * 3 / 4;
+		drawStaff(g2, zoom, y);
 
 		// Draw the bars
 		int x = 0;
 		final int clipmax = clip.x + clip.width;
 		for (final BarEditor bar : bars) {
+			bar.setHeight(staffHeight);
 			final int barWidth = bar.getWidth();
 			if (x + barWidth >= clip.x) {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				final Graphics2D barG2 = (Graphics2D) g2.create();
-				barG2.translate(x, 0); // Move to the next bar position
-				bar.draw(barG2);
-				barG2.dispose();
+				bar.draw(g2, x, y, zoom);
 			}
 			x += barWidth;
 		}
@@ -121,18 +129,31 @@ public class StaffEditor extends JComponent {
 		g2.dispose();
 	}
 
-	@Override
-	public Dimension getPreferredSize() {
-		return new Dimension(preferredWidth, 100); // TODO: Adjust height based on content
+	private void drawStaff(final Graphics2D g2, final double zoom, final int y) {
+		final double dx = staffGlyph.getWidth() * zoom / NoteEditor.DEFAULT_ZOOM;
+		double x = 0;
+		g2.setColor(Color.black);
+		g2.setFont(musicFont.getFont(zoom));
+		while (x < getWidth()) {
+			// here we don't round the x value, but truncate it. Make sure that there is no
+			// visible gap.
+			g2.drawString(String.valueOf(staffGlyph.getCharacter()), (int) x, y);
+			x += dx;
+		}
 	}
 
-	void preferredWidthChanged(final BarEditor barEditor, final int preferredBarWidth) {
+	@Override
+	public Dimension getPreferredSize() {
+		return new Dimension(preferredWidth, (int) (2 * noteEditor.getZoom() + .5));
+	}
+
+	void preferredWidthChanged(final BarEditor barEditor, final double preferredBarWidth) {
 		final int index = bars.indexOf(barEditor);
 		if (index >= 0) {
 			noteEditor.preferredWidthChanged(this, index, preferredBarWidth);
 		}
-		// recompute preferredWidth
-		preferredWidth = bars.stream().mapToInt(BarEditor::getPreferredWidth).sum();
+		preferredWidth = (int) ((bars.stream().mapToDouble(BarEditor::getPreferredWidth).sum() + .5)
+				* noteEditor.getZoom());
 		noteEditor.computePreferredSize();
 	}
 

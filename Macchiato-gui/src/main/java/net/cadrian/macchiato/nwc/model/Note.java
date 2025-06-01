@@ -22,7 +22,7 @@ public class Note extends VisibleElement {
 
 	private Duration duration;
 	private boolean tie;
-	private StemDirection stemDirection;
+	private StemDirection stemDirection = StemDirection.AUTO;
 	private Accidental accidental;
 	private boolean courtesyAccidental;
 	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
