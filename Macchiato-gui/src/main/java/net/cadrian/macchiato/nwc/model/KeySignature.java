@@ -27,7 +27,11 @@ public class KeySignature extends VisibleElement {
 	private Tonic tonic = Tonic.C;
 
 	public KeySignature() {
+	}
 
+	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitKeySignature(this);
 	}
 
 	public Accidental getB() {

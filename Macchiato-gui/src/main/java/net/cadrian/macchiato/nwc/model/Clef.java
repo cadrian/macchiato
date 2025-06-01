@@ -21,7 +21,11 @@ public class Clef extends VisibleElement {
 	private ClefOctaveShift octaveShift = ClefOctaveShift.NONE;
 
 	public Clef() {
+	}
 
+	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitClef(this);
 	}
 
 	public ClefType getType() {

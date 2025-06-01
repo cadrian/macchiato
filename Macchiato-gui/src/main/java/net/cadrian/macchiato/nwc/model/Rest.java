@@ -20,7 +20,11 @@ public class Rest extends VisibleElement {
 	private Duration duration;
 
 	public Rest() {
+	}
 
+	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitRest(this);
 	}
 
 	public Duration getDuration() {

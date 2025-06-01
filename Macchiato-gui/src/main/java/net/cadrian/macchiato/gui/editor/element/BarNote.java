@@ -21,13 +21,16 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.BarElement;
+import net.cadrian.macchiato.nwc.model.Note;
 
 public class BarNote implements BarElement {
 
 	private final ApplicationContext context;
+	private final Note note;
 
-	public BarNote(final ApplicationContext context) {
+	public BarNote(final ApplicationContext context, final Note note) {
 		this.context = context;
+		this.note = note;
 	}
 
 	@Override

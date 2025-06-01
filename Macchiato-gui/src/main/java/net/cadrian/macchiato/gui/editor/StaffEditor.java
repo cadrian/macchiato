@@ -51,8 +51,9 @@ public class StaffEditor extends JComponent {
 
 	public BarEditor addBar() {
 		final BarEditor bar = new BarEditor(context, this);
-		preferredWidth += bar.getWidth();
+		preferredWidth += bar.getPreferredWidth();
 		bars.add(bar);
+		revalidate();
 		return bar;
 	}
 
@@ -109,18 +110,20 @@ public class StaffEditor extends JComponent {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				bar.draw(g2);
-				g2.translate(barWidth, 0); // Move to the next bar position
+				final Graphics2D barG2 = (Graphics2D) g2.create();
+				barG2.translate(x, 0); // Move to the next bar position
+				bar.draw(barG2);
+				barG2.dispose();
 			}
 			x += barWidth;
 		}
-		
+
 		g2.dispose();
 	}
 
 	@Override
 	public Dimension getPreferredSize() {
-		return new Dimension(preferredWidth, 100); // TODO: Adjust size based on content
+		return new Dimension(preferredWidth, 100); // TODO: Adjust height based on content
 	}
 
 	void preferredWidthChanged(final BarEditor barEditor, final int preferredBarWidth) {

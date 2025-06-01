@@ -28,7 +28,11 @@ public class Note extends VisibleElement {
 	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
 
 	public Note() {
+	}
 
+	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitNote(this);
 	}
 
 	public Duration getDuration() {

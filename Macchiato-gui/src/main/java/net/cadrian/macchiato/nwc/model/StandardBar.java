@@ -30,42 +30,56 @@ public class StandardBar extends VisibleElement implements Bar {
 	}
 
 	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitStandardBar(this);
+	}
+
+	@Override
 	public int getBarCount() {
 		return 1;
 	}
 
+	@Override
 	public BarStyle getStyle() {
 		return style;
 	}
 
+	@Override
 	public void setStyle(final BarStyle style) {
 		this.style = style;
 	}
 
+	@Override
 	public boolean isSysBreak() {
 		return sysBreak;
 	}
 
+	@Override
 	public void setSysBreak(final boolean sysBreak) {
 		this.sysBreak = sysBreak;
 	}
 
+	@Override
 	public boolean isExcludeFromBarCount() {
 		return excludeFromBarCount;
 	}
 
+	@Override
 	public void setExcludeFromBarCount(final boolean excludeFromBarCount) {
 		this.excludeFromBarCount = excludeFromBarCount;
 	}
 
+	@Override
 	public int getElementsCount() {
 		return elements.size();
 	}
 
+	@Override
 	public VisibleElement getElement(final int index) {
 		return elements.get(index);
 	}
 
+	@Override
 	public void addElement(final VisibleElement element) {
 		elements.add(element);
 	}
@@ -73,7 +87,7 @@ public class StandardBar extends VisibleElement implements Bar {
 	@Override
 	void copy(final VisibleElement element) {
 		super.copy(element);
-		if (element instanceof StandardBar bar) {
+		if (element instanceof final StandardBar bar) {
 			style = bar.style;
 			sysBreak = bar.sysBreak;
 			excludeFromBarCount = bar.excludeFromBarCount;

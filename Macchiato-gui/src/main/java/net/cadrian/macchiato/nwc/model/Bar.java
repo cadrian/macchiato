@@ -19,4 +19,22 @@ public interface Bar {
 
 	int getBarCount();
 
+	void addElement(VisibleElement element);
+
+	VisibleElement getElement(int index);
+
+	int getElementsCount();
+
+	void setExcludeFromBarCount(boolean excludeFromBarCount);
+
+	boolean isExcludeFromBarCount();
+
+	void setSysBreak(boolean sysBreak);
+
+	boolean isSysBreak();
+
+	void setStyle(BarStyle style);
+
+	BarStyle getStyle();
+
 }

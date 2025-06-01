@@ -29,7 +29,6 @@ public class BarEditor {
 	private final StaffEditor staffEditor;
 	private int width;
 	private int preferredWidth;
-	private boolean dirty;
 
 	BarEditor(final ApplicationContext context, final StaffEditor staffEditor) {
 		this.context = context;
@@ -37,29 +36,26 @@ public class BarEditor {
 	}
 
 	int getWidth() {
-		return Math.max(width, getPreferredWidth());
+		return width;
 	}
 
 	void setWidth(final int width) {
-		this.width = Math.max(width, getPreferredWidth());
+		this.width = width;
 	}
 
 	public int getPreferredWidth() {
-		if (dirty) {
-			refresh();
-		}
 		return preferredWidth;
 	}
 
 	public void addElement(final BarElement element) {
 		elements.add(element);
-		dirty = true;
+		refresh();
 		staffEditor.revalidate();
 	}
 
 	public void removeElement(final BarElement element) {
 		elements.remove(element);
-		dirty = true;
+		refresh();
 		staffEditor.revalidate();
 	}
 
@@ -69,21 +65,16 @@ public class BarEditor {
 		if (preferredWidth != oldPreferredWidth) {
 			staffEditor.preferredWidthChanged(this, preferredWidth);
 		}
-		dirty = false;
 	}
 
 	void draw(final Graphics2D g2) {
-		if (dirty) {
-			refresh();
-		}
-
 		int currentX = 0;
 		for (final BarElement element : elements) {
 			element.draw(g2, currentX, 0);
 			currentX += element.getPreferredWidth();
 		}
 
-		g2.drawLine(width, 0, width, 100); // Draw a vertical line as an example
+		g2.drawLine(width, 18, width, 80); // Draw a vertical line as an example
 	}
 
 }

@@ -133,14 +133,9 @@ public class NoteEditor extends JComponent {
 		final int nextFocus = staves.size();
 		staves.add(result);
 
-		for (int i = 0; i < barWidths.size(); i++) {
-			result.addBar().setWidth(barWidths.get(i));
-		}
-
-		computePreferredSize();
-
 		setFocusedStaff(nextFocus);
 
+		revalidate();
 		return result;
 	}
 
@@ -153,6 +148,7 @@ public class NoteEditor extends JComponent {
 			preferredHeight += size.height;
 		}
 		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
+		setSize(preferredWidth, preferredHeight);
 		revalidate();
 	}
 
@@ -184,7 +180,7 @@ public class NoteEditor extends JComponent {
 	}
 
 	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final int preferredBarWidth) {
-		int barWidth = 0;
+		int barWidth = preferredBarWidth;
 		for (final StaffEditor staff : staves) {
 			if (staff != staffEditor) {
 				if (index < staff.getBarCount()) {
@@ -201,7 +197,6 @@ public class NoteEditor extends JComponent {
 			}
 			barWidths.set(index, barWidth);
 		}
-		computePreferredSize();
 	}
 
 }

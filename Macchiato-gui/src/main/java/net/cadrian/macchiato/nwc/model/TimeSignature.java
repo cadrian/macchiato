@@ -22,7 +22,11 @@ public class TimeSignature extends VisibleElement {
 	private NoteDuration beatValue = NoteDuration.QUARTER;
 
 	public TimeSignature() {
+	}
 
+	@Override
+	public void accept(final VisibleElementVisitor visitor) {
+		visitor.visitTimeSignature(this);
 	}
 
 	public TimeSig getSig() {

@@ -34,14 +34,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
-import net.cadrian.macchiato.gui.editor.BarEditor;
 import net.cadrian.macchiato.gui.editor.NoteEditor;
-import net.cadrian.macchiato.gui.editor.StaffEditor;
-import net.cadrian.macchiato.gui.editor.element.BarNote;
 import net.cadrian.macchiato.gui.menu.FileActions;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 import net.cadrian.macchiato.nwc.model.Score;
-import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.parser.NwcModelBuilder;
 
 public class MainFrame extends JFrame {
@@ -150,7 +146,6 @@ public class MainFrame extends JFrame {
 
 		context.setFileActions(new FileActionsImpl());
 
-		openExample();
 		setSize(800, 600);
 	}
 
@@ -163,7 +158,7 @@ public class MainFrame extends JFrame {
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		if (score != null) {
-			fillEditor(noteEditor, score);
+			new NoteEditorBuider(context, noteEditor).fillEditor(score);
 		}
 
 		noteEditor.requestFocusInWindow();
@@ -171,48 +166,6 @@ public class MainFrame extends JFrame {
 		addTab(title, noteEditorPanel);
 
 		return noteEditor;
-	}
-
-	private void fillEditor(NoteEditor noteEditor, Score score) {
-		int ns = score.getStaffCount();
-		for (int s = 0; s < ns; s++) {
-			final Staff staff = score.getStaff(s);
-			final StaffEditor staffEditor = noteEditor.addStaff();
-			//int nb = staff.getBarCount();
-			//for(int b=0;b<nb;b++) {
-			//	noteEditor.addBar();
-			//}
-		}
-	}
-
-	private void openExample() {
-		final String title = "example";
-
-		final NoteEditor noteEditor = createEditor(title, null);
-
-		// TODO this is an example, remove it later
-
-		final StaffEditor staff1 = noteEditor.addStaff();
-		final StaffEditor staff2 = noteEditor.addStaff();
-		final StaffEditor staff3 = noteEditor.addStaff();
-
-		noteEditor.setFocusedStaff(staff1); // Set the focused staff in the note editor
-		for (int i = 0; i < 32; i++) {
-			staff1.addBar();
-			staff2.addBar();
-			staff3.addBar();
-		}
-
-		for (int i = 0; i < 32; i++) {
-			final BarEditor bar = staff1.getBar(i);
-
-			bar.addElement(new BarNote(context));
-			bar.addElement(new BarNote(context));
-			bar.addElement(new BarNote(context));
-			bar.addElement(new BarNote(context));
-		}
-
-		// end of example
 	}
 
 	private void addTab(final String title, final JPanel noteEditorPanel) {

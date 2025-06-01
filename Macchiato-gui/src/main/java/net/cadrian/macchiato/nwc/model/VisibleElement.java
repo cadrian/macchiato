@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-public class VisibleElement {
+public abstract class VisibleElement {
 
 	private Visibility visibility;
 	private String color;
@@ -54,5 +54,7 @@ public class VisibleElement {
 		color = element.color;
 		position = element.position;
 	}
+	
+	public abstract void accept(VisibleElementVisitor visitor);
 
 }
