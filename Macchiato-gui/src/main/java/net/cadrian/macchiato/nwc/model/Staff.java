@@ -28,6 +28,7 @@ public class Staff {
 	private final StaffInstrument instrument = new StaffInstrument();
 	private final Lyrics lyrics = new Lyrics();
 	private final List<Bar> bars = new ArrayList<>();
+	private final StandardBar closingBar = new StandardBar();
 
 	public Staff() {
 		bars.add(new StandardBar());
@@ -106,6 +107,19 @@ public class Staff {
 
 	public Bar getLastBar() {
 		return bars.get(bars.size() - 1);
+	}
+
+	public Bar getClosingBar() {
+		return closingBar;
+	}
+
+	void reconcileProperties() {
+		final EndingBar endingBar = properties.getEndingBar();
+		if (endingBar != null) {
+			closingBar.setStyle(endingBar.barStyle);
+		} else {
+			closingBar.setStyle(BarStyle.SECTION_CLOSE);
+		}
 	}
 
 }

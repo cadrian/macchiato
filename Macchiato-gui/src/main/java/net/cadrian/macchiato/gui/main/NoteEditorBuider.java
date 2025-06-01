@@ -19,10 +19,12 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.editor.MeasureEditor;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.Clef;
+import net.cadrian.macchiato.nwc.model.ClosingBar;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
@@ -31,9 +33,9 @@ import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StandardBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
-import net.cadrian.macchiato.nwc.model.VisibleElementVisitor;
+import net.cadrian.macchiato.nwc.model.VisitableElementVisitor;
 
-class NoteEditorBuider implements VisibleElementVisitor {
+class NoteEditorBuider implements VisitableElementVisitor {
 
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
@@ -54,11 +56,18 @@ class NoteEditorBuider implements VisibleElementVisitor {
 			final int nb = staff.getBarCount();
 			for (int b = 0; b < nb; b++) {
 				final Bar bar = staff.getBar(b);
+				if (b > 0) {
+					// set the closing bar of the PREVIOUS barEditor
+					bar.accept(this);
+				}
 				barEditor = staffEditor.addMeasure();
 				final int ne = bar.getElementsCount();
 				for (int e = 0; e < ne; e++) {
 					bar.getElement(e).accept(this);
 				}
+			}
+			if (nb > 0) {
+				staff.getClosingBar().accept(this);
 			}
 		}
 	}
@@ -86,9 +95,13 @@ class NoteEditorBuider implements VisibleElementVisitor {
 	}
 
 	@Override
-	public void visitStandardBar(final StandardBar standardBar) {
-		// TODO Auto-generated method stub
+	public void visitClosingBar(ClosingBar closingBar) {
+		barEditor.setClosingBar(new BarElement(context, closingBar));
+	}
 
+	@Override
+	public void visitStandardBar(final StandardBar standardBar) {
+		barEditor.setClosingBar(new BarElement(context, standardBar));
 	}
 
 	@Override

@@ -309,6 +309,7 @@ public class NwcModelBuilder {
 				i++;
 			}
 		} while (i < text.size() && !done);
+
 		score.addStaff(staff);
 		return i;
 	}
@@ -576,7 +577,7 @@ public class NwcModelBuilder {
 	}
 
 	private void parseBar(final Staff staff, final NwcTextElement element) {
-		final StandardBar newBar = staff.addStandardBar();// XBarCnt,SysBreak,Style
+		final StandardBar newBar = staff.addStandardBar();
 		final NwcTextValue sysBreak = element.getValue("SysBreak");
 		if (sysBreak != null) {
 			newBar.setSysBreak(getBoolean(sysBreak));

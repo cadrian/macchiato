@@ -15,13 +15,14 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-public abstract class VisibleElement {
+public abstract class VisibleElement implements VisitableElement {
 
 	private Visibility visibility;
 	private String color;
 	private int position;
 
 	protected VisibleElement() {
+		super();
 
 	}
 
@@ -54,7 +55,5 @@ public abstract class VisibleElement {
 		color = element.color;
 		position = element.position;
 	}
-
-	public abstract void accept(VisibleElementVisitor visitor);
 
 }

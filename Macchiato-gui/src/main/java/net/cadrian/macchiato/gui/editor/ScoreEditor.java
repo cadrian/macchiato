@@ -202,7 +202,7 @@ public class ScoreEditor extends JComponent {
 				}
 			}
 		}
-		final int finalBarWidth = (int) ((barWidth + .5) * zoom);
+		final int finalBarWidth = (int) (barWidth + .5);
 		for (final StaffEditor staff : staves) {
 			if (index < staff.getMeasureCount()) {
 				staff.getMeasure(index).setWidth(finalBarWidth);

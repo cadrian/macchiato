@@ -25,7 +25,7 @@ public class TimeSignature extends VisibleElement {
 	}
 
 	@Override
-	public void accept(final VisibleElementVisitor visitor) {
+	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitTimeSignature(this);
 	}
 

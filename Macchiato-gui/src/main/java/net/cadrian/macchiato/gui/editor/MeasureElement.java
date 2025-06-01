@@ -19,8 +19,20 @@ import java.awt.Graphics2D;
 
 public interface MeasureElement {
 
-	double getPreferredWidth();
+	double getPreferredWidth(double zoom);
 
+	/**
+	 * Draw this element.
+	 * 
+	 * Note: x and y are already zoomed
+	 * 
+	 * @param g2
+	 * @param x
+	 * @param y
+	 * @param zoom
+	 */
 	void draw(Graphics2D g2, double x, double y, double zoom);
+
+	double getGlyphWidth(double zoom);
 
 }

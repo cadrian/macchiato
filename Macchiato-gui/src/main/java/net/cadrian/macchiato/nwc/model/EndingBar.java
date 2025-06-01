@@ -20,10 +20,12 @@ import java.util.Map;
 
 public enum EndingBar {
 
-	NONE("Open (hidden)"), SECTION_CLOSE("Section Close"), MASTER_REPEAST_CLOSE("Master Repeat Close"),
-	SINGLE("Single"), DOUBLE("Double");
+	NONE("Open (hidden)", BarStyle.TRANSPARENT), SECTION_CLOSE("Section Close", BarStyle.SECTION_CLOSE),
+	MASTER_REPEAST_CLOSE("Master Repeat Close", BarStyle.MASTER_REPEAT_CLOSE), SINGLE("Single", BarStyle.SINGLE),
+	DOUBLE("Double", BarStyle.DOUBLE);
 
 	final String value;
+	public final BarStyle barStyle;
 
 	private static final Map<String, EndingBar> MAP = new HashMap<>();
 	static {
@@ -36,8 +38,9 @@ public enum EndingBar {
 		return MAP.get(value);
 	}
 
-	EndingBar(final String value) {
+	EndingBar(final String value, final BarStyle barStyle) {
 		this.value = value;
+		this.barStyle = barStyle;
 	}
 
 }

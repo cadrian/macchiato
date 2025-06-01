@@ -37,6 +37,7 @@ public class Score {
 	}
 
 	public void addStaff(final Staff staff) {
+		staff.reconcileProperties();
 		staves.add(staff);
 	}
 

@@ -20,22 +20,17 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.font.LineMetrics;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
+import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MeasureElement;
 import net.cadrian.macchiato.nwc.model.Rest;
 
 public class RestElement implements MeasureElement {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(RestElement.class);
-
 	private final Rest rest;
 	private final MusicFont musicFont;
-	private final double preferredWidth;
 	private final String glyphs;
 
 	public RestElement(final ApplicationContext context, final Rest rest) {
@@ -73,13 +68,11 @@ public class RestElement implements MeasureElement {
 		}
 		glyphs.append(restGlyph.getCharacter());
 		this.glyphs = glyphs.toString();
-
-		preferredWidth = restGlyph.getWidth();
 	}
 
 	@Override
-	public double getPreferredWidth() {
-		return preferredWidth;
+	public double getPreferredWidth(final double zoom) {
+		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
 	}
 
 	@Override
@@ -101,8 +94,12 @@ public class RestElement implements MeasureElement {
 		// Oh, well...
 		final int posy = (int) (y + .5 - (rest.getPosition() + 4) * (lineMetrics.getAscent() / 16));
 
-		LOGGER.debug("note: ({},{})", posx, posy);
 		g2.drawString(glyphs, posx, posy);
+	}
+
+	@Override
+	public double getGlyphWidth(final double zoom) {
+		return EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 }

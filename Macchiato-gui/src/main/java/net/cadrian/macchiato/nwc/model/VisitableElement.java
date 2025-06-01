@@ -15,23 +15,8 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-/**
- * A simple (not acyclic) visitor for score elements
- */
-public interface VisibleElementVisitor {
+public interface VisitableElement {
 
-	void visitClef(Clef clef);
-
-	void visitKeySignature(KeySignature keySignature);
-
-	void visitNote(Note note);
-
-	void visitRest(Rest rest);
-
-	void visitStandardBar(StandardBar standardBar);
-
-	void visitMultiRestBar(MultiRestBar multiRestBar);
-
-	void visitTimeSignature(TimeSignature timeSignature);
+	void accept(VisitableElementVisitor visitor);
 
 }

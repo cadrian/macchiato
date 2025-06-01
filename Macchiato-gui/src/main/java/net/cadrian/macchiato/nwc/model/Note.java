@@ -31,7 +31,7 @@ public class Note extends VisibleElement {
 	}
 
 	@Override
-	public void accept(final VisibleElementVisitor visitor) {
+	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitNote(this);
 	}
 

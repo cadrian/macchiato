@@ -30,7 +30,7 @@ public class StandardBar extends VisibleElement implements Bar {
 	}
 
 	@Override
-	public void accept(final VisibleElementVisitor visitor) {
+	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitStandardBar(this);
 	}
 
