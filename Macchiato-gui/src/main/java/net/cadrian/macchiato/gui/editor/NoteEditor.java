@@ -183,23 +183,22 @@ public class NoteEditor extends JComponent {
 		g2.dispose();
 	}
 
-	public void addBar() {
-		// TODO this is wrong. All staves do not have the same number of bars.
-		barWidths.add(0);
-		for (final StaffEditor staff : staves) {
-			staff.addBar();
-		}
-	}
-
 	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final int preferredBarWidth) {
 		int barWidth = 0;
 		for (final StaffEditor staff : staves) {
 			if (staff != staffEditor) {
-				barWidth = Math.max(preferredBarWidth, staff.getBar(index).getPreferredWidth());
+				if (index < staff.getBarCount()) {
+					barWidth = Math.max(preferredBarWidth, staff.getBar(index).getPreferredWidth());
+				}
 			}
 		}
 		for (final StaffEditor staff : staves) {
-			staff.getBar(index).setWidth(barWidth);
+			if (index < staff.getBarCount()) {
+				staff.getBar(index).setWidth(barWidth);
+			}
+			while (barWidths.size() <= index) {
+				barWidths.add(0);
+			}
 			barWidths.set(index, barWidth);
 		}
 		computePreferredSize();

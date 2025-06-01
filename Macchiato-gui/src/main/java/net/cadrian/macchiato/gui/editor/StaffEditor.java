@@ -49,7 +49,7 @@ public class StaffEditor extends JComponent {
 		setFocusable(true);
 	}
 
-	BarEditor addBar() {
+	public BarEditor addBar() {
 		final BarEditor bar = new BarEditor(context, this);
 		preferredWidth += bar.getWidth();
 		bars.add(bar);

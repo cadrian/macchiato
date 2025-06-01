@@ -198,7 +198,9 @@ public class MainFrame extends JFrame {
 
 		noteEditor.setFocusedStaff(staff1); // Set the focused staff in the note editor
 		for (int i = 0; i < 32; i++) {
-			noteEditor.addBar();
+			staff1.addBar();
+			staff2.addBar();
+			staff3.addBar();
 		}
 
 		for (int i = 0; i < 32; i++) {
