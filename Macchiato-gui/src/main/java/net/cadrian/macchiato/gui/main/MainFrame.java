@@ -26,10 +26,12 @@ import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 
 import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.context.KeyActions;
 import net.cadrian.macchiato.gui.editor.BarEditor;
 import net.cadrian.macchiato.gui.editor.NoteEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarNote;
+import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
 public class MainFrame extends JFrame {
 
@@ -60,7 +62,6 @@ public class MainFrame extends JFrame {
 	}
 
 	private void openExample() {
-
 		final NoteEditor noteEditor = new NoteEditor(context);
 
 		final JPanel noteEditorPanel = new JPanel();
@@ -97,11 +98,16 @@ public class MainFrame extends JFrame {
 
 	private void addTab(final String title, final JPanel noteEditorPanel) {
 		tabs.addTab(title, noteEditorPanel);
-		int index = tabs.indexOfComponent(noteEditorPanel);
-		// TODO need to ask to save before closing (if modified)
-		tabs.setTabComponentAt(index, new ButtonTabComponent(title, tabs, null));
 		final JMenuItem item = new JMenuItem(title);
 		item.addActionListener(e -> tabs.setSelectedIndex(tabs.indexOfComponent(noteEditorPanel)));
+
+		final int index = tabs.indexOfComponent(noteEditorPanel);
+		tabs.setTabComponentAt(index, new ButtonTabComponent(title, tabs, (i) -> {
+			// TODO need to ask to save before closing (if modified)
+			menubar.getWindowMenu().add(item);
+			return true;
+		}));
+
 		menubar.getWindowMenu().add(item);
 	}
 

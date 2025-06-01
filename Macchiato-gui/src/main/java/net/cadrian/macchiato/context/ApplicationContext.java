@@ -16,11 +16,18 @@
 package net.cadrian.macchiato.context;
 
 import java.awt.event.InputEvent;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+
+import net.cadrian.macchiato.gui.menu.EditActions;
+import net.cadrian.macchiato.gui.menu.FileActions;
+import net.cadrian.macchiato.gui.menu.HelpActions;
+import net.cadrian.macchiato.gui.menu.InsertActions;
+import net.cadrian.macchiato.gui.menu.NotesActions;
+import net.cadrian.macchiato.gui.menu.StaffActions;
+import net.cadrian.macchiato.gui.menu.ToolsActions;
+import net.cadrian.macchiato.gui.menu.ViewActions;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
@@ -28,25 +35,91 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class ApplicationContext {
 
-	private static final GuiActions NO_GUI_ACTIONS = (GuiActions) Proxy.newProxyInstance(
-			GuiActions.class.getClassLoader(), new Class<?>[] { GuiActions.class },
-			(InvocationHandler) (proxy, method, args) -> {
-				System.out.println("Called menu method: " + method.getName());
-				return null;
-			});
-
 	private final Map<Float, MusicFont> musicFont = new HashMap<>();
-	private final AtomicReference<GuiActions> guiActions = new AtomicReference<>(NO_GUI_ACTIONS);
+
+	private final AtomicReference<FileActions> fileActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<EditActions> editActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<ViewActions> viewActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<StaffActions> staffActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<InsertActions> insertActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<NotesActions> notesActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<ToolsActions> toolsActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<HelpActions> helpActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
+	private final AtomicReference<KeyActions> keyActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 
 	public ApplicationContext() {
 	}
 
-	public GuiActions getGuiActions() {
-		return guiActions.get();
+	public FileActions getFileActions() {
+		return fileActions.get();
 	}
 
-	public void setGuiActions(final GuiActions guiActions) {
-		this.guiActions.set(guiActions != null ? guiActions : NO_GUI_ACTIONS);
+	public void setFileActions(final FileActions fileActions) {
+		this.fileActions.set(fileActions != null ? fileActions : NoopGuiActions.INSTANCE);
+	}
+
+	public EditActions getEditActions() {
+		return editActions.get();
+	}
+
+	public void setEditActions(final EditActions editActions) {
+		this.editActions.set(editActions != null ? editActions : NoopGuiActions.INSTANCE);
+	}
+
+	public ViewActions getViewActions() {
+		return viewActions.get();
+	}
+
+	public void setViewActions(final ViewActions viewActions) {
+		this.viewActions.set(viewActions != null ? viewActions : NoopGuiActions.INSTANCE);
+	}
+
+	public StaffActions getStaffActions() {
+		return staffActions.get();
+	}
+
+	public void setStaffActions(final StaffActions staffActions) {
+		this.staffActions.set(staffActions != null ? staffActions : NoopGuiActions.INSTANCE);
+	}
+
+	public InsertActions getInsertActions() {
+		return insertActions.get();
+	}
+
+	public void setInsertActions(final InsertActions insertActions) {
+		this.insertActions.set(insertActions != null ? insertActions : NoopGuiActions.INSTANCE);
+	}
+
+	public NotesActions getNotesActions() {
+		return notesActions.get();
+	}
+
+	public void setNotesActions(final NotesActions notesActions) {
+		this.notesActions.set(notesActions != null ? notesActions : NoopGuiActions.INSTANCE);
+	}
+
+	public ToolsActions getToolsActions() {
+		return toolsActions.get();
+	}
+
+	public void setToolsActions(final ToolsActions toolsActions) {
+		this.toolsActions.set(toolsActions != null ? toolsActions : NoopGuiActions.INSTANCE);
+	}
+
+	public HelpActions getHelpActions() {
+		return helpActions.get();
+	}
+
+	public void setHelpActions(final HelpActions helpActions) {
+		this.helpActions.set(helpActions != null ? helpActions : NoopGuiActions.INSTANCE);
+	}
+
+	public KeyActions getKeyActions() {
+		return keyActions.get();
+	}
+
+	public void setKeyActions(final KeyActions keyActions) {
+		this.keyActions.set(keyActions != null ? keyActions : NoopGuiActions.INSTANCE);
 	}
 
 	public MusicFont getMusicFont(final float size) {
@@ -57,12 +130,12 @@ public class ApplicationContext {
 		switch (keyCode) {
 		case 33: // Page up
 			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
-				guiActions.get().previousStaff();
+				keyActions.get().previousStaff();
 			}
 			break;
 		case 34: // Page down
 			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
-				guiActions.get().nextStaff();
+				keyActions.get().nextStaff();
 			}
 			break;
 		default:
