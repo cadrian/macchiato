@@ -15,7 +15,6 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -30,18 +29,16 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.BarElement;
 import net.cadrian.macchiato.nwc.model.Note;
 
-public class BarNote implements BarElement {
+public class NoteElement implements BarElement {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(BarNote.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(NoteElement.class);
 
-	private final ApplicationContext context;
 	private final Note note;
 	private final MusicFont musicFont;
 	private final double preferredWidth;
 	private final String glyphs;
 
-	public BarNote(final ApplicationContext context, final Note note) {
-		this.context = context;
+	public NoteElement(final ApplicationContext context, final Note note) {
 		this.note = note;
 		musicFont = context.getMusicFont();
 

@@ -4,7 +4,8 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.editor.BarEditor;
 import net.cadrian.macchiato.gui.editor.NoteEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
-import net.cadrian.macchiato.gui.editor.element.BarNote;
+import net.cadrian.macchiato.gui.editor.element.NoteElement;
+import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.KeySignature;
@@ -61,13 +62,12 @@ class NoteEditorBuider implements VisibleElementVisitor {
 
 	@Override
 	public void visitNote(final Note note) {
-		barEditor.addElement(new BarNote(context, note));
+		barEditor.addElement(new NoteElement(context, note));
 	}
 
 	@Override
 	public void visitRest(final Rest rest) {
-		// TODO Auto-generated method stub
-
+		barEditor.addElement(new RestElement(context, rest));
 	}
 
 	@Override

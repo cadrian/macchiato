@@ -33,12 +33,19 @@ public class NwcTextProperty implements NwcTextSpecial<NwcTextValue> {
 		return key;
 	}
 
+	@Override
 	public NwcTextValue getValue() {
 		return value;
 	}
 
+	@Override
 	public Position getStartPosition() {
 		return startPosition;
+	}
+
+	@Override
+	public String toString() {
+		return "NwcTextProperty [key=" + key + ", value=" + value + ", startPosition=" + startPosition + "]";
 	}
 
 }

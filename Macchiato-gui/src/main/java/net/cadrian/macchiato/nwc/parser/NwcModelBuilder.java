@@ -22,6 +22,9 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Articulation;
@@ -61,6 +64,8 @@ import net.cadrian.macchiato.nwc.model.VisibleElement;
 import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
 
 public class NwcModelBuilder {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(NwcModelBuilder.class);
 
 	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
 	private static final Pattern POSITION = Pattern
@@ -761,7 +766,21 @@ public class NwcModelBuilder {
 		final Rest rest = new Rest();
 		rest.setDuration(parseDuration(element, null));
 
-		parseVisibility(rest, element);
+		// The rest position is an option "VertOffset". Because why not.
+		final NwcTextValue opts = element.getValue("Opts");
+		if (opts != null) {
+			final List<NwcTextSpecial<?>> specials = getSpecials(opts);
+			if (specials != null) {
+				for (final NwcTextSpecial<?> special : specials) {
+					LOGGER.debug("opt: {}", special);
+					if (special instanceof final NwcTextProperty property && property.getKey().equals("VertOffset")) {
+						rest.setPosition(getInteger(property.getValue()));
+					}
+				}
+			}
+		}
+
+		parseVisibility(rest, element, false);
 		currentBar.addElement(rest);
 	}
 
