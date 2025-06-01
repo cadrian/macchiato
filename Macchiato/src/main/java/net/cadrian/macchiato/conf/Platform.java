@@ -20,7 +20,9 @@ package net.cadrian.macchiato.conf;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -30,7 +32,9 @@ public final class Platform {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(Platform.class);
 
-	private static final String[] XDG_CONFIG_DIRS;
+	private static final File[] XDG_CONFIG_DIRS;
+	private static final File[] XDG_RUNTIME_DIRS;
+	private static final AtomicReference<File> CACHE_RUNTIME_DIR = new AtomicReference<>();
 
 	static {
 		// XDG logic copied from
@@ -39,25 +43,46 @@ public final class Platform {
 		final Map<String, String> environment = System.getenv();
 
 		String configDirs = environment.get("XDG_CONFIG_DIRS");
+		String runtimeDirs = environment.get("XDG_RUNTIME_DIR");
 
 		final String osName = System.getProperty("os.name");
 		if (osName.startsWith("Mac OS X")) {
 			if (configDirs == null) {
-				configDirs = File.separator + "Library" + File.separator + "Preferences" + File.pathSeparator
-						+ File.separator + "Library" + File.separator + "Application Support";
+				configDirs = System.getProperty("user.home") + File.separator + "Library" + File.separator
+						+ "Preferences" + File.pathSeparator + System.getProperty("user.home") + File.separator
+						+ "Library" + File.separator + "Application Support" + File.pathSeparator + File.separator
+						+ "Library" + File.separator + "Preferences" + File.pathSeparator + File.separator + "Library"
+						+ File.separator + "Application Support";
+			}
+			if (runtimeDirs == null) {
+				runtimeDirs = environment.get("TMPDIR");
 			}
 		} else if (osName.startsWith("Windows")) {
 			if (configDirs == null) {
-				configDirs = environment.get("APPDATA") + File.pathSeparator + environment.get("LOCALAPPDATA");
+				configDirs = environment.get("LOCALAPPDATA") + File.pathSeparator + environment.get("APPDATA");
+			}
+			if (runtimeDirs == null) {
+				runtimeDirs = environment.get("LOCALAPPDATA") + File.separator + "Temp";
 			}
 		} else {
 			if (configDirs == null) {
-				configDirs = File.separator + "etc" + File.separator + "xdg";
+				configDirs = System.getProperty("user.home") + File.separator + ".config" + File.pathSeparator
+						+ File.separator + "etc" + File.separator + "xdg";
+			}
+			if (runtimeDirs == null) {
+				// https://serverfault.com/questions/388840/good-default-for-xdg-runtime-dir
+				runtimeDirs = environment.get("TMPDIR");
+				if (runtimeDirs == null) {
+					runtimeDirs = File.separator + "tmp";
+				}
 			}
 		}
 
 		final String pathSeparatorPattern = Pattern.quote(File.pathSeparator);
-		XDG_CONFIG_DIRS = configDirs.split(pathSeparatorPattern);
+		XDG_CONFIG_DIRS = Arrays.asList(configDirs.split(pathSeparatorPattern)).stream()
+				.map(path -> new File(new File(path), "Macchiato")).toArray(File[]::new);
+		XDG_RUNTIME_DIRS = Arrays.asList(runtimeDirs.split(pathSeparatorPattern)).stream()
+				.map(path -> new File(new File(path), "Macchiato")).toArray(File[]::new);
 	}
 
 	public static File getConfigFile(final String filename) {
@@ -68,8 +93,8 @@ public final class Platform {
 			return file;
 		}
 		// not found, trying XDG
-		for (final String dir : XDG_CONFIG_DIRS) {
-			final File f = new File(dir, filename);
+		for (final File dir : XDG_CONFIG_DIRS) {
+			final File f = new File(new File(dir, "Macchiato"), filename);
 			if (f.exists()) {
 				LOGGER.debug("Found config file in XDG: {}", f);
 				return f;
@@ -87,6 +112,21 @@ public final class Platform {
 		}
 		LOGGER.error("File not found: {}", filename);
 		return null;
+	}
+
+	public static File getRuntimeDir() {
+		return CACHE_RUNTIME_DIR.accumulateAndGet(null, (c, n) -> {
+			if (c != null) {
+				return c;
+			}
+			for (final File f : XDG_RUNTIME_DIRS) {
+				if (f.exists() || f.mkdirs()) {
+					return f;
+				}
+			}
+			throw new IllegalStateException("Could not compute runtime dir");
+		});
+
 	}
 
 	private Platform() {
