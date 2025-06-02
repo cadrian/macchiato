@@ -104,16 +104,17 @@ public class MeasureEditor {
 	void draw(final Graphics2D g2, final int x, final int y, final double zoom) {
 		double currentX = x;
 		final double currentY = y;
+		final double width = getWidth();
 		for (final MeasureElement element : elements) {
 			final Graphics2D g2e = (Graphics2D) g2.create();
-			element.draw(g2e, currentX, currentY, zoom);
+			element.draw(g2e, currentX, currentY, width + x - currentX, zoom);
 			g2e.dispose();
 			currentX += element.getPreferredWidth(zoom);
 		}
 
 		if (closingBar != null) {
 			final Graphics2D g2e = (Graphics2D) g2.create();
-			closingBar.draw(g2e, x + getWidth() - closingBar.getGlyphWidth(zoom), currentY, zoom);
+			closingBar.draw(g2e, x + getWidth() - closingBar.getGlyphWidth(zoom), currentY, width + x - currentX, zoom);
 			g2e.dispose();
 		}
 	}

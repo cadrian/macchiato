@@ -75,60 +75,6 @@ public class MultiRestStartBar extends StandardBar implements Bar {
 	}
 
 	@Override
-	public void addElement(final VisibleElement element) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public VisibleElement getElement(final int index) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public int getElementsCount() {
-		// TODO Auto-generated method stub
-		return 0;
-	}
-
-	@Override
-	public void setExcludeFromBarCount(final boolean excludeFromBarCount) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public boolean isExcludeFromBarCount() {
-		// TODO Auto-generated method stub
-		return false;
-	}
-
-	@Override
-	public void setSysBreak(final boolean sysBreak) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public boolean isSysBreak() {
-		// TODO Auto-generated method stub
-		return false;
-	}
-
-	@Override
-	public void setStyle(final BarStyle style) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public BarStyle getStyle() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
 	public String toString() {
 		return "MultiRestStartBar [barCount=" + barCount + ", printOnce=" + printOnce + ", showBars=" + showBars
 				+ ", showRests=" + showRests + ", toString()=" + super.toString() + "]";

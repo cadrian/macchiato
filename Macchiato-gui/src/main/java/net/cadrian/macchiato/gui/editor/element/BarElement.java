@@ -93,7 +93,7 @@ public class BarElement implements MeasureElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5);
 		g2.setFont(musicFont.getFont(zoom));

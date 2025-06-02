@@ -63,7 +63,8 @@ public class MultiBarRestStartElement implements MeasureElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		final int posx = (int) (x + .5);
@@ -73,7 +74,7 @@ public class MultiBarRestStartElement implements MeasureElement {
 		final double mw = EditorUtils.getWidth(middleGlyphs, musicFont, zoom) - 1;
 		final double rw = EditorUtils.getWidth(rightGlyphs, musicFont, zoom);
 
-		final int width = measures.stream().mapToInt(MeasureEditor::getWidth).sum();
+		final int width = measures.stream().skip(1).mapToInt(MeasureEditor::getWidth).sum() + (int) remainingWidth;
 
 		final int xmin = posx + (int) (zoom / 10);
 		final int xmax = posx + (int) (width - zoom / 10 - rw);

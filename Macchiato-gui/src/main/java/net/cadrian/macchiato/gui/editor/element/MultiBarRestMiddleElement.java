@@ -39,7 +39,7 @@ public class MultiBarRestMiddleElement implements MeasureElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
 		// nothing, handled by MultiBarRestStartElement
 	}
 

@@ -24,14 +24,9 @@ public interface MeasureElement {
 	/**
 	 * Draw this element.
 	 *
-	 * Note: x and y are already zoomed
-	 *
-	 * @param g2
-	 * @param x
-	 * @param y
-	 * @param zoom
+	 * Note: x, y and remainigWidth are already zoomed
 	 */
-	void draw(Graphics2D g2, double x, double y, double zoom);
+	void draw(Graphics2D g2, double x, double y, double remainingWidth, double zoom);
 
 	double getGlyphWidth(double zoom);
 

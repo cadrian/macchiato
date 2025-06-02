@@ -101,7 +101,7 @@ public class TimeSignatureElement implements MeasureElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		if (glyphs != null) {
