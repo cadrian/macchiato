@@ -15,10 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.font.LineMetrics;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -148,21 +145,9 @@ public class ClefElement implements MeasureElement {
 
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
-		final Font font = musicFont.getFont(zoom);
-		g2.setFont(font);
-
-		final FontMetrics metrics = g2.getFontMetrics(font);
-		final LineMetrics lineMetrics = metrics
-				.getLineMetrics(Character.toString(musicFont.getGlyph("staff5Lines").getCharacter()), g2);
-
+		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
-		// 16 may feel magical... division by 4 because of the 4 intervals between the
-		// five staff lines; division by two, again, because the position is for both
-		// lines and interlines. There is yet another division by 2 I am not sure of.
-		// Maybe because the staff only occupies half the place?
-		// Oh, well...
-		final int posy = (int) (y + .5 - pos * (lineMetrics.getAscent() / 16));
-
+		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));
 		g2.drawString(glyphs, posx, posy);
 	}
 
