@@ -44,4 +44,9 @@ public class Clef extends VisibleElement {
 		this.octaveShift = octaveShift;
 	}
 
+	@Override
+	public String toString() {
+		return "Clef [type=" + type + ", octaveShift=" + octaveShift + "]";
+	}
+
 }

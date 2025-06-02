@@ -18,7 +18,6 @@ package net.cadrian.macchiato.gui.editor;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -27,9 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JComponent;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import javax.swing.SwingUtilities;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
@@ -38,8 +35,6 @@ import net.cadrian.macchiato.context.MusicFont;
 public class StaffEditor extends JComponent {
 
 	private static final long serialVersionUID = 8590042817490304612L;
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
 
 	private boolean focused;
 
@@ -64,9 +59,7 @@ public class StaffEditor extends JComponent {
 
 	public MeasureEditor addMeasure() {
 		final MeasureEditor measure = new MeasureEditor(this);
-		preferredWidth += measure.getPreferredWidth();
 		measures.add(measure);
-		revalidate();
 		return measure;
 	}
 
@@ -144,31 +137,24 @@ public class StaffEditor extends JComponent {
 	}
 
 	private void drawStaff(final Graphics2D g2, final double zoom, final int y) {
-		final Font font = musicFont.getFont(zoom);
-		g2.setFont(font);
+		g2.setFont(musicFont.getFont(zoom));
 
 		final String glyph = Character.toString(staffGlyph.getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
-		LOGGER.debug("dx={}", dx);
-		LOGGER.debug("measures={}", measures);
 		final int closingBarWidth = (int) (measures.isEmpty() ? 0
 				: measures.get(measures.size() - 1).getClosingBarWidth(zoom));
-		LOGGER.debug("closingBarWidth={}", closingBarWidth);
 		final int width = (int) (getWidth() - closingBarWidth - dx);
-		LOGGER.debug("width={}", width);
 		double x = 0;
 		while (x < width) {
 			g2.drawString(glyph, (int) x, y);
 			x += dx;
 		}
-		LOGGER.debug("x={}", x);
 		// Draw the last element just at the right position
 		// zoom/10 is the hardcoded element margin.
 		// TODO to change when we deal with correct notes positionning.
 		int lx = (int) (getWidth() - dx - 2 - zoom / 10);
 		while (lx >= x - dx) {
-			LOGGER.debug("lx={}", lx);
 			g2.drawString(glyph, lx, y);
 			lx -= dx;
 		}
@@ -185,7 +171,11 @@ public class StaffEditor extends JComponent {
 			scoreEditor.preferredWidthChanged(this, index, preferredBarWidth);
 		}
 		preferredWidth = (int) (measures.stream().mapToDouble(MeasureEditor::getPreferredWidth).sum() + .5);
-		scoreEditor.computePreferredSize();
+		SwingUtilities.invokeLater(() -> {
+			scoreEditor.computePreferredSize();
+			revalidate();
+			repaint();
+		});
 	}
 
 }

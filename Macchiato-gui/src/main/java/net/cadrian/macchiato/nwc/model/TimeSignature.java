@@ -53,4 +53,9 @@ public class TimeSignature extends VisibleElement {
 		this.beatValue = beatValue;
 	}
 
+	@Override
+	public String toString() {
+		return "TimeSignature [sig=" + sig + ", beats=" + beats + ", beatValue=" + beatValue + "]";
+	}
+
 }

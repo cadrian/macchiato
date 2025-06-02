@@ -35,11 +35,6 @@ public class ClosingBar extends VisibleElement implements Bar {
 	}
 
 	@Override
-	public int getBarCount() {
-		return 0;
-	}
-
-	@Override
 	public BarStyle getStyle() {
 		return style;
 	}
@@ -94,6 +89,12 @@ public class ClosingBar extends VisibleElement implements Bar {
 			elements.clear();
 			elements.addAll(bar.elements);
 		}
+	}
+
+	@Override
+	public String toString() {
+		return "ClosingBar [style=" + style + ", sysBreak=" + sysBreak + ", excludeFromBarCount=" + excludeFromBarCount
+				+ ", elements=" + elements + "]";
 	}
 
 }

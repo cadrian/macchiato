@@ -144,27 +144,6 @@ public class ScoreEditor extends JComponent {
 		return result;
 	}
 
-	void computePreferredSize() {
-		int preferredWidth = 0;
-		int preferredHeight = 0;
-		for (final StaffEditor staffEditor : staves) {
-			final Dimension size = staffEditor.getPreferredSize();
-			preferredWidth = Math.max(preferredWidth, size.width);
-			preferredHeight += size.height;
-		}
-		int y = 0;
-		for (final StaffEditor staffEditor : staves) {
-			final Dimension size = staffEditor.getPreferredSize();
-			LOGGER.debug("staff {} bounds: x={} y={} w={} h={}", staffEditor.getName(), 0, y, preferredWidth,
-					size.height);
-			staffEditor.setBounds(0, y, preferredWidth, size.height);
-			y += size.height;
-		}
-		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
-		setSize(preferredWidth, preferredHeight);
-		revalidate();
-	}
-
 	@Override
 	protected void paintComponent(final Graphics g) {
 		super.paintComponent(g);
@@ -198,7 +177,7 @@ public class ScoreEditor extends JComponent {
 		for (final StaffEditor staff : staves) {
 			if (staff != staffEditor) {
 				if (index < staff.getMeasureCount()) {
-					barWidth = Math.max(preferredBarWidth, staff.getMeasure(index).getPreferredWidth());
+					barWidth = Math.max(barWidth, staff.getMeasure(index).getPreferredWidth());
 				}
 			}
 		}
@@ -212,6 +191,36 @@ public class ScoreEditor extends JComponent {
 			}
 			barWidths.set(index, finalBarWidth);
 		}
+	}
+
+	void computePreferredSize() {
+		int preferredWidth = 0;
+		int preferredHeight = 0;
+		for (final StaffEditor staffEditor : staves) {
+			final Dimension size = staffEditor.getPreferredSize();
+			preferredWidth = Math.max(preferredWidth, size.width);
+			preferredHeight += size.height;
+		}
+		int y = 0;
+		final int w = barWidths.stream().mapToInt(Integer::intValue).sum();
+		for (final StaffEditor staffEditor : staves) {
+			final Dimension size = staffEditor.getPreferredSize();
+			staffEditor.setBounds(0, y, w, size.height);
+			y += size.height;
+			final int nb = Math.min(barWidths.size(), staffEditor.getMeasureCount());
+			for (int b = 0; b < nb; b++) {
+				staffEditor.getMeasure(b).setWidth(barWidths.get(b));
+			}
+		}
+		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
+		setSize(w, preferredHeight);
+
+		for (final StaffEditor staffEditor : staves) {
+			staffEditor.revalidate();
+			staffEditor.repaint();
+		}
+		revalidate();
+		repaint();
 	}
 
 	public double getZoom() {

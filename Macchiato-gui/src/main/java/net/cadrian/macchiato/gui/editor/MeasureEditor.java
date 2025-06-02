@@ -19,6 +19,8 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.SwingUtilities;
+
 import net.cadrian.macchiato.gui.editor.element.BarElement;
 
 public class MeasureEditor {
@@ -34,7 +36,7 @@ public class MeasureEditor {
 		this.staffEditor = staffEditor;
 	}
 
-	int getWidth() {
+	public int getWidth() {
 		return width;
 	}
 
@@ -65,13 +67,11 @@ public class MeasureEditor {
 	public void addElement(final MeasureElement element) {
 		elements.add(element);
 		refresh();
-		staffEditor.revalidate();
 	}
 
 	public void removeElement(final MeasureElement element) {
 		elements.remove(element);
 		refresh();
-		staffEditor.revalidate();
 	}
 
 	public BarElement getClosingBar() {
@@ -85,17 +85,20 @@ public class MeasureEditor {
 	public void setClosingBar(final BarElement closingBar) {
 		this.closingBar = closingBar;
 		refresh();
-		staffEditor.revalidate();
 	}
 
 	private void refresh() {
-		final double oldPreferredWidth = preferredWidth;
-		final double zoom = staffEditor.getScoreEditor().getZoom();
-		preferredWidth = elements.stream().mapToDouble(e -> e.getPreferredWidth(zoom)).sum()
-				+ (closingBar == null ? 0 : closingBar.getPreferredWidth(zoom));
-		if (preferredWidth != oldPreferredWidth) {
-			staffEditor.preferredWidthChanged(this, preferredWidth);
-		}
+		SwingUtilities.invokeLater(() -> {
+			final double oldPreferredWidth = preferredWidth;
+			final double zoom = staffEditor.getScoreEditor().getZoom();
+			preferredWidth = elements.stream().mapToDouble(e -> e.getPreferredWidth(zoom)).sum()
+					+ (closingBar == null ? 0 : closingBar.getPreferredWidth(zoom));
+			if (preferredWidth != oldPreferredWidth) {
+				staffEditor.preferredWidthChanged(this, preferredWidth);
+			}
+			staffEditor.getScoreEditor().invalidate();
+			staffEditor.getScoreEditor().repaint();
+		});
 	}
 
 	void draw(final Graphics2D g2, final int x, final int y, final double zoom) {
@@ -110,13 +113,9 @@ public class MeasureEditor {
 
 		if (closingBar != null) {
 			final Graphics2D g2e = (Graphics2D) g2.create();
-			closingBar.draw(g2e, currentX, currentY, zoom);
+			closingBar.draw(g2e, x + getWidth() - closingBar.getGlyphWidth(zoom), currentY, zoom);
 			g2e.dispose();
 		}
-
-		// LOGGER.debug("x={} width={} y={} height={}", x, width, y, height);
-		// g2.drawLine(x + width, y - height / 2, x + width, y); // Draw a vertical line
-		// as an example
 	}
 
 }

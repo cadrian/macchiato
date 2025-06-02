@@ -84,15 +84,18 @@ public class Staff {
 		return bar;
 	}
 
-	public MultiRestBar addMultiBar(final int count) {
-		final MultiRestBar newBar = new MultiRestBar();
+	public MultiRestStartBar addMultiBar(final int count) {
+		final MultiRestStartBar newBar = new MultiRestStartBar();
 		newBar.setBarCount(count);
 		if (bars.get(bars.size() - 1) instanceof final StandardBar stdBar) {
 			newBar.copy(stdBar);
 		}
 		bars.set(bars.size() - 1, newBar);
-		for (int i = 1; i < count; i++) {
-			bars.add(newBar);
+		if (count > 1) {
+			for (int i = 1; i < count - 1; i++) {
+				bars.add(new MultiRestBar(newBar));
+			}
+			bars.add(new MultiRestEndBar(newBar));
 		}
 		return newBar;
 	}

@@ -83,4 +83,10 @@ public class Note extends VisibleElement {
 		return articulations.contains(articulation);
 	}
 
+	@Override
+	public String toString() {
+		return "Note [duration=" + duration + ", tie=" + tie + ", stemDirection=" + stemDirection + ", accidental="
+				+ accidental + ", courtesyAccidental=" + courtesyAccidental + ", articulations=" + articulations + "]";
+	}
+
 }

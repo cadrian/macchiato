@@ -17,8 +17,6 @@ package net.cadrian.macchiato.nwc.model;
 
 public interface Bar extends VisitableElement {
 
-	int getBarCount();
-
 	void addElement(VisibleElement element);
 
 	VisibleElement getElement(int index);

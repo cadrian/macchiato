@@ -17,13 +17,15 @@ package net.cadrian.macchiato.nwc.model;
 
 public class MultiRestBar extends StandardBar implements Bar {
 
-	private int barCount;
-	private boolean printOnce;
-	private boolean showBars;
-	private boolean showRests;
+	private final MultiRestStartBar startBar;
 
-	MultiRestBar() {
+	MultiRestBar(final MultiRestStartBar startBar) {
 		// package only
+		this.startBar = startBar;
+	}
+
+	public MultiRestStartBar getStartBar() {
+		return startBar;
 	}
 
 	@Override
@@ -32,101 +34,8 @@ public class MultiRestBar extends StandardBar implements Bar {
 	}
 
 	@Override
-	public int getBarCount() {
-		return barCount;
-	}
-
-	public void setBarCount(final int barCount) {
-		this.barCount = barCount;
-	}
-
-	public boolean isPrintOnce() {
-		return printOnce;
-	}
-
-	public void setPrintOnce(final boolean printOnce) {
-		this.printOnce = printOnce;
-	}
-
-	public boolean isShowBars() {
-		return showBars;
-	}
-
-	public void setShowBars(final boolean showBars) {
-		this.showBars = showBars;
-	}
-
-	public boolean isShowRests() {
-		return showRests;
-	}
-
-	public void setShowRests(final boolean showRests) {
-		this.showRests = showRests;
-	}
-
-	@Override
-	void copy(final VisibleElement element) {
-		super.copy(element);
-		if (element instanceof final MultiRestBar bar) {
-			barCount = bar.barCount;
-			printOnce = bar.printOnce;
-			showBars = bar.showBars;
-			showRests = bar.showRests;
-		}
-	}
-
-	@Override
-	public void addElement(final VisibleElement element) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public VisibleElement getElement(final int index) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public int getElementsCount() {
-		// TODO Auto-generated method stub
-		return 0;
-	}
-
-	@Override
-	public void setExcludeFromBarCount(final boolean excludeFromBarCount) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public boolean isExcludeFromBarCount() {
-		// TODO Auto-generated method stub
-		return false;
-	}
-
-	@Override
-	public void setSysBreak(final boolean sysBreak) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public boolean isSysBreak() {
-		// TODO Auto-generated method stub
-		return false;
-	}
-
-	@Override
-	public void setStyle(final BarStyle style) {
-		// TODO Auto-generated method stub
-
-	}
-
-	@Override
-	public BarStyle getStyle() {
-		// TODO Auto-generated method stub
-		return null;
+	public String toString() {
+		return "MultiRestBar [startBar=" + startBar + ", toString()=" + super.toString() + "]";
 	}
 
 }

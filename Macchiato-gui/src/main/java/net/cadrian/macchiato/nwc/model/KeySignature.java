@@ -34,7 +34,7 @@ public class KeySignature extends VisibleElement {
 		visitor.visitKeySignature(this);
 	}
 
-	public Accidental get(char key) {
+	public Accidental get(final char key) {
 		switch (key) {
 		case 'B', 'b':
 			return b;
@@ -117,6 +117,12 @@ public class KeySignature extends VisibleElement {
 
 	public void setTonic(final Tonic tonic) {
 		this.tonic = tonic;
+	}
+
+	@Override
+	public String toString() {
+		return "KeySignature [b=" + b + ", e=" + e + ", a=" + a + ", d=" + d + ", g=" + g + ", c=" + c + ", f=" + f
+				+ ", tonic=" + tonic + "]";
 	}
 
 }

@@ -34,6 +34,10 @@ public interface VisitableElementVisitor {
 
 	void visitMultiRestBar(MultiRestBar multiRestBar);
 
+	void visitMultiRestEndBar(MultiRestEndBar multiRestEndBar);
+
+	void visitMultiRestStartBar(MultiRestStartBar multiRestStartBar);
+
 	void visitTimeSignature(TimeSignature timeSignature);
 
 }

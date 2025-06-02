@@ -27,6 +27,7 @@ import net.cadrian.macchiato.nwc.model.Rest;
 public class RestElement implements MeasureElement {
 
 	private final Rest rest;
+	private final int pos;
 	private final MusicFont musicFont;
 	private final String glyphs;
 
@@ -40,24 +41,31 @@ public class RestElement implements MeasureElement {
 
 		switch (rest.getDuration().getDuration()) {
 		case WHOLE:
+			pos = 6;
 			restGlyph = musicFont.getGlyph("restWhole");
 			break;
 		case HALF:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("restHalf");
 			break;
 		case QUARTER:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("restQuarter");
 			break;
 		case EIGHTH:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("rest8th");
 			break;
 		case SIXTEENTH:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("rest16th");
 			break;
 		case THIRTY_SECOND:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("rest32rd");
 			break;
 		case SIXTY_FOURTH:
+			pos = 4;
 			restGlyph = musicFont.getGlyph("rest64th");
 			break;
 		default:
@@ -76,7 +84,7 @@ public class RestElement implements MeasureElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
-		final int posy = (int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + 4, musicFont, zoom));
+		final int posy = (int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos, musicFont, zoom));
 		g2.drawString(glyphs, posx, posy);
 	}
 

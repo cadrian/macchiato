@@ -85,7 +85,6 @@ public class BarElement implements MeasureElement {
 			glyphs.append(barGlyph.getCharacter());
 		}
 		this.glyphs = glyphs.toString();
-
 	}
 
 	@Override

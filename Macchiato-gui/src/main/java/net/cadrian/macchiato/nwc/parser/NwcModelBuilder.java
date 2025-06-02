@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Articulation;
+import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.BarNumbers;
 import net.cadrian.macchiato.nwc.model.BarStyle;
 import net.cadrian.macchiato.nwc.model.Clef;
@@ -41,7 +42,7 @@ import net.cadrian.macchiato.nwc.model.Lyrics;
 import net.cadrian.macchiato.nwc.model.LyricsAlignment;
 import net.cadrian.macchiato.nwc.model.LyricsPlacement;
 import net.cadrian.macchiato.nwc.model.Margins;
-import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.MultiRestStartBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.NuppletPosition;
@@ -577,24 +578,29 @@ public class NwcModelBuilder {
 	}
 
 	private void parseBar(final Staff staff, final NwcTextElement element) {
-		final StandardBar newBar = staff.addStandardBar();
-		final NwcTextValue sysBreak = element.getValue("SysBreak");
-		if (sysBreak != null) {
-			newBar.setSysBreak(getBoolean(sysBreak));
-		}
-		final NwcTextValue xBarCnt = element.getValue("XBarCnt");
-		if (xBarCnt != null) {
-			newBar.setExcludeFromBarCount(getBoolean(xBarCnt));
-		}
-		final NwcTextValue style = element.getValue("Style");
-		if (style != null) {
-			final BarStyle bs = BarStyle.of(getSpecial(style));
-			if (bs == null) {
-				throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
+		final Bar bar = staff.getLastBar();
+		if (bar instanceof final StandardBar standardBar) {
+			final NwcTextValue sysBreak = element.getValue("SysBreak");
+			if (sysBreak != null) {
+				standardBar.setSysBreak(getBoolean(sysBreak));
 			}
-			newBar.setStyle(bs);
+			final NwcTextValue xBarCnt = element.getValue("XBarCnt");
+			if (xBarCnt != null) {
+				standardBar.setExcludeFromBarCount(getBoolean(xBarCnt));
+			}
+			final NwcTextValue style = element.getValue("Style");
+			if (style != null) {
+				final BarStyle bs = BarStyle.of(getSpecial(style));
+				if (bs == null) {
+					throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				standardBar.setStyle(bs);
+			}
+			parseVisibility(standardBar, element);
+		} else {
+			throw new ParserException(element.getStartPosition().error("Unexpected bar: " + bar));
 		}
-		parseVisibility(newBar, element);
+		staff.addStandardBar();
 	}
 
 	private void parseBoundary(final StandardBar currentBar, final NwcTextElement element) {
@@ -798,7 +804,7 @@ public class NwcModelBuilder {
 		if (count == null) {
 			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
 		}
-		final MultiRestBar newBar = staff.addMultiBar(getInteger(count));
+		final MultiRestStartBar newBar = staff.addMultiBar(getInteger(count));
 		final NwcTextValue printOnce = element.getValue("PrintOnce");
 		if (printOnce != null) {
 			newBar.setPrintOnce(getBoolean(printOnce));

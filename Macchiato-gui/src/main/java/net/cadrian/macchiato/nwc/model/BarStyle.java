@@ -20,10 +20,10 @@ import java.util.Map;
 
 public enum BarStyle {
 
-	SINGLE("Single"), DOUBLE("Double"), BROKEN_SINGLE("Broken Single"), BROKEN_DOUBLE("Broken Double"),
-	SECTION_OPEN("Section Open"), SECTION_CLOSE("Section Close"), LOCAL_REPEAT_OPEN("Local Repeat Open"),
-	LOCAL_REPEAT_CLOSE("Local Repeat Close"), MASTER_REPEAT_OPEN("Master Repeat Open"),
-	MASTER_REPEAT_CLOSE("Master Repeat Close"), TRANSPARENT("Transparent");
+	SINGLE("Single"), DOUBLE("Double"), BROKEN_SINGLE("BrokenSingle"), BROKEN_DOUBLE("BrokenDouble"),
+	SECTION_OPEN("SectionOpen"), SECTION_CLOSE("SectionClose"), LOCAL_REPEAT_OPEN("LocalRepeatOpen"),
+	LOCAL_REPEAT_CLOSE("LocalRepeatClose"), MASTER_REPEAT_OPEN("MasterRepeatOpen"),
+	MASTER_REPEAT_CLOSE("MasterRepeatClose"), TRANSPARENT("Transparent");
 
 	final String value;
 
