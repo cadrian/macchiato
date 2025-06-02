@@ -39,19 +39,32 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 * Improvement ideas
 
+** UI
+
+These should not impact NWC compatibility
+
+- Smoother scrolling on play
+- Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes)
+- When inserting a new clef, Option to keep the true value of the notes that follow the intertion point (until the next clef, of course)
+- MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
+- Obviously native ability to use a Macchiato file for extra MIDI tuning
+
+** Features
+
+These will impact the file format, hindering NWC compatibility
+
 - Option to disallow improvements not understood by NWC (for compatibility)
 
 - Chord: mute notes one by one
 - Stems: straight/reverse (to help compose chords on several staves)
 - Native n-uplets
-- Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes)
 - Free/small notes
 - Staff size per staff
 - Clusters
-- When inserting a new clef, Option to keep the true value of the notes that follow the intertion point (until the next clef, of course)
 - More MPC
-- Import/export to a standard file format such as musicxml
-- MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
-- Obviously native ability to use a Macchiato file for extra MIDI tuning
 - Save Device by name instead of by number in the options list (allows to reorder devices without having to modify old scores)
 - More colors (keep the default values: Default, Highlightx -- but allow the standard #rrggbb notation too)
+
+** Extra features
+
+- Import/export to a standard file format such as musicxml
