@@ -21,6 +21,7 @@ import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
+import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.nwc.model.Bar;
@@ -43,6 +44,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private StaffEditor staffEditor;
 	private MeasureEditor barEditor;
 
+	private ClefElement lastClef;
+	private KeySignatureElement lastKeySignature;
+
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
 		this.scoreEditor = scoreEditor;
@@ -51,6 +55,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	void fillEditor(final Score score) {
 		final int ns = score.getStaffCount();
 		for (int s = 0; s < ns; s++) {
+			lastClef = null;
+			lastKeySignature = null;
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
@@ -75,13 +81,18 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	@Override
 	public void visitClef(final Clef clef) {
-		barEditor.addElement(new ClefElement(context, clef));
+		final ClefElement clefElement = new ClefElement(context, clef);
+		barEditor.addElement(clefElement);
+		lastClef = clefElement;
 	}
 
 	@Override
 	public void visitKeySignature(final KeySignature keySignature) {
-		// TODO Auto-generated method stub
-
+		final KeySignatureElement newKeySignature = new KeySignatureElement(context, keySignature);
+		newKeySignature.setPrevious(lastKeySignature);
+		newKeySignature.setClef(lastClef);
+		barEditor.addElement(newKeySignature);
+		lastKeySignature = newKeySignature;
 	}
 
 	@Override

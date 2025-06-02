@@ -34,11 +34,13 @@ public class ClefElement implements MeasureElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClefElement.class);
 
+	private final Clef clef;
 	private final int pos;
 	private final MusicFont musicFont;
 	private final String glyphs;
 
 	public ClefElement(final ApplicationContext context, final Clef clef) {
+		this.clef = clef;
 		musicFont = context.getMusicFont();
 
 		final Glyph clefGlyph;
@@ -133,6 +135,10 @@ public class ClefElement implements MeasureElement {
 		}
 		this.glyphs = glyphs.toString();
 
+	}
+
+	public Clef getClef() {
+		return clef;
 	}
 
 	@Override

@@ -34,6 +34,27 @@ public class KeySignature extends VisibleElement {
 		visitor.visitKeySignature(this);
 	}
 
+	public Accidental get(char key) {
+		switch (key) {
+		case 'B', 'b':
+			return b;
+		case 'E', 'e':
+			return e;
+		case 'A', 'a':
+			return a;
+		case 'D', 'd':
+			return d;
+		case 'G', 'g':
+			return g;
+		case 'C', 'c':
+			return c;
+		case 'F', 'f':
+			return f;
+		default:
+			throw new IllegalArgumentException("Invalid key: " + key);
+		}
+	}
+
 	public Accidental getB() {
 		return b;
 	}
