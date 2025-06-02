@@ -24,6 +24,7 @@ import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
+import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.ClosingBar;
@@ -123,8 +124,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	@Override
 	public void visitTimeSignature(final TimeSignature timeSignature) {
-		// TODO Auto-generated method stub
-
+		barEditor.addElement(new TimeSignatureElement(context, timeSignature));
 	}
 
 }
