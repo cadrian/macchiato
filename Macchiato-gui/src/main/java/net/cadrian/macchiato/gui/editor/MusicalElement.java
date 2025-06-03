@@ -17,7 +17,9 @@ package net.cadrian.macchiato.gui.editor;
 
 import java.awt.Graphics2D;
 
-public interface MusicalElement {
+import net.cadrian.macchiato.gui.editor.layout.MusicalEvent;
+
+public interface MusicalElement extends MusicalEvent {
 
 	double getPreferredWidth(double zoom);
 

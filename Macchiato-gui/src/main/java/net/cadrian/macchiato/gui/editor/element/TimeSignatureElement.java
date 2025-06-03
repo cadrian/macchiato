@@ -21,17 +21,19 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
-public class TimeSignatureElement implements MusicalElement {
+public class TimeSignatureElement extends AbstractMusicalElement {
 
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final String numGlyphs;
 	private final String denGlyphs;
 
-	public TimeSignatureElement(final ApplicationContext context, final TimeSignature timeSignature) {
+	public TimeSignatureElement(final long startTime, final ApplicationContext context,
+			final TimeSignature timeSignature) {
+		super(startTime);
+
 		musicFont = context.getMusicFont();
 
 		switch (timeSignature.getSig()) {
@@ -101,7 +103,8 @@ public class TimeSignatureElement implements MusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		if (glyphs != null) {

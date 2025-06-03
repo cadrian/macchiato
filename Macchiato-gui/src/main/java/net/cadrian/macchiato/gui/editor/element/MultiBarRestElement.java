@@ -20,10 +20,9 @@ import java.awt.Graphics2D;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 
-public class MultiBarRestElement implements MusicalElement {
+public class MultiBarRestElement extends AbstractMusicalElement {
 
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
@@ -31,9 +30,13 @@ public class MultiBarRestElement implements MusicalElement {
 	private final String rightGlyphs;
 	private final String countGlyphs;
 
-	public MultiBarRestElement(final ApplicationContext context, final MultiRestBar startBar) {
+	public MultiBarRestElement(final long startTime, final ApplicationContext context, final MultiRestBar startBar) {
+		super(startTime);
+
 		final int count = startBar.getBarCount();
 		musicFont = context.getMusicFont();
+
+		setDuration(count * DURATION_WHOLE);
 
 		// TODO "restHBar" if count==1
 

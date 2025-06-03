@@ -21,16 +21,17 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Note;
 
-public class NoteElement implements MusicalElement {
+public class NoteElement extends AbstractMusicalElement {
 
 	private final Note note;
 	private final MusicFont musicFont;
 	private final String glyphs;
 
-	public NoteElement(final ApplicationContext context, final Note note) {
+	public NoteElement(final long startTime, final ApplicationContext context, final Note note) {
+		super(startTime);
+
 		this.note = note;
 		musicFont = context.getMusicFont();
 
@@ -72,24 +73,32 @@ public class NoteElement implements MusicalElement {
 
 		switch (note.getDuration().getDuration()) {
 		case WHOLE:
+			setDuration(DURATION_WHOLE);
+			;
 			noteGlyph = musicFont.getGlyph("metNoteWhole");
 			break;
 		case HALF:
+			setDuration(DURATION_HALF);
 			noteGlyph = musicFont.getGlyph("metNoteHalf" + stemDirection);
 			break;
 		case QUARTER:
+			setDuration(DURATION_QUARTER);
 			noteGlyph = musicFont.getGlyph("metNoteQuarter" + stemDirection);
 			break;
 		case EIGHTH:
+			setDuration(DURATION_EIGHTH);
 			noteGlyph = musicFont.getGlyph("metNote8th" + stemDirection);
 			break;
 		case SIXTEENTH:
+			setDuration(DURATION_SIXTEENTH);
 			noteGlyph = musicFont.getGlyph("metNote16th" + stemDirection);
 			break;
 		case THIRTY_SECOND:
+			setDuration(DURATION_THIRTY_SECOND);
 			noteGlyph = musicFont.getGlyph("metNote32rd" + stemDirection);
 			break;
 		case SIXTY_FOURTH:
+			setDuration(DURATION_SIXTY_FOURTH);
 			noteGlyph = musicFont.getGlyph("metNote64th" + stemDirection);
 			break;
 		default:
@@ -105,7 +114,8 @@ public class NoteElement implements MusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));

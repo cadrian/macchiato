@@ -21,17 +21,18 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Rest;
 
-public class RestElement implements MusicalElement {
+public class RestElement extends AbstractMusicalElement {
 
 	private final Rest rest;
 	private final int pos;
 	private final MusicFont musicFont;
 	private final String glyphs;
 
-	public RestElement(final ApplicationContext context, final Rest rest) {
+	public RestElement(final long startTime, final ApplicationContext context, final Rest rest) {
+		super(startTime);
+
 		this.rest = rest;
 		musicFont = context.getMusicFont();
 
@@ -41,30 +42,37 @@ public class RestElement implements MusicalElement {
 
 		switch (rest.getDuration().getDuration()) {
 		case WHOLE:
+			setDuration(DURATION_WHOLE);
 			pos = 6;
 			restGlyph = musicFont.getGlyph("restWhole");
 			break;
 		case HALF:
+			setDuration(DURATION_HALF);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("restHalf");
 			break;
 		case QUARTER:
+			setDuration(DURATION_QUARTER);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("restQuarter");
 			break;
 		case EIGHTH:
+			setDuration(DURATION_EIGHTH);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest8th");
 			break;
 		case SIXTEENTH:
+			setDuration(DURATION_SIXTEENTH);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest16th");
 			break;
 		case THIRTY_SECOND:
+			setDuration(DURATION_THIRTY_SECOND);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest32rd");
 			break;
 		case SIXTY_FOURTH:
+			setDuration(DURATION_SIXTY_FOURTH);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest64th");
 			break;
@@ -81,7 +89,8 @@ public class RestElement implements MusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos, musicFont, zoom));

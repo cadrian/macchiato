@@ -23,11 +23,10 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 
-public class KeySignatureElement implements MusicalElement {
+public class KeySignatureElement extends AbstractMusicalElement {
 
 	private static final char[] FLAT_KEYS = { 'b', 'e', 'a', 'd', 'g', 'c', 'f' };
 	private static final int[] FLAT_POS_TREBLE = { 4, 7, 3, 6, 2, 5, 1 };
@@ -59,7 +58,10 @@ public class KeySignatureElement implements MusicalElement {
 	private KeySignatureElement previous;
 	private KeySignatureElement next;
 
-	public KeySignatureElement(final ApplicationContext context, final KeySignature keySignature) {
+	public KeySignatureElement(final long startTime, final ApplicationContext context,
+			final KeySignature keySignature) {
+		super(startTime);
+
 		this.keySignature = keySignature;
 		musicFont = context.getMusicFont();
 
@@ -143,7 +145,8 @@ public class KeySignatureElement implements MusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		double x0 = x;

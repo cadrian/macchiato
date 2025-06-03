@@ -50,6 +50,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private ClefElement lastClef;
 	private KeySignatureElement lastKeySignature;
 
+	private long time;
+
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
 		this.scoreEditor = scoreEditor;
@@ -59,6 +61,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int ns = score.getStaffCount();
 		for (int s = 0; s < ns; s++) {
 			LOGGER.debug("Staff #{}", s + 1);
+			time = 0;
 			lastClef = null;
 			lastKeySignature = null;
 			final Staff staff = score.getStaff(s);
@@ -75,7 +78,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitClef(final Clef clef) {
 		LOGGER.debug("    Clef: {}", clef);
-		final ClefElement clefElement = new ClefElement(context, clef);
+		final ClefElement clefElement = new ClefElement(time, context, clef);
 		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
 	}
@@ -83,7 +86,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitKeySignature(final KeySignature keySignature) {
 		LOGGER.debug("    Key Signature: {}", keySignature);
-		final KeySignatureElement newKeySignature = new KeySignatureElement(context, keySignature);
+		final KeySignatureElement newKeySignature = new KeySignatureElement(time, context, keySignature);
 		newKeySignature.setPrevious(lastKeySignature);
 		newKeySignature.setClef(lastClef);
 		staffEditor.addElement(newKeySignature);
@@ -93,31 +96,37 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitNote(final Note note) {
 		LOGGER.debug("    Note: {}", note);
-		staffEditor.addElement(new NoteElement(context, note));
+		final NoteElement newNote = new NoteElement(time, context, note);
+		staffEditor.addElement(newNote);
+		time += newNote.getDuration();
 	}
 
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		staffEditor.addElement(new RestElement(context, rest));
+		final RestElement newRest = new RestElement(time, context, rest);
+		staffEditor.addElement(newRest);
+		time += newRest.getDuration();
 	}
 
 	@Override
 	public void visitBar(final Bar standardBar) {
 		LOGGER.debug("    Standard Bar: {}", standardBar);
-		staffEditor.addElement(new BarElement(context, standardBar));
+		staffEditor.addElement(new BarElement(time, context, standardBar));
 	}
 
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestBar) {
 		LOGGER.debug("    Multi-rest middle bar: {}", multiRestBar);
-		staffEditor.addElement(new MultiBarRestElement(context, multiRestBar));
+		final MultiBarRestElement newMultiBarRestElement = new MultiBarRestElement(time, context, multiRestBar);
+		staffEditor.addElement(newMultiBarRestElement);
+		time += newMultiBarRestElement.getDuration();
 	}
 
 	@Override
 	public void visitTimeSignature(final TimeSignature timeSignature) {
 		LOGGER.debug("    Time signature: {}", timeSignature);
-		staffEditor.addElement(new TimeSignatureElement(context, timeSignature));
+		staffEditor.addElement(new TimeSignatureElement(time, context, timeSignature));
 	}
 
 }

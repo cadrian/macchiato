@@ -24,10 +24,9 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 
-public class BarElement implements MusicalElement {
+public class BarElement extends AbstractMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BarElement.class);
 
@@ -35,7 +34,9 @@ public class BarElement implements MusicalElement {
 
 	private final String glyphs;
 
-	public BarElement(final ApplicationContext context, final Bar bar) {
+	public BarElement(final long startTime, final ApplicationContext context, final Bar bar) {
+		super(startTime);
+
 		musicFont = context.getMusicFont();
 
 		final Glyph barGlyph;

@@ -24,10 +24,9 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Clef;
 
-public class ClefElement implements MusicalElement {
+public class ClefElement extends AbstractMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClefElement.class);
 
@@ -36,7 +35,9 @@ public class ClefElement implements MusicalElement {
 	private final MusicFont musicFont;
 	private final String glyphs;
 
-	public ClefElement(final ApplicationContext context, final Clef clef) {
+	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef) {
+		super(startTime);
+
 		this.clef = clef;
 		musicFont = context.getMusicFont();
 

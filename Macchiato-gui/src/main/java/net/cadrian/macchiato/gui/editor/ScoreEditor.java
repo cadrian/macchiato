@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.KeyActions;
+import net.cadrian.macchiato.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiato.gui.menu.FileMenu;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
@@ -140,7 +141,7 @@ public class ScoreEditor extends JComponent {
 
 		setFocusedStaff(nextFocus);
 
-		revalidate();
+		computePreferredSize();
 		return result;
 	}
 
@@ -173,22 +174,9 @@ public class ScoreEditor extends JComponent {
 	}
 
 	void computePreferredSize() {
-		int preferredWidth = 0;
-		int preferredHeight = 0;
-		for (final StaffEditor staffEditor : staves) {
-			final Dimension size = staffEditor.getPreferredSize();
-			preferredWidth = Math.max(preferredWidth, size.width);
-			preferredHeight += size.height;
-		}
-		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
-		setSize(preferredWidth, preferredHeight);
-
-		int y = 0;
-		for (final StaffEditor staffEditor : staves) {
-			int h = staffEditor.getPreferredSize().height;
-			staffEditor.setBounds(0, y, preferredWidth, h);
-			y += h;
-		}
+		final ScoreLayout layout = new ScoreLayout(this, staves);
+		LOGGER.debug("stage1");
+		layout.stage1(0, 0, 50);
 		SwingUtilities.invokeLater(() -> {
 			revalidate();
 			repaint();

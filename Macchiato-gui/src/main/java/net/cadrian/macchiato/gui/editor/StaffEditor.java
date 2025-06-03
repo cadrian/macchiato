@@ -36,7 +36,7 @@ import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 
 public class StaffEditor extends JComponent {
-	
+
 	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
 
 	private static final long serialVersionUID = 8590042817490304612L;
@@ -81,14 +81,7 @@ public class StaffEditor extends JComponent {
 
 	private void refresh() {
 		SwingUtilities.invokeLater(() -> {
-			final int oldPreferredWidth = preferredWidth;
-			final double zoom = scoreEditor.getZoom();
-			preferredWidth = (int) elements.stream().mapToDouble(e -> e.getPreferredWidth(zoom)).sum();
-			if (preferredWidth != oldPreferredWidth) {
-				preferredWidthChanged();
-			}
-			scoreEditor.invalidate();
-			scoreEditor.repaint();
+			scoreEditor.computePreferredSize();
 		});
 	}
 
@@ -112,7 +105,7 @@ public class StaffEditor extends JComponent {
 		final Rectangle clip = g2.getClipBounds();
 
 		final int staffHeight = getHeight();
-		
+
 		LOGGER.debug("clip: x={} y={} w={} h={}", clip.x, clip.y, clip.width, clip.height);
 
 		if (focused) {
@@ -140,11 +133,12 @@ public class StaffEditor extends JComponent {
 		g2s.dispose();
 
 		// Draw the elements
-		double x = 0;
 		final int clipmax = clip.x + clip.width;
 		double w = getWidth();
 		for (final MusicalElement element : elements) {
+			final int x = element.getPosition();
 			final double elementWidth = element.getPreferredWidth(zoom);
+			LOGGER.info("x={} {}", x, element);
 			if (x + elementWidth >= clip.x) {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
@@ -155,7 +149,6 @@ public class StaffEditor extends JComponent {
 				g2e.dispose();
 				w -= elementWidth;
 			}
-			x += elementWidth;
 		}
 
 		g2.dispose();
@@ -189,10 +182,8 @@ public class StaffEditor extends JComponent {
 		return new Dimension(preferredWidth, (int) (2 * scoreEditor.getZoom() + .5));
 	}
 
-	void preferredWidthChanged() {
-		SwingUtilities.invokeLater(() -> {
-			scoreEditor.computePreferredSize();
-		});
+	public void setPreferredWidth(final int preferredWidth) {
+		this.preferredWidth = preferredWidth;
 	}
 
 }
