@@ -17,6 +17,9 @@ package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
@@ -25,9 +28,12 @@ import net.cadrian.macchiato.nwc.model.Note;
 
 public class NoteElement extends AbstractMusicalElement {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(NoteElement.class);
+
 	private final Note note;
 	private final MusicFont musicFont;
 	private final String glyphs;
+	private BeamGroup beamGroup;
 
 	public NoteElement(final long startTime, final ApplicationContext context, final Note note) {
 		super(startTime);
@@ -116,6 +122,9 @@ public class NoteElement extends AbstractMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
 			final double zoom) {
+		if (beamGroup != null) {
+			LOGGER.warn("Beamed group: not taken into account yet");
+		}
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));
@@ -125,6 +134,17 @@ public class NoteElement extends AbstractMusicalElement {
 	@Override
 	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
+	public BeamGroup createBeamGroup() {
+		beamGroup = new BeamGroup();
+		beamGroup.addNote(this);
+		return beamGroup;
+	}
+
+	public void addToBeamGroup(final BeamGroup beamGroup) {
+		this.beamGroup = beamGroup;
+		beamGroup.addNote(this);
 	}
 
 }

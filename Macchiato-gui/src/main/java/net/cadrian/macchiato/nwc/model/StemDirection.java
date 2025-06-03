@@ -15,8 +15,27 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public enum StemDirection {
 
-	UP, DOWN, AUTO;
+	UP("Up"), DOWN("Down"), AUTO("Auto");
 
+	final String value;
+
+	private static final Map<String, StemDirection> MAP = new HashMap<>();
+	static {
+		for (final StemDirection value : values()) {
+			MAP.put(value.value, value);
+		}
+	}
+
+	public static StemDirection of(final String value) {
+		return MAP.get(value);
+	}
+
+	StemDirection(final String value) {
+		this.value = value;
+	}
 }

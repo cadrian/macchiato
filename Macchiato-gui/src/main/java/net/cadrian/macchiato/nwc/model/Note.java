@@ -26,6 +26,8 @@ public class Note extends VisibleElement {
 	private Accidental accidental;
 	private boolean courtesyAccidental;
 	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
+	private BeamPosition beamPosition;
+	private int stemLength = 7;
 
 	public Note() {
 	}
@@ -83,10 +85,27 @@ public class Note extends VisibleElement {
 		return articulations.contains(articulation);
 	}
 
+	public void setBeamPosition(final BeamPosition beamPosition) {
+		this.beamPosition = beamPosition;
+	}
+
+	public BeamPosition getBeamPosition() {
+		return beamPosition;
+	}
+
+	public int getStemLength() {
+		return stemLength;
+	}
+
+	public void setStemLength(int stemLength) {
+		this.stemLength = stemLength;
+	}
+
 	@Override
 	public String toString() {
 		return "Note [duration=" + duration + ", tie=" + tie + ", stemDirection=" + stemDirection + ", accidental="
-				+ accidental + ", courtesyAccidental=" + courtesyAccidental + ", articulations=" + articulations + "]";
+				+ accidental + ", courtesyAccidental=" + courtesyAccidental + ", articulations=" + articulations
+				+ ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + "]";
 	}
 
 }

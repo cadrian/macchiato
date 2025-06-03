@@ -22,12 +22,16 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Articulation;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.BarNumbers;
 import net.cadrian.macchiato.nwc.model.BarStyle;
+import net.cadrian.macchiato.nwc.model.BeamPosition;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.ClefOctaveShift;
 import net.cadrian.macchiato.nwc.model.ClefType;
@@ -54,6 +58,7 @@ import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StaffInstrument;
 import net.cadrian.macchiato.nwc.model.StaffLabels;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
+import net.cadrian.macchiato.nwc.model.StemDirection;
 import net.cadrian.macchiato.nwc.model.TimeSig;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Tonic;
@@ -62,6 +67,8 @@ import net.cadrian.macchiato.nwc.model.VisibleElement;
 import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
 
 public class NwcModelBuilder {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(NwcModelBuilder.class);
 
 	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
 	private static final Pattern POSITION = Pattern
@@ -758,6 +765,47 @@ public class NwcModelBuilder {
 			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
 		}
 		note.setPosition(position);
+
+		final NwcTextValue opts = element.getValue("Opts");
+		if (opts != null) {
+			final List<NwcTextSpecial<?>> specials = getSpecials(opts);
+			if (specials != null) {
+				for (final NwcTextSpecial<?> special : specials) {
+					if (special instanceof final NwcTextProperty property) {
+						switch (property.getKey()) {
+						case "Stem":
+							final StemDirection stemDirection = StemDirection.of(getSpecial(property.getValue()));
+							if (stemDirection == null) {
+								throw new ParserException(property.getStartPosition()
+										.error(ERROR_INVALID_VALUE + ": " + getSpecial(property.getValue())));
+							}
+							note.setStemDirection(stemDirection);
+							break;
+						case "Beam":
+							final BeamPosition beamPosition = BeamPosition.of(getSpecial(property.getValue()));
+							if (beamPosition == null) {
+								throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
+							}
+							note.setBeamPosition(beamPosition);
+							break;
+						case "StemLength":
+							note.setStemLength(getInteger(property.getValue()));
+							break;
+						default:
+							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
+						}
+					} else if (special instanceof final NwcTextString string) {
+						switch (string.getValue()) {
+						case "Beam":
+							note.setBeamPosition(BeamPosition.MIDDLE);
+							break;
+						default:
+							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
+						}
+					}
+				}
+			}
+		}
 
 		parseVisibility(note, element, false);
 		staff.addElement(note);

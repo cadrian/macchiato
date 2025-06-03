@@ -22,6 +22,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
+import net.cadrian.macchiato.gui.editor.element.BeamGroup;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestElement;
@@ -29,6 +30,7 @@ import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.nwc.model.Bar;
+import net.cadrian.macchiato.nwc.model.BeamPosition;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
@@ -49,6 +51,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	private ClefElement lastClef;
 	private KeySignatureElement lastKeySignature;
+	private BeamGroup currentBeamGroup;
 
 	private long time;
 
@@ -98,6 +101,21 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Note: {}", note);
 		final NoteElement newNote = new NoteElement(time, context, note);
 		staffEditor.addElement(newNote);
+		final BeamPosition beam = note.getBeamPosition();
+		if (beam != null) {
+			switch (beam) {
+			case FIRST:
+				currentBeamGroup = newNote.createBeamGroup();
+				break;
+			case MIDDLE:
+				newNote.addToBeamGroup(currentBeamGroup);
+				break;
+			case END:
+				newNote.addToBeamGroup(currentBeamGroup);
+				currentBeamGroup = null;
+				break;
+			}
+		}
 		time += newNote.getDuration();
 	}
 
