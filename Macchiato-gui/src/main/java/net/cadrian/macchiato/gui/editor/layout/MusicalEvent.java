@@ -17,13 +17,14 @@ package net.cadrian.macchiato.gui.editor.layout;
 
 public interface MusicalEvent {
 
-	public static final long DURATION_WHOLE = 2880;
-	public static final long DURATION_HALF = 1440;
-	public static final long DURATION_QUARTER = 720;
-	public static final long DURATION_EIGHTH = 360;
-	public static final long DURATION_SIXTEENTH = 180;
-	public static final long DURATION_THIRTY_SECOND = 90;
-	public static final long DURATION_SIXTY_FOURTH = 45;
+	// give the values enough divisors to be useful in even rare n-uplets
+	public static final long DURATION_SIXTY_FOURTH = 3 * 3 * 5 * 7;
+	public static final long DURATION_THIRTY_SECOND = DURATION_SIXTY_FOURTH * 2;
+	public static final long DURATION_SIXTEENTH = DURATION_THIRTY_SECOND * 2;
+	public static final long DURATION_EIGHTH = DURATION_SIXTEENTH * 2;
+	public static final long DURATION_QUARTER = DURATION_EIGHTH * 2;
+	public static final long DURATION_HALF = DURATION_QUARTER * 2;
+	public static final long DURATION_WHOLE = DURATION_HALF * 2;
 
 	long getStartTime();
 

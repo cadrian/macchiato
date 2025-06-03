@@ -175,7 +175,7 @@ public class ScoreEditor extends JComponent {
 
 	void computePreferredSize() {
 		final ScoreLayout layout = new ScoreLayout(this, staves);
-		layout.stage1(0, 0, (int) (zoom / 5), zoom / 10);
+		layout.stage1(0, 0, zoom);
 		SwingUtilities.invokeLater(() -> {
 			revalidate();
 			repaint();

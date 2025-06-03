@@ -33,7 +33,10 @@ public class ScoreLayout {
 		this.staves = staves;
 	}
 
-	public void stage1(final int startx, final int starty, final int minSpacing, final double scaleFactor) {
+	public void stage1(final int startx, final int starty, final double zoom) {
+		final int minSpacing = (int) (zoom / 5 + .5);
+		final double scaleFactor = zoom / 8.0;
+
 		int x = startx;
 		final Map<Long, TimeSlice> timeMap = buildTimeSlices();
 		if (timeMap.isEmpty()) {
