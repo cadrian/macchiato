@@ -33,12 +33,21 @@ public class ScoreLayout {
 		this.staves = staves;
 	}
 
-	public void stage1(final int startx, final int starty, final int spacing) {
+	public void stage1(final int startx, final int starty, final int minSpacing, final double scaleFactor) {
 		int x = startx;
 		final Map<Long, TimeSlice> timeMap = buildTimeSlices();
+		if (timeMap.isEmpty()) {
+			return;
+		}
+
+		long lastTime = 0;
 		for (final TimeSlice slice : timeMap.values()) {
+			final long deltaTime = slice.getTime() - lastTime;
 			slice.setPosition(x);
+			final int spacing = Math.max(minSpacing, (int) (Math.log(1 + deltaTime) * scaleFactor));
+			slice.setSpacing(spacing);
 			x += spacing;
+			lastTime = slice.getTime();
 		}
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
@@ -58,7 +67,7 @@ public class ScoreLayout {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				final MusicalEvent event = staff.getElement(ne - 1);
-				final int pw = event.getPosition() + spacing;
+				final int pw = event.getPosition() + timeMap.get(event.getStartTime()).getSpacing();
 				staff.setPreferredWidth(pw);
 
 				final Dimension ps = staff.getPreferredSize();

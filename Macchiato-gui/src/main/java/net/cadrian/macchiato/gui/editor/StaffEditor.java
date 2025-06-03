@@ -138,12 +138,10 @@ public class StaffEditor extends JComponent {
 		for (final MusicalElement element : elements) {
 			final int x = element.getPosition();
 			final double elementWidth = element.getPreferredWidth(zoom);
-			LOGGER.info("x={} {}", x, element);
 			if (x + elementWidth >= clip.x) {
 				if (x > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				LOGGER.info("*** draw *** x={} {}", x, element);
 				final Graphics2D g2e = (Graphics2D) g2.create();
 				element.draw(g2e, x, y, w, zoom);
 				g2e.dispose();

@@ -23,6 +23,7 @@ public class TimeSlice {
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
 	private int position;
+	private int spacing;
 
 	TimeSlice(final long time) {
 		this.time = time;
@@ -46,6 +47,14 @@ public class TimeSlice {
 
 	public void setPosition(final int position) {
 		this.position = position;
+	}
+
+	public int getSpacing() {
+		return spacing;
+	}
+
+	public void setSpacing(final int spacing) {
+		this.spacing = spacing;
 	}
 
 }
