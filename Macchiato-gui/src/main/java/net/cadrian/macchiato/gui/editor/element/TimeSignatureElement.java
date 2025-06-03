@@ -21,10 +21,10 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
-public class TimeSignatureElement implements MeasureElement {
+public class TimeSignatureElement implements MusicalElement {
 
 	private final MusicFont musicFont;
 	private final String glyphs;

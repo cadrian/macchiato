@@ -15,24 +15,59 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-public interface Bar extends VisitableElement {
+public class Bar extends VisibleElement {
 
-	void addElement(VisibleElement element);
+	private BarStyle style = BarStyle.SINGLE;
+	private boolean sysBreak;
+	private boolean excludeFromBarCount;
 
-	VisibleElement getElement(int index);
+	public Bar() {
+		// package only
+	}
 
-	int getElementsCount();
+	@Override
+	public void accept(final VisitableElementVisitor visitor) {
+		visitor.visitBar(this);
+	}
 
-	void setExcludeFromBarCount(boolean excludeFromBarCount);
+	public BarStyle getStyle() {
+		return style;
+	}
 
-	boolean isExcludeFromBarCount();
+	public void setStyle(final BarStyle style) {
+		this.style = style;
+	}
 
-	void setSysBreak(boolean sysBreak);
+	public boolean isSysBreak() {
+		return sysBreak;
+	}
 
-	boolean isSysBreak();
+	public void setSysBreak(final boolean sysBreak) {
+		this.sysBreak = sysBreak;
+	}
 
-	void setStyle(BarStyle style);
+	public boolean isExcludeFromBarCount() {
+		return excludeFromBarCount;
+	}
 
-	BarStyle getStyle();
+	public void setExcludeFromBarCount(final boolean excludeFromBarCount) {
+		this.excludeFromBarCount = excludeFromBarCount;
+	}
+
+	@Override
+	void copy(final VisibleElement element) {
+		super.copy(element);
+		if (element instanceof final Bar bar) {
+			style = bar.style;
+			sysBreak = bar.sysBreak;
+			excludeFromBarCount = bar.excludeFromBarCount;
+		}
+	}
+
+	@Override
+	public String toString() {
+		return "StandardBar [style=" + style + ", sysBreak=" + sysBreak + ", excludeFromBarCount=" + excludeFromBarCount
+				+ "]";
+	}
 
 }

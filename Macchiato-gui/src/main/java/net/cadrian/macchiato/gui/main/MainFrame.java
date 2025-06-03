@@ -27,6 +27,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileFilter;
 
@@ -49,9 +50,7 @@ public class MainFrame extends JFrame {
 	private static final AtomicInteger NEW_FILE_COUNTER = new AtomicInteger();
 
 	private final ApplicationContext context;
-
 	private final JTabbedPane tabs;
-
 	private final MainMenuBar menubar;
 
 	private class FileActionsImpl implements FileActions {
@@ -142,6 +141,16 @@ public class MainFrame extends JFrame {
 		setJMenuBar(menubar);
 
 		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
+		tabs.addChangeListener(e -> {
+			final int idx = tabs.getSelectedIndex();
+			if (idx >= 0) {
+				final JPanel panel = (JPanel) tabs.getComponentAt(idx);
+				final JScrollPane scroll = (JScrollPane) panel.getComponent(0);
+				final ScoreEditor editor = (ScoreEditor) scroll.getViewport().getView();
+				SwingUtilities.invokeLater(editor::requestFocusInWindow);
+			}
+		});
+
 		setContentPane(tabs);
 
 		context.setFileActions(new FileActionsImpl());
@@ -161,9 +170,10 @@ public class MainFrame extends JFrame {
 			new NoteEditorBuider(context, result).fillEditor(score);
 		}
 
-		result.requestFocusInWindow();
-
 		addTab(title, noteEditorPanel);
+
+		// Ensure focus after tab is selected and UI is updated
+		SwingUtilities.invokeLater(result::requestFocusInWindow);
 
 		return result;
 	}

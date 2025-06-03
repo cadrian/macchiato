@@ -21,10 +21,10 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Rest;
 
-public class RestElement implements MeasureElement {
+public class RestElement implements MusicalElement {
 
 	private final Rest rest;
 	private final int pos;

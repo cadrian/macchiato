@@ -16,17 +16,14 @@
 package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
-import java.util.ArrayList;
-import java.util.List;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureEditor;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
-import net.cadrian.macchiato.nwc.model.MultiRestStartBar;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
+import net.cadrian.macchiato.nwc.model.MultiRestBar;
 
-public class MultiBarRestStartElement implements MeasureElement {
+public class MultiBarRestElement implements MusicalElement {
 
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
@@ -34,9 +31,7 @@ public class MultiBarRestStartElement implements MeasureElement {
 	private final String rightGlyphs;
 	private final String countGlyphs;
 
-	private final List<MeasureEditor> measures = new ArrayList<>();
-
-	public MultiBarRestStartElement(final ApplicationContext context, final MultiRestStartBar startBar) {
+	public MultiBarRestElement(final ApplicationContext context, final MultiRestBar startBar) {
 		final int count = startBar.getBarCount();
 		musicFont = context.getMusicFont();
 
@@ -51,10 +46,6 @@ public class MultiBarRestStartElement implements MeasureElement {
 		leftGlyphs = Character.toString(musicFont.getGlyph("restHBarLeft").getCharacter());
 		middleGlyphs = Character.toString(musicFont.getGlyph("restHBarMiddle").getCharacter());
 		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
-	}
-
-	public void addMeasure(final MeasureEditor measure) {
-		measures.add(measure);
 	}
 
 	@Override
@@ -74,7 +65,7 @@ public class MultiBarRestStartElement implements MeasureElement {
 		final double mw = EditorUtils.getWidth(middleGlyphs, musicFont, zoom) - 1;
 		final double rw = EditorUtils.getWidth(rightGlyphs, musicFont, zoom);
 
-		final int width = measures.stream().skip(1).mapToInt(MeasureEditor::getWidth).sum() + (int) remainingWidth;
+		final int width = 10; // TODO
 
 		final int xmin = posx + (int) (zoom / 10);
 		final int xmax = posx + (int) (width - zoom / 10 - rw);

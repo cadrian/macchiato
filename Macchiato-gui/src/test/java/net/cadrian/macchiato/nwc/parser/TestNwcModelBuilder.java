@@ -38,8 +38,7 @@ public class TestNwcModelBuilder {
 			System.out.println("Staves:");
 			for (int i = 0; i < score.getStaffCount(); i++) {
 				final Staff staff = score.getStaff(i);
-				System.out.println("  " + (i + 1) + " - " + staff.getName() + " -- " + staff.getBarCount() + " bars ("
-						+ startingBar + "-" + (startingBar + staff.getBarCount() - 1) + ")");
+				System.out.println("  " + (i + 1) + " - " + staff.getName() + " starting at bar " + startingBar);
 			}
 		} catch (final Exception e) {
 			System.err.println("Error parsing NWC text: " + e.getMessage());

@@ -24,10 +24,10 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Clef;
 
-public class ClefElement implements MeasureElement {
+public class ClefElement implements MusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClefElement.class);
 

@@ -13,29 +13,21 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.nwc.model;
+package net.cadrian.macchiato.gui.editor;
 
-public class MultiRestEndBar extends StandardBar implements Bar {
+import java.awt.Graphics2D;
 
-	private final MultiRestStartBar startBar;
+public interface MusicalElement {
 
-	MultiRestEndBar(final MultiRestStartBar startBar) {
-		// package only
-		this.startBar = startBar;
-	}
+	double getPreferredWidth(double zoom);
 
-	@Override
-	public void accept(final VisitableElementVisitor visitor) {
-		visitor.visitMultiRestEndBar(this);
-	}
+	/**
+	 * Draw this element.
+	 *
+	 * Note: x, y and remainigWidth are already zoomed
+	 */
+	void draw(Graphics2D g2, double x, double y, double remainingWidth, double zoom);
 
-	public MultiRestStartBar getStartBar() {
-		return startBar;
-	}
-
-	@Override
-	public String toString() {
-		return "MultiRestEndBar [startBar=" + startBar + ", toString()=" + super.toString() + "]";
-	}
+	double getGlyphWidth(double zoom);
 
 }

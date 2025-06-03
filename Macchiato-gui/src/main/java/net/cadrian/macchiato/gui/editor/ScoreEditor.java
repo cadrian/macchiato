@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +46,6 @@ public class ScoreEditor extends JComponent {
 	private static final long serialVersionUID = 4176582520170180662L;
 
 	private final List<StaffEditor> staves = new ArrayList<>();
-	private final List<Integer> barWidths = new ArrayList<>();
 	private int focusedStaff;
 
 	private final ApplicationContext context;
@@ -172,27 +172,6 @@ public class ScoreEditor extends JComponent {
 		g2.dispose();
 	}
 
-	void preferredWidthChanged(final StaffEditor staffEditor, final int index, final double preferredBarWidth) {
-		double barWidth = preferredBarWidth;
-		for (final StaffEditor staff : staves) {
-			if (staff != staffEditor) {
-				if (index < staff.getMeasureCount()) {
-					barWidth = Math.max(barWidth, staff.getMeasure(index).getPreferredWidth());
-				}
-			}
-		}
-		final int finalBarWidth = (int) (barWidth + .5);
-		for (final StaffEditor staff : staves) {
-			if (index < staff.getMeasureCount()) {
-				staff.getMeasure(index).setWidth(finalBarWidth);
-			}
-			while (barWidths.size() <= index) {
-				barWidths.add(0);
-			}
-			barWidths.set(index, finalBarWidth);
-		}
-	}
-
 	void computePreferredSize() {
 		int preferredWidth = 0;
 		int preferredHeight = 0;
@@ -201,26 +180,19 @@ public class ScoreEditor extends JComponent {
 			preferredWidth = Math.max(preferredWidth, size.width);
 			preferredHeight += size.height;
 		}
-		int y = 0;
-		final int w = barWidths.stream().mapToInt(Integer::intValue).sum();
-		for (final StaffEditor staffEditor : staves) {
-			final Dimension size = staffEditor.getPreferredSize();
-			staffEditor.setBounds(0, y, w, size.height);
-			y += size.height;
-			final int nb = Math.min(barWidths.size(), staffEditor.getMeasureCount());
-			for (int b = 0; b < nb; b++) {
-				staffEditor.getMeasure(b).setWidth(barWidths.get(b));
-			}
-		}
 		setPreferredSize(new Dimension(preferredWidth, preferredHeight));
-		setSize(w, preferredHeight);
+		setSize(preferredWidth, preferredHeight);
 
+		int y = 0;
 		for (final StaffEditor staffEditor : staves) {
-			staffEditor.revalidate();
-			staffEditor.repaint();
+			int h = staffEditor.getPreferredSize().height;
+			staffEditor.setBounds(0, y, preferredWidth, h);
+			y += h;
 		}
-		revalidate();
-		repaint();
+		SwingUtilities.invokeLater(() -> {
+			revalidate();
+			repaint();
+		});
 	}
 
 	public double getZoom() {

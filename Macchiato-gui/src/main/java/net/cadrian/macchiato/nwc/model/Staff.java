@@ -27,11 +27,12 @@ public class Staff {
 	private final StaffProperties properties = new StaffProperties();
 	private final StaffInstrument instrument = new StaffInstrument();
 	private final Lyrics lyrics = new Lyrics();
-	private final List<Bar> bars = new ArrayList<>();
-	private final StandardBar closingBar = new StandardBar();
+
+	private final Bar closingBar = new Bar();
+
+	private final List<VisibleElement> elements = new ArrayList<>();
 
 	public Staff() {
-		bars.add(new StandardBar());
 	}
 
 	public String getName() {
@@ -78,38 +79,16 @@ public class Staff {
 		return lyrics;
 	}
 
-	public StandardBar addStandardBar() {
-		final StandardBar bar = new StandardBar();
-		bars.add(bar);
-		return bar;
+	public int getElementsCount() {
+		return elements.size();
 	}
 
-	public MultiRestStartBar addMultiBar(final int count) {
-		final MultiRestStartBar newBar = new MultiRestStartBar();
-		newBar.setBarCount(count);
-		if (bars.get(bars.size() - 1) instanceof final StandardBar stdBar) {
-			newBar.copy(stdBar);
-		}
-		bars.set(bars.size() - 1, newBar);
-		if (count > 1) {
-			for (int i = 1; i < count - 1; i++) {
-				bars.add(new MultiRestBar(newBar));
-			}
-			bars.add(new MultiRestEndBar(newBar));
-		}
-		return newBar;
+	public VisibleElement getElement(final int index) {
+		return elements.get(index);
 	}
 
-	public int getBarCount() {
-		return bars.size();
-	}
-
-	public Bar getBar(final int index) {
-		return bars.get(index);
-	}
-
-	public Bar getLastBar() {
-		return bars.get(bars.size() - 1);
+	public void addElement(final VisibleElement element) {
+		elements.add(element);
 	}
 
 	public Bar getClosingBar() {

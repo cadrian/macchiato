@@ -28,15 +28,9 @@ public interface VisitableElementVisitor {
 
 	void visitRest(Rest rest);
 
-	void visitClosingBar(ClosingBar closingBar);
+	void visitBar(Bar standardBar);
 
-	void visitStandardBar(StandardBar standardBar);
-
-	void visitMultiRestBar(MultiRestBar multiRestBar);
-
-	void visitMultiRestEndBar(MultiRestEndBar multiRestEndBar);
-
-	void visitMultiRestStartBar(MultiRestStartBar multiRestStartBar);
+	void visitMultiRestBar(MultiRestBar multiRestStartBar);
 
 	void visitTimeSignature(TimeSignature timeSignature);
 

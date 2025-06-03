@@ -42,7 +42,7 @@ import net.cadrian.macchiato.nwc.model.Lyrics;
 import net.cadrian.macchiato.nwc.model.LyricsAlignment;
 import net.cadrian.macchiato.nwc.model.LyricsPlacement;
 import net.cadrian.macchiato.nwc.model.Margins;
-import net.cadrian.macchiato.nwc.model.MultiRestStartBar;
+import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.NuppletPosition;
@@ -54,7 +54,6 @@ import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StaffInstrument;
 import net.cadrian.macchiato.nwc.model.StaffLabels;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
-import net.cadrian.macchiato.nwc.model.StandardBar;
 import net.cadrian.macchiato.nwc.model.TimeSig;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Tonic;
@@ -305,7 +304,7 @@ public class NwcModelBuilder {
 				try {
 					parseStaffElement(staff, element);
 				} catch (final ParserException e) {
-					throw new ParserException(e.getMessage() + "\nBar: " + (staff.getBarCount() - 1 + startingBar), e);
+					throw new ParserException(e.getMessage(), e);
 				}
 				i++;
 			}
@@ -518,58 +517,58 @@ public class NwcModelBuilder {
 			parseBar(staff, element);
 			break;
 		case "Boundary":
-			parseBoundary((StandardBar) staff.getLastBar(), element);
+			parseBoundary(staff, element);
 			break;
 		case "Chord":
-			parseChord((StandardBar) staff.getLastBar(), element);
+			parseChord(staff, element);
 			break;
 		case "Clef":
-			parseClef((StandardBar) staff.getLastBar(), element);
+			parseClef(staff, element);
 			break;
 		case "Dynamic":
-			parseDynamic((StandardBar) staff.getLastBar(), element);
+			parseDynamic(staff, element);
 			break;
 		case "DynamicVariance":
-			parseDynamicVariance((StandardBar) staff.getLastBar(), element);
+			parseDynamicVariance(staff, element);
 			break;
 		case "Instrument":
-			parseInstrument((StandardBar) staff.getLastBar(), element);
+			parseInstrument(staff, element);
 			break;
 		case "Key":
-			parseKey((StandardBar) staff.getLastBar(), element);
+			parseKey(staff, element);
 			break;
 		case "Marker":
-			parseMarker((StandardBar) staff.getLastBar(), element);
+			parseMarker(staff, element);
 			break;
 		case "MPC":
-			parseMPC((StandardBar) staff.getLastBar(), element);
+			parseMPC(staff, element);
 			break;
 		case "Note":
-			parseNote((StandardBar) staff.getLastBar(), element);
+			parseNote(staff, element);
 			break;
 		case "PerformanceStyle":
-			parsePerformanceStyle((StandardBar) staff.getLastBar(), element);
+			parsePerformanceStyle(staff, element);
 			break;
 		case "Rest":
-			parseRest((StandardBar) staff.getLastBar(), element);
+			parseRest(staff, element);
 			break;
 		case "RestChord":
-			parseRestChord((StandardBar) staff.getLastBar(), element);
+			parseRestChord(staff, element);
 			break;
 		case "RestMultiBar":
 			parseMultiRestBar(staff, element);
 			break;
 		case "Tempo":
-			parseTempo((StandardBar) staff.getLastBar(), element);
+			parseTempo(staff, element);
 			break;
 		case "Text":
-			parseText((StandardBar) staff.getLastBar(), element);
+			parseText(staff, element);
 			break;
 		case "TimeSig":
-			parseTimeSig((StandardBar) staff.getLastBar(), element);
+			parseTimeSig(staff, element);
 			break;
 		case "User":
-			parseUser((StandardBar) staff.getLastBar(), element);
+			parseUser(staff, element);
 			break;
 		default:
 			throw new ParserException(
@@ -578,42 +577,38 @@ public class NwcModelBuilder {
 	}
 
 	private void parseBar(final Staff staff, final NwcTextElement element) {
-		final Bar bar = staff.getLastBar();
-		if (bar instanceof final StandardBar standardBar) {
-			final NwcTextValue sysBreak = element.getValue("SysBreak");
-			if (sysBreak != null) {
-				standardBar.setSysBreak(getBoolean(sysBreak));
-			}
-			final NwcTextValue xBarCnt = element.getValue("XBarCnt");
-			if (xBarCnt != null) {
-				standardBar.setExcludeFromBarCount(getBoolean(xBarCnt));
-			}
-			final NwcTextValue style = element.getValue("Style");
-			if (style != null) {
-				final BarStyle bs = BarStyle.of(getSpecial(style));
-				if (bs == null) {
-					throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
-				}
-				standardBar.setStyle(bs);
-			}
-			parseVisibility(standardBar, element);
-		} else {
-			throw new ParserException(element.getStartPosition().error("Unexpected bar: " + bar));
+		final Bar bar = new Bar();
+		final NwcTextValue sysBreak = element.getValue("SysBreak");
+		if (sysBreak != null) {
+			bar.setSysBreak(getBoolean(sysBreak));
 		}
-		staff.addStandardBar();
+		final NwcTextValue xBarCnt = element.getValue("XBarCnt");
+		if (xBarCnt != null) {
+			bar.setExcludeFromBarCount(getBoolean(xBarCnt));
+		}
+		final NwcTextValue style = element.getValue("Style");
+		if (style != null) {
+			final BarStyle bs = BarStyle.of(getSpecial(style));
+			if (bs == null) {
+				throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			bar.setStyle(bs);
+		}
+		parseVisibility(bar, element);
+		staff.addElement(bar);
 	}
 
-	private void parseBoundary(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseBoundary(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseChord(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseChord(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseClef(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseClef(final Staff staff, final NwcTextElement element) {
 		final Clef clef = new Clef();
 		final NwcTextValue type = element.getValue("Type");
 		if (type != null) {
@@ -632,25 +627,25 @@ public class NwcModelBuilder {
 			clef.setOctaveShift(value);
 		}
 		parseVisibility(clef, element);
-		currentBar.addElement(clef);
+		staff.addElement(clef);
 	}
 
-	private void parseDynamic(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseDynamic(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseDynamicVariance(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseDynamicVariance(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseInstrument(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseInstrument(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseKey(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseKey(final Staff staff, final NwcTextElement element) {
 		final KeySignature key = new KeySignature();
 		final NwcTextValue signature = element.getValue("Signature");
 		if (signature != null) {
@@ -741,20 +736,20 @@ public class NwcModelBuilder {
 			key.setTonic(t);
 		}
 		parseVisibility(key, element);
-		currentBar.addElement(key);
+		staff.addElement(key);
 	}
 
-	private void parseMarker(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseMarker(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseMPC(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseMPC(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseNote(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseNote(final Staff staff, final NwcTextElement element) {
 		final Note note = new Note();
 		note.setDuration(parseDuration(element, note));
 
@@ -765,15 +760,15 @@ public class NwcModelBuilder {
 		note.setPosition(position);
 
 		parseVisibility(note, element, false);
-		currentBar.addElement(note);
+		staff.addElement(note);
 	}
 
-	private void parsePerformanceStyle(final StandardBar currentBar, final NwcTextElement element) {
+	private void parsePerformanceStyle(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseRest(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseRest(final Staff staff, final NwcTextElement element) {
 		final Rest rest = new Rest();
 		rest.setDuration(parseDuration(element, null));
 
@@ -791,10 +786,10 @@ public class NwcModelBuilder {
 		}
 
 		parseVisibility(rest, element, false);
-		currentBar.addElement(rest);
+		staff.addElement(rest);
 	}
 
-	private void parseRestChord(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseRestChord(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
@@ -804,10 +799,11 @@ public class NwcModelBuilder {
 		if (count == null) {
 			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
 		}
-		final MultiRestStartBar newBar = staff.addMultiBar(getInteger(count));
+		final MultiRestBar multiRestBar = new MultiRestBar();
+		multiRestBar.setBarCount(getInteger(count));
 		final NwcTextValue printOnce = element.getValue("PrintOnce");
 		if (printOnce != null) {
-			newBar.setPrintOnce(getBoolean(printOnce));
+			multiRestBar.setPrintOnce(getBoolean(printOnce));
 		}
 		final NwcTextValue whenHidden = element.getValue("WhenHidden");
 		if (whenHidden != null) {
@@ -815,10 +811,10 @@ public class NwcModelBuilder {
 				if (special instanceof final NwcTextString string) {
 					switch (string.getValue()) {
 					case "ShowBars":
-						newBar.setShowBars(true);
+						multiRestBar.setShowBars(true);
 						break;
 					case "ShowRests":
-						newBar.setShowRests(true);
+						multiRestBar.setShowRests(true);
 						break;
 					default:
 						throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -828,20 +824,21 @@ public class NwcModelBuilder {
 				}
 			}
 		}
-		parseVisibility(newBar, element);
+		parseVisibility(multiRestBar, element);
+		staff.addElement(multiRestBar);
 	}
 
-	private void parseTempo(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseTempo(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseText(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseText(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
 
-	private void parseTimeSig(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseTimeSig(final Staff staff, final NwcTextElement element) {
 		final TimeSignature timeSignature = new TimeSignature();
 		final NwcTextValue signature = element.getValue("Signature");
 		if (signature != null) {
@@ -863,10 +860,10 @@ public class NwcModelBuilder {
 			}
 		}
 		parseVisibility(timeSignature, element);
-		currentBar.addElement(timeSignature);
+		staff.addElement(timeSignature);
 	}
 
-	private void parseUser(final StandardBar currentBar, final NwcTextElement element) {
+	private void parseUser(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}

@@ -23,11 +23,11 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 
-public class KeySignatureElement implements MeasureElement {
+public class KeySignatureElement implements MusicalElement {
 
 	private static final char[] FLAT_KEYS = { 'b', 'e', 'a', 'd', 'g', 'c', 'f' };
 	private static final int[] FLAT_POS_TREBLE = { 4, 7, 3, 6, 2, 5, 1 };

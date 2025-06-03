@@ -19,30 +19,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
-import net.cadrian.macchiato.gui.editor.MeasureEditor;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestMiddleElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.Clef;
-import net.cadrian.macchiato.nwc.model.ClosingBar;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
-import net.cadrian.macchiato.nwc.model.MultiRestEndBar;
-import net.cadrian.macchiato.nwc.model.MultiRestStartBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.Staff;
-import net.cadrian.macchiato.nwc.model.StandardBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.VisitableElementVisitor;
 
@@ -53,11 +46,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
 	private StaffEditor staffEditor;
-	private MeasureEditor currentMeasureEditor;
 
 	private ClefElement lastClef;
 	private KeySignatureElement lastKeySignature;
-	private MultiBarRestStartElement lastMultiBarRestElement;
 
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
@@ -73,26 +64,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
-			final int nb = staff.getBarCount();
-			currentMeasureEditor = staffEditor.addMeasure();
-			int b = 0;
-			do {
-				final Bar bar = staff.getBar(b);
-				LOGGER.debug("  Bar #{}:", b + 1);
-				final int ne = bar.getElementsCount();
-				for (int e = 0; e < ne; e++) {
-					bar.getElement(e).accept(this);
-				}
-				bar.accept(this);
-				if (b < nb - 1) {
-					currentMeasureEditor = staffEditor.addMeasure();
-				}
-				b++;
-			} while (b < nb);
-			if (nb > 0) {
-				staff.getClosingBar().accept(this);
+			final int ne = staff.getElementsCount();
+			for (int e = 0; e < ne; e++) {
+				staff.getElement(e).accept(this);
 			}
-			currentMeasureEditor = null;
+			staff.getClosingBar().accept(this);
 		}
 	}
 
@@ -100,7 +76,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitClef(final Clef clef) {
 		LOGGER.debug("    Clef: {}", clef);
 		final ClefElement clefElement = new ClefElement(context, clef);
-		currentMeasureEditor.addElement(clefElement);
+		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
 	}
 
@@ -110,62 +86,38 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final KeySignatureElement newKeySignature = new KeySignatureElement(context, keySignature);
 		newKeySignature.setPrevious(lastKeySignature);
 		newKeySignature.setClef(lastClef);
-		currentMeasureEditor.addElement(newKeySignature);
+		staffEditor.addElement(newKeySignature);
 		lastKeySignature = newKeySignature;
 	}
 
 	@Override
 	public void visitNote(final Note note) {
 		LOGGER.debug("    Note: {}", note);
-		currentMeasureEditor.addElement(new NoteElement(context, note));
+		staffEditor.addElement(new NoteElement(context, note));
 	}
 
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		currentMeasureEditor.addElement(new RestElement(context, rest));
+		staffEditor.addElement(new RestElement(context, rest));
 	}
 
 	@Override
-	public void visitClosingBar(final ClosingBar closingBar) {
-		LOGGER.debug("    Closing bar: {}", closingBar);
-		currentMeasureEditor.setClosingBar(new BarElement(context, closingBar));
-	}
-
-	@Override
-	public void visitStandardBar(final StandardBar standardBar) {
+	public void visitBar(final Bar standardBar) {
 		LOGGER.debug("    Standard Bar: {}", standardBar);
-		currentMeasureEditor.setClosingBar(new BarElement(context, standardBar));
+		staffEditor.addElement(new BarElement(context, standardBar));
 	}
 
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestBar) {
 		LOGGER.debug("    Multi-rest middle bar: {}", multiRestBar);
-		currentMeasureEditor.addElement(new MultiBarRestMiddleElement(context, multiRestBar));
-		lastMultiBarRestElement.addMeasure(currentMeasureEditor);
-	}
-
-	@Override
-	public void visitMultiRestEndBar(final MultiRestEndBar multiRestEndBar) {
-		LOGGER.debug("    Multi-rest end bar: {}", multiRestEndBar);
-		currentMeasureEditor.addElement(new MultiBarRestEndElement(context, multiRestEndBar));
-		currentMeasureEditor.setClosingBar(new BarElement(context, multiRestEndBar));
-		lastMultiBarRestElement.addMeasure(currentMeasureEditor);
-		lastMultiBarRestElement = null;
-	}
-
-	@Override
-	public void visitMultiRestStartBar(final MultiRestStartBar multiRestStartBar) {
-		LOGGER.debug("    Multi-rest start bar: {}", multiRestStartBar);
-		lastMultiBarRestElement = new MultiBarRestStartElement(context, multiRestStartBar);
-		currentMeasureEditor.addElement(lastMultiBarRestElement);
-		lastMultiBarRestElement.addMeasure(currentMeasureEditor);
+		staffEditor.addElement(new MultiBarRestElement(context, multiRestBar));
 	}
 
 	@Override
 	public void visitTimeSignature(final TimeSignature timeSignature) {
 		LOGGER.debug("    Time signature: {}", timeSignature);
-		currentMeasureEditor.addElement(new TimeSignatureElement(context, timeSignature));
+		staffEditor.addElement(new TimeSignatureElement(context, timeSignature));
 	}
 
 }

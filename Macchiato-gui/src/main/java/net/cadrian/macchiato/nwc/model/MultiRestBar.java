@@ -15,17 +15,14 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
-public class MultiRestBar extends StandardBar implements Bar {
+public class MultiRestBar extends Bar {
 
-	private final MultiRestStartBar startBar;
+	private int barCount;
+	private boolean printOnce;
+	private boolean showBars;
+	private boolean showRests;
 
-	MultiRestBar(final MultiRestStartBar startBar) {
-		// package only
-		this.startBar = startBar;
-	}
-
-	public MultiRestStartBar getStartBar() {
-		return startBar;
+	public MultiRestBar() {
 	}
 
 	@Override
@@ -33,9 +30,53 @@ public class MultiRestBar extends StandardBar implements Bar {
 		visitor.visitMultiRestBar(this);
 	}
 
+	public int getBarCount() {
+		return barCount;
+	}
+
+	public void setBarCount(final int barCount) {
+		this.barCount = barCount;
+	}
+
+	public boolean isPrintOnce() {
+		return printOnce;
+	}
+
+	public void setPrintOnce(final boolean printOnce) {
+		this.printOnce = printOnce;
+	}
+
+	public boolean isShowBars() {
+		return showBars;
+	}
+
+	public void setShowBars(final boolean showBars) {
+		this.showBars = showBars;
+	}
+
+	public boolean isShowRests() {
+		return showRests;
+	}
+
+	public void setShowRests(final boolean showRests) {
+		this.showRests = showRests;
+	}
+
+	@Override
+	void copy(final VisibleElement element) {
+		super.copy(element);
+		if (element instanceof final MultiRestBar bar) {
+			barCount = bar.barCount;
+			printOnce = bar.printOnce;
+			showBars = bar.showBars;
+			showRests = bar.showRests;
+		}
+	}
+
 	@Override
 	public String toString() {
-		return "MultiRestBar [startBar=" + startBar + ", toString()=" + super.toString() + "]";
+		return "MultiRestStartBar [barCount=" + barCount + ", printOnce=" + printOnce + ", showBars=" + showBars
+				+ ", showRests=" + showRests + ", toString()=" + super.toString() + "]";
 	}
 
 }

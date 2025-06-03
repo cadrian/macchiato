@@ -24,10 +24,10 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
-import net.cadrian.macchiato.gui.editor.MeasureElement;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 
-public class BarElement implements MeasureElement {
+public class BarElement implements MusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BarElement.class);
 
@@ -97,6 +97,7 @@ public class BarElement implements MeasureElement {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5);
 		g2.setFont(musicFont.getFont(zoom));
+		LOGGER.info("posx={} posy={}", posx, posy);
 		g2.drawString(glyphs, posx, posy);
 	}
 
