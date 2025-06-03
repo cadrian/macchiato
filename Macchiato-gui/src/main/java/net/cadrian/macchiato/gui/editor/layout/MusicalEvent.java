@@ -34,4 +34,10 @@ public interface MusicalEvent {
 
 	void setPosition(int position);
 
+	double getAccidentalWidth(double zoom);
+
+	int getAccidentalOffset();
+
+	void setAccidentalOffset(int offset);
+
 }

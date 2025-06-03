@@ -24,6 +24,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Note;
 
 public class NoteElement extends AbstractMusicalElement {
@@ -34,6 +35,8 @@ public class NoteElement extends AbstractMusicalElement {
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private BeamGroup beamGroup;
+	private final String accidentalGlyphs;
+	private int accidentalOffset;
 
 	public NoteElement(final long startTime, final ApplicationContext context, final Note note) {
 		super(startTime);
@@ -80,7 +83,6 @@ public class NoteElement extends AbstractMusicalElement {
 		switch (note.getDuration().getDuration()) {
 		case WHOLE:
 			setDuration(DURATION_WHOLE);
-			;
 			noteGlyph = musicFont.getGlyph("metNoteWhole");
 			break;
 		case HALF:
@@ -112,6 +114,41 @@ public class NoteElement extends AbstractMusicalElement {
 		}
 		glyphs.append(noteGlyph.getCharacter());
 		this.glyphs = glyphs.toString();
+
+		final Accidental accidental = note.getAccidental();
+		if (accidental == null) {
+			accidentalGlyphs = null;
+		} else {
+			final StringBuilder accidentalGlyphs = new StringBuilder();
+			final Glyph accidentalGlyph;
+			switch (accidental) {
+			case NATURAL:
+				accidentalGlyph = musicFont.getGlyph("accidentalNatural");
+				break;
+			case SHARP:
+				accidentalGlyph = musicFont.getGlyph("accidentalSharp");
+				break;
+			case FLAT:
+				accidentalGlyph = musicFont.getGlyph("accidentalFlat");
+				break;
+			case DOUBLE_SHARP:
+				accidentalGlyph = musicFont.getGlyph("accidentalDoubleSharp");
+				break;
+			case DOUBLE_FLAT:
+				accidentalGlyph = musicFont.getGlyph("accidentalDoubleFlat");
+				break;
+			default:
+				throw new IllegalStateException("unexpected accidental");
+			}
+			if (note.isCourtesyAccidental()) {
+				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensLeft").getCharacter());
+				accidentalGlyphs.append(accidentalGlyph.getCharacter());
+				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensRight").getCharacter());
+			} else {
+				accidentalGlyphs.append(accidentalGlyph.getCharacter());
+			}
+			this.accidentalGlyphs = accidentalGlyphs.toString();
+		}
 	}
 
 	@Override
@@ -129,6 +166,9 @@ public class NoteElement extends AbstractMusicalElement {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));
 		g2.drawString(glyphs, posx, posy);
+		if (accidentalGlyphs != null) {
+			g2.drawString(accidentalGlyphs, posx - (int) getAccidentalWidth(zoom), posy);
+		}
 	}
 
 	@Override
@@ -145,6 +185,21 @@ public class NoteElement extends AbstractMusicalElement {
 	public void addToBeamGroup(final BeamGroup beamGroup) {
 		this.beamGroup = beamGroup;
 		beamGroup.addNote(this);
+	}
+
+	@Override
+	public double getAccidentalWidth(final double zoom) {
+		return accidentalGlyphs == null ? 0 : EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom) + zoom / 10;
+	}
+
+	@Override
+	public int getAccidentalOffset() {
+		return accidentalOffset;
+	}
+
+	@Override
+	public void setAccidentalOffset(final int accidentalPosition) {
+		accidentalOffset = accidentalPosition;
 	}
 
 }

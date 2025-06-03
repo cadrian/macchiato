@@ -27,18 +27,21 @@ public class ScoreLayout {
 
 	private final ScoreEditor scoreEditor;
 	private final List<StaffEditor> staves;
+	private final double zoom;
+	private final Map<Long, TimeSlice> timeMap;
 
-	public ScoreLayout(final ScoreEditor scoreEditor, final List<StaffEditor> staves) {
+	public ScoreLayout(final ScoreEditor scoreEditor, final List<StaffEditor> staves, final double zoom) {
 		this.scoreEditor = scoreEditor;
 		this.staves = staves;
+		this.zoom = zoom;
+		timeMap = buildTimeMap(staves);
 	}
 
-	public void stage1(final int startx, final int starty, final double zoom) {
+	public void stage1(final int startx, final int starty) {
 		final int minSpacing = (int) (zoom / 5 + .5);
 		final double scaleFactor = zoom / 8.0;
 
 		int x = startx;
-		final Map<Long, TimeSlice> timeMap = buildTimeSlices();
 		if (timeMap.isEmpty()) {
 			return;
 		}
@@ -48,7 +51,12 @@ public class ScoreLayout {
 			final long deltaTime = slice.getTime() - lastTime;
 			slice.setPosition(x);
 			final int spacing = Math.max(minSpacing, (int) (Math.log(1 + deltaTime) * scaleFactor));
-			slice.setSpacing(spacing);
+			double accidentalSpace = 0;
+			final int nv = slice.getEventsCount();
+			for (int v = 0; v < nv; v++) {
+				accidentalSpace = Math.max(accidentalSpace, slice.getEvent(v).getAccidentalWidth(zoom));
+			}
+			slice.setSpacing((int) (spacing + accidentalSpace));
 			x += spacing;
 			lastTime = slice.getTime();
 		}
@@ -60,7 +68,9 @@ public class ScoreLayout {
 				event.setPosition(slice.getPosition());
 			}
 		}
+	}
 
+	public void setSizes(final int startx, final int starty) {
 		// At this step, set staves and editor preferred size before going on
 		// For now, this also sets their width (will be changed later)
 
@@ -85,7 +95,7 @@ public class ScoreLayout {
 		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
 	}
 
-	private Map<Long, TimeSlice> buildTimeSlices() {
+	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves) {
 		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();

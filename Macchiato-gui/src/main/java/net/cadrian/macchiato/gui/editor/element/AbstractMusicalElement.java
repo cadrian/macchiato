@@ -60,5 +60,20 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	public void setPosition(final int position) {
 		this.position = position;
 	}
+	
+	@Override
+	public double getAccidentalWidth(double zoom) {
+		return 0;
+	}
+	
+	@Override
+	public int getAccidentalOffset() {
+		return 0;
+	}
+	
+	@Override
+	public void setAccidentalOffset(int offset) {
+		// ignored
+	}
 
 }

@@ -37,6 +37,10 @@ public class TimeSlice {
 		return simultaneousEvents.size();
 	}
 
+	public MusicalEvent getEvent(final int index) {
+		return simultaneousEvents.get(index);
+	}
+
 	public void addEvent(final MusicalEvent event) {
 		simultaneousEvents.add(event);
 	}
