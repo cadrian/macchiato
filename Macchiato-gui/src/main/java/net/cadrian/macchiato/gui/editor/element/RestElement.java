@@ -21,6 +21,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Rest;
 
 public class RestElement extends AbstractMusicalElement {
@@ -84,6 +85,11 @@ public class RestElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitRestElement(this);
+	}
+
+	@Override
 	public double getPreferredWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
 	}
@@ -100,6 +106,12 @@ public class RestElement extends AbstractMusicalElement {
 	@Override
 	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
+	@Override
+	public String toString() {
+		return "RestElement [rest=" + rest + ", pos=" + pos + ", musicFont=" + musicFont + ", glyphs=" + glyphs
+				+ ", toString()=" + super.toString() + "]";
 	}
 
 }

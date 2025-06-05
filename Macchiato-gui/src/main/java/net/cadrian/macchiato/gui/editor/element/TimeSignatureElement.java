@@ -21,6 +21,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
 public class TimeSignatureElement extends AbstractMusicalElement {
@@ -93,6 +94,11 @@ public class TimeSignatureElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitTimeSignatureElement(this);
+	}
+
+	@Override
 	public double getPreferredWidth(final double zoom) {
 		if (glyphs != null) {
 			return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
@@ -130,6 +136,12 @@ public class TimeSignatureElement extends AbstractMusicalElement {
 		final double num = EditorUtils.getWidth(numGlyphs, musicFont, zoom);
 		final double den = EditorUtils.getWidth(denGlyphs, musicFont, zoom);
 		return Math.max(num, den);
+	}
+
+	@Override
+	public String toString() {
+		return "TimeSignatureElement [musicFont=" + musicFont + ", glyphs=" + glyphs + ", numGlyphs=" + numGlyphs
+				+ ", denGlyphs=" + denGlyphs + ", toString()=" + super.toString() + "]";
 	}
 
 }

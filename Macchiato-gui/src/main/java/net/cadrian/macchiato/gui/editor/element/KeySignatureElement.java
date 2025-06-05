@@ -23,6 +23,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 
@@ -136,6 +137,11 @@ public class KeySignatureElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitKeySignatureElement(this);
+	}
+
+	@Override
 	public double getPreferredWidth(final double zoom) {
 		double result = 0;
 		for (final PosGlyphs posGlyphs : signatureGlyphs) {
@@ -190,6 +196,13 @@ public class KeySignatureElement extends AbstractMusicalElement {
 
 	public KeySignatureElement getNext() {
 		return next;
+	}
+
+	@Override
+	public String toString() {
+		return "KeySignatureElement [keySignature=" + keySignature + ", musicFont=" + musicFont + ", signatureGlyphs="
+				+ signatureGlyphs + ", clef=" + clef + ", previous=" + previous + ", next=" + next + ", toString()="
+				+ super.toString() + "]";
 	}
 
 }

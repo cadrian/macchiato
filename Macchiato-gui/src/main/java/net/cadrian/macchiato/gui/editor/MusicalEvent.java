@@ -13,8 +13,11 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout;
+package net.cadrian.macchiato.gui.editor;
 
+/**
+ * Basic interface used for correct layout
+ */
 public interface MusicalEvent {
 
 	// give the values enough divisors to be useful in even rare n-uplets
@@ -32,6 +35,8 @@ public interface MusicalEvent {
 
 	int getPosition();
 
+	double getPreferredWidth(double zoom);
+
 	void setPosition(int position);
 
 	double getAccidentalWidth(double zoom);
@@ -39,5 +44,9 @@ public interface MusicalEvent {
 	int getAccidentalOffset();
 
 	void setAccidentalOffset(int offset);
+
+	void accept(MusicalEventVisitor visitor);
+
+	StaffEditor getStaff();
 
 }

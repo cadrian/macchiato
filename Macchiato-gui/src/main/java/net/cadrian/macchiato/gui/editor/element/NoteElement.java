@@ -24,6 +24,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Note;
 
@@ -152,6 +153,11 @@ public class NoteElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitNoteElement(this);
+	}
+
+	@Override
 	public double getPreferredWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
 	}
@@ -159,9 +165,6 @@ public class NoteElement extends AbstractMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
 			final double zoom) {
-		if (beamGroup != null) {
-			LOGGER.warn("Beamed group: not taken into account yet");
-		}
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));
@@ -200,6 +203,13 @@ public class NoteElement extends AbstractMusicalElement {
 	@Override
 	public void setAccidentalOffset(final int accidentalPosition) {
 		accidentalOffset = accidentalPosition;
+	}
+
+	@Override
+	public String toString() {
+		return "NoteElement [note=" + note + ", musicFont=" + musicFont + ", glyphs=" + glyphs + ", beamGroup="
+				+ beamGroup + ", accidentalGlyphs=" + accidentalGlyphs + ", accidentalOffset=" + accidentalOffset
+				+ ", toString()=" + super.toString() + "]";
 	}
 
 }

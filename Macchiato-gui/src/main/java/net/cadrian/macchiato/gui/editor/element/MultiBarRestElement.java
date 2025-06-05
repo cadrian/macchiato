@@ -20,6 +20,7 @@ import java.awt.Graphics2D;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 
 public class MultiBarRestElement extends AbstractMusicalElement {
@@ -49,6 +50,11 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 		leftGlyphs = Character.toString(musicFont.getGlyph("restHBarLeft").getCharacter());
 		middleGlyphs = Character.toString(musicFont.getGlyph("restHBarMiddle").getCharacter());
 		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
+	}
+
+	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitMultiBarRestElement(this);
 	}
 
 	@Override
@@ -100,6 +106,13 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 	@Override
 	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(leftGlyphs, musicFont, zoom);
+	}
+
+	@Override
+	public String toString() {
+		return "MultiBarRestElement [musicFont=" + musicFont + ", leftGlyphs=" + leftGlyphs + ", middleGlyphs="
+				+ middleGlyphs + ", rightGlyphs=" + rightGlyphs + ", countGlyphs=" + countGlyphs + ", toString()="
+				+ super.toString() + "]";
 	}
 
 }

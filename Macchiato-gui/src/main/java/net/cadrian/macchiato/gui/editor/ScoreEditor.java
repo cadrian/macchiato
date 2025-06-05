@@ -139,9 +139,10 @@ public class ScoreEditor extends JComponent {
 		final int nextFocus = staves.size();
 		staves.add(result);
 
-		setFocusedStaff(nextFocus);
-
-		computePreferredSize();
+		SwingUtilities.invokeLater(() -> {
+			setFocusedStaff(nextFocus);
+			computePreferredSize();
+		});
 		return result;
 	}
 
@@ -174,10 +175,10 @@ public class ScoreEditor extends JComponent {
 	}
 
 	void computePreferredSize() {
-		final ScoreLayout layout = new ScoreLayout(this, staves, zoom);
-		layout.stage1(0, 0);
-		layout.setSizes(0, 0);
 		SwingUtilities.invokeLater(() -> {
+			final ScoreLayout layout = new ScoreLayout(this, staves, zoom);
+			layout.stage1(0, 0);
+			layout.setSizes(0, 0);
 			revalidate();
 			repaint();
 		});

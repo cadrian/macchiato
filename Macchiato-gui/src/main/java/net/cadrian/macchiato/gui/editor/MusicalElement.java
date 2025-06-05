@@ -17,11 +17,11 @@ package net.cadrian.macchiato.gui.editor;
 
 import java.awt.Graphics2D;
 
-import net.cadrian.macchiato.gui.editor.layout.MusicalEvent;
-
+/**
+ * Extends MusicalEvent to add drawing features (not used by the layout
+ * subsystem)
+ */
 public interface MusicalElement extends MusicalEvent {
-
-	double getPreferredWidth(double zoom);
 
 	/**
 	 * Draw this element.
@@ -31,5 +31,7 @@ public interface MusicalElement extends MusicalEvent {
 	void draw(Graphics2D g2, double x, double y, double remainingWidth, double zoom);
 
 	double getGlyphWidth(double zoom);
+
+	void setStaff(StaffEditor staff);
 
 }

@@ -24,6 +24,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Bar;
 
 public class BarElement extends AbstractMusicalElement {
@@ -89,22 +90,32 @@ public class BarElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitBarElement(this);
+	}
+
+	@Override
 	public double getPreferredWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5);
 		g2.setFont(musicFont.getFont(zoom));
-		LOGGER.info("posx={} posy={}", posx, posy);
 		g2.drawString(glyphs, posx, posy);
 	}
 
 	@Override
 	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
+	@Override
+	public String toString() {
+		return "BarElement [musicFont=" + musicFont + ", glyphs=" + glyphs + ", toString()=" + super.toString() + "]";
 	}
 
 }

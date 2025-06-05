@@ -24,6 +24,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Clef;
 
 public class ClefElement extends AbstractMusicalElement {
@@ -132,7 +133,11 @@ public class ClefElement extends AbstractMusicalElement {
 			glyphs.append(clefGlyph.getCharacter());
 		}
 		this.glyphs = glyphs.toString();
+	}
 
+	@Override
+	public void accept(final MusicalEventVisitor visitor) {
+		visitor.visitClefElement(this);
 	}
 
 	public Clef getClef() {
@@ -145,7 +150,8 @@ public class ClefElement extends AbstractMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, double remainingWidth, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
+			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));
@@ -155,6 +161,12 @@ public class ClefElement extends AbstractMusicalElement {
 	@Override
 	public double getGlyphWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
+	@Override
+	public String toString() {
+		return "ClefElement [clef=" + clef + ", pos=" + pos + ", musicFont=" + musicFont + ", glyphs=" + glyphs
+				+ ", toString()=" + super.toString() + "]";
 	}
 
 }

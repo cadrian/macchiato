@@ -18,15 +18,24 @@ package net.cadrian.macchiato.gui.editor.layout;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.cadrian.macchiato.gui.editor.MusicalEvent;
+
 public class TimeSlice {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(TimeSlice.class);
 
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
 	private int position;
-	private int spacing;
+	private double width;
+	private final double zoom;
 
-	TimeSlice(final long time) {
+	TimeSlice(final long time, final double zoom) {
 		this.time = time;
+		this.zoom = zoom;
 	}
 
 	public long getTime() {
@@ -42,6 +51,8 @@ public class TimeSlice {
 	}
 
 	public void addEvent(final MusicalEvent event) {
+		event.setPosition(position);
+		width = Math.max(width, event.getPreferredWidth(zoom));
 		simultaneousEvents.add(event);
 	}
 
@@ -50,15 +61,23 @@ public class TimeSlice {
 	}
 
 	public void setPosition(final int position) {
+		final int delta = position - this.position;
+		for (final MusicalEvent event : simultaneousEvents) {
+			event.setPosition(event.getPosition() + delta);
+		}
 		this.position = position;
 	}
 
-	public int getSpacing() {
-		return spacing;
+	public double getWidth() {
+		return width;
 	}
 
-	public void setSpacing(final int spacing) {
-		this.spacing = spacing;
+	public void computeWidth() {
+		double w = 0;
+		for (final MusicalEvent event : simultaneousEvents) {
+			w = Math.max(w, event.getPosition() + event.getPreferredWidth(zoom) - position);
+		}
+		width = w;
 	}
 
 }

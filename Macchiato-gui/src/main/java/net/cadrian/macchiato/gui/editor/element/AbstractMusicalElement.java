@@ -19,10 +19,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.gui.editor.MusicalElement;
+import net.cadrian.macchiato.gui.editor.StaffEditor;
 
 abstract class AbstractMusicalElement implements MusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractMusicalElement.class);
+
+	private StaffEditor staff;
 
 	private long startTime;
 	private long duration;
@@ -31,6 +34,16 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	protected AbstractMusicalElement(final long startTime) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
 		this.startTime = startTime;
+	}
+
+	@Override
+	public StaffEditor getStaff() {
+		return staff;
+	}
+
+	@Override
+	public void setStaff(final StaffEditor staff) {
+		this.staff = staff;
 	}
 
 	@Override
@@ -60,20 +73,26 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	public void setPosition(final int position) {
 		this.position = position;
 	}
-	
+
 	@Override
-	public double getAccidentalWidth(double zoom) {
+	public double getAccidentalWidth(final double zoom) {
 		return 0;
 	}
-	
+
 	@Override
 	public int getAccidentalOffset() {
 		return 0;
 	}
-	
+
 	@Override
-	public void setAccidentalOffset(int offset) {
+	public void setAccidentalOffset(final int offset) {
 		// ignored
+	}
+
+	@Override
+	public String toString() {
+		return "AbstractMusicalElement [staff=" + staff.getId() + ", startTime=" + startTime + ", duration=" + duration
+				+ ", position=" + position + "]";
 	}
 
 }

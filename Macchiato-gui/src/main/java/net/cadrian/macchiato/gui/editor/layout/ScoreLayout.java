@@ -20,10 +20,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.gui.editor.layout.constraint.ConstraintsSolver;
 
 public class ScoreLayout {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	private final ScoreEditor scoreEditor;
 	private final List<StaffEditor> staves;
@@ -34,39 +41,56 @@ public class ScoreLayout {
 		this.scoreEditor = scoreEditor;
 		this.staves = staves;
 		this.zoom = zoom;
-		timeMap = buildTimeMap(staves);
+		timeMap = buildTimeMap(staves, zoom);
 	}
 
+	/**
+	 * Basic layout
+	 *
+	 * @param startx
+	 * @param starty
+	 */
 	public void stage1(final int startx, final int starty) {
+		LOGGER.debug("**** STAGE 1");
+
 		final int minSpacing = (int) (zoom / 5 + .5);
-		final double scaleFactor = zoom / 8.0;
+		final double scaleFactor = zoom / 12.0;
 
 		int x = startx;
-		if (timeMap.isEmpty()) {
-			return;
-		}
-
-		long lastTime = 0;
+		TimeSlice lastSlice = null;
+		NoteSpacer lastSpacer = null;
 		for (final TimeSlice slice : timeMap.values()) {
-			final long deltaTime = slice.getTime() - lastTime;
-			slice.setPosition(x);
-			final int spacing = Math.max(minSpacing, (int) (Math.log(1 + deltaTime) * scaleFactor));
-			double accidentalSpace = 0;
-			final int nv = slice.getEventsCount();
-			for (int v = 0; v < nv; v++) {
-				accidentalSpace = Math.max(accidentalSpace, slice.getEvent(v).getAccidentalWidth(zoom));
-			}
-			slice.setSpacing((int) (spacing + accidentalSpace));
-			x += spacing;
-			lastTime = slice.getTime();
-		}
-		for (final StaffEditor staff : staves) {
-			final int ne = staff.getElementsCount();
-			for (int e = 0; e < ne; e++) {
-				final MusicalEvent event = staff.getElement(e);
-				final TimeSlice slice = timeMap.get(event.getStartTime());
-				event.setPosition(slice.getPosition());
-			}
+			final long time = slice.getTime();
+			LOGGER.debug("** Time: {}", time);
+			LOGGER.debug("   x={}", x);
+			final long deltaTime = lastSlice == null ? time : time - lastSlice.getTime();
+			final ConstraintsSolver solver = new ConstraintsSolver(slice, zoom);
+			boolean changed = false;
+			do {
+				do {
+					changed = solver.solve();
+				} while (changed);
+				slice.computeWidth();
+				LOGGER.debug("   width={}", slice.getWidth());
+				final NoteSpacer spacer = new NoteSpacer(slice);
+				if (lastSlice == null) {
+					slice.setPosition((int) (x + .5));
+					x += (int) (slice.getWidth() + .5);
+				} else {
+					final double spacing = Math.max(slice.getWidth() - spacer.getNoteRelativePosition() + minSpacing,
+							Math.log(1 + deltaTime) * scaleFactor);
+					final double dPos = lastSpacer.getNoteRelativePosition() + spacing
+							- spacer.getNoteRelativePosition();
+					slice.setPosition((int) (x + dPos + .5));
+					changed = slice.getPosition() > lastSlice.getPosition() + lastSlice.getWidth();
+					LOGGER.debug("   spacing={}, changed={}", spacing, changed);
+					if (!changed) {
+						x += (int) (dPos + slice.getWidth() - spacer.getNoteRelativePosition() + .5);
+					}
+				}
+				lastSlice = slice;
+				lastSpacer = spacer;
+			} while (changed);
 		}
 	}
 
@@ -80,7 +104,7 @@ public class ScoreLayout {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				final MusicalEvent event = staff.getElement(ne - 1);
-				final int pw = event.getPosition() + timeMap.get(event.getStartTime()).getSpacing();
+				final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
 				staff.setPreferredWidth(pw);
 
 				final Dimension ps = staff.getPreferredSize();
@@ -95,13 +119,13 @@ public class ScoreLayout {
 		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
 	}
 
-	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves) {
+	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final double zoom) {
 		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				final MusicalEvent event = staff.getElement(e);
-				result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t)).addEvent(event);
+				result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, zoom)).addEvent(event);
 			}
 		}
 		return result;

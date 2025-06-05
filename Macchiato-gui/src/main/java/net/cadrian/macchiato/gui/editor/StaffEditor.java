@@ -24,6 +24,7 @@ import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -41,16 +42,20 @@ public class StaffEditor extends JComponent {
 
 	private static final long serialVersionUID = 8590042817490304612L;
 
-	private boolean focused;
+	private static final AtomicInteger ID_COUNT = new AtomicInteger();
 
+	private final int id;
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
 	private final Glyph staffGlyph;
 	private int preferredWidth;
 
+	private boolean focused;
+
 	private final List<MusicalElement> elements = new ArrayList<>();
 
 	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {
+		id = ID_COUNT.incrementAndGet();
 		this.scoreEditor = scoreEditor;
 
 		musicFont = context.getMusicFont();
@@ -59,6 +64,10 @@ public class StaffEditor extends JComponent {
 		setLayout(null);
 		setOpaque(true);
 		setFocusable(true);
+	}
+
+	public int getId() {
+		return id;
 	}
 
 	public int getElementsCount() {
@@ -71,11 +80,13 @@ public class StaffEditor extends JComponent {
 
 	public void addElement(final MusicalElement element) {
 		elements.add(element);
+		element.setStaff(this);
 		refresh();
 	}
 
 	public void removeElement(final MusicalElement element) {
 		elements.remove(element);
+		element.setStaff(null);
 		refresh();
 	}
 
@@ -182,6 +193,13 @@ public class StaffEditor extends JComponent {
 
 	public void setPreferredWidth(final int preferredWidth) {
 		this.preferredWidth = preferredWidth;
+	}
+
+	@Override
+	public String toString() {
+		return "StaffEditor [id=" + id + ", scoreEditor=" + scoreEditor + ", musicFont=" + musicFont + ", staffGlyph="
+				+ staffGlyph + ", preferredWidth=" + preferredWidth + ", focused=" + focused + ", elements=" + elements
+				+ "]";
 	}
 
 }
