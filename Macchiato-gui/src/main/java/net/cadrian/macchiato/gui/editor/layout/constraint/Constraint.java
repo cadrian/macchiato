@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.layout.constraint;
 
-interface Constraint {
+interface Constraint<T> {
 
 	/**
 	 * Solve the constraint

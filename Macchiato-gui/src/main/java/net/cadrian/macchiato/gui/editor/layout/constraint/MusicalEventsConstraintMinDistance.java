@@ -15,15 +15,18 @@
  */
 package net.cadrian.macchiato.gui.editor.layout.constraint;
 
-class ConstraintMinDistance implements Constraint {
-	private final ConstraintNode left;
-	private final ConstraintNode right;
+import net.cadrian.macchiato.gui.editor.MusicalEvent;
+
+class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
+	private final ConstraintNode<MusicalEvent> left;
+	private final ConstraintNode<MusicalEvent> right;
 	private final double minDistance;
 
-	ConstraintMinDistance(final ConstraintNode left, final ConstraintNode right, final double zoom) {
+	MusicalEventsConstraintMinDistance(final ConstraintNode<MusicalEvent> left, final ConstraintNode<MusicalEvent> right,
+			final double zoom) {
 		this.left = left;
 		this.right = right;
-		minDistance = left.getEvent().getPreferredWidth(zoom);
+		minDistance = left.getObject().getPreferredWidth(zoom);
 	}
 
 	@Override
@@ -38,7 +41,7 @@ class ConstraintMinDistance implements Constraint {
 
 	@Override
 	public String toString() {
-		return "ConstraintMinDistance [left=" + left.getEvent() + ", right=" + right.getEvent() + ", minDistance="
+		return "ConstraintMinDistance [left=" + left.getObject() + ", right=" + right.getObject() + ", minDistance="
 				+ minDistance + "]";
 	}
 

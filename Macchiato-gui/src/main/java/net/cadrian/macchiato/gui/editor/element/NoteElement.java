@@ -159,7 +159,7 @@ public class NoteElement extends AbstractMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
+		return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10 + getAccidentalWidth(zoom);
 	}
 
 	@Override
@@ -168,9 +168,11 @@ public class NoteElement extends AbstractMusicalElement {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));
-		g2.drawString(glyphs, posx, posy);
 		if (accidentalGlyphs != null) {
-			g2.drawString(accidentalGlyphs, posx - (int) getAccidentalWidth(zoom), posy);
+			g2.drawString(accidentalGlyphs, posx, posy);
+			g2.drawString(glyphs, posx + (int) getAccidentalWidth(zoom), posy);
+		} else {
+			g2.drawString(glyphs, posx, posy);
 		}
 	}
 
@@ -190,8 +192,7 @@ public class NoteElement extends AbstractMusicalElement {
 		beamGroup.addNote(this);
 	}
 
-	@Override
-	public double getAccidentalWidth(final double zoom) {
+	private double getAccidentalWidth(final double zoom) {
 		return accidentalGlyphs == null ? 0 : EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom) + zoom / 10;
 	}
 

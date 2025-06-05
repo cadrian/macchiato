@@ -15,11 +15,13 @@
  */
 package net.cadrian.macchiato.gui.editor.layout.constraint;
 
-class ConstraintSamePosition implements Constraint {
-	private final ConstraintNode left;
-	private final ConstraintNode right;
+import net.cadrian.macchiato.gui.editor.MusicalEvent;
 
-	ConstraintSamePosition(final ConstraintNode left, final ConstraintNode right) {
+class MusicalEventsConstraintSamePosition implements Constraint<MusicalEvent> {
+	private final ConstraintNode<MusicalEvent> left;
+	private final ConstraintNode<MusicalEvent> right;
+
+	MusicalEventsConstraintSamePosition(final ConstraintNode<MusicalEvent> left, final ConstraintNode<MusicalEvent> right) {
 		this.left = left;
 		this.right = right;
 	}
@@ -35,7 +37,7 @@ class ConstraintSamePosition implements Constraint {
 
 	@Override
 	public String toString() {
-		return "ConstraintSamePosition [left=" + left.getEvent() + ", right=" + right.getEvent() + "]";
+		return "ConstraintSamePosition [left=" + left.getObject() + ", right=" + right.getObject() + "]";
 	}
 
 }

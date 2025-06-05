@@ -21,22 +21,20 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiato.gui.editor.MusicalEvent;
-
-public class ConstraintNode {
+class ConstraintNode<T> {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ConstraintNode.class);
 
-	private final MusicalEvent event;
+	private final T object;
 	private double position;
-	private final List<Constraint> constraints = new ArrayList<>();
+	private final List<Constraint<T>> constraints = new ArrayList<>();
 
-	ConstraintNode(final MusicalEvent event) {
-		this.event = event;
+	ConstraintNode(final T object) {
+		this.object = object;
 	}
 
-	MusicalEvent getEvent() {
-		return event;
+	T getObject() {
+		return object;
 	}
 
 	double getPosition() {
@@ -44,11 +42,11 @@ public class ConstraintNode {
 	}
 
 	void setPosition(final double position) {
-		LOGGER.debug("x={} event: {}", position, event);
+		LOGGER.debug("x={} event: {}", position, object);
 		this.position = position;
 	}
 
-	void addConstraint(final Constraint constraint) {
+	void addConstraint(final Constraint<T> constraint) {
 		constraints.add(constraint);
 	}
 
@@ -56,13 +54,13 @@ public class ConstraintNode {
 		return constraints.size();
 	}
 
-	Constraint getConstraint(final int index) {
+	Constraint<T> getConstraint(final int index) {
 		return constraints.get(index);
 	}
 
 	public boolean solve() {
 		boolean result = false;
-		for (final Constraint constraint : constraints) {
+		for (final Constraint<T> constraint : constraints) {
 			final boolean changed = constraint.solve();
 			result = changed || result;
 		}
@@ -71,7 +69,7 @@ public class ConstraintNode {
 
 	@Override
 	public String toString() {
-		return "ConstraintNode [event=" + event + ", position=" + position + ", constraints=" + constraints + "]";
+		return "ConstraintNode [event=" + object + ", position=" + position + ", constraints=" + constraints + "]";
 	}
 
 }

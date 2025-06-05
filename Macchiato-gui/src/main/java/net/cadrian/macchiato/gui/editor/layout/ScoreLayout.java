@@ -16,6 +16,7 @@
 package net.cadrian.macchiato.gui.editor.layout;
 
 import java.awt.Dimension;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,7 +27,8 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
-import net.cadrian.macchiato.gui.editor.layout.constraint.ConstraintsSolver;
+import net.cadrian.macchiato.gui.editor.layout.constraint.MusicalEventsConstraintsSolver;
+import net.cadrian.macchiato.gui.editor.layout.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
 
@@ -53,43 +55,34 @@ public class ScoreLayout {
 	public void stage1(final int startx, final int starty) {
 		LOGGER.debug("**** STAGE 1");
 
-		final int minSpacing = (int) (zoom / 5 + .5);
-		final double scaleFactor = zoom / 12.0;
-
 		int x = startx;
-		TimeSlice lastSlice = null;
-		NoteSpacer lastSpacer = null;
-		for (final TimeSlice slice : timeMap.values()) {
+		final ArrayList<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
+		final int nt = timeSlices.size();
+		for (int t = 0; t < nt; t++) {
+			final TimeSlice slice = timeSlices.get(t);
 			final long time = slice.getTime();
 			LOGGER.debug("** Time: {}", time);
 			LOGGER.debug("   x={}", x);
-			final long deltaTime = lastSlice == null ? time : time - lastSlice.getTime();
-			final ConstraintsSolver solver = new ConstraintsSolver(slice, zoom);
 			boolean changed = false;
 			do {
+				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
+						zoom);
+				boolean musicalEventsChanged = false;
 				do {
-					changed = solver.solve();
-				} while (changed);
+					musicalEventsChanged = musicalEventsSolver.solve();
+				} while (musicalEventsChanged);
+				changed = musicalEventsChanged;
 				slice.computeWidth();
 				LOGGER.debug("   width={}", slice.getWidth());
-				final NoteSpacer spacer = new NoteSpacer(slice);
-				if (lastSlice == null) {
-					slice.setPosition((int) (x + .5));
-					x += (int) (slice.getWidth() + .5);
-				} else {
-					final double spacing = Math.max(slice.getWidth() - spacer.getNoteRelativePosition() + minSpacing,
-							Math.log(1 + deltaTime) * scaleFactor);
-					final double dPos = lastSpacer.getNoteRelativePosition() + spacing
-							- spacer.getNoteRelativePosition();
-					slice.setPosition((int) (x + dPos + .5));
-					changed = slice.getPosition() > lastSlice.getPosition() + lastSlice.getWidth();
-					LOGGER.debug("   spacing={}, changed={}", spacing, changed);
-					if (!changed) {
-						x += (int) (dPos + slice.getWidth() - spacer.getNoteRelativePosition() + .5);
-					}
-				}
-				lastSlice = slice;
-				lastSpacer = spacer;
+				slice.setPosition(x);
+				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(
+						timeSlices.subList(t, nt), zoom);
+				boolean timeSlicesChanged = false;
+				do {
+					timeSlicesChanged = timeSlicesSolver.solve();
+				} while (timeSlicesChanged);
+				changed |= timeSlicesChanged;
+				x = (int) (slice.getPosition() + slice.getWidth() + .5);
 			} while (changed);
 		}
 	}

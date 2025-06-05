@@ -75,11 +75,6 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	@Override
-	public double getAccidentalWidth(final double zoom) {
-		return 0;
-	}
-
-	@Override
 	public int getAccidentalOffset() {
 		return 0;
 	}
