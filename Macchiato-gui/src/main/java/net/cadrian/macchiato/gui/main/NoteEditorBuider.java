@@ -25,7 +25,8 @@ import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.BeamGroup;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
@@ -54,6 +55,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private BeamGroup currentBeamGroup;
 
 	private long time;
+
+	private TimeSignature currentTimeSignature = new TimeSignature();
 
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
@@ -135,15 +138,20 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestBar) {
-		LOGGER.debug("    Multi-rest middle bar: {}", multiRestBar);
-		final MultiBarRestElement newMultiBarRestElement = new MultiBarRestElement(time, context, multiRestBar);
-		staffEditor.addElement(newMultiBarRestElement);
-		time += newMultiBarRestElement.getDuration();
+		LOGGER.debug("    Multi-rest bar: {}", multiRestBar);
+
+		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,
+				currentTimeSignature, multiRestBar);
+		final MultiBarRestEndElement newMultiBarRestEndElement = newMultiBarRestStartElement.getEndElement();
+		staffEditor.addElement(newMultiBarRestStartElement);
+		staffEditor.addElement(newMultiBarRestEndElement);
+		time += newMultiBarRestStartElement.getDuration();
 	}
 
 	@Override
 	public void visitTimeSignature(final TimeSignature timeSignature) {
 		LOGGER.debug("    Time signature: {}", timeSignature);
+		currentTimeSignature = timeSignature;
 		staffEditor.addElement(new TimeSignatureElement(time, context, timeSignature));
 	}
 

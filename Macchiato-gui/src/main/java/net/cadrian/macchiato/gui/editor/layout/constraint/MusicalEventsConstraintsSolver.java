@@ -29,7 +29,8 @@ import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
@@ -63,15 +64,16 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 		}
 
 		for (final Map.Entry<String, List<MusicalEvent>> entry : comparableEvents.entrySet()) {
-			MusicalEvent e = null;
-			for (final MusicalEvent event : entry.getValue()) {
-				if (e != null && event.getStaff() != e.getStaff()) {
-					final ConstraintNode<MusicalEvent> n1 = nodes.get(e);
-					final ConstraintNode<MusicalEvent> n2 = nodes.get(event);
+			final List<MusicalEvent> events = entry.getValue();
+			final int nvs = events.size();
+			for (int v1 = 0; v1 < nvs - 1; v1++) {
+				final MusicalEvent event1 = events.get(v1);
+				final ConstraintNode<MusicalEvent> n1 = nodes.get(event1);
+				for (int v2 = v1 + 1; v2 < nvs; v2++) {
+					final MusicalEvent event2 = events.get(v2);
+					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					n1.addConstraint(new MusicalEventsConstraintSamePosition(n1, n2));
-					n2.addConstraint(new MusicalEventsConstraintSamePosition(n2, n1));
 				}
-				e = event;
 			}
 		}
 
@@ -121,7 +123,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	}
 
 	@Override
-	public void visitMultiBarRestElement(final MultiBarRestElement multiBarRestElement) {
+	public void visitMultiBarRestStartElement(final MultiBarRestStartElement multiBarRestElement) {
+	}
+
+	@Override
+	public void visitMultiBarRestEndElement(final MultiBarRestEndElement multiBarRestEndElement) {
 	}
 
 	@Override

@@ -18,7 +18,8 @@ package net.cadrian.macchiato.gui.editor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
-import net.cadrian.macchiato.gui.editor.element.MultiBarRestElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiato.gui.editor.element.NoteElement;
 import net.cadrian.macchiato.gui.editor.element.RestElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
@@ -34,7 +35,9 @@ public interface MusicalEventVisitor {
 
 	void visitKeySignatureElement(KeySignatureElement keySignatureElement);
 
-	void visitMultiBarRestElement(MultiBarRestElement multiBarRestElement);
+	void visitMultiBarRestEndElement(MultiBarRestEndElement multiBarRestEndElement);
+
+	void visitMultiBarRestStartElement(MultiBarRestStartElement multiBarRestElement);
 
 	void visitNoteElement(NoteElement noteElement);
 

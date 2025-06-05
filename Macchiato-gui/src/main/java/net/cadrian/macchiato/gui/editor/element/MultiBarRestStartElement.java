@@ -17,27 +17,78 @@ package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.TimeSignature;
 
-public class MultiBarRestElement extends AbstractMusicalElement {
+public class MultiBarRestStartElement extends AbstractMusicalElement {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(MultiBarRestStartElement.class);
 
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
 	private final String middleGlyphs;
-	private final String rightGlyphs;
 	private final String countGlyphs;
+	private final MultiBarRestEndElement endElement;
 
-	public MultiBarRestElement(final long startTime, final ApplicationContext context, final MultiRestBar startBar) {
+	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
+			final TimeSignature timeSignature, final MultiRestBar multiRestBar) {
 		super(startTime);
 
-		final int count = startBar.getBarCount();
+		final int count = multiRestBar.getBarCount();
 		musicFont = context.getMusicFont();
 
-		setDuration(count * DURATION_WHOLE);
+		final long duration;
+		switch (timeSignature.getSig()) {
+		case COMMON_TIME:
+			duration = 4 * MusicalEvent.DURATION_QUARTER * multiRestBar.getBarCount();
+			break;
+		case ALLA_BREVE:
+			duration = 2 * MusicalEvent.DURATION_HALF * multiRestBar.getBarCount();
+			break;
+		case STANDARD:
+			final long dur;
+			switch (timeSignature.getBeatValue()) {
+			case WHOLE:
+				dur = MusicalEvent.DURATION_WHOLE;
+				break;
+			case HALF:
+				dur = MusicalEvent.DURATION_HALF;
+				break;
+			case QUARTER:
+				dur = MusicalEvent.DURATION_QUARTER;
+				break;
+			case EIGHTH:
+				dur = MusicalEvent.DURATION_EIGHTH;
+				break;
+			case SIXTEENTH:
+				dur = MusicalEvent.DURATION_SIXTEENTH;
+				break;
+			case THIRTY_SECOND:
+				dur = MusicalEvent.DURATION_THIRTY_SECOND;
+				break;
+			case SIXTY_FOURTH:
+				dur = MusicalEvent.DURATION_SIXTY_FOURTH;
+				break;
+			default:
+				throw new IllegalStateException("unexpected beat value");
+			}
+			duration = timeSignature.getBeats() * dur * multiRestBar.getBarCount();
+			break;
+		default:
+			throw new IllegalStateException("unexpected time signature");
+		}
+
+		final long endTime = startTime + duration;
+		endElement = new MultiBarRestEndElement(endTime, context);
+		setDuration(duration);
 
 		// TODO "restHBar" if count==1
 
@@ -49,12 +100,15 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 
 		leftGlyphs = Character.toString(musicFont.getGlyph("restHBarLeft").getCharacter());
 		middleGlyphs = Character.toString(musicFont.getGlyph("restHBarMiddle").getCharacter());
-		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
 	}
 
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
-		visitor.visitMultiBarRestElement(this);
+		visitor.visitMultiBarRestStartElement(this);
+	}
+
+	public MultiBarRestEndElement getEndElement() {
+		return endElement;
 	}
 
 	@Override
@@ -72,9 +126,9 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 
 		final double lw = EditorUtils.getWidth(leftGlyphs, musicFont, zoom);
 		final double mw = EditorUtils.getWidth(middleGlyphs, musicFont, zoom) - 1;
-		final double rw = EditorUtils.getWidth(rightGlyphs, musicFont, zoom);
+		final double rw = EditorUtils.getWidth(endElement.rightGlyphs, musicFont, zoom);
 
-		final int width = 10; // TODO
+		final double width = endElement.getPosition() + endElement.getPreferredWidth(zoom) - getPosition();
 
 		final int xmin = posx + (int) (zoom / 10);
 		final int xmax = posx + (int) (width - zoom / 10 - rw);
@@ -93,7 +147,7 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 		}
 
 		g2.drawString(leftGlyphs, xmin, posy);
-		g2.drawString(rightGlyphs, xmax - 1, posy);
+		g2.drawString(endElement.rightGlyphs, xmax - 1, posy);
 
 		// centered count
 
@@ -110,8 +164,8 @@ public class MultiBarRestElement extends AbstractMusicalElement {
 
 	@Override
 	public String toString() {
-		return "MultiBarRestElement [musicFont=" + musicFont + ", leftGlyphs=" + leftGlyphs + ", middleGlyphs="
-				+ middleGlyphs + ", rightGlyphs=" + rightGlyphs + ", countGlyphs=" + countGlyphs + ", toString()="
+		return "MultiBarRestStartElement [musicFont=" + musicFont + ", leftGlyphs=" + leftGlyphs + ", middleGlyphs="
+				+ middleGlyphs + ", countGlyphs=" + countGlyphs + ", endElement=" + endElement + ", toString()="
 				+ super.toString() + "]";
 	}
 
