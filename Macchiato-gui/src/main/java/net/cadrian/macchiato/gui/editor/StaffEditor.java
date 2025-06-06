@@ -17,16 +17,13 @@ package net.cadrian.macchiato.gui.editor;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
 import org.slf4j.Logger;
@@ -36,11 +33,9 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 
-public class StaffEditor extends JComponent {
+public class StaffEditor {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
-
-	private static final long serialVersionUID = 8590042817490304612L;
 
 	private static final AtomicInteger ID_COUNT = new AtomicInteger();
 
@@ -48,7 +43,11 @@ public class StaffEditor extends JComponent {
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
 	private final Glyph staffGlyph;
-	private int preferredWidth;
+	private int x;
+	private int y;
+	private int width;
+	private int height;
+	private String name;
 
 	private boolean focused;
 
@@ -60,10 +59,6 @@ public class StaffEditor extends JComponent {
 
 		musicFont = context.getMusicFont();
 		staffGlyph = musicFont.getGlyph("staff5LinesWide");
-
-		setLayout(null);
-		setOpaque(true);
-		setFocusable(true);
 	}
 
 	public int getId() {
@@ -108,20 +103,12 @@ public class StaffEditor extends JComponent {
 		return scoreEditor;
 	}
 
-	@Override
-	protected void paintComponent(final Graphics g) {
-		super.paintComponent(g);
-
+	void draw(final Graphics g) {
 		final Graphics2D g2 = (Graphics2D) g.create();
-		final Rectangle clip = g2.getClipBounds();
-
-		final int staffHeight = getHeight();
-
-		LOGGER.debug("clip: x={} y={} w={} h={}", clip.x, clip.y, clip.width, clip.height);
 
 		if (focused) {
 			g2.setColor(Color.white);
-			g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+			g2.fillRect(x, y, width, height);
 			// g2.setColor(Color.red);
 			// g2.fillRect(1, 1, getWidth() - 2, staffHeight - 2);
 			g2.setColor(Color.blue);
@@ -138,25 +125,25 @@ public class StaffEditor extends JComponent {
 		// Note that the staff lines are drawn upwards; the first line (lowest) is at y.
 		// So if I want to center on the 3rd (central) line, I need that kind of math.
 		// Later, we will have to adjust that to take into account the staff properties.
-		final int y = staffHeight * 3 / 4;
+		final int ey = y + height * 3 / 4;
 		final Graphics2D g2s = (Graphics2D) g2.create();
-		drawStaff(g2s, zoom, y);
+		drawStaff(g2s, zoom, ey);
 		g2s.dispose();
 
 		// Draw the elements
-		final int clipmax = clip.x + clip.width;
-		double w = getWidth();
+		final int clipmax = x + width;
+		double ew = width;
 		for (final MusicalElement element : elements) {
-			final int x = element.getPosition();
+			final int ex = x + element.getPosition();
 			final double elementWidth = element.getPreferredWidth(zoom);
-			if (x + elementWidth >= clip.x) {
-				if (x > clipmax) {
+			if (ex + elementWidth >= x) {
+				if (ex > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
 				final Graphics2D g2e = (Graphics2D) g2.create();
-				element.draw(g2e, x, y, w, zoom);
+				element.draw(g2e, ex, ey, ew, zoom);
 				g2e.dispose();
-				w -= elementWidth;
+				ew -= elementWidth;
 			}
 		}
 
@@ -169,7 +156,6 @@ public class StaffEditor extends JComponent {
 		final String glyph = Character.toString(staffGlyph.getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
-		final double width = getWidth();
 		final int ws = (int) (width - dx);
 		double x = 0;
 		while (x < ws) {
@@ -179,27 +165,57 @@ public class StaffEditor extends JComponent {
 		// Draw the last element just at the right position
 		// zoom/10 is the hardcoded element margin.
 		// TODO to change when we deal with correct notes positionning.
-		int lx = (int) (getWidth() - dx - 2 - zoom / 10);
+		int lx = (int) (width - dx - 2 - zoom / 10);
 		while (lx >= x - dx) {
 			g2.drawString(glyph, lx, y);
 			lx -= dx;
 		}
 	}
 
-	@Override
-	public Dimension getPreferredSize() {
-		return new Dimension(preferredWidth, (int) (2 * scoreEditor.getZoom() + .5));
+	public int getX() {
+		return x;
 	}
 
-	public void setPreferredWidth(final int preferredWidth) {
-		this.preferredWidth = preferredWidth;
+	public void setX(final int x) {
+		this.x = x;
+	}
+
+	public int getY() {
+		return y;
+	}
+
+	public void setY(final int y) {
+		this.y = y;
+	}
+
+	public int getWidth() {
+		return width;
+	}
+
+	public void setWidth(final int width) {
+		this.width = width;
+	}
+
+	public int getHeight() {
+		return height;
+	}
+
+	public void setHeight(final int height) {
+		this.height = height;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(final String name) {
+		this.name = name;
 	}
 
 	@Override
 	public String toString() {
-		return "StaffEditor [id=" + id + ", scoreEditor=" + scoreEditor + ", musicFont=" + musicFont + ", staffGlyph="
-				+ staffGlyph + ", preferredWidth=" + preferredWidth + ", focused=" + focused + ", elements=" + elements
-				+ "]";
+		return "StaffEditor [id=" + id + ", name=" + name + ", x=" + x + ", y=" + y + ", width=" + width + ", height="
+				+ height + ", focused=" + focused + ", elements=" + elements + "]";
 	}
 
 }

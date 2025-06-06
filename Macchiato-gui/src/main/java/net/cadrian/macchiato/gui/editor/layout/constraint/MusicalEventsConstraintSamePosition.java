@@ -21,7 +21,8 @@ class MusicalEventsConstraintSamePosition implements Constraint<MusicalEvent> {
 	private final ConstraintNode<MusicalEvent> left;
 	private final ConstraintNode<MusicalEvent> right;
 
-	MusicalEventsConstraintSamePosition(final ConstraintNode<MusicalEvent> left, final ConstraintNode<MusicalEvent> right) {
+	MusicalEventsConstraintSamePosition(final ConstraintNode<MusicalEvent> left,
+			final ConstraintNode<MusicalEvent> right) {
 		this.left = left;
 		this.right = right;
 	}

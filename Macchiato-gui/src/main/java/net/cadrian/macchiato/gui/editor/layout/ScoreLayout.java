@@ -93,19 +93,20 @@ public class ScoreLayout {
 
 		int preferredWidth = 0;
 		int preferredHeight = 0;
+		final int x = 0;
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				final MusicalEvent event = staff.getElement(ne - 1);
 				final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
-				staff.setPreferredWidth(pw);
-
-				final Dimension ps = staff.getPreferredSize();
-				assert ps.width == pw;
-				staff.setBounds(startx, starty + preferredHeight, pw, ps.height);
+				final int sh = (int) (2 * zoom + .5);
+				staff.setX(x);
+				staff.setY(preferredHeight);
+				staff.setWidth(pw);
+				staff.setHeight(sh);
 
 				preferredWidth = Math.max(preferredWidth, pw);
-				preferredHeight += ps.height;
+				preferredHeight += sh;
 			}
 		}
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));

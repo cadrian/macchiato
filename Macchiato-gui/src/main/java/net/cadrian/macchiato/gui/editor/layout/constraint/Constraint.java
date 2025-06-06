@@ -19,7 +19,7 @@ interface Constraint<T> {
 
 	/**
 	 * Solve the constraint
-	 * 
+	 *
 	 * @return <code>true</code> if the constraint changed something;
 	 *         <code>false</code> otherwise
 	 */

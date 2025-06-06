@@ -160,15 +160,10 @@ public class ScoreEditor extends JComponent {
 		g2.setColor(getBackground());
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
-		int y = 0;
 		for (final StaffEditor staff : staves) {
-			if (clip.intersects(staff.getBounds())) {
-				final Graphics2D gs = (Graphics2D) g2.create();
-				gs.setClip(staff.getBounds());
-				gs.translate(0, y);
-				staff.paint(gs);
-			}
-			y += staff.getHeight();
+			final Graphics2D gs = (Graphics2D) g2.create();
+			staff.draw(gs);
+			gs.dispose();
 		}
 
 		g2.dispose();

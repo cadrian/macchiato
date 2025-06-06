@@ -97,7 +97,7 @@ public class Note extends VisibleElement {
 		return stemLength;
 	}
 
-	public void setStemLength(int stemLength) {
+	public void setStemLength(final int stemLength) {
 		this.stemLength = stemLength;
 	}
 

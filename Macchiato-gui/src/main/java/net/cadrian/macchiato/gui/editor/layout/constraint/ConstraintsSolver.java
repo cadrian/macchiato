@@ -16,10 +16,10 @@
 package net.cadrian.macchiato.gui.editor.layout.constraint;
 
 public interface ConstraintsSolver<T> {
-	
+
 	/**
 	 * Solve the constraint
-	 * 
+	 *
 	 * @return <code>true</code> if the constraint changed something;
 	 *         <code>false</code> otherwise
 	 */
