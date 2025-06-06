@@ -42,7 +42,6 @@ class ConstraintNode<T> {
 	}
 
 	void setPosition(final double position) {
-		LOGGER.debug("x={} event: {}", position, object);
 		this.position = position;
 	}
 

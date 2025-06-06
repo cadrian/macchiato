@@ -53,17 +53,13 @@ public class ScoreLayout {
 	 * @param starty
 	 */
 	public void stage1(final int startx, final int starty) {
-		LOGGER.debug("**** STAGE 1");
-
 		int x = startx;
 		final ArrayList<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 		final int nt = timeSlices.size();
 		for (int t = 0; t < nt; t++) {
 			final TimeSlice slice = timeSlices.get(t);
-			final long time = slice.getTime();
-			LOGGER.debug("** Time: {}", time);
-			LOGGER.debug("   x={}", x);
 			boolean changed = false;
+			int i = 2;
 			do {
 				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
 						zoom);
@@ -73,7 +69,6 @@ public class ScoreLayout {
 				} while (musicalEventsChanged);
 				changed = musicalEventsChanged;
 				slice.computeWidth();
-				LOGGER.debug("   width={}", slice.getWidth());
 				slice.setPosition(x);
 				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(
 						timeSlices.subList(t, nt), zoom);
@@ -83,6 +78,10 @@ public class ScoreLayout {
 				} while (timeSlicesChanged);
 				changed |= timeSlicesChanged;
 				x = (int) (slice.getPosition() + slice.getWidth() + .5);
+				if (changed && --i < 0) {
+					LOGGER.warn("CONSTRAINTS NOT SOLVED!!!");
+					break;
+				}
 			} while (changed);
 		}
 	}
@@ -120,6 +119,15 @@ public class ScoreLayout {
 			for (int e = 0; e < ne; e++) {
 				final MusicalEvent event = staff.getElement(e);
 				result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, zoom)).addEvent(event);
+			}
+			for (int e = 0; e < ne - 1; e++) {
+				final MusicalEvent event1 = staff.getElement(e);
+				final MusicalEvent event2 = staff.getElement(e + 1);
+				final long t1 = event1.getStartTime();
+				final long t2 = event2.getStartTime();
+				if (t1 < t2) {
+					result.get(t1).addNext(result.get(t2));
+				}
 			}
 		}
 		return result;

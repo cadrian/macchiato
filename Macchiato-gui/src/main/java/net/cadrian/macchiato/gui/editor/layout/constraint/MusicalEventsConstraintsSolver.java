@@ -45,7 +45,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
 
 	public MusicalEventsConstraintsSolver(final TimeSlice slice, final double zoom) {
-		LOGGER.debug("Create solver for time slice {}", slice.getTime());
+		//LOGGER.debug("Create solver for time slice {}", slice.getTime());
 		this.slice = slice;
 
 		// TODO: add a constraint to correctly align note stems
@@ -63,6 +63,8 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			eventsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
 		}
 
+		int n = 0;
+
 		for (final Map.Entry<String, List<MusicalEvent>> entry : comparableEvents.entrySet()) {
 			final List<MusicalEvent> events = entry.getValue();
 			final int nvs = events.size();
@@ -73,6 +75,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 					final MusicalEvent event2 = events.get(v2);
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					n1.addConstraint(new MusicalEventsConstraintSamePosition(n1, n2));
+					n++;
 				}
 			}
 		}
@@ -87,9 +90,12 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 					final MusicalEvent event2 = events.get(v2);
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					n1.addConstraint(new MusicalEventsConstraintMinDistance(n1, n2, zoom));
+					n++;
 				}
 			}
 		}
+
+		//LOGGER.debug("Created {} constraints", n);
 	}
 
 	@Override

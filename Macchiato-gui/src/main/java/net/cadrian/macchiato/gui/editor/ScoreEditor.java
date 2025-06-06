@@ -27,6 +27,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -51,6 +52,9 @@ public class ScoreEditor extends JComponent {
 
 	private final ApplicationContext context;
 	private final KeyActions keyActions;
+
+	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
+	private final AtomicBoolean triggerComputePreferredSize = new AtomicBoolean();
 
 	// Default zoom is 50.0 (default staff size is twice that number => 100. That
 	// will change later.)
@@ -170,12 +174,28 @@ public class ScoreEditor extends JComponent {
 	}
 
 	void computePreferredSize() {
+		if (computingPreferredSize.getAndSet(true)) {
+			triggerComputePreferredSize.set(true);
+			return; // Avoid too many calls
+		}
+
 		SwingUtilities.invokeLater(() -> {
+			LOGGER.debug("computePreferredSize");
 			final ScoreLayout layout = new ScoreLayout(this, staves, zoom);
 			layout.stage1(0, 0);
 			layout.setSizes(0, 0);
-			revalidate();
-			repaint();
+			SwingUtilities.invokeLater(() -> {
+				revalidate();
+				repaint();
+				SwingUtilities.invokeLater(() -> {
+					computingPreferredSize.set(false);
+					if (triggerComputePreferredSize.getAndSet(false)) {
+						SwingUtilities.invokeLater(() -> {
+							computePreferredSize();
+						});
+					}
+				});
+			});
 		});
 	}
 
