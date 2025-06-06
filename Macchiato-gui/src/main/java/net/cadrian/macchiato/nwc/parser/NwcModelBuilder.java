@@ -53,12 +53,14 @@ import net.cadrian.macchiato.nwc.model.NuppletPosition;
 import net.cadrian.macchiato.nwc.model.PageSetup;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
+import net.cadrian.macchiato.nwc.model.SlurDirection;
 import net.cadrian.macchiato.nwc.model.SongInfo;
 import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StaffInstrument;
 import net.cadrian.macchiato.nwc.model.StaffLabels;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 import net.cadrian.macchiato.nwc.model.StemDirection;
+import net.cadrian.macchiato.nwc.model.TieDirection;
 import net.cadrian.macchiato.nwc.model.TimeSig;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Tonic;
@@ -790,6 +792,25 @@ public class NwcModelBuilder {
 							break;
 						case "StemLength":
 							note.setStemLength(getInteger(property.getValue()));
+							break;
+						case "Slur":
+							final SlurDirection slurDirection = SlurDirection.of(getSpecial(property.getValue()));
+							if (slurDirection == null) {
+								throw new ParserException(property.getStartPosition()
+										.error(ERROR_INVALID_VALUE + ": " + getSpecial(property.getValue())));
+							}
+							note.setSlurDirection(slurDirection);
+							break;
+						case "Tie":
+							final TieDirection tieDirection = TieDirection.of(getSpecial(property.getValue()));
+							if (tieDirection == null) {
+								throw new ParserException(property.getStartPosition()
+										.error(ERROR_INVALID_VALUE + ": " + getSpecial(property.getValue())));
+							}
+							note.setTieDirection(tieDirection);
+							break;
+						case "XNoteSpace":
+							note.setExtraNoteSpace(getInteger(property.getValue()));
 							break;
 						default:
 							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));

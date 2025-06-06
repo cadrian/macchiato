@@ -28,6 +28,9 @@ public class Note extends VisibleElement {
 	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
 	private BeamPosition beamPosition;
 	private int stemLength = 7;
+	private SlurDirection slurDirection = SlurDirection.AUTO;
+	private TieDirection tieDirection = TieDirection.AUTO;
+	private int extraNoteSpace;
 
 	public Note() {
 	}
@@ -101,11 +104,36 @@ public class Note extends VisibleElement {
 		this.stemLength = stemLength;
 	}
 
+	public SlurDirection getSlurDirection() {
+		return slurDirection;
+	}
+
+	public void setSlurDirection(final SlurDirection slurDirection) {
+		this.slurDirection = slurDirection;
+	}
+
+	public TieDirection getTieDirection() {
+		return tieDirection;
+	}
+
+	public void setTieDirection(final TieDirection tieDirection) {
+		this.tieDirection = tieDirection;
+	}
+
+	public int getExtraNoteSpace() {
+		return extraNoteSpace;
+	}
+
+	public void setExtraNoteSpace(int extraNoteSpace) {
+		this.extraNoteSpace = extraNoteSpace;
+	}
+
 	@Override
 	public String toString() {
 		return "Note [duration=" + duration + ", tie=" + tie + ", stemDirection=" + stemDirection + ", accidental="
 				+ accidental + ", courtesyAccidental=" + courtesyAccidental + ", articulations=" + articulations
-				+ ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + "]";
+				+ ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + ", slurDirection=" + slurDirection
+				+ ", tieDirection=" + tieDirection + ", extraNoteSpace=" + extraNoteSpace + "]";
 	}
 
 }
