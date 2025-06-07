@@ -18,6 +18,7 @@ package net.cadrian.macchiato.gui.editor.element;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.geom.Path2D;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -203,6 +204,24 @@ public class NoteElement extends AbstractTimedMusicalElement {
 		g2.setColor(Color.red);
 		g2.drawString(Long.toString(getStartTime()), posx,
 				(int) (y + .5 - EditorUtils.getPosition(notePosition + 6, musicFont, zoom)));
+	}
+
+	public void drawBeam(final Graphics2D g, final double x1, final double y1, // stem 1 top
+			final double x2, final double y2, // stem 2 top
+			final double beamThickness) {
+
+		// Bottom points of the beam (shift down by thickness)
+		final double y1b = y1 + beamThickness;
+		final double y2b = y2 + beamThickness;
+
+		final Path2D.Double beam = new Path2D.Double();
+		beam.moveTo(x1, y1); // top left
+		beam.lineTo(x2, y2); // top right
+		beam.lineTo(x2, y2b); // bottom right
+		beam.lineTo(x1, y1b); // bottom left
+		beam.closePath();
+
+		g.fill(beam);
 	}
 
 	@Override
