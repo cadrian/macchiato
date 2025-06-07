@@ -18,24 +18,24 @@ package net.cadrian.macchiato.nwc.model;
 import java.util.HashMap;
 import java.util.Map;
 
-public enum NuppletPosition {
+public enum TupletPosition {
 
 	FIRST("First"), MIDDLE("Middle"), END("End");
 
 	final String value;
 
-	private static final Map<String, NuppletPosition> MAP = new HashMap<>();
+	private static final Map<String, TupletPosition> MAP = new HashMap<>();
 	static {
-		for (final NuppletPosition value : values()) {
+		for (final TupletPosition value : values()) {
 			MAP.put(value.value, value);
 		}
 	}
 
-	public static NuppletPosition of(final String value) {
+	public static TupletPosition of(final String value) {
 		return MAP.get(value);
 	}
 
-	NuppletPosition(final String value) {
+	TupletPosition(final String value) {
 		this.value = value;
 	}
 

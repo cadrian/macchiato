@@ -79,9 +79,12 @@ public class NoteElement extends AbstractTimedMusicalElement {
 			num = 3;
 			den = 2;
 		} else {
-			// TODO n-uplets
-			num = 1;
-			den = 1;
+			den = noteDuration.getTupletDivisor();
+			if (den == 1) {
+				num = 1;
+			} else {
+				num = Long.highestOneBit(den - 1);
+			}
 		}
 
 		switch (noteDuration.getDuration()) {
@@ -178,12 +181,12 @@ public class NoteElement extends AbstractTimedMusicalElement {
 
 		if (notePosition < -4) {
 			for (int pos = -5; pos > notePosition; pos -= 2) {
-				int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 3, musicFont, zoom));
+				final int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 3, musicFont, zoom));
 				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posLedgery);
 			}
 		} else if (notePosition > 4) {
 			for (int pos = 5; pos < notePosition; pos += 2) {
-				int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 5, musicFont, zoom));
+				final int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 5, musicFont, zoom));
 				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posLedgery);
 			}
 		}

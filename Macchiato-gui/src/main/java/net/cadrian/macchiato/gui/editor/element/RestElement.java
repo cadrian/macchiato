@@ -51,9 +51,12 @@ public class RestElement extends AbstractTimedMusicalElement {
 			num = 3;
 			den = 2;
 		} else {
-			// TODO n-uplets
-			num = 1;
-			den = 1;
+			den = restDuration.getTupletDivisor();
+			if (den == 1) {
+				num = 1;
+			} else {
+				num = Long.highestOneBit(den - 1);
+			}
 		}
 
 		switch (restDuration.getDuration()) {

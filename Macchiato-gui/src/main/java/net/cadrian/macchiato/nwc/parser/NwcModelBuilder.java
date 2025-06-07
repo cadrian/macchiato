@@ -49,7 +49,7 @@ import net.cadrian.macchiato.nwc.model.Margins;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
-import net.cadrian.macchiato.nwc.model.NuppletPosition;
+import net.cadrian.macchiato.nwc.model.TupletPosition;
 import net.cadrian.macchiato.nwc.model.PageSetup;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
@@ -962,8 +962,8 @@ public class NwcModelBuilder {
 					duration.setDotted(true);
 					break;
 				case "Triplet":
-					duration.setNuppletDivisor(3);
-					duration.setNuppletPosition(NuppletPosition.MIDDLE);
+					duration.setTupletDivisor(3);
+					duration.setTupletPosition(TupletPosition.MIDDLE);
 					break;
 				default:
 					if (note == null) {
@@ -979,15 +979,15 @@ public class NwcModelBuilder {
 			} else if (special instanceof final NwcTextProperty prop) {
 				switch (prop.getKey()) {
 				case "Triplet":
-					duration.setNuppletDivisor(3);
+					duration.setTupletDivisor(3);
 					@SuppressWarnings("unchecked")
 					final List<NwcTextSpecial<?>> pos = (List<NwcTextSpecial<?>>) prop.getValue().getValue();
 					if (pos != null && pos.size() == 1 && pos.get(0) instanceof final NwcTextString string) {
-						final NuppletPosition position = NuppletPosition.of(string.getValue());
+						final TupletPosition position = TupletPosition.of(string.getValue());
 						if (position == null) {
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
 						}
-						duration.setNuppletPosition(position);
+						duration.setTupletPosition(position);
 					} else {
 						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
 					}

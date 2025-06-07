@@ -19,8 +19,8 @@ public class Duration {
 
 	private NoteDuration duration = NoteDuration.WHOLE;
 	private boolean dotted;
-	private int nuppletDivisor = 1;
-	private NuppletPosition nuppletPosition;
+	private int tupletDivisor = 1;
+	private TupletPosition tupletPosition;
 
 	public Duration() {
 
@@ -42,20 +42,20 @@ public class Duration {
 		this.dotted = dotted;
 	}
 
-	public int getNuppletDivisor() {
-		return nuppletDivisor;
+	public int getTupletDivisor() {
+		return tupletDivisor;
 	}
 
-	public void setNuppletDivisor(final int nuppletDivisor) {
-		this.nuppletDivisor = nuppletDivisor;
+	public void setTupletDivisor(final int nuppletDivisor) {
+		this.tupletDivisor = nuppletDivisor;
 	}
 
-	public NuppletPosition getNuppletPosition() {
-		return nuppletPosition;
+	public TupletPosition getTupletPosition() {
+		return tupletPosition;
 	}
 
-	public void setNuppletPosition(final NuppletPosition nuppletPosition) {
-		this.nuppletPosition = nuppletPosition;
+	public void setTupletPosition(final TupletPosition nuppletPosition) {
+		this.tupletPosition = nuppletPosition;
 	}
 
 }
