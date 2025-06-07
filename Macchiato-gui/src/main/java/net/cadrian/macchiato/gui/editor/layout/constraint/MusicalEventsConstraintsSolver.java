@@ -95,7 +95,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			}
 		}
 
-		//LOGGER.debug("Created {} constraints", n);
+		// LOGGER.debug("Created {} constraints", n);
 	}
 
 	@Override

@@ -55,6 +55,7 @@ public class ScoreEditor extends JComponent {
 
 	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
 	private final AtomicBoolean triggerComputePreferredSize = new AtomicBoolean();
+	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
 
 	// Default zoom is 50.0 (default staff size is twice that number => 100. That
 	// will change later.)
@@ -174,13 +175,14 @@ public class ScoreEditor extends JComponent {
 	}
 
 	void computePreferredSize() {
-		if (computingPreferredSize.getAndSet(true)) {
+		if (lockComputePreferredSize.get() || computingPreferredSize.getAndSet(true)) {
 			triggerComputePreferredSize.set(true);
 			return; // Avoid too many calls
 		}
 
 		SwingUtilities.invokeLater(() -> {
 			LOGGER.debug("computePreferredSize");
+			triggerComputePreferredSize.set(false);
 			final ScoreLayout layout = new ScoreLayout(this, staves, zoom);
 			layout.stage1(0, 0);
 			layout.setSizes(0, 0);
@@ -189,10 +191,8 @@ public class ScoreEditor extends JComponent {
 				repaint();
 				SwingUtilities.invokeLater(() -> {
 					computingPreferredSize.set(false);
-					if (triggerComputePreferredSize.getAndSet(false)) {
-						SwingUtilities.invokeLater(() -> {
-							computePreferredSize();
-						});
+					if (triggerComputePreferredSize.get()) {
+						computePreferredSize();
 					}
 				});
 			});
@@ -201,6 +201,17 @@ public class ScoreEditor extends JComponent {
 
 	public double getZoom() {
 		return zoom;
+	}
+
+	public void lockCompute() {
+		lockComputePreferredSize.set(true);
+	}
+
+	public void unlockCompute() {
+		lockComputePreferredSize.set(false);
+		SwingUtilities.invokeLater(() -> {
+			computePreferredSize();
+		});
 	}
 
 }

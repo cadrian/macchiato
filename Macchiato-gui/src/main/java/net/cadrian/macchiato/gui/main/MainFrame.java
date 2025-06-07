@@ -161,6 +161,8 @@ public class MainFrame extends JFrame {
 	private ScoreEditor createEditor(final String title, final Score score) {
 		final ScoreEditor result = new ScoreEditor(title, context, menubar);
 
+		result.lockCompute();
+
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());
 		final JScrollPane noteEditorScroll = new JScrollPane(result);
@@ -175,6 +177,7 @@ public class MainFrame extends JFrame {
 		// Ensure focus after tab is selected and UI is updated
 		SwingUtilities.invokeLater(result::requestFocusInWindow);
 
+		result.unlockCompute();
 		return result;
 	}
 

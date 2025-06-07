@@ -31,7 +31,7 @@ public class TimeSlice {
 
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
-	private int position;
+	private int position = -1;
 	private double width;
 	private final double zoom;
 	private final Set<TimeSlice> next = new HashSet<>();
