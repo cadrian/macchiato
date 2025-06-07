@@ -27,7 +27,7 @@ import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.Rest;
 
-public class RestElement extends AbstractMusicalElement {
+public class RestElement extends AbstractTimedMusicalElement {
 
 	private final Rest rest;
 	private final int pos;
@@ -116,15 +116,32 @@ public class RestElement extends AbstractMusicalElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
 			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
+		final int restPosition = rest.getPosition();
 		final int posx = (int) (x + .5);
-		final int posy = (int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos, musicFont, zoom));
+		final int posy = (int) (y + .5 - EditorUtils.getPosition(restPosition + pos, musicFont, zoom));
+
+		switch (rest.getDuration().getDuration()) {
+		case WHOLE:
+		case HALF:
+			// Draw the ledger line as NWC does: just as a "support" for the rest, only if
+			// it is a whole or half rest
+			if (restPosition < -4) {
+				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posy);
+			} else if (restPosition > 4) {
+				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posy);
+			}
+			break;
+		default:
+			// don't draw ledger lines for smaller rests
+		}
+
 		g2.drawString(glyphs, posx, posy);
 
 		final Font defaultFont = Font.decode(null);
 		g2.setFont(defaultFont);
 		g2.setColor(Color.red);
 		g2.drawString(Long.toString(getStartTime()), posx,
-				(int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos + 2, musicFont, zoom)));
+				(int) (y + .5 - EditorUtils.getPosition(restPosition + pos + 2, musicFont, zoom)));
 	}
 
 	@Override

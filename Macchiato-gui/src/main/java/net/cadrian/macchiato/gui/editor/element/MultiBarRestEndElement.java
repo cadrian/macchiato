@@ -22,7 +22,7 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 
-public class MultiBarRestEndElement extends AbstractMusicalElement {
+public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 
 	private final MusicFont musicFont;
 	final String rightGlyphs;

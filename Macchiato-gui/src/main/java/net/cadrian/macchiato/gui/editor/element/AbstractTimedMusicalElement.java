@@ -1,0 +1,40 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiato.gui.editor.element;
+
+abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
+
+	private long duration;
+
+	protected AbstractTimedMusicalElement(final long startTime) {
+		super(startTime);
+	}
+
+	@Override
+	public long getDuration() {
+		return duration;
+	}
+
+	protected void setDuration(final long duration) {
+		this.duration = duration;
+	}
+
+	@Override
+	public String toString() {
+		return "AbstractTimedMusicalElement [duration=" + duration + ", toString()=" + super.toString() + "]";
+	}
+
+}

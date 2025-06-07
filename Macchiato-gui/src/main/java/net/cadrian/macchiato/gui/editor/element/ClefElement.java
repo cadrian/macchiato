@@ -27,7 +27,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Clef;
 
-public class ClefElement extends AbstractMusicalElement {
+public class ClefElement extends AbstractTimelessMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClefElement.class);
 

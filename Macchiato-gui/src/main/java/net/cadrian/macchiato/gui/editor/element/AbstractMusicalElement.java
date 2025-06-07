@@ -28,7 +28,6 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	private StaffEditor staff;
 
 	private long startTime;
-	private long duration;
 	private int position;
 
 	protected AbstractMusicalElement(final long startTime) {
@@ -56,15 +55,6 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	@Override
-	public long getDuration() {
-		return duration;
-	}
-
-	public void setDuration(final long duration) {
-		this.duration = duration;
-	}
-
-	@Override
 	public int getPosition() {
 		return position;
 	}
@@ -86,8 +76,8 @@ abstract class AbstractMusicalElement implements MusicalElement {
 
 	@Override
 	public String toString() {
-		return "AbstractMusicalElement [staff=" + staff.getId() + ", startTime=" + startTime + ", duration=" + duration
-				+ ", position=" + position + "]";
+		return "AbstractMusicalElement [staff=" + staff.getId() + ", startTime=" + startTime + ", position=" + position
+				+ "]";
 	}
 
 }

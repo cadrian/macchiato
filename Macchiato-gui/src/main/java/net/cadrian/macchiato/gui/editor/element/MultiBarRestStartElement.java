@@ -28,7 +28,7 @@ import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
-public class MultiBarRestStartElement extends AbstractMusicalElement {
+public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(MultiBarRestStartElement.class);
 

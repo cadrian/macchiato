@@ -27,7 +27,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Bar;
 
-public class BarElement extends AbstractMusicalElement {
+public class BarElement extends AbstractTimelessMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BarElement.class);
 

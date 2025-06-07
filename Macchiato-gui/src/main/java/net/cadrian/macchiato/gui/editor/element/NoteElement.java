@@ -31,7 +31,7 @@ import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.Note;
 
-public class NoteElement extends AbstractMusicalElement {
+public class NoteElement extends AbstractTimedMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(NoteElement.class);
 
@@ -51,18 +51,6 @@ public class NoteElement extends AbstractMusicalElement {
 		final Glyph noteGlyph;
 
 		final StringBuilder glyphs = new StringBuilder();
-
-		// add ledger lines
-		final int pos = note.getPosition();
-		if (pos < 0) {
-			for (int i = -1; i >= pos; i--) {
-				glyphs.append(musicFont.getGlyph("staffPosLower" + -i).getCharacter());
-			}
-		} else if (pos > 0) {
-			for (int i = 1; i <= pos; i++) {
-				glyphs.append(musicFont.getGlyph("staffPosRaise" + i).getCharacter());
-			}
-		}
 
 		final String stemDirection;
 		switch (note.getStemDirection()) {
@@ -184,8 +172,22 @@ public class NoteElement extends AbstractMusicalElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
 			final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
+		final int notePosition = note.getPosition();
 		final int posx = (int) (x + .5);
-		final int posy = (int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 4, musicFont, zoom));
+		final int posy = (int) (y + .5 - EditorUtils.getPosition(notePosition + 4, musicFont, zoom));
+
+		if (notePosition < -4) {
+			for (int pos = -5; pos > notePosition; pos -= 2) {
+				int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 3, musicFont, zoom));
+				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posLedgery);
+			}
+		} else if (notePosition > 4) {
+			for (int pos = 5; pos < notePosition; pos += 2) {
+				int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 5, musicFont, zoom));
+				g2.drawString(Character.toString(musicFont.getGlyph("legerLine").getCharacter()), posx, posLedgery);
+			}
+		}
+
 		if (accidentalGlyphs != null) {
 			g2.drawString(accidentalGlyphs, posx, posy);
 			g2.drawString(glyphs, posx + (int) getAccidentalWidth(zoom), posy);
@@ -197,7 +199,7 @@ public class NoteElement extends AbstractMusicalElement {
 		g2.setFont(defaultFont);
 		g2.setColor(Color.red);
 		g2.drawString(Long.toString(getStartTime()), posx,
-				(int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 6, musicFont, zoom)));
+				(int) (y + .5 - EditorUtils.getPosition(notePosition + 6, musicFont, zoom)));
 	}
 
 	@Override

@@ -24,7 +24,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
-public class TimeSignatureElement extends AbstractMusicalElement {
+public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 
 	private final MusicFont musicFont;
 	private final String glyphs;
