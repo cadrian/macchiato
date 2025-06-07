@@ -33,13 +33,14 @@ public class TimeSlicesConstraintMinDistance implements Constraint<TimeSlice> {
 
 	@Override
 	public boolean solve() {
-		final double leftDelta = left.getPosition() - left.getObject().getPosition();
-		final double rightDelta = right.getPosition() - right.getObject().getPosition();
-		final MusicalEvent lastEventLeft = left.getObject().getEvent(left.getObject().getEventsCount() - 1);
-		final MusicalEvent firstEventRight = right.getObject().getEvent(0);
-		final double minPosition = lastEventLeft.getPosition() + leftDelta + lastEventLeft.getPreferredWidth(zoom);
-		if (firstEventRight.getPosition() + rightDelta < minPosition) {
-			right.setPosition(right.getPosition() + minPosition - rightDelta);
+		final TimeSlice leftTimeSlice = left.getObject();
+		final double leftDelta = left.getPosition() - leftTimeSlice.getPosition();
+		final MusicalEvent lastEventLeft = leftTimeSlice.getEvent(leftTimeSlice.getEventsCount() - 1);
+		final double lastEventLeftPosition = lastEventLeft.getPosition() + leftDelta;
+		final double minPosition = Math.max(lastEventLeftPosition + lastEventLeft.getPreferredWidth(zoom),
+				left.getPosition() + leftTimeSlice.getWidth());
+		if (right.getPosition() < minPosition) {
+			right.setPosition(minPosition);
 			return true;
 		}
 		return false;

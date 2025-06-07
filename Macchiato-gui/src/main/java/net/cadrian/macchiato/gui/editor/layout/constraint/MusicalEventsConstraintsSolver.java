@@ -45,7 +45,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
 
 	public MusicalEventsConstraintsSolver(final TimeSlice slice, final double zoom) {
-		//LOGGER.debug("Create solver for time slice {}", slice.getTime());
+		// LOGGER.debug("Create solver for time slice {}", slice.getTime());
 		this.slice = slice;
 
 		// TODO: add a constraint to correctly align note stems
@@ -74,7 +74,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				for (int v2 = v1 + 1; v2 < nvs; v2++) {
 					final MusicalEvent event2 = events.get(v2);
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
-					n1.addConstraint(new MusicalEventsConstraintSamePosition(n1, n2));
+					final MusicalEventsConstraintSamePosition constraint = new MusicalEventsConstraintSamePosition(n1,
+							n2);
+					n2.addConstraint(constraint);
+					n++;
+					n1.addConstraint(constraint);
 					n++;
 				}
 			}
@@ -89,13 +93,17 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				for (int v2 = v1 + 1; v2 < nvs; v2++) {
 					final MusicalEvent event2 = events.get(v2);
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
-					n1.addConstraint(new MusicalEventsConstraintMinDistance(n1, n2, zoom));
+					final MusicalEventsConstraintMinDistance constraint = new MusicalEventsConstraintMinDistance(n1, n2,
+							zoom);
+					n2.addConstraint(constraint);
+					n++;
+					n1.addConstraint(constraint);
 					n++;
 				}
 			}
 		}
 
-		// LOGGER.debug("Created {} constraints", n);
+		LOGGER.debug("Created {} constraints", n);
 	}
 
 	@Override
@@ -130,10 +138,12 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 	@Override
 	public void visitMultiBarRestStartElement(final MultiBarRestStartElement multiBarRestElement) {
+		getComparableEventsFor("mbrs").add(multiBarRestElement);
 	}
 
 	@Override
 	public void visitMultiBarRestEndElement(final MultiBarRestEndElement multiBarRestEndElement) {
+		getComparableEventsFor("mbre").add(multiBarRestEndElement);
 	}
 
 	@Override

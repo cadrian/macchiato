@@ -64,6 +64,9 @@ public class TimeSlice {
 	}
 
 	public void addNext(final TimeSlice slice) {
+		if (slice.getTime() <= getTime()) {
+			throw new IllegalStateException("invalid next slice");
+		}
 		next.add(slice);
 	}
 

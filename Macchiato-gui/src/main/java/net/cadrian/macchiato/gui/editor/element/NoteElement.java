@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics2D;
 
 import org.slf4j.Logger;
@@ -26,6 +28,7 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.nwc.model.Accidental;
+import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.Note;
 
 public class NoteElement extends AbstractMusicalElement {
@@ -81,39 +84,54 @@ public class NoteElement extends AbstractMusicalElement {
 			throw new IllegalStateException("invalid stem direction");
 		}
 
-		switch (note.getDuration().getDuration()) {
+		final Duration noteDuration = note.getDuration();
+		final long num;
+		final long den;
+		if (noteDuration.isDotted()) {
+			num = 3;
+			den = 2;
+		} else {
+			// TODO n-uplets
+			num = 1;
+			den = 1;
+		}
+
+		switch (noteDuration.getDuration()) {
 		case WHOLE:
-			setDuration(DURATION_WHOLE);
+			setDuration(DURATION_WHOLE * num / den);
 			noteGlyph = musicFont.getGlyph("metNoteWhole");
 			break;
 		case HALF:
-			setDuration(DURATION_HALF);
+			setDuration(DURATION_HALF * num / den);
 			noteGlyph = musicFont.getGlyph("metNoteHalf" + stemDirection);
 			break;
 		case QUARTER:
-			setDuration(DURATION_QUARTER);
+			setDuration(DURATION_QUARTER * num / den);
 			noteGlyph = musicFont.getGlyph("metNoteQuarter" + stemDirection);
 			break;
 		case EIGHTH:
-			setDuration(DURATION_EIGHTH);
+			setDuration(DURATION_EIGHTH * num / den);
 			noteGlyph = musicFont.getGlyph("metNote8th" + stemDirection);
 			break;
 		case SIXTEENTH:
-			setDuration(DURATION_SIXTEENTH);
+			setDuration(DURATION_SIXTEENTH * num / den);
 			noteGlyph = musicFont.getGlyph("metNote16th" + stemDirection);
 			break;
 		case THIRTY_SECOND:
-			setDuration(DURATION_THIRTY_SECOND);
+			setDuration(DURATION_THIRTY_SECOND * num / den);
 			noteGlyph = musicFont.getGlyph("metNote32rd" + stemDirection);
 			break;
 		case SIXTY_FOURTH:
-			setDuration(DURATION_SIXTY_FOURTH);
+			setDuration(DURATION_SIXTY_FOURTH * num / den);
 			noteGlyph = musicFont.getGlyph("metNote64th" + stemDirection);
 			break;
 		default:
 			throw new IllegalStateException("unexpected duration");
 		}
 		glyphs.append(noteGlyph.getCharacter());
+		if (noteDuration.isDotted()) {
+			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
+		}
 		this.glyphs = glyphs.toString();
 
 		final Accidental accidental = note.getAccidental();
@@ -174,6 +192,12 @@ public class NoteElement extends AbstractMusicalElement {
 		} else {
 			g2.drawString(glyphs, posx, posy);
 		}
+
+		final Font defaultFont = Font.decode(null);
+		g2.setFont(defaultFont);
+		g2.setColor(Color.red);
+		g2.drawString(Long.toString(getStartTime()), posx,
+				(int) (y + .5 - EditorUtils.getPosition(note.getPosition() + 6, musicFont, zoom)));
 	}
 
 	@Override

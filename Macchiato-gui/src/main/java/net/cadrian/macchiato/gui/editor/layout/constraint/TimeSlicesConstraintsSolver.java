@@ -37,11 +37,15 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 		int n = 0;
 		for (final TimeSlice slice : timeSlice.getNext()) {
 			final ConstraintNode<TimeSlice> nextNode = addNode(slice);
-			node.addConstraint(new TimeSlicesConstraintMinDistance(node, nextNode, zoom));
+			final TimeSlicesConstraintMinDistance constraint = new TimeSlicesConstraintMinDistance(node, nextNode,
+					zoom);
+			nextNode.addConstraint(constraint);
+			n++;
+			node.addConstraint(constraint);
 			n++;
 		}
 
-		// LOGGER.debug("Created {} constraints", n);
+		LOGGER.debug("Created {} constraints", n);
 	}
 
 	private ConstraintNode<TimeSlice> addNode(final TimeSlice slice) {

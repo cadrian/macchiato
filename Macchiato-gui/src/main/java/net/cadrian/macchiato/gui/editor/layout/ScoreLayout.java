@@ -56,9 +56,12 @@ public class ScoreLayout {
 		final ArrayList<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 		final int nt = timeSlices.size();
 		LOGGER.debug("{} time slices", nt);
+		if (nt == 0) {
+			return;
+		}
 
 		int x = startx;
-		for (TimeSlice slice : timeSlices) {
+		for (final TimeSlice slice : timeSlices) {
 			slice.computeWidth();
 			slice.setPosition(x);
 			x += slice.getWidth();
@@ -66,9 +69,11 @@ public class ScoreLayout {
 
 		int changedIndex = 0;
 		do {
+			boolean anyChange = false;
 			final int init = changedIndex;
 			LOGGER.debug("Start from {}", init);
 			changedIndex = nt;
+
 			// Intra-slice constraints. Can be performed in any order
 			// (even parallelized, if useful, but the number of events per slice is not big)
 			for (int t = nt - 1; t >= init; t--) {
@@ -80,13 +85,14 @@ public class ScoreLayout {
 				while (musicalEventsSolver.solve()) {
 					changed = true;
 				}
-				LOGGER.debug("MusicalEvents #{}: changed={}", t, changed);
 
 				if (changed) {
 					final double w = slice.getWidth();
 					slice.computeWidth();
 					if (w != slice.getWidth()) {
 						changedIndex = t;
+						anyChange = true;
+						LOGGER.debug(" => slice #{} changed width", t);
 					}
 				}
 			}
@@ -97,26 +103,35 @@ public class ScoreLayout {
 			// Must be performed in order as they propagate left to right.
 			// Optimize as much as possible as the number of constraints can be quite big.
 			x = timeSlices.get(init).getPosition();
-			int max = changedIndex;
+			final int max = changedIndex;
 			for (int t = init; t < max; t++) {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				if (slice.getPosition() != x) {
-					slice.setPosition(x);
-
+				int x0 = x;
+				boolean moved = slice.getPosition() != x0;
+				slice.setPosition(x0);
+				x += (int) (slice.getWidth() + .5);
+				for (final TimeSlice nextSlice : slice.getNext()) {
+					moved |= nextSlice.getPosition() != x;
+					nextSlice.setPosition(x);
+				}
+				if (moved) {
 					final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(
 							timeSlices.get(t), zoom);
 					while (timeSlicesSolver.solve()) {
 						changed = true;
 					}
-					LOGGER.debug("TimeSlices #{}: changed={}", t, changed);
 
-					if (changed && changedIndex > t) {
+					if (changed && slice.getPosition() != x0 && changedIndex > t) {
 						changedIndex = t;
+						anyChange = true;
+						LOGGER.debug(" => slice #{} changed position: {}", t, slice.getPosition());
 					}
 				}
-				x += (int) (slice.getWidth() + .5);
+			}
+			if (!anyChange) {
+				break;
 			}
 		} while (changedIndex < nt);
 	}

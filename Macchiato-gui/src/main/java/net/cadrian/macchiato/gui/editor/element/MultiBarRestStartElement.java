@@ -45,13 +45,13 @@ public class MultiBarRestStartElement extends AbstractMusicalElement {
 		final int count = multiRestBar.getBarCount();
 		musicFont = context.getMusicFont();
 
-		final long duration;
+		final long barDuration;
 		switch (timeSignature.getSig()) {
 		case COMMON_TIME:
-			duration = 4 * MusicalEvent.DURATION_QUARTER * multiRestBar.getBarCount();
+			barDuration = 4 * MusicalEvent.DURATION_QUARTER;
 			break;
 		case ALLA_BREVE:
-			duration = 2 * MusicalEvent.DURATION_HALF * multiRestBar.getBarCount();
+			barDuration = 2 * MusicalEvent.DURATION_HALF;
 			break;
 		case STANDARD:
 			final long dur;
@@ -80,17 +80,18 @@ public class MultiBarRestStartElement extends AbstractMusicalElement {
 			default:
 				throw new IllegalStateException("unexpected beat value");
 			}
-			duration = timeSignature.getBeats() * dur * multiRestBar.getBarCount();
+			barDuration = timeSignature.getBeats() * dur;
 			break;
 		default:
 			throw new IllegalStateException("unexpected time signature");
 		}
+		final long duration = barDuration * multiRestBar.getBarCount();
 
 		final long endTime = startTime + duration;
 		endElement = new MultiBarRestEndElement(endTime, context);
 		setDuration(duration);
 
-		// TODO "restHBar" if count==1
+		// TODO "restHBar" if count==1 ? (don't think so)
 
 		final StringBuilder countGlyphs = new StringBuilder();
 		for (final char c : Integer.toString(count).toCharArray()) {

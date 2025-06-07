@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics2D;
 
 import net.cadrian.macchiato.context.ApplicationContext;
@@ -22,6 +24,7 @@ import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
+import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.Rest;
 
 public class RestElement extends AbstractMusicalElement {
@@ -41,39 +44,51 @@ public class RestElement extends AbstractMusicalElement {
 
 		final StringBuilder glyphs = new StringBuilder();
 
-		switch (rest.getDuration().getDuration()) {
+		final Duration restDuration = rest.getDuration();
+		final long num;
+		final long den;
+		if (restDuration.isDotted()) {
+			num = 3;
+			den = 2;
+		} else {
+			// TODO n-uplets
+			num = 1;
+			den = 1;
+		}
+
+		switch (restDuration.getDuration()) {
 		case WHOLE:
-			setDuration(DURATION_WHOLE);
+			setDuration(DURATION_WHOLE * num / den);
 			pos = 6;
 			restGlyph = musicFont.getGlyph("restWhole");
 			break;
 		case HALF:
-			setDuration(DURATION_HALF);
+			setDuration(DURATION_HALF * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("restHalf");
 			break;
 		case QUARTER:
-			setDuration(DURATION_QUARTER);
+			setDuration(DURATION_QUARTER * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("restQuarter");
 			break;
 		case EIGHTH:
-			setDuration(DURATION_EIGHTH);
+			setDuration(DURATION_EIGHTH * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest8th");
 			break;
 		case SIXTEENTH:
-			setDuration(DURATION_SIXTEENTH);
+			setDuration(DURATION_SIXTEENTH * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest16th");
 			break;
 		case THIRTY_SECOND:
-			setDuration(DURATION_THIRTY_SECOND);
+			setDuration(DURATION_THIRTY_SECOND * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest32rd");
 			break;
 		case SIXTY_FOURTH:
-			setDuration(DURATION_SIXTY_FOURTH);
+			setDuration(DURATION_SIXTY_FOURTH * num / den);
 			pos = 4;
 			restGlyph = musicFont.getGlyph("rest64th");
 			break;
@@ -81,6 +96,9 @@ public class RestElement extends AbstractMusicalElement {
 			throw new IllegalStateException("unexpected duration");
 		}
 		glyphs.append(restGlyph.getCharacter());
+		if (restDuration.isDotted()) {
+			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
+		}
 		this.glyphs = glyphs.toString();
 	}
 
@@ -101,6 +119,12 @@ public class RestElement extends AbstractMusicalElement {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos, musicFont, zoom));
 		g2.drawString(glyphs, posx, posy);
+
+		final Font defaultFont = Font.decode(null);
+		g2.setFont(defaultFont);
+		g2.setColor(Color.red);
+		g2.drawString(Long.toString(getStartTime()), posx,
+				(int) (y + .5 - EditorUtils.getPosition(rest.getPosition() + pos + 2, musicFont, zoom)));
 	}
 
 	@Override
