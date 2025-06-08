@@ -13,16 +13,31 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout.constraint;
+package net.cadrian.macchiato.gui.editor.element;
 
-interface Constraint<T> {
+import java.awt.Graphics2D;
 
-	/**
-	 * Solve the constraint
-	 *
-	 * @return <code>true</code> if the constraint changed something;
-	 *         <code>false</code> otherwise
-	 */
-	boolean solve();
+import net.cadrian.macchiato.nwc.model.StemDirection;
+
+/**
+ * Positions are relative to its PositionedMusicalElement
+ */
+public interface PositionedMusicalItem {
+
+	void accept(PositionedMusicalItemVisitor visitor);
+
+	void draw(Graphics2D g2, double x, double y, double zoom);
+
+	long getDuration();
+
+	double getPositionX();
+
+	double getPositionY();
+
+	double getWidth(double zoom);
+
+	StemDirection getStemDirection();
+
+	boolean hasStem();
 
 }

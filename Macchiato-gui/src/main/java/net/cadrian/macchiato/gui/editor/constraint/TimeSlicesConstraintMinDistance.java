@@ -13,7 +13,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout.constraint;
+package net.cadrian.macchiato.gui.editor.constraint;
 
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
@@ -38,7 +38,7 @@ public class TimeSlicesConstraintMinDistance implements Constraint<TimeSlice> {
 		final MusicalEvent lastEventLeft = leftTimeSlice.getEvent(leftTimeSlice.getEventsCount() - 1);
 		final double lastEventLeftPosition = lastEventLeft.getPosition() + leftDelta;
 		final double minPosition = Math.max(lastEventLeftPosition + lastEventLeft.getPreferredWidth(zoom),
-				left.getPosition() + leftTimeSlice.getWidth());
+				left.getPosition() + leftTimeSlice.getWidth()) + zoom / 10;
 		if (right.getPosition() < minPosition) {
 			right.setPosition(minPosition);
 			return true;

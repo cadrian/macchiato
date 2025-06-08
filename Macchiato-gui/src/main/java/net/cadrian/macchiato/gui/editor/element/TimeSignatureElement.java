@@ -109,8 +109,7 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
-			final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		if (glyphs != null) {
@@ -126,16 +125,6 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 			final int denposy = (int) (y + .5 - EditorUtils.getPosition(2, musicFont, zoom));
 			g2.drawString(denGlyphs, denposx, denposy);
 		}
-	}
-
-	@Override
-	public double getGlyphWidth(final double zoom) {
-		if (glyphs != null) {
-			return EditorUtils.getWidth(glyphs, musicFont, zoom);
-		}
-		final double num = EditorUtils.getWidth(numGlyphs, musicFont, zoom);
-		final double den = EditorUtils.getWidth(denGlyphs, musicFont, zoom);
-		return Math.max(num, den);
 	}
 
 	@Override

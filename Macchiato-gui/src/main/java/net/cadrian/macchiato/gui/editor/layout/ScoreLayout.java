@@ -27,8 +27,8 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
-import net.cadrian.macchiato.gui.editor.layout.constraint.MusicalEventsConstraintsSolver;
-import net.cadrian.macchiato.gui.editor.layout.constraint.TimeSlicesConstraintsSolver;
+import net.cadrian.macchiato.gui.editor.constraint.MusicalEventsConstraintsSolver;
+import net.cadrian.macchiato.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
 

@@ -13,9 +13,9 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout.constraint;
+package net.cadrian.macchiato.gui.editor.constraint;
 
-public interface ConstraintsSolver<T> {
+interface Constraint<T> {
 
 	/**
 	 * Solve the constraint

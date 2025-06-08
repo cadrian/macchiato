@@ -13,24 +13,27 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout.constraint;
+package net.cadrian.macchiato.gui.editor.constraint;
 
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 
-class MusicalEventsConstraintSamePosition implements Constraint<MusicalEvent> {
+class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
 	private final ConstraintNode<MusicalEvent> left;
 	private final ConstraintNode<MusicalEvent> right;
+	private final double minDistance;
 
-	MusicalEventsConstraintSamePosition(final ConstraintNode<MusicalEvent> left,
-			final ConstraintNode<MusicalEvent> right) {
+	MusicalEventsConstraintMinDistance(final ConstraintNode<MusicalEvent> left,
+			final ConstraintNode<MusicalEvent> right, final double zoom) {
 		this.left = left;
 		this.right = right;
+		minDistance = left.getObject().getPreferredWidth(zoom) + zoom / 10;
 	}
 
 	@Override
 	public boolean solve() {
-		if (right.getPosition() < left.getPosition()) {
-			right.setPosition(left.getPosition());
+		final double required = left.getPosition() + minDistance;
+		if (right.getPosition() < required) {
+			right.setPosition(required);
 			return true;
 		}
 		return false;
@@ -38,7 +41,8 @@ class MusicalEventsConstraintSamePosition implements Constraint<MusicalEvent> {
 
 	@Override
 	public String toString() {
-		return "ConstraintSamePosition [left=" + left.getObject() + ", right=" + right.getObject() + "]";
+		return "ConstraintMinDistance [left=" + left.getObject() + ", right=" + right.getObject() + ", minDistance="
+				+ minDistance + "]";
 	}
 
 }

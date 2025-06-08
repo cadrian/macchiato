@@ -167,7 +167,11 @@ public class ScoreEditor extends JComponent {
 
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
-			staff.draw(gs);
+			try {
+				staff.draw(gs);
+			} catch (final RuntimeException e) {
+				LOGGER.error("error drawing score", e);
+			}
 			gs.dispose();
 		}
 

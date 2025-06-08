@@ -132,7 +132,6 @@ public class StaffEditor {
 
 		// Draw the elements
 		final int clipmax = x + width;
-		double ew = width;
 		for (final MusicalElement element : elements) {
 			final int ex = x + element.getPosition();
 			final double elementWidth = element.getPreferredWidth(zoom);
@@ -141,9 +140,8 @@ public class StaffEditor {
 					break; // Stop if the bar is outside the visible area
 				}
 				final Graphics2D g2e = (Graphics2D) g2.create();
-				element.draw(g2e, ex, ey, ew, zoom);
+				element.draw(g2e, ex, ey, zoom);
 				g2e.dispose();
-				ew -= elementWidth;
 			}
 		}
 

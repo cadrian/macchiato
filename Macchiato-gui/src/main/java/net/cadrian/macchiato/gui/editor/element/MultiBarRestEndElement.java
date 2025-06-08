@@ -44,14 +44,8 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
-			final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		// empty, handled by MultiBarStartElement
-	}
-
-	@Override
-	public double getGlyphWidth(final double zoom) {
-		return EditorUtils.getWidth(rightGlyphs, musicFont, zoom);
 	}
 
 	@Override

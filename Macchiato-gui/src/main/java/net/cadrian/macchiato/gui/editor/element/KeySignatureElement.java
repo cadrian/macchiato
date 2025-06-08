@@ -151,8 +151,7 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
-			final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		double x0 = x;
@@ -162,15 +161,6 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 			g2.drawString(posGlyphs.glyphs, posx, posy);
 			x0 += EditorUtils.getWidth(posGlyphs.glyphs, musicFont, zoom) + zoom / 10;
 		}
-	}
-
-	@Override
-	public double getGlyphWidth(final double zoom) {
-		double result = 0;
-		for (final PosGlyphs posGlyphs : signatureGlyphs) {
-			result += EditorUtils.getWidth(posGlyphs.glyphs, musicFont, zoom);
-		}
-		return result;
 	}
 
 	public ClefElement getClef() {

@@ -20,7 +20,7 @@ import java.util.List;
 
 public class BeamGroup {
 
-	private final List<NoteElement> group = new ArrayList<>();
+	private final List<PositionedMusicalElement> group = new ArrayList<>();
 
 	BeamGroup() {
 		// package only
@@ -30,11 +30,11 @@ public class BeamGroup {
 		return group.size();
 	}
 
-	public NoteElement getNote(final int index) {
+	public PositionedMusicalElement getNote(final int index) {
 		return group.get(index);
 	}
 
-	void addNote(final NoteElement note) {
+	void addNote(final PositionedMusicalElement note) {
 		group.add(note);
 	}
 

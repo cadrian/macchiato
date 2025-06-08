@@ -13,7 +13,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.gui.editor.layout.constraint;
+package net.cadrian.macchiato.gui.editor.constraint;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,8 +31,7 @@ import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
-import net.cadrian.macchiato.gui.editor.element.NoteElement;
-import net.cadrian.macchiato.gui.editor.element.RestElement;
+import net.cadrian.macchiato.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
 
@@ -138,22 +137,17 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 	@Override
 	public void visitMultiBarRestStartElement(final MultiBarRestStartElement multiBarRestElement) {
-		getComparableEventsFor("mbrs").add(multiBarRestElement);
+		getComparableEventsFor("MultiBarRestStart").add(multiBarRestElement);
 	}
 
 	@Override
 	public void visitMultiBarRestEndElement(final MultiBarRestEndElement multiBarRestEndElement) {
-		getComparableEventsFor("mbre").add(multiBarRestEndElement);
+		getComparableEventsFor("MultiBarRestEnd").add(multiBarRestEndElement);
 	}
 
 	@Override
-	public void visitNoteElement(final NoteElement noteElement) {
-		getComparableEventsFor("Note").add(noteElement);
-	}
-
-	@Override
-	public void visitRestElement(final RestElement restElement) {
-		getComparableEventsFor("Rest").add(restElement);
+	public void visitPositionedMusicalElement(final PositionedMusicalElement positionedMusicalElement) {
+		getComparableEventsFor("PositionedMusical").add(positionedMusicalElement);
 	}
 
 	@Override

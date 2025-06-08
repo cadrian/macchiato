@@ -19,10 +19,19 @@ import java.awt.Font;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineMetrics;
 import java.awt.geom.AffineTransform;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.MusicFont;
 
 public final class EditorUtils {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(EditorUtils.class);
+
+	private static final Map<MusicFont, Map<Double, Double>> PixelsPerStaffSpace = new ConcurrentHashMap<>();
 
 	private EditorUtils() {
 		throw new IllegalStateException("no instance");
@@ -35,20 +44,26 @@ public final class EditorUtils {
 		return font.getStringBounds(string, frc).getWidth();
 	}
 
-	public static double getPosition(final int position, final MusicFont musicFont, final double zoom) {
-		final AffineTransform affinetransform = new AffineTransform();
-		final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
-		final Font font = musicFont.getFont(zoom);
+	public static double getPixelsPerStaffSpace(final MusicFont musicFont, final double zoom) {
+		return PixelsPerStaffSpace.computeIfAbsent(musicFont, m -> new ConcurrentHashMap<>()).computeIfAbsent(zoom,
+				z -> {
+					final double staffSpace = musicFont.getEngravingDefault("staffSpace", 4.0);
 
-		final LineMetrics lineMetrics = font
-				.getLineMetrics(Character.toString(musicFont.getGlyph("staff5Lines").getCharacter()), frc);
+					LOGGER.debug("staffSpace={}", staffSpace);
 
-		// 16 may feel magical... division by 4 because of the 4 intervals between the
-		// five staff lines; division by two, again, because the position is for both
-		// lines and interlines. There is yet another division by 2 I am not sure of.
-		// Maybe because the staff only occupies half the place?
-		// Oh, well...
-		return position * (lineMetrics.getAscent() / 16);
+					final AffineTransform affinetransform = new AffineTransform();
+					final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
+					final Font font = musicFont.getFont(zoom);
+
+					final LineMetrics lineMetrics = font
+							.getLineMetrics(Character.toString(musicFont.getGlyph("staff5Lines").getCharacter()), frc);
+
+					return staffSpace * lineMetrics.getAscent() / 32;
+				});
+	}
+
+	public static double getPosition(final double position, final MusicFont musicFont, final double zoom) {
+		return position * getPixelsPerStaffSpace(musicFont, zoom) / 2;
 	}
 
 }

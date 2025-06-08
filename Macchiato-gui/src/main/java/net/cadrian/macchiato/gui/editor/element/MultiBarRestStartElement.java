@@ -118,8 +118,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
-			final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		final int posx = (int) (x + .5);
@@ -156,11 +155,6 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final int cx = posx + (int) ((width - cw) / 2);
 		final int cy = (int) (y + .5 - EditorUtils.getPosition(11, musicFont, zoom));
 		g2.drawString(countGlyphs, cx, cy);
-	}
-
-	@Override
-	public double getGlyphWidth(final double zoom) {
-		return EditorUtils.getWidth(leftGlyphs, musicFont, zoom);
 	}
 
 	@Override

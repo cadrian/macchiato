@@ -27,8 +27,10 @@ import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
-import net.cadrian.macchiato.gui.editor.element.NoteElement;
-import net.cadrian.macchiato.gui.editor.element.RestElement;
+import net.cadrian.macchiato.gui.editor.element.NoteHeadItem;
+import net.cadrian.macchiato.gui.editor.element.NoteHeadItem.StemPosition;
+import net.cadrian.macchiato.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiato.gui.editor.element.RestItem;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.BeamPosition;
@@ -39,6 +41,7 @@ import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.Staff;
+import net.cadrian.macchiato.nwc.model.StemDirection;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.VisitableElementVisitor;
 
@@ -102,8 +105,42 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitNote(final Note note) {
 		LOGGER.debug("    Note: {}", note);
-		final NoteElement newNote = new NoteElement(time, context, note);
+
+		final StemPosition stemPosition;
+		final StemDirection stemDirection;
+		switch (note.getDuration().getDuration()) {
+		case WHOLE:
+			stemPosition = null;
+			stemDirection = null;
+			break;
+		default:
+			stemDirection = note.getStemDirection();
+			switch (stemDirection) {
+			case DOWN:
+				stemPosition = StemPosition.LEFT;
+				break;
+			case UP:
+				stemPosition = StemPosition.RIGHT;
+				break;
+			case AUTO:
+				if (note.getPosition() > 4) {
+					stemPosition = StemPosition.LEFT;
+				} else {
+					stemPosition = StemPosition.RIGHT;
+				}
+				break;
+			default:
+				throw new IllegalStateException("unexpected stem direction");
+			}
+		}
+
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength());
 		staffEditor.addElement(newNote);
+
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(), note.getDuration(),
+				note.getAccidental(), note.isCourtesyAccidental(), stemPosition, note.getStemDirection());
+		newNote.addItem(noteHeadItem);
+
 		final BeamPosition beam = note.getBeamPosition();
 		if (beam != null) {
 			switch (beam) {
@@ -119,14 +156,19 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				break;
 			}
 		}
+
 		time += newNote.getDuration();
 	}
 
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		final RestElement newRest = new RestElement(time, context, rest);
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, 0);
 		staffEditor.addElement(newRest);
+
+		final RestItem restItem = new RestItem(context, rest.getPosition(), rest.getDuration(), null);
+		newRest.addItem(restItem);
+
 		time += newRest.getDuration();
 	}
 

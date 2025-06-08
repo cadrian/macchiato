@@ -168,8 +168,8 @@ public class MusicFont {
 		return glyphMap.getOrDefault(glyphName, NULL_GLYPH);
 	}
 
-	public double getEngravingDefault(final String name) {
-		return engravingDefaults.get(name);
+	public double getEngravingDefault(final String name, final double defaultValue) {
+		return engravingDefaults.getOrDefault(name, defaultValue);
 	}
 
 }

@@ -100,17 +100,11 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double remainingWidth,
-			final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5);
 		g2.setFont(musicFont.getFont(zoom));
 		g2.drawString(glyphs, posx, posy);
-	}
-
-	@Override
-	public double getGlyphWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 	@Override
