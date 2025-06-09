@@ -21,6 +21,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
+import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 
 public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 
@@ -44,7 +45,7 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
 		// empty, handled by MultiBarStartElement
 	}
 

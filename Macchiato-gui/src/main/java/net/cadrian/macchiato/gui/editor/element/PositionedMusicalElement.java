@@ -35,6 +35,7 @@ import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
+import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 
@@ -99,7 +100,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		refreshLayout(zoom);
 
 		boolean hasStemUp = false;
@@ -145,10 +147,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		}
 
 		if (hasStemUp) {
-			drawStem(g2, x, y, minYup, maxYup + stemLength, zoom, true);
+			drawStem(g2, x, y, minYup, maxYup + stemLength, zoom, true, sdc);
 		}
 		if (hasStemDown) {
-			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false);
+			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false, sdc);
 		}
 
 		final Font defaultFont = Font.decode(null);
@@ -160,7 +162,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
-			final double zoom, final boolean up) {
+			final double zoom, final boolean up, final ScoreDrawContext sdc) {
 		assert y1 > y0;
 
 		final double stemThickness = musicFont.getEngravingDefault("stemThickness", 0.16);
@@ -181,11 +183,81 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final Rectangle2D stem = new Rectangle2D.Double(posx, posy1, stemWidth, posy0 - posy1);
 		g2.fill(stem);
 
+		final NoteDuration dur = up ? durationUp.get() : durationDown.get();
 		if (beamGroup != null) {
-			// TODO
+			int nb = beamGroup.getGroupCount();
+			List<BeamPosition> beamPositions = sdc.get(beamGroup);
+			if (beamPositions == null) {
+				beamPositions = new ArrayList<>(nb);
+				sdc.set(beamGroup, beamPositions);
+			}
+			final int n;
+			switch (dur == null ? NoteDuration.WHOLE : dur) {
+			case WHOLE, HALF, QUARTER:
+				n = 0;
+				break;
+			case EIGHTH:
+				n = 1;
+				break;
+			case SIXTEENTH:
+				n = 2;
+				break;
+			case THIRTY_SECOND:
+				n = 3;
+				break;
+			case SIXTY_FOURTH:
+				n = 4;
+				break;
+			default:
+				throw new IllegalStateException("unexpected note duration");
+			}
+			final BeamPosition bp = new BeamPosition(posx, posy0, posy1, n);
+			beamPositions.add(bp);
+			if (beamPositions.size() == nb) {
+				final BeamPosition bp0 = beamPositions.get(0);
+				final double bx0 = bp0.posx;
+				final double bx1 = posx + stemWidth;
+				final double by0;
+				final double by1;
+				if (up) {
+					by0 = bp0.posy1;
+					by1 = posy1;
+				} else {
+					by0 = bp0.posy0;
+					by1 = posy0;
+				}
+				final double w = drawBeam(g2, bx0, by0, bx1, by1, zoom) * (up ? 1.5:-1.5);
+				final double slope = (by1 - by0) / (bx1 - bx0);
+				for (int b = 2; b < 5; b++) {
+					BeamPosition bps = null; // start of beam
+					for (int i = 0; i < nb; i++) {
+						final BeamPosition bpi = beamPositions.get(i);
+						if (bpi.n >= b) {
+							if (bps == null) {
+								bps = bpi; // start a new beam
+							} else {
+								// nothing to do, just going on with this beam
+							}
+						} else if (bps != null) {
+							final double xs = bps.posx;
+							final double ys = (up ? bps.posy1 : bps.posy0) + (bpi.posx - bps.posx) * slope + w * b;
+							final double xi = bpi.posx;
+							final double yi = (up ? bpi.posy1 : bpi.posy0) + (bpi.posx - bps.posx) * slope + w * b;
+							drawBeam(g2, xs, ys, xi, yi, zoom);
+							bps = null;
+						}
+					}
+					if (bps != null) {
+						final double xs = bps.posx;
+						final double ys = (up ? bps.posy1 : bps.posy0) + (posx - bps.posx) * slope + w * b;
+						final double xi = posx;
+						final double yi = (up ? posy1 : posy0) + (posx - bps.posx) * slope + w * b;
+						drawBeam(g2, xs, ys, xi, yi, zoom);
+					}
+				}
+			}
 		} else {
 			final Glyph flagGlyph;
-			final NoteDuration dur = up ? durationUp.get() : durationDown.get();
 			switch (dur == null ? NoteDuration.WHOLE : dur) {
 			case WHOLE, HALF, QUARTER:
 				flagGlyph = null;
@@ -216,12 +288,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		}
 	}
 
-	private void drawBeam(final Graphics2D g2, final double x1, final double y1, final double x2, final double y2) {
+	private double drawBeam(final Graphics2D g2, final double x1, final double y1, final double x2, final double y2,
+			double zoom) {
 		final double beamThickness = musicFont.getEngravingDefault("beamThickness", 0.16);
+		final double beamWidth = beamThickness * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 
 		// Bottom points of the beam (shift down by thickness)
-		final double y1b = y1 + beamThickness;
-		final double y2b = y2 + beamThickness;
+		final double y1b = y1 + beamWidth;
+		final double y2b = y2 + beamWidth;
 
 		final Path2D.Double beam = new Path2D.Double();
 		beam.moveTo(x1, y1); // top left
@@ -231,6 +305,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		beam.closePath();
 
 		g2.fill(beam);
+
+		return beamWidth;
 	}
 
 	private void refresh() {
@@ -285,6 +361,20 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			stop = true;
 		}
 
+	}
+
+	private static class BeamPosition {
+		final double posx;
+		final double posy0;
+		final double posy1;
+		final int n;
+
+		BeamPosition(final double posx, final double posy0, final double posy1, final int n) {
+			this.posx = posx;
+			this.posy0 = posy0;
+			this.posy1 = posy1;
+			this.n = n;
+		}
 	}
 
 }

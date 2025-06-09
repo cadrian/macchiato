@@ -103,7 +103,7 @@ public class StaffEditor {
 		return scoreEditor;
 	}
 
-	void draw(final Graphics g) {
+	void draw(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
@@ -140,7 +140,7 @@ public class StaffEditor {
 					break; // Stop if the bar is outside the visible area
 				}
 				final Graphics2D g2e = (Graphics2D) g2.create();
-				element.draw(g2e, ex, ey, zoom);
+				element.draw(g2e, ex, ey, zoom, sdc);
 				g2e.dispose();
 			}
 		}

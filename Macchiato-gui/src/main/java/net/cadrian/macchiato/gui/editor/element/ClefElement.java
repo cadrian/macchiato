@@ -25,6 +25,7 @@ import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
+import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.nwc.model.Clef;
 
 public class ClefElement extends AbstractTimelessMusicalElement {
@@ -150,7 +151,7 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));

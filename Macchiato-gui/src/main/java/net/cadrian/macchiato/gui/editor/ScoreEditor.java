@@ -165,10 +165,11 @@ public class ScoreEditor extends JComponent {
 		g2.setColor(getBackground());
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
+		final ScoreDrawContext sdc = new ScoreDrawContext();
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
-				staff.draw(gs);
+				staff.draw(gs, sdc);
 			} catch (final RuntimeException e) {
 				LOGGER.error("error drawing score", e);
 			}
