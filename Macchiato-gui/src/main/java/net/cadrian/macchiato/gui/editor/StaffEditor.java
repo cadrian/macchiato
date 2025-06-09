@@ -103,14 +103,21 @@ public class StaffEditor {
 		return scoreEditor;
 	}
 
-	void draw(final Graphics g, final ScoreDrawContext sdc) {
+	void drawBackground(final Graphics g) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
 			g2.setColor(Color.white);
 			g2.fillRect(x, y, width, height);
-			// g2.setColor(Color.red);
-			// g2.fillRect(1, 1, getWidth() - 2, staffHeight - 2);
+		}
+
+		g2.dispose();
+	}
+
+	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
+		final Graphics2D g2 = (Graphics2D) g.create();
+
+		if (focused) {
 			g2.setColor(Color.blue);
 		} else {
 			g2.setColor(Color.black);
