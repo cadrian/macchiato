@@ -208,9 +208,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			if (flagGlyph != null) {
 				LOGGER.debug("flag");
 				final String flag = Character.toString(flagGlyph.getCharacter());
-				final double stemY = up ? posy0 : posy1;
+				final double stemY = up ? posy1 : posy0;
 				final GlyphVector gv = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), flag);
-				final Shape flagShape = gv.getOutline((float) x, (float) stemY);
+				final Shape flagShape = gv.getOutline((float) posx, (float) stemY);
 				g2.fill(flagShape);
 			}
 		}
