@@ -101,12 +101,10 @@ public class MacMatcher implements MacObject {
 			if (group == null) {
 				throw new ObjectInexistentException("group does not exist", position);
 			}
-			if (group instanceof MacNumber) {
-				final MacNumber index = (MacNumber) group;
+			if (group instanceof final MacNumber index) {
 				final String value = target.value.group(index.getValue().intValueExact());
 				result = value == null ? null : MacString.valueOf(value);
-			} else if (group instanceof MacString) {
-				final MacString name = (MacString) group;
+			} else if (group instanceof final MacString name) {
 				final String value = target.value.group(name.getValue());
 				result = value == null ? null : MacString.valueOf(value);
 			} else {
@@ -150,14 +148,11 @@ public class MacMatcher implements MacObject {
 	@SuppressWarnings("unchecked")
 	@Override
 	public <T extends MacObject> Method<T> getMethod(final Ruleset ruleset, final Identifier name) {
-		switch (name.getName()) {
-		case "Matches":
-			return (Method<T>) new MatchesMethod(ruleset);
-		case "Group":
-			return (Method<T>) new GroupMethod(ruleset);
-		default:
-			return null;
-		}
+		return switch (name.getName()) {
+		case "Matches" -> (Method<T>) new MatchesMethod(ruleset);
+		case "Group" -> (Method<T>) new GroupMethod(ruleset);
+		default -> null;
+		};
 	}
 
 	@Override

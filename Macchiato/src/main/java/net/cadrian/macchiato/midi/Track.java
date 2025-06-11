@@ -40,15 +40,13 @@ public class Track {
 			final MidiEvent event = midi.get(i);
 			final long tick = event.getTick();
 			final MidiMessage message = event.getMessage();
-			if (message instanceof MetaMessage) {
-				final MetaMessage metaMessage = (MetaMessage) message;
+			if (message instanceof final MetaMessage metaMessage) {
 				final MetaMessageType type = MetaMessageType.at(metaMessage.getType());
 				final Message<MetaMessage> e = type.createMessage(metaMessage.getData());
 				addEvent(tick, e);
 			} else if (message instanceof SysexMessage) {
 				LOGGER.warn("IGNORED: system extension message @{}", tick);
-			} else if (message instanceof ShortMessage) {
-				final ShortMessage shortMessage = (ShortMessage) message;
+			} else if (message instanceof final ShortMessage shortMessage) {
 				final ShortMessageType type = ShortMessageType.at(shortMessage.getCommand());
 				final Message<ShortMessage> e = type.createMessage(shortMessage.getChannel(), shortMessage.getData1(),
 						shortMessage.getData2());

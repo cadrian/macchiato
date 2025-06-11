@@ -106,40 +106,24 @@ public class TypedBinary extends Binary implements TypedExpression {
 	public Expression getStaticValue() {
 		final Expression left = leftOperand.getStaticValue();
 		final Expression right = rightOperand.getStaticValue();
-		switch (operator) {
-		case AND:
-			return getStaticAnd(left, right);
-		case OR:
-			return getStaticOr(left, right);
-		case XOR:
-			return getStaticXor(left, right);
-		case LT:
-			return getStaticLessThan(left, right);
-		case LE:
-			return getStaticLessOrEqual(left, right);
-		case EQ:
-			return getStaticEqual(left, right);
-		case NE:
-			return getStaticNotEqual(left, right);
-		case GE:
-			return getStaticGreaterOrEqual(left, right);
-		case GT:
-			return getStaticGreaterThan(left, right);
-		case MATCH:
-			return getStaticMatch(left, right);
-		case ADD:
-			return getStaticAdd(left, right);
-		case SUBTRACT:
-			return getStaticSubtract(left, right);
-		case MULTIPLY:
-			return getStaticMultiply(left, right);
-		case DIVIDE:
-			return getStaticDivide(left, right);
-		case REMAINDER:
-			return getStaticRemainder(left, right);
-		case POWER:
-			return getStaticPower(left, right);
-		}
+		return switch (operator) {
+		case AND -> getStaticAnd(left, right);
+		case OR -> getStaticOr(left, right);
+		case XOR -> getStaticXor(left, right);
+		case LT -> getStaticLessThan(left, right);
+		case LE -> getStaticLessOrEqual(left, right);
+		case EQ -> getStaticEqual(left, right);
+		case NE -> getStaticNotEqual(left, right);
+		case GE -> getStaticGreaterOrEqual(left, right);
+		case GT -> getStaticGreaterThan(left, right);
+		case MATCH -> getStaticMatch(left, right);
+		case ADD -> getStaticAdd(left, right);
+		case SUBTRACT -> getStaticSubtract(left, right);
+		case MULTIPLY -> getStaticMultiply(left, right);
+		case DIVIDE -> getStaticDivide(left, right);
+		case REMAINDER -> getStaticRemainder(left, right);
+		case POWER -> getStaticPower(left, right);
+		};
 		// never reached
 		return null;
 	}
@@ -197,8 +181,7 @@ public class TypedBinary extends Binary implements TypedExpression {
 	}
 
 	private Expression getStaticAdd(final Expression left, final Expression right) {
-		if (left instanceof ManifestString) {
-			final ManifestString l = (ManifestString) left;
+		if (left instanceof final ManifestString l) {
 			final ManifestString r = (ManifestString) right;
 			return new ManifestString(position(), l.getValue() + r.getValue());
 		}

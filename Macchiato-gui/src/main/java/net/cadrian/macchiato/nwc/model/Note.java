@@ -124,7 +124,7 @@ public class Note extends VisibleElement {
 		return extraNoteSpace;
 	}
 
-	public void setExtraNoteSpace(int extraNoteSpace) {
+	public void setExtraNoteSpace(final int extraNoteSpace) {
 		this.extraNoteSpace = extraNoteSpace;
 	}
 

@@ -108,19 +108,17 @@ public class ExpressionEvaluationVisitor implements ExpressionVisitor {
 	}
 
 	private void evalNot(final MacObject operand, final TypedUnary typedUnary) {
-		if (operand instanceof final MacBoolean op) {
-			lastValue = op.not();
-		} else {
+		if (!(operand instanceof final MacBoolean op)) {
 			throw new InterpreterException(ERROR_INVALID_OPERAND_TYPE, typedUnary.getOperand().position());
 		}
+		lastValue = op.not();
 	}
 
 	private void evalMinus(final MacObject operand, final TypedUnary typedUnary) {
-		if (operand instanceof final MacNumber op) {
-			lastValue = op.negate();
-		} else {
+		if (!(operand instanceof final MacNumber op)) {
 			throw new InterpreterException(ERROR_INVALID_OPERAND_TYPE, typedUnary.getOperand().position());
 		}
+		lastValue = op.negate();
 	}
 
 	@Override
@@ -250,7 +248,8 @@ public class ExpressionEvaluationVisitor implements ExpressionVisitor {
 		}
 		if (((MacNumber) lastValue).isZero()) {
 			throw new ObjectInexistentException(ERROR_DIVISION_BY_ZERO, typedBinary.getLeftOperand().position());
-		} else if (((MacNumber) lastValue).isOne()) {
+		}
+		if (((MacNumber) lastValue).isOne()) {
 			lastValue = left;
 		} else {
 			lastValue = ((MacNumber) left).divide((MacNumber) lastValue);
@@ -432,7 +431,8 @@ public class ExpressionEvaluationVisitor implements ExpressionVisitor {
 		}
 		if (((MacNumber) lastValue).isZero()) {
 			throw new ObjectInexistentException(ERROR_DIVISION_BY_ZERO, typedBinary.getLeftOperand().position());
-		} else if (((MacNumber) lastValue).isOne()) {
+		}
+		if (((MacNumber) lastValue).isOne()) {
 			lastValue = MacNumber.ZERO;
 		} else {
 			lastValue = ((MacNumber) left).remainder((MacNumber) lastValue);

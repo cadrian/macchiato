@@ -40,19 +40,16 @@ public final class Sandbox {
 				final MidiEvent event = track.get(i);
 				final long tick = event.getTick();
 				final MidiMessage message = event.getMessage();
-				if (message instanceof MetaMessage) {
+				if (message instanceof final MetaMessage metaMessage) {
 					// Meta message
-					final MetaMessage metaMessage = (MetaMessage) message;
 					final MetaMessageType type = MetaMessageType.at(metaMessage.getType());
 					System.out.println(
 							"@" + tick + "\tMETA  " + type + " (" + type.toString(metaMessage.getData()) + ")");
-				} else if (message instanceof SysexMessage) {
+				} else if (message instanceof final SysexMessage sysexMessage) {
 					// System-exclusive message
-					final SysexMessage sysexMessage = (SysexMessage) message;
 					System.out.println("@" + tick + "\tSYSEX (" + new String(sysexMessage.getData()) + ")");
-				} else if (message instanceof ShortMessage) {
+				} else if (message instanceof final ShortMessage shortMessage) {
 					// According to javadoc, any other type of message
-					final ShortMessage shortMessage = (ShortMessage) message;
 					final ShortMessageType type = ShortMessageType.at(shortMessage.getCommand());
 					if (type == null) {
 						System.out.println("@" + tick + "\tSHORT channel " + shortMessage.getChannel() + ": " + "0x"

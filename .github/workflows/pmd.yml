@@ -32,7 +32,7 @@ jobs:
         id: pmd
         uses: pmd/pmd-github-action@v2
         with:
-          rulesets: 'ruleset.xml'
+          rulesets: 'resources/ruleset.xml'
           sourcePath: 'Macchiato/src/main/java,Macchiato-gui/src/main/java'
           analyzeModifiedFilesOnly: false
       - name: Upload SARIF file

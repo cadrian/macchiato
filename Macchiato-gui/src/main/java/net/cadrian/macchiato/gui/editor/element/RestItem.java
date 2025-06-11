@@ -64,45 +64,44 @@ public class RestItem implements PositionedMusicalItem {
 
 		final StringBuilder glyphs = new StringBuilder();
 
-		switch (restDuration.getDuration()) {
-		case WHOLE:
+		restGlyph = switch (restDuration.getDuration()) {
+		case WHOLE -> {
 			duration = MusicalEvent.DURATION_WHOLE * num / den;
 			pos = 6;
-			restGlyph = musicFont.getGlyph("restWhole");
-			break;
-		case HALF:
+			yield musicFont.getGlyph("restWhole");
+		}
+		case HALF -> {
 			duration = MusicalEvent.DURATION_HALF * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("restHalf");
-			break;
-		case QUARTER:
+			yield musicFont.getGlyph("restHalf");
+		}
+		case QUARTER -> {
 			duration = MusicalEvent.DURATION_QUARTER * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("restQuarter");
-			break;
-		case EIGHTH:
+			yield musicFont.getGlyph("restQuarter");
+		}
+		case EIGHTH -> {
 			duration = MusicalEvent.DURATION_EIGHTH * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("rest8th");
-			break;
-		case SIXTEENTH:
+			yield musicFont.getGlyph("rest8th");
+		}
+		case SIXTEENTH -> {
 			duration = MusicalEvent.DURATION_SIXTEENTH * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("rest16th");
-			break;
-		case THIRTY_SECOND:
+			yield musicFont.getGlyph("rest16th");
+		}
+		case THIRTY_SECOND -> {
 			duration = MusicalEvent.DURATION_THIRTY_SECOND * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("rest32rd");
-			break;
-		case SIXTY_FOURTH:
+			yield musicFont.getGlyph("rest32rd");
+		}
+		case SIXTY_FOURTH -> {
 			duration = MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
 			pos = 4;
-			restGlyph = musicFont.getGlyph("rest64th");
-			break;
-		default:
-			throw new IllegalStateException("unexpected duration");
+			yield musicFont.getGlyph("rest64th");
 		}
+		default -> throw new IllegalStateException("unexpected duration");
+		};
 		glyphs.append(restGlyph.getCharacter());
 		if (restDuration.isDotted()) {
 			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
@@ -110,17 +109,10 @@ public class RestItem implements PositionedMusicalItem {
 		this.glyphs = glyphs.toString();
 
 		if (restPosition < -4 || restPosition > 4) {
-			switch (restDuration.getDuration()) {
-			case WHOLE:
-			case HALF:
-				// Draw the ledger line as NWC does: just as a "support" for the rest, only if
-				// it is a whole or half rest
-				ledgerLineGlyphs = Character.toString(musicFont.getGlyph("legerLine").getCharacter());
-				break;
-			default:
-				// don't draw ledger lines for smaller rests
-				ledgerLineGlyphs = null;
-			}
+			ledgerLineGlyphs = switch (restDuration.getDuration()) {
+			case WHOLE, HALF -> /* Draw the ledger line as NWC does: just as a "support" for the rest, only if */ /* it is a whole or half rest */ Character.toString(musicFont.getGlyph("legerLine").getCharacter());
+			default -> /* don't draw ledger lines for smaller rests */ null;
+			};
 		} else {
 			ledgerLineGlyphs = null;
 		}
@@ -141,9 +133,7 @@ public class RestItem implements PositionedMusicalItem {
 		if (ledgerLineGlyphs != null) {
 			// Draw the ledger line as NWC does: just as a "support" for the rest, only if
 			// it is a whole or half rest
-			if (restPosition < -4) {
-				g2.drawString(ledgerLineGlyphs, posx, posy);
-			} else if (restPosition > 4) {
+			if ((restPosition < -4) || (restPosition > 4)) {
 				g2.drawString(ledgerLineGlyphs, posx, posy);
 			}
 		}
@@ -177,12 +167,12 @@ public class RestItem implements PositionedMusicalItem {
 	}
 
 	@Override
-	public double getStemPositionX(double zoom) {
+	public double getStemPositionX(final double zoom) {
 		return getWidth(zoom);
 	}
 
 	@Override
-	public double getNotePositionX(double zoom) {
+	public double getNotePositionX(final double zoom) {
 		return 0;
 	}
 

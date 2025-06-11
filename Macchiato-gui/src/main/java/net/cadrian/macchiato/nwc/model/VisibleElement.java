@@ -22,7 +22,6 @@ public abstract class VisibleElement implements VisitableElement {
 	private int position;
 
 	protected VisibleElement() {
-		super();
 
 	}
 

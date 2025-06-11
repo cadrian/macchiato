@@ -74,38 +74,37 @@ public class NoteHeadItem implements PositionedMusicalItem {
 			}
 		}
 
-		switch (noteDuration.getDuration()) {
-		case WHOLE:
+		noteGlyph = switch (noteDuration.getDuration()) {
+		case WHOLE -> {
 			duration = MusicalEvent.DURATION_WHOLE * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadWhole");
-			break;
-		case HALF:
-			duration = MusicalEvent.DURATION_HALF * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalf");
-			break;
-		case QUARTER:
-			duration = MusicalEvent.DURATION_QUARTER * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalfFilled");
-			break;
-		case EIGHTH:
-			duration = MusicalEvent.DURATION_EIGHTH * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalfFilled");
-			break;
-		case SIXTEENTH:
-			duration = MusicalEvent.DURATION_SIXTEENTH * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalfFilled");
-			break;
-		case THIRTY_SECOND:
-			duration = MusicalEvent.DURATION_THIRTY_SECOND * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalfFilled");
-			break;
-		case SIXTY_FOURTH:
-			duration = MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
-			noteGlyph = musicFont.getGlyph("noteheadHalfFilled");
-			break;
-		default:
-			throw new IllegalStateException("unexpected duration");
+			yield musicFont.getGlyph("noteheadWhole");
 		}
+		case HALF -> {
+			duration = MusicalEvent.DURATION_HALF * num / den;
+			yield musicFont.getGlyph("noteheadHalf");
+		}
+		case QUARTER -> {
+			duration = MusicalEvent.DURATION_QUARTER * num / den;
+			yield musicFont.getGlyph("noteheadHalfFilled");
+		}
+		case EIGHTH -> {
+			duration = MusicalEvent.DURATION_EIGHTH * num / den;
+			yield musicFont.getGlyph("noteheadHalfFilled");
+		}
+		case SIXTEENTH -> {
+			duration = MusicalEvent.DURATION_SIXTEENTH * num / den;
+			yield musicFont.getGlyph("noteheadHalfFilled");
+		}
+		case THIRTY_SECOND -> {
+			duration = MusicalEvent.DURATION_THIRTY_SECOND * num / den;
+			yield musicFont.getGlyph("noteheadHalfFilled");
+		}
+		case SIXTY_FOURTH -> {
+			duration = MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
+			yield musicFont.getGlyph("noteheadHalfFilled");
+		}
+		default -> throw new IllegalStateException("unexpected duration");
+		};
 		glyphs.append(noteGlyph.getCharacter());
 		if (noteDuration.isDotted()) {
 			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
@@ -116,26 +115,14 @@ public class NoteHeadItem implements PositionedMusicalItem {
 			accidentalGlyphs = null;
 		} else {
 			final StringBuilder accidentalGlyphs = new StringBuilder();
-			final Glyph accidentalGlyph;
-			switch (accidental) {
-			case NATURAL:
-				accidentalGlyph = musicFont.getGlyph("accidentalNatural");
-				break;
-			case SHARP:
-				accidentalGlyph = musicFont.getGlyph("accidentalSharp");
-				break;
-			case FLAT:
-				accidentalGlyph = musicFont.getGlyph("accidentalFlat");
-				break;
-			case DOUBLE_SHARP:
-				accidentalGlyph = musicFont.getGlyph("accidentalDoubleSharp");
-				break;
-			case DOUBLE_FLAT:
-				accidentalGlyph = musicFont.getGlyph("accidentalDoubleFlat");
-				break;
-			default:
-				throw new IllegalStateException("unexpected accidental");
-			}
+			final Glyph accidentalGlyph = switch (accidental) {
+			case NATURAL -> musicFont.getGlyph("accidentalNatural");
+			case SHARP -> musicFont.getGlyph("accidentalSharp");
+			case FLAT -> musicFont.getGlyph("accidentalFlat");
+			case DOUBLE_SHARP -> musicFont.getGlyph("accidentalDoubleSharp");
+			case DOUBLE_FLAT -> musicFont.getGlyph("accidentalDoubleFlat");
+			default -> throw new IllegalStateException("unexpected accidental");
+			};
 			if (isCourtesyAccidental) {
 				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensLeft").getCharacter());
 				accidentalGlyphs.append(accidentalGlyph.getCharacter());
@@ -213,13 +200,13 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	}
 
 	@Override
-	public double getStemPositionX(double zoom) {
+	public double getStemPositionX(final double zoom) {
 		// TODO will change with chords, when stems can be on the other side
 		return getWidth(zoom);
 	}
 
 	@Override
-	public double getNotePositionX(double zoom) {
+	public double getNotePositionX(final double zoom) {
 		return accidentalOffset;
 	}
 
@@ -245,11 +232,11 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		return accidentalGlyphs != null;
 	}
 
-	public double getAccidentalWidth(double zoom) {
+	public double getAccidentalWidth(final double zoom) {
 		return EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom);
 	}
 
-	public void setAccidentalOffset(double accidentalOffset) {
+	public void setAccidentalOffset(final double accidentalOffset) {
 		this.accidentalOffset = accidentalOffset;
 	}
 

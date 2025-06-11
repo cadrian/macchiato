@@ -311,18 +311,13 @@ public class MacDictionary implements MacContainer<MacString> {
 	@SuppressWarnings("unchecked")
 	@Override
 	public <T extends MacObject> Method<T> getMethod(final Ruleset ruleset, final Identifier name) {
-		switch (name.getName()) {
-		case "Size":
-			return (Method<T>) new SizeMethod(ruleset);
-		case "Has":
-			return (Method<T>) new HasMethod(ruleset);
-		case "ForEach":
-			return (Method<T>) new ForEachMethod(ruleset);
-		case "Map":
-			return (Method<T>) new MapMethod(ruleset);
-		default:
-			return null;
-		}
+		return switch (name.getName()) {
+		case "Size" -> (Method<T>) new SizeMethod(ruleset);
+		case "Has" -> (Method<T>) new HasMethod(ruleset);
+		case "ForEach" -> (Method<T>) new ForEachMethod(ruleset);
+		case "Map" -> (Method<T>) new MapMethod(ruleset);
+		default -> null;
+		};
 	}
 
 	@Override

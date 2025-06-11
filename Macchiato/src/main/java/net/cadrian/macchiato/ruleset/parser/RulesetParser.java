@@ -410,20 +410,19 @@ public class RulesetParser {
 				final String arg = readIdentifier();
 				if (arg == null) {
 					throw new ParserException(error("Expected arg name"));
-				} else {
-					result.add(new Identifier(arg, argPosition));
-					buffer.skipBlanks();
-					switch (buffer.current()) {
-					case ',':
-						buffer.next();
-						break;
-					case ')':
-						more = false;
-						buffer.next();
-						break;
-					default:
-						throw new ParserException(error("Invalid arguments list"));
-					}
+				}
+				result.add(new Identifier(arg, argPosition));
+				buffer.skipBlanks();
+				switch (buffer.current()) {
+				case ',':
+					buffer.next();
+					break;
+				case ')':
+					more = false;
+					buffer.next();
+					break;
+				default:
+					throw new ParserException(error("Invalid arguments list"));
 				}
 			} while (more);
 		}
@@ -454,51 +453,48 @@ public class RulesetParser {
 			return result;
 		}
 
-		switch (name) {
-		case "do":
-			// TODO return parseDo();
-			throw new ParserException(error("not yet implemented"));
-		case "emit": {
+		return switch (name) {
+		case "do" -> // TODO return parseDo();
+		throw new ParserException(error("not yet implemented"));
+		case "emit" -> {
 			final Emit result = parseEmit(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "for": {
+		case "for" -> {
 			final For result = parseFor(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "if": {
+		case "if" -> {
 			final If result = parseIf(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "local": {
+		case "local" -> {
 			final Local result = parseLocal(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "next": {
+		case "next" -> {
 			final Next result = parseNext(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "Result": {
+		case "Result" -> {
 			final Instruction result = parseInstructionSuffix(parseInstructionTarget(new Result(position)));
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		case "switch":
-			// TODO return parseSwitch();
-			throw new ParserException(error("not yet implemented"));
-		case "while": {
+		case "switch" -> // TODO return parseSwitch();
+		throw new ParserException(error("not yet implemented"));
+		case "while" -> {
 			final While result = parseWhile(position);
 			LOGGER.debug("--> {}", result);
-			return result;
+			yield result;
 		}
-		default:
-			throw new ParserException(error("Unexpected keyword " + name, position));
-		}
+		default -> throw new ParserException(error("Unexpected keyword " + name, position));
+		};
 	}
 
 	private Expression parseInstructionTarget(final Expression target) {
@@ -515,14 +511,13 @@ public class RulesetParser {
 			buffer.skipBlanks();
 			if (buffer.off() || buffer.current() != ']') {
 				throw new ParserException(error("Expected ']'"));
-			} else {
-				buffer.next();
-				buffer.skipBlanks();
-				final Expression indexed = new IndexedExpression(target, index.typed(MacComparable.class));
-				final Expression result = parseInstructionTarget(indexed);
-				LOGGER.debug("--> {}", result);
-				return result;
 			}
+			buffer.next();
+			buffer.skipBlanks();
+			final Expression indexed = new IndexedExpression(target, index.typed(MacComparable.class));
+			final Expression result = parseInstructionTarget(indexed);
+			LOGGER.debug("--> {}", result);
+			return result;
 		}
 		case '.': {
 			buffer.next();
@@ -553,8 +548,7 @@ public class RulesetParser {
 		case '(': {
 			final Expression actualTarget;
 			final Identifier procedureName;
-			if (target instanceof DottedExpression) {
-				final DottedExpression lastDotSegment = (DottedExpression) target;
+			if (target instanceof final DottedExpression lastDotSegment) {
 				actualTarget = lastDotSegment.getTarget();
 				procedureName = lastDotSegment.getSelector();
 			} else if (target instanceof Identifier) {
@@ -845,8 +839,7 @@ public class RulesetParser {
 		if (rightOperand == null) {
 			throw new ParserException(error("Expected boolean expression", right.position()));
 		}
-		result = parseOrRight(new TypedBinary(leftOperand, operator, rightOperand, MacBoolean.class));
-		return result;
+		return parseOrRight(new TypedBinary(leftOperand, operator, rightOperand, MacBoolean.class));
 	}
 
 	private Expression parseAndLeft() {
@@ -879,8 +872,7 @@ public class RulesetParser {
 		if (rightOperand == null) {
 			throw new ParserException(error("Expected boolean expression", right.position()));
 		}
-		result = parseAndRight(new TypedBinary(leftOperand, operator, rightOperand, MacBoolean.class));
-		return result;
+		return parseAndRight(new TypedBinary(leftOperand, operator, rightOperand, MacBoolean.class));
 	}
 
 	private Expression parseComparatorLeft() {
@@ -1038,20 +1030,12 @@ public class RulesetParser {
 		if (buffer.off()) {
 			result = left;
 		} else {
-			final Binary.Operator operator;
-			switch (buffer.current()) {
-			case '*':
-				operator = Binary.Operator.MULTIPLY;
-				break;
-			case '/':
-				operator = Binary.Operator.DIVIDE;
-				break;
-			case '\\':
-				operator = Binary.Operator.REMAINDER;
-				break;
-			default:
-				operator = null;
-			}
+			final Operator operator = switch (buffer.current()) {
+			case '*' -> Binary.Operator.MULTIPLY;
+			case '/' -> Binary.Operator.DIVIDE;
+			case '\\' -> Binary.Operator.REMAINDER;
+			default -> null;
+			};
 			if (operator == null) {
 				result = left;
 			} else {
@@ -1175,57 +1159,55 @@ public class RulesetParser {
 			buffer.skipBlanks();
 			final Expression expression = parseExpression();
 			atomic = new Old(position, expression);
+		} else if (buffer.current() == '(') {
+			buffer.next();
+			atomic = parseExpression();
+			buffer.skipBlanks();
+			if (buffer.off() || buffer.current() != ')') {
+				throw new ParserException(error("Unfinished expresssion"));
+			}
+			buffer.next();
 		} else {
-			if (buffer.current() == '(') {
-				buffer.next();
-				atomic = parseExpression();
-				buffer.skipBlanks();
-				if (buffer.off() || buffer.current() != ')') {
-					throw new ParserException(error("Unfinished expresssion"));
-				}
-				buffer.next();
-			} else {
-				switch (buffer.current()) {
-				case '"':
-					atomic = parseManifestString();
-					break;
-				case '/':
-					atomic = parseManifestRegex();
-					break;
-				case '[':
-					atomic = parseManifestArray();
-					break;
-				case '{':
-					atomic = parseManifestDictionary();
-					break;
-				default:
-					if (Character.isDigit(buffer.current())) {
-						atomic = parseManifestNumber();
-					} else {
-						final String name = readRawIdentifier();
-						if (name == null) {
-							throw new ParserException(error("Expected identifier"));
+			switch (buffer.current()) {
+			case '"':
+				atomic = parseManifestString();
+				break;
+			case '/':
+				atomic = parseManifestRegex();
+				break;
+			case '[':
+				atomic = parseManifestArray();
+				break;
+			case '{':
+				atomic = parseManifestDictionary();
+				break;
+			default:
+				if (Character.isDigit(buffer.current())) {
+					atomic = parseManifestNumber();
+				} else {
+					final String name = readRawIdentifier();
+					if (name == null) {
+						throw new ParserException(error("Expected identifier"));
+					}
+					switch (name) {
+					case "Result":
+						atomic = new Result(position);
+						break;
+					case "true":
+						atomic = new ManifestBoolean(position, true);
+						break;
+					case "false":
+						atomic = new ManifestBoolean(position, false);
+						break;
+					default:
+						if (isReserved(name)) {
+							throw new ParserException(error("Unexpected keyword " + name, position));
 						}
-						switch (name) {
-						case "Result":
-							atomic = new Result(position);
-							break;
-						case "true":
-							atomic = new ManifestBoolean(position, true);
-							break;
-						case "false":
-							atomic = new ManifestBoolean(position, false);
-							break;
-						default:
-							if (isReserved(name)) {
-								throw new ParserException(error("Unexpected keyword " + name, position));
-							}
-							buffer.skipBlanks();
-							if (!buffer.off() && buffer.current() == '(') {
-								atomic = parseFunctionCall(position, null, new Identifier(name, position));
-							} else {
-								atomic = new Identifier(name, position);
-							}
+						buffer.skipBlanks();
+						if (!buffer.off() && buffer.current() == '(') {
+							atomic = parseFunctionCall(position, null, new Identifier(name, position));
+						} else {
+							atomic = new Identifier(name, position);
 						}
 					}
 				}
@@ -1536,40 +1518,12 @@ public class RulesetParser {
 	}
 
 	private boolean isReserved(final String identifier) {
-		switch (identifier) {
-		case "and":
-		case "as":
-		case "at":
-		case "case":
-		case "class":
-		case "def":
-		case "default":
-		case "do":
-		case "else":
-		case "emit":
-		case "ensures":
-		case "exists":
-		case "false":
-		case "for":
-		case "if":
-		case "import":
-		case "in":
-		case "local":
-		case "next":
-		case "not":
-		case "old":
-		case "or":
-		case "requires":
-		case "Result":
-		case "switch":
-		case "true":
-		case "where":
-		case "while":
-		case "xor":
-			return true;
-		default:
-			return false;
-		}
+		return switch (identifier) {
+		case "and", "as", "at", "case", "class", "def", "default", "do", "else", "emit", "ensures", "exists", "false", "for", "if", "import", "in", "local", "next", "not", "old", "or", "requires", "Result", "switch", "true", "where",
+				"while", "xor" ->
+			true;
+		default -> false;
+		};
 	}
 
 	private boolean readKeyword(final String keyword) {

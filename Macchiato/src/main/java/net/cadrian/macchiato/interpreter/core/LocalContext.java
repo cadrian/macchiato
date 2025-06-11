@@ -204,12 +204,11 @@ public class LocalContext extends Context {
 		while (keys.hasNext()) {
 			final MacNumber key = keys.next();
 			final MacObject value = contractArray.get(key);
-			if (value instanceof MacBoolean) {
-				if (((MacBoolean) value).isFalse()) {
-					throw new ContractException(tag + "[" + key + "] failed", contract.position());
-				}
-			} else {
+			if (!(value instanceof MacBoolean)) {
 				throw new ContractException(tag + "[" + key + "] is not a boolean", contract.position());
+			}
+			if (((MacBoolean) value).isFalse()) {
+				throw new ContractException(tag + "[" + key + "] failed", contract.position());
 			}
 		}
 	}
@@ -221,12 +220,11 @@ public class LocalContext extends Context {
 		while (keys.hasNext()) {
 			final MacString key = keys.next();
 			final MacObject value = contractDictionary.get(key);
-			if (value instanceof MacBoolean) {
-				if (((MacBoolean) value).isFalse()) {
-					throw new ContractException(tag + "[" + key + "] failed", contract.position());
-				}
-			} else {
+			if (!(value instanceof MacBoolean)) {
 				throw new ContractException(tag + "[" + key + "] is not a boolean", contract.position());
+			}
+			if (((MacBoolean) value).isFalse()) {
+				throw new ContractException(tag + "[" + key + "] failed", contract.position());
 			}
 		}
 	}

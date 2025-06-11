@@ -138,9 +138,8 @@ public class Interpreter {
 	private void runEvent(final GlobalContext context, final MidiEvent eventIn, final Track trackOut) {
 		final MacNumber tick = MacNumber.valueOf(eventIn.getTick());
 		final MidiMessage message = eventIn.getMessage();
-		if (message instanceof MetaMessage) {
+		if (message instanceof final MetaMessage metaMessage) {
 			// Meta message
-			final MetaMessage metaMessage = (MetaMessage) message;
 			final MetaMessageType type = MetaMessageType.at(metaMessage.getType());
 			if (type == null) {
 				throw new MidiInterpreterException(
@@ -148,14 +147,11 @@ public class Interpreter {
 			}
 			context.setEvent(tick, type, metaMessage);
 			filter(context);
-		} else if (message instanceof SysexMessage) {
+		} else if (message instanceof final SysexMessage sysexMessage) {
 			// System-exclusive message, ignored
-			@SuppressWarnings("unused")
-			final SysexMessage sysexMessage = (SysexMessage) message;
 			trackOut.add(eventIn);
-		} else if (message instanceof ShortMessage) {
+		} else if (message instanceof final ShortMessage shortMessage) {
 			// According to javadoc, any other type of message
-			final ShortMessage shortMessage = (ShortMessage) message;
 			final ShortMessageType type = ShortMessageType.at(shortMessage.getCommand());
 			if (type == null) {
 				throw new MidiInterpreterException(

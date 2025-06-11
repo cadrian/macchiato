@@ -110,7 +110,8 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		if (glyphs != null) {

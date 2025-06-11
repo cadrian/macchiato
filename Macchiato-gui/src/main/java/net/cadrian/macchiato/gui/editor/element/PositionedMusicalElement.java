@@ -185,32 +185,20 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 		final NoteDuration dur = up ? durationUp.get() : durationDown.get();
 		if (beamGroup != null) {
-			int nb = beamGroup.getGroupCount();
+			final int nb = beamGroup.getGroupCount();
 			List<BeamPosition> beamPositions = sdc.get(beamGroup);
 			if (beamPositions == null) {
 				beamPositions = new ArrayList<>(nb);
 				sdc.set(beamGroup, beamPositions);
 			}
-			final int n;
-			switch (dur == null ? NoteDuration.WHOLE : dur) {
-			case WHOLE, HALF, QUARTER:
-				n = 0;
-				break;
-			case EIGHTH:
-				n = 1;
-				break;
-			case SIXTEENTH:
-				n = 2;
-				break;
-			case THIRTY_SECOND:
-				n = 3;
-				break;
-			case SIXTY_FOURTH:
-				n = 4;
-				break;
-			default:
-				throw new IllegalStateException("unexpected note duration");
-			}
+			final int n = switch (dur == null ? NoteDuration.WHOLE : dur) {
+			case WHOLE, HALF, QUARTER -> 0;
+			case EIGHTH -> 1;
+			case SIXTEENTH -> 2;
+			case THIRTY_SECOND -> 3;
+			case SIXTY_FOURTH -> 4;
+			default -> throw new IllegalStateException("unexpected note duration");
+			};
 			final BeamPosition bp = new BeamPosition(posx, posy0, posy1, n);
 			beamPositions.add(bp);
 			if (beamPositions.size() == nb) {
@@ -226,7 +214,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					by0 = bp0.posy0;
 					by1 = posy0;
 				}
-				final double w = drawBeam(g2, bx0, by0, bx1, by1, zoom) * (up ? 1.5:-1.5);
+				final double w = drawBeam(g2, bx0, by0, bx1, by1, zoom) * (up ? 1.5 : -1.5);
 				final double slope = (by1 - by0) / (bx1 - bx0);
 				for (int b = 2; b < 5; b++) {
 					BeamPosition bps = null; // start of beam
@@ -257,26 +245,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				}
 			}
 		} else {
-			final Glyph flagGlyph;
-			switch (dur == null ? NoteDuration.WHOLE : dur) {
-			case WHOLE, HALF, QUARTER:
-				flagGlyph = null;
-				break;
-			case EIGHTH:
-				flagGlyph = musicFont.getGlyph("flag8th" + dir);
-				break;
-			case SIXTEENTH:
-				flagGlyph = musicFont.getGlyph("flag16th" + dir);
-				break;
-			case THIRTY_SECOND:
-				flagGlyph = musicFont.getGlyph("flag32nd" + dir);
-				break;
-			case SIXTY_FOURTH:
-				flagGlyph = musicFont.getGlyph("flag64th" + dir);
-				break;
-			default:
-				throw new IllegalStateException("unexpected note duration");
-			}
+			final Glyph flagGlyph = switch (dur == null ? NoteDuration.WHOLE : dur) {
+			case WHOLE, HALF, QUARTER -> null;
+			case EIGHTH -> musicFont.getGlyph("flag8th" + dir);
+			case SIXTEENTH -> musicFont.getGlyph("flag16th" + dir);
+			case THIRTY_SECOND -> musicFont.getGlyph("flag32nd" + dir);
+			case SIXTY_FOURTH -> musicFont.getGlyph("flag64th" + dir);
+			default -> throw new IllegalStateException("unexpected note duration");
+			};
 			if (flagGlyph != null) {
 				LOGGER.debug("flag");
 				final String flag = Character.toString(flagGlyph.getCharacter());
@@ -289,7 +265,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private double drawBeam(final Graphics2D g2, final double x1, final double y1, final double x2, final double y2,
-			double zoom) {
+			final double zoom) {
 		final double beamThickness = musicFont.getEngravingDefault("beamThickness", 0.16);
 		final double beamWidth = beamThickness * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 

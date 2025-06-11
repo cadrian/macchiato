@@ -93,12 +93,10 @@ public class TypedUnary extends Unary implements TypedExpression {
 	@Override
 	public Expression getStaticValue() {
 		final Expression op = operand.getStaticValue();
-		switch (operator) {
-		case NOT:
-			return getStaticNot(op);
-		case MINUS:
-			return getStaticMinus(op);
-		}
+		return switch (operator) {
+		case NOT -> getStaticNot(op);
+		case MINUS -> getStaticMinus(op);
+		};
 		// never reached
 		return null;
 	}

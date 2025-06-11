@@ -16,7 +16,6 @@
 package net.cadrian.macchiato.interpreter.core.clazs;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -171,19 +170,16 @@ public class ClazzClazs implements Clazs {
 
 	private void getPrecursorMethod(final Map.Entry<Identifier, Map<Clazs, MethodDefinition>> precursorsEntry) {
 		final Identifier methodName = precursorsEntry.getKey();
-		final Iterator<MethodDefinition> precursorMethodsIterator = precursorsEntry.getValue().values().iterator();
 		MethodDefinition concretePrecursorMethod = null;
-		while (precursorMethodsIterator.hasNext()) {
-			final MethodDefinition precursorMethod = precursorMethodsIterator.next();
+		for (MethodDefinition precursorMethod : precursorsEntry.getValue().values()) {
 			LOGGER.debug("Checking method: {}", precursorMethod);
 			if (precursorMethod.method.isConcrete()) {
-				if (concretePrecursorMethod == null) {
-					concretePrecursorMethod = precursorMethod;
-				} else {
+				if (concretePrecursorMethod != null) {
 					throw new InterpreterException(
 							"Duplicate parent definition of " + methodName.getName() + " -- need redefine",
 							precursorMethod.name.position(), concretePrecursorMethod.name.position());
 				}
+				concretePrecursorMethod = precursorMethod;
 			}
 		}
 		if (concretePrecursorMethod != null) {

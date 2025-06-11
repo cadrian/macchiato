@@ -78,26 +78,25 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 			posFlat = FLAT_POS_TREBLE;
 			posSharp = SHARP_POS_TREBLE;
 		} else {
-			switch (clef.getClef().getType()) {
-			case TREBLE, PERCUSSION:
+			posSharp = switch (clef.getClef().getType()) {
+			case TREBLE, PERCUSSION -> {
 				posFlat = FLAT_POS_TREBLE;
-				posSharp = SHARP_POS_TREBLE;
-				break;
-			case BASS:
-				posFlat = FLAT_POS_BASS;
-				posSharp = SHARP_POS_BASS;
-				break;
-			case ALTO:
-				posFlat = FLAT_POS_ALTO;
-				posSharp = SHARP_POS_ALTO;
-				break;
-			case TENOR:
-				posFlat = FLAT_POS_TENOR;
-				posSharp = SHARP_POS_TENOR;
-				break;
-			default:
-				throw new IllegalStateException("invalid key type");
+				yield SHARP_POS_TREBLE;
 			}
+			case BASS -> {
+				posFlat = FLAT_POS_BASS;
+				yield SHARP_POS_BASS;
+			}
+			case ALTO -> {
+				posFlat = FLAT_POS_ALTO;
+				yield SHARP_POS_ALTO;
+			}
+			case TENOR -> {
+				posFlat = FLAT_POS_TENOR;
+				yield SHARP_POS_TENOR;
+			}
+			default -> throw new IllegalStateException("invalid key type");
+			};
 		}
 
 		final Glyph natGlyph = musicFont.getGlyph("accidentalNatural");
@@ -152,7 +151,8 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		double x0 = x;

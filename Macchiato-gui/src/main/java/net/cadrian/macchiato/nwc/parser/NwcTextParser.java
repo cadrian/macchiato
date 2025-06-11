@@ -135,50 +135,39 @@ public class NwcTextParser {
 		}
 
 		while (!buffer.off() && !isEndOfLine()) {
-			if (buffer.current() == '|') {
-				buffer.next();
-				if (isEndOfLine()) {
-					break;
-				}
-				final String identifier = readIdentifier();
-				if (identifier == null) {
-					throw new ParserException(error("Expected identifier in element", buffer.position()));
-				}
-				if (buffer.off() || buffer.current() != ':') {
-					throw new ParserException(error("Expected ':' after identifier in element", buffer.position()));
-				}
-				buffer.next();
-				if (buffer.off()) {
-					throw new ParserException(
-							error("Unexpected end of file after identifier in element", buffer.position()));
-				}
-				final NwcTextValue value;
-				switch (identifier) {
-				case "Pos":
-					value = parseSpecial(NwcTextValue.Type.POSITION, false);
-					break;
-				case "Dur":
-					value = parseSpecial(NwcTextValue.Type.DURATION, false);
-					break;
-				case "Signature":
-					value = parseSpecial(NwcTextValue.Type.SIGNATURE, false);
-					break;
-				default:
-					value = parseValue(NwcTextValue.Type.SPECIAL, false);
-					break;
-				}
-
-				if (buffer.off()) {
-					throw new ParserException(
-							error("Unexpected end of file after identifier in element", buffer.position()));
-				}
-				try {
-					result.addValue(identifier, value);
-				} catch (final IllegalArgumentException e) {
-					throw new ParserException(error(e.getMessage(), buffer.position()), e);
-				}
-			} else {
+			if (buffer.current() != '|') {
 				throw new ParserException(error("Invalid character in element", buffer.position()));
+			}
+			buffer.next();
+			if (isEndOfLine()) {
+				break;
+			}
+			final String identifier = readIdentifier();
+			if (identifier == null) {
+				throw new ParserException(error("Expected identifier in element", buffer.position()));
+			}
+			if (buffer.off() || buffer.current() != ':') {
+				throw new ParserException(error("Expected ':' after identifier in element", buffer.position()));
+			}
+			buffer.next();
+			if (buffer.off()) {
+				throw new ParserException(
+						error("Unexpected end of file after identifier in element", buffer.position()));
+			}
+			final NwcTextValue value = switch (identifier) {
+			case "Pos" -> parseSpecial(NwcTextValue.Type.POSITION, false);
+			case "Dur" -> parseSpecial(NwcTextValue.Type.DURATION, false);
+			case "Signature" -> parseSpecial(NwcTextValue.Type.SIGNATURE, false);
+			default -> parseValue(NwcTextValue.Type.SPECIAL, false);
+			};
+			if (buffer.off()) {
+				throw new ParserException(
+						error("Unexpected end of file after identifier in element", buffer.position()));
+			}
+			try {
+				result.addValue(identifier, value);
+			} catch (final IllegalArgumentException e) {
+				throw new ParserException(error(e.getMessage(), buffer.position()), e);
 			}
 		}
 		buffer.next(); // Skip the end of line character
@@ -194,26 +183,11 @@ public class NwcTextParser {
 		if (buffer.off()) {
 			throw new ParserException(error("Unexpected end of file while parsing value", buffer.position()));
 		}
-		switch (buffer.current()) {
-		case '"':
-			result = parseString();
-			break;
-		case '-':
-		case '0':
-		case '1':
-		case '2':
-		case '3':
-		case '4':
-		case '5':
-		case '6':
-		case '7':
-		case '8':
-		case '9':
-			result = parseNumbers();
-			break;
-		default:
-			result = parseSpecial(type, inSpecial);
-		}
+		result = switch (buffer.current()) {
+		case '"' -> parseString();
+		case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' -> parseNumbers();
+		default -> parseSpecial(type, inSpecial);
+		};
 
 		LOGGER.debug("--> {}", result);
 		return result;
@@ -243,8 +217,7 @@ public class NwcTextParser {
 			buffer.next();
 			values.add(parseSpecialValue(type));
 		}
-		result = new NwcTextValue(type, values, startPosition);
-		return result;
+		return new NwcTextValue(type, values, startPosition);
 	}
 
 	private NwcTextSpecial<?> parseSpecialValue(final NwcTextValue.Type type) {

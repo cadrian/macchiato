@@ -31,7 +31,7 @@ public class DefFunction implements Function {
 
 	@SuppressWarnings("unchecked")
 	private static final Class<? extends MacObject>[] NO_ARG_TYPES = (Class<? extends MacObject>[]) new Class<?>[0];
-	private static final Identifier[] NO_ARG_NAMES = new Identifier[0];
+	private static final Identifier[] NO_ARG_NAMES = {};
 
 	private final LocalizedDef def;
 	private final Class<? extends MacObject>[] argTypes;

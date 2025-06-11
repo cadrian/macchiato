@@ -78,10 +78,10 @@ public final class Platform {
 			}
 		}
 
-		final String pathSeparatorPattern = Pattern.quote(File.pathSeparator);
-		XDG_CONFIG_DIRS = Arrays.asList(configDirs.split(pathSeparatorPattern)).stream()
+		final Pattern pathSeparatorPattern = Pattern.compile(Pattern.quote(File.pathSeparator));
+		XDG_CONFIG_DIRS = Arrays.asList(pathSeparatorPattern.split(configDirs)).stream()
 				.map(path -> new File(new File(path), "Macchiato")).toArray(File[]::new);
-		XDG_RUNTIME_DIRS = Arrays.asList(runtimeDirs.split(pathSeparatorPattern)).stream()
+		XDG_RUNTIME_DIRS = Arrays.asList(pathSeparatorPattern.split(runtimeDirs)).stream()
 				.map(path -> new File(new File(path), "Macchiato")).toArray(File[]::new);
 	}
 

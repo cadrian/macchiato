@@ -142,7 +142,7 @@ class AssignmentVisitor implements ExpressionVisitor {
 		LOGGER.debug("--> {}", previousValue);
 	}
 
-	private abstract class ContainerSetter<I extends MacObject, C extends MacContainer<I>> implements Setter {
+	private abstract static class ContainerSetter<I extends MacObject, C extends MacContainer<I>> implements Setter {
 		private final C container;
 		private final Setter setter;
 		private final I index;
@@ -198,18 +198,17 @@ class AssignmentVisitor implements ExpressionVisitor {
 		final MacObject indexValue = context.eval(indexedExpression.getIndex());
 		if (indexValue == null) {
 			throw new ObjectInexistentException("Cannot assign: index does not exist", indexedExpression.position());
+		}
+		final MacNumber numericIndex = indexValue.asIndexType(MacNumber.class);
+		if (numericIndex != null) {
+			visitNumericIndexedExpression(indexedExpression, numericIndex);
 		} else {
-			final MacNumber numericIndex = indexValue.asIndexType(MacNumber.class);
-			if (numericIndex != null) {
-				visitNumericIndexedExpression(indexedExpression, numericIndex);
+			final MacString stringIndex = indexValue.asIndexType(MacString.class);
+			if (stringIndex != null) {
+				visitStringIndexedExpression(indexedExpression, stringIndex);
 			} else {
-				final MacString stringIndex = indexValue.asIndexType(MacString.class);
-				if (stringIndex != null) {
-					visitStringIndexedExpression(indexedExpression, stringIndex);
-				} else {
-					throw new InterpreterException("Cannot use " + indexValue.getClass().getSimpleName() + " as index",
-							indexedExpression.position());
-				}
+				throw new InterpreterException("Cannot use " + indexValue.getClass().getSimpleName() + " as index",
+						indexedExpression.position());
 			}
 		}
 		LOGGER.debug("--> {}", previousValue);

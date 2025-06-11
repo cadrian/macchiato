@@ -28,7 +28,7 @@ class PositionedMusicalElementConstraintAccidental
 
 	private boolean changed;
 
-	PositionedMusicalElementConstraintAccidental(final PositionedMusicalItem item, double zoom) {
+	PositionedMusicalElementConstraintAccidental(final PositionedMusicalItem item, final double zoom) {
 		this.item = item;
 		this.zoom = zoom;
 	}

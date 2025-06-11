@@ -51,31 +51,16 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 			break;
 		case STANDARD:
 			final long dur;
-			switch (timeSignature.getBeatValue()) {
-			case WHOLE:
-				dur = MusicalEvent.DURATION_WHOLE;
-				break;
-			case HALF:
-				dur = MusicalEvent.DURATION_HALF;
-				break;
-			case QUARTER:
-				dur = MusicalEvent.DURATION_QUARTER;
-				break;
-			case EIGHTH:
-				dur = MusicalEvent.DURATION_EIGHTH;
-				break;
-			case SIXTEENTH:
-				dur = MusicalEvent.DURATION_SIXTEENTH;
-				break;
-			case THIRTY_SECOND:
-				dur = MusicalEvent.DURATION_THIRTY_SECOND;
-				break;
-			case SIXTY_FOURTH:
-				dur = MusicalEvent.DURATION_SIXTY_FOURTH;
-				break;
-			default:
-				throw new IllegalStateException("unexpected beat value");
-			}
+			dur = switch (timeSignature.getBeatValue()) {
+			case WHOLE -> MusicalEvent.DURATION_WHOLE;
+			case HALF -> MusicalEvent.DURATION_HALF;
+			case QUARTER -> MusicalEvent.DURATION_QUARTER;
+			case EIGHTH -> MusicalEvent.DURATION_EIGHTH;
+			case SIXTEENTH -> MusicalEvent.DURATION_SIXTEENTH;
+			case THIRTY_SECOND -> MusicalEvent.DURATION_THIRTY_SECOND;
+			case SIXTY_FOURTH -> MusicalEvent.DURATION_SIXTY_FOURTH;
+			default -> throw new IllegalStateException("unexpected beat value");
+			};
 			barDuration = timeSignature.getBeats() * dur;
 			break;
 		default:

@@ -74,7 +74,7 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		}
 
 		for (final PositionedMusicalItem item : items) {
-			ConstraintNode<PositionedMusicalItem> node = new ConstraintNode<PositionedMusicalItem>(item);
+			final ConstraintNode<PositionedMusicalItem> node = new ConstraintNode<>(item);
 			nodes.put(item, node);
 			node.addConstraint(new PositionedMusicalElementConstraintAccidental(item, zoom));
 		}
@@ -105,7 +105,7 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		return stemDownX;
 	}
 
-	private class StemDirectionDetector implements PositionedMusicalItemVisitor {
+	private static class StemDirectionDetector implements PositionedMusicalItemVisitor {
 
 		private boolean auto = false;
 		private double ymin = 1000;

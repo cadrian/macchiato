@@ -61,14 +61,11 @@ public class MacEvent implements MacObject {
 	@Override
 	public <T extends MacObject, R extends MacObject> Field<T, R> getField(final Ruleset ruleset,
 			final Identifier name) {
-		switch (name.getName()) {
-		case "Tick":
-			return (Field<T, R>) tick;
-		case "Type":
-			return (Field<T, R>) type;
-		default:
-			return (Field<T, R>) fields.get(name);
-		}
+		return switch (name.getName()) {
+		case "Tick" -> (Field<T, R>) tick;
+		case "Type" -> (Field<T, R>) type;
+		default -> (Field<T, R>) fields.get(name);
+		};
 	}
 
 	@Override

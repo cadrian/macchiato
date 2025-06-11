@@ -108,7 +108,7 @@ public class ScoreLayout {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				int x0 = x;
+				final int x0 = x;
 				boolean moved = slice.getPosition() != x0;
 				slice.setPosition(x0);
 				x += (int) (slice.getWidth() + .5);

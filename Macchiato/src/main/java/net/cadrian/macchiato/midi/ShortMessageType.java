@@ -359,13 +359,11 @@ public enum ShortMessageType implements MacComparable<ShortMessageType> {
 	private static final Identifier FIELD_VALUE = new Identifier("Value", Position.NONE);
 	private static final Identifier FIELD_PATCH = new Identifier("Patch", Position.NONE);
 
-	private static final Identifier[] ARG_CHANNEL_VALUE = new Identifier[] { FIELD_CHANNEL, FIELD_VALUE };
-	private static final Identifier[] ARG_CHANNEL_PATCH = new Identifier[] { FIELD_CHANNEL, FIELD_PATCH };
-	private static final Identifier[] ARG_CHANNEL_MPC_VALUE = new Identifier[] { FIELD_CHANNEL, FIELD_MPC,
-			FIELD_VALUE };
-	private static final Identifier[] ARG_CHANNEL_PRESSURE = new Identifier[] { FIELD_CHANNEL, FIELD_PRESSURE };
-	private static final Identifier[] ARG_CHANNEL_PITCH_VELOCITY = new Identifier[] { FIELD_CHANNEL, FIELD_PITCH,
-			FIELD_VELOCITY };
+	private static final Identifier[] ARG_CHANNEL_VALUE = { FIELD_CHANNEL, FIELD_VALUE };
+	private static final Identifier[] ARG_CHANNEL_PATCH = { FIELD_CHANNEL, FIELD_PATCH };
+	private static final Identifier[] ARG_CHANNEL_MPC_VALUE = { FIELD_CHANNEL, FIELD_MPC, FIELD_VALUE };
+	private static final Identifier[] ARG_CHANNEL_PRESSURE = { FIELD_CHANNEL, FIELD_PRESSURE };
+	private static final Identifier[] ARG_CHANNEL_PITCH_VELOCITY = { FIELD_CHANNEL, FIELD_PITCH, FIELD_VELOCITY };
 
 	@SuppressWarnings("unchecked")
 	private static final Class<? extends MacObject>[] TYPE_MPC = new Class[] { MacNumber.class, ControlChange.class,

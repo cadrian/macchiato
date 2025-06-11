@@ -47,7 +47,7 @@ public class Duration {
 	}
 
 	public void setTupletDivisor(final int nuppletDivisor) {
-		this.tupletDivisor = nuppletDivisor;
+		tupletDivisor = nuppletDivisor;
 	}
 
 	public TupletPosition getTupletPosition() {
@@ -55,7 +55,7 @@ public class Duration {
 	}
 
 	public void setTupletPosition(final TupletPosition nuppletPosition) {
-		this.tupletPosition = nuppletPosition;
+		tupletPosition = nuppletPosition;
 	}
 
 }

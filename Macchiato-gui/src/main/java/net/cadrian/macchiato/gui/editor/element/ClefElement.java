@@ -51,81 +51,48 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 		switch (clef.getType()) {
 		case TREBLE:
 			pos = 2;
-			switch (clef.getOctaveShift()) {
-			case NONE:
-				clefGlyph = musicFont.getGlyph("gClef");
-				break;
-			case OCTAVE_UP:
-				clefGlyph = musicFont.getGlyph("gClef8va");
-				break;
-			case OCTAVE_DOWN:
-				clefGlyph = musicFont.getGlyph("gClef8vb");
-				break;
-			default:
-				throw new IllegalStateException("unexpected octave shift");
-			}
+			clefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("gClef");
+			case OCTAVE_UP -> musicFont.getGlyph("gClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("gClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case BASS:
 			pos = 6;
-			switch (clef.getOctaveShift()) {
-			case NONE:
-				clefGlyph = musicFont.getGlyph("fClef");
-				break;
-			case OCTAVE_UP:
-				clefGlyph = musicFont.getGlyph("fClef8va");
-				break;
-			case OCTAVE_DOWN:
-				clefGlyph = musicFont.getGlyph("fClef8vb");
-				break;
-			default:
-				throw new IllegalStateException("unexpected octave shift");
-			}
+			clefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("fClef");
+			case OCTAVE_UP -> musicFont.getGlyph("fClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("fClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case ALTO:
 			pos = 4;
-			switch (clef.getOctaveShift()) {
-			case NONE:
-				clefGlyph = musicFont.getGlyph("cClef");
-				break;
-			case OCTAVE_UP:
-				clefGlyph = musicFont.getGlyph("cClef8va");
-				break;
-			case OCTAVE_DOWN:
-				clefGlyph = musicFont.getGlyph("cClef8vb");
-				break;
-			default:
-				throw new IllegalStateException("unexpected octave shift");
-			}
+			clefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("cClef");
+			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case TENOR:
 			pos = 6;
-			switch (clef.getOctaveShift()) {
-			case NONE:
-				clefGlyph = musicFont.getGlyph("cClef");
-				break;
-			case OCTAVE_UP:
-				clefGlyph = musicFont.getGlyph("cClef8va");
-				break;
-			case OCTAVE_DOWN:
-				clefGlyph = musicFont.getGlyph("cClef8vb");
-				break;
-			default:
-				throw new IllegalStateException("unexpected octave shift");
-			}
+			clefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("cClef");
+			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case PERCUSSION:
 			pos = 4;
-			switch (clef.getOctaveShift()) {
-			case NONE:
-				clefGlyph = musicFont.getGlyph("unpitchedPercussionClef1");
-				break;
-			case OCTAVE_UP:
-				throw new IllegalStateException("percussion clef with octave up not supported");
-			case OCTAVE_DOWN:
-				throw new IllegalStateException("percussion clef with octave down not supported");
-			default:
-				throw new IllegalStateException("unexpected octave shift");
-			}
+			clefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("unpitchedPercussionClef1");
+			case OCTAVE_UP -> throw new IllegalStateException("percussion clef with octave up not supported");
+			case OCTAVE_DOWN -> throw new IllegalStateException("percussion clef with octave down not supported");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		default:
 			throw new IllegalStateException("unexpected clef");
@@ -151,7 +118,8 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));

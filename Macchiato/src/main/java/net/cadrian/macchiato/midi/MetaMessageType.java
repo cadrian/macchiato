@@ -569,7 +569,7 @@ public enum MetaMessageType implements MacComparable<MetaMessageType> {
 		@Override
 		public MetaMessage createMidiMessage(final Message<MetaMessage> message) throws InvalidMidiDataException {
 			final TimeSignatureMessage m = (TimeSignatureMessage) message;
-			final byte[] data = new byte[] { m.getNumerator(), m.getDenominator(), m.getMetronome(), m.getTicks() };
+			final byte[] data = { m.getNumerator(), m.getDenominator(), m.getMetronome(), m.getTicks() };
 			return new MetaMessage(type, data, 4);
 		}
 
@@ -615,75 +615,43 @@ public enum MetaMessageType implements MacComparable<MetaMessageType> {
 
 			switch (mode) {
 			case 0: // major
-				switch (keysig) {
-				case -7:
-					return "Cb";
-				case -6:
-					return "Gb";
-				case -5:
-					return "Db";
-				case -4:
-					return "Ab";
-				case -3:
-					return "Eb";
-				case -2:
-					return "Bb";
-				case -1:
-					return "F";
-				case 0:
-					return "C";
-				case 1:
-					return "G";
-				case 2:
-					return "D";
-				case 3:
-					return "A";
-				case 4:
-					return "E";
-				case 5:
-					return "B";
-				case 6:
-					return "F#";
-				case 7:
-					return "C#";
-				default:
-					throw new IllegalArgumentException("invalid data: unknown keysig");
-				}
+				return switch (keysig) {
+				case -7 -> "Cb";
+				case -6 -> "Gb";
+				case -5 -> "Db";
+				case -4 -> "Ab";
+				case -3 -> "Eb";
+				case -2 -> "Bb";
+				case -1 -> "F";
+				case 0 -> "C";
+				case 1 -> "G";
+				case 2 -> "D";
+				case 3 -> "A";
+				case 4 -> "E";
+				case 5 -> "B";
+				case 6 -> "F#";
+				case 7 -> "C#";
+				default -> throw new IllegalArgumentException("invalid data: unknown keysig");
+				};
 			case 1: // minor
-				switch (keysig) {
-				case -7:
-					return "Abm";
-				case -6:
-					return "Ebm";
-				case -5:
-					return "Bbm";
-				case -4:
-					return "Fm";
-				case -3:
-					return "Cm";
-				case -2:
-					return "Gm";
-				case -1:
-					return "Dm";
-				case 0:
-					return "Am";
-				case 1:
-					return "Em";
-				case 2:
-					return "Bm";
-				case 3:
-					return "F#m";
-				case 4:
-					return "C#m";
-				case 5:
-					return "G#m";
-				case 6:
-					return "D#m";
-				case 7:
-					return "A#m";
-				default:
-					throw new IllegalArgumentException("invalid data: unknown keysig");
-				}
+				return switch (keysig) {
+				case -7 -> "Abm";
+				case -6 -> "Ebm";
+				case -5 -> "Bbm";
+				case -4 -> "Fm";
+				case -3 -> "Cm";
+				case -2 -> "Gm";
+				case -1 -> "Dm";
+				case 0 -> "Am";
+				case 1 -> "Em";
+				case 2 -> "Bm";
+				case 3 -> "F#m";
+				case 4 -> "C#m";
+				case 5 -> "G#m";
+				case 6 -> "D#m";
+				case 7 -> "A#m";
+				default -> throw new IllegalArgumentException("invalid data: unknown keysig");
+				};
 			default:
 				throw new IllegalArgumentException("invalid data: unknown mode");
 			}
@@ -739,14 +707,14 @@ public enum MetaMessageType implements MacComparable<MetaMessageType> {
 	private static final Identifier FIELD_KEYSIG = new Identifier("KeySig", Position.NONE);
 	private static final Identifier FIELD_MODE = new Identifier("Mode", Position.NONE);
 
-	private static final Identifier[] ARG_KEYSIG = new Identifier[] { FIELD_KEYSIG, FIELD_MODE };
-	private static final Identifier[] ARG_TIMESIG = new Identifier[] { FIELD_NUMERATOR, FIELD_DENOMINATOR,
-			FIELD_METRONOME, FIELD_TICKS };
-	private static final Identifier[] ARG_BPM = new Identifier[] { FIELD_BPM };
+	private static final Identifier[] ARG_KEYSIG = { FIELD_KEYSIG, FIELD_MODE };
+	private static final Identifier[] ARG_TIMESIG = { FIELD_NUMERATOR, FIELD_DENOMINATOR, FIELD_METRONOME,
+			FIELD_TICKS };
+	private static final Identifier[] ARG_BPM = { FIELD_BPM };
 	private static final Identifier[] ARG_0 = {};
-	private static final Identifier[] ARG_TEXT = new Identifier[] { FIELD_TEXT };
-	private static final Identifier[] ARG_SEQUENCE = new Identifier[] { FIELD_SEQUENCE };
-	private static final Identifier[] ARG_VALUE = new Identifier[] { FIELD_VALUE };
+	private static final Identifier[] ARG_TEXT = { FIELD_TEXT };
+	private static final Identifier[] ARG_SEQUENCE = { FIELD_SEQUENCE };
+	private static final Identifier[] ARG_VALUE = { FIELD_VALUE };
 
 	@SuppressWarnings("unchecked")
 	private static final Class<? extends MacObject>[] TYPE_0 = new Class[0];
