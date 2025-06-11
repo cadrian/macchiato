@@ -17,9 +17,6 @@ package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
@@ -30,8 +27,6 @@ import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
 public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(MultiBarRestStartElement.class);
 
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
@@ -119,7 +114,8 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom, final ScoreDrawContext sdc) {
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		final int posx = (int) (x + .5);

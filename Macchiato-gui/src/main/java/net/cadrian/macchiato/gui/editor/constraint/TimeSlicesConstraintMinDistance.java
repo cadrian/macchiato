@@ -18,7 +18,7 @@ package net.cadrian.macchiato.gui.editor.constraint;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
 
-public class TimeSlicesConstraintMinDistance implements Constraint<TimeSlice> {
+class TimeSlicesConstraintMinDistance implements Constraint<TimeSlice> {
 
 	private final ConstraintNode<TimeSlice> left;
 	private final ConstraintNode<TimeSlice> right;

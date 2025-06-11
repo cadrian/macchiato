@@ -26,16 +26,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 
 public class StaffEditor {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
 
 	private static final AtomicInteger ID_COUNT = new AtomicInteger();
 

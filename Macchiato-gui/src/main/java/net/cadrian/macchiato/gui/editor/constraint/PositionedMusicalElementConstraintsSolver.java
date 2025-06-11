@@ -15,7 +15,9 @@
  */
 package net.cadrian.macchiato.gui.editor.constraint;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import net.cadrian.macchiato.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiato.gui.editor.element.PositionedMusicalItem;
@@ -30,8 +32,8 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		void set(T item);
 	}
 
-	private final double stemUpX;
-	private final double stemDownX;
+	private double stemUpX;
+	private double stemDownX;
 
 	private final Setter<PositionedMusicalItem> auto;
 	private final Setter<NoteDuration> durAuto;
@@ -42,10 +44,16 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 	private final Setter<PositionedMusicalItem> rest;
 	private final Setter<NoteDuration> durRest;
 
+	private final double zoom;
+	private final List<PositionedMusicalItem> items;
+	private final Map<PositionedMusicalItem, ConstraintNode<PositionedMusicalItem>> nodes = new HashMap<>();
+
 	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
 			final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
 			final Setter<PositionedMusicalItem> down, final Setter<NoteDuration> durDown,
 			final Setter<PositionedMusicalItem> rest, final Setter<NoteDuration> durRest) {
+		this.items = items;
+		this.zoom = zoom;
 		this.up = up;
 		this.durUp = durUp;
 		this.down = down;
@@ -65,14 +73,28 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 			item.accept(dispatcher);
 		}
 
-		stemUpX = items.get(0).getWidth(zoom);
-		stemDownX = 0;
+		for (final PositionedMusicalItem item : items) {
+			ConstraintNode<PositionedMusicalItem> node = new ConstraintNode<PositionedMusicalItem>(item);
+			nodes.put(item, node);
+			node.addConstraint(new PositionedMusicalElementConstraintAccidental(item, zoom));
+		}
+
+		stemUpX = items.get(0).getStemPositionX(zoom);
+		stemDownX = items.get(0).getNotePositionX(zoom);
 	}
 
 	@Override
 	public boolean solve() {
-		// TODO
-		return false;
+		boolean result = false;
+		for (final ConstraintNode<PositionedMusicalItem> node : nodes.values()) {
+			final boolean changed = node.solve();
+			result |= changed;
+		}
+		if (result) {
+			stemUpX = items.get(0).getStemPositionX(zoom);
+			stemDownX = items.get(0).getNotePositionX(zoom);
+		}
+		return result;
 	}
 
 	public double getStemUpX() {

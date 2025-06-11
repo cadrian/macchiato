@@ -24,6 +24,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Duration;
+import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.StemDirection;
 
 public class NoteHeadItem implements PositionedMusicalItem {
@@ -212,13 +213,19 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	}
 
 	@Override
+	public double getStemPositionX(double zoom) {
+		// TODO will change with chords, when stems can be on the other side
+		return getWidth(zoom);
+	}
+
+	@Override
+	public double getNotePositionX(double zoom) {
+		return accidentalOffset;
+	}
+
+	@Override
 	public boolean hasStem() {
-		switch (noteDuration.getDuration()) {
-		case WHOLE:
-			return false;
-		default:
-			return true;
-		}
+		return noteDuration.getDuration() != NoteDuration.WHOLE;
 	}
 
 	public Duration getNoteDuration() {
@@ -230,9 +237,24 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		this.position = position;
 	}
 
-	// layout
 	public void setStemPosition(final StemPosition stemPosition) {
 		this.stemPosition = stemPosition;
+	}
+
+	public boolean hasAccidental() {
+		return accidentalGlyphs != null;
+	}
+
+	public double getAccidentalWidth(double zoom) {
+		return EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom);
+	}
+
+	public void setAccidentalOffset(double accidentalOffset) {
+		this.accidentalOffset = accidentalOffset;
+	}
+
+	public double getAccidentalOffset() {
+		return accidentalOffset;
 	}
 
 }

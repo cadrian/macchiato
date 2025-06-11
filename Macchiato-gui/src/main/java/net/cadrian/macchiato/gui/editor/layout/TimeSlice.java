@@ -20,14 +20,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 
 public class TimeSlice {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(TimeSlice.class);
 
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();

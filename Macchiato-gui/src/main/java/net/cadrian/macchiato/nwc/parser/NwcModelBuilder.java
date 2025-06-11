@@ -22,9 +22,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Articulation;
@@ -49,7 +46,6 @@ import net.cadrian.macchiato.nwc.model.Margins;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
-import net.cadrian.macchiato.nwc.model.TupletPosition;
 import net.cadrian.macchiato.nwc.model.PageSetup;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
@@ -64,13 +60,12 @@ import net.cadrian.macchiato.nwc.model.TieDirection;
 import net.cadrian.macchiato.nwc.model.TimeSig;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Tonic;
+import net.cadrian.macchiato.nwc.model.TupletPosition;
 import net.cadrian.macchiato.nwc.model.Visibility;
 import net.cadrian.macchiato.nwc.model.VisibleElement;
 import net.cadrian.macchiato.nwc.parser.NwcTextValue.Type;
 
 public class NwcModelBuilder {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(NwcModelBuilder.class);
 
 	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
 	private static final Pattern POSITION = Pattern

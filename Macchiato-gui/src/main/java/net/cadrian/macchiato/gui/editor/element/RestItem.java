@@ -177,6 +177,16 @@ public class RestItem implements PositionedMusicalItem {
 	}
 
 	@Override
+	public double getStemPositionX(double zoom) {
+		return getWidth(zoom);
+	}
+
+	@Override
+	public double getNotePositionX(double zoom) {
+		return 0;
+	}
+
+	@Override
 	public boolean hasStem() {
 		return false;
 	}

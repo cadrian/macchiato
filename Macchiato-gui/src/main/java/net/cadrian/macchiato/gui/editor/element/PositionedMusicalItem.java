@@ -36,6 +36,10 @@ public interface PositionedMusicalItem {
 
 	double getWidth(double zoom);
 
+	double getStemPositionX(double zoom);
+
+	double getNotePositionX(double zoom);
+
 	StemDirection getStemDirection();
 
 	boolean hasStem();

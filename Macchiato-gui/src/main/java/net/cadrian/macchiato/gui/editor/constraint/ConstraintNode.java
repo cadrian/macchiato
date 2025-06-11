@@ -18,12 +18,7 @@ package net.cadrian.macchiato.gui.editor.constraint;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 class ConstraintNode<T> {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(ConstraintNode.class);
 
 	private final T object;
 	private double position;
