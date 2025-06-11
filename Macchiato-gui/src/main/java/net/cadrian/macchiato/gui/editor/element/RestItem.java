@@ -110,7 +110,10 @@ public class RestItem implements PositionedMusicalItem {
 
 		if (restPosition < -4 || restPosition > 4) {
 			ledgerLineGlyphs = switch (restDuration.getDuration()) {
-			case WHOLE, HALF -> /* Draw the ledger line as NWC does: just as a "support" for the rest, only if */ /* it is a whole or half rest */ Character.toString(musicFont.getGlyph("legerLine").getCharacter());
+			case WHOLE, HALF ->
+				/*
+				 * Draw the ledger line as NWC does: just as a "support" for the rest, only if
+				 */ /* it is a whole or half rest */ Character.toString(musicFont.getGlyph("legerLine").getCharacter());
 			default -> /* don't draw ledger lines for smaller rests */ null;
 			};
 		} else {
@@ -133,7 +136,7 @@ public class RestItem implements PositionedMusicalItem {
 		if (ledgerLineGlyphs != null) {
 			// Draw the ledger line as NWC does: just as a "support" for the rest, only if
 			// it is a whole or half rest
-			if ((restPosition < -4) || (restPosition > 4)) {
+			if (restPosition < -4 || restPosition > 4) {
 				g2.drawString(ledgerLineGlyphs, posx, posy);
 			}
 		}
@@ -163,12 +166,12 @@ public class RestItem implements PositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return EditorUtils.getWidth(glyphs, musicFont, zoom) + Math.max(zoom / 10, Math.log(duration) * zoom / 10);
 	}
 
 	@Override
 	public double getStemPositionX(final double zoom) {
-		return getWidth(zoom);
+		return EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 	@Override

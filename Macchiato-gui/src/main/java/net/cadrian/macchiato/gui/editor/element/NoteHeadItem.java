@@ -43,7 +43,6 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	private final int notePosition;
 	private final StemDirection stemDirection;
 
-	private StemPosition stemPosition;
 	private double accidentalOffset;
 	private double position;
 
@@ -53,7 +52,6 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		musicFont = context.getMusicFont();
 		this.noteDuration = noteDuration;
 		this.notePosition = notePosition;
-		this.stemPosition = stemPosition;
 		this.stemDirection = stemDirection;
 
 		final Glyph noteGlyph;
@@ -196,13 +194,14 @@ public class NoteHeadItem implements PositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom)
+				+ Math.max(zoom / 10, Math.log(duration) * zoom/10);
 	}
 
 	@Override
 	public double getStemPositionX(final double zoom) {
 		// TODO will change with chords, when stems can be on the other side
-		return getWidth(zoom);
+		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 	@Override
@@ -222,10 +221,6 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	// layout
 	public void setPosition(final double position) {
 		this.position = position;
-	}
-
-	public void setStemPosition(final StemPosition stemPosition) {
-		this.stemPosition = stemPosition;
 	}
 
 	public boolean hasAccidental() {

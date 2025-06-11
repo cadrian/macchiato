@@ -43,6 +43,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(PositionedMusicalElement.class);
 
+	private static final boolean DEBUG_POSITION;
+	static {
+		DEBUG_POSITION = false;
+	}
+
 	private final List<PositionedMusicalItem> items = new ArrayList<>();
 	private final List<PositionedMusicalItem> itemsUp = new ArrayList<>();
 	private final AtomicReference<NoteDuration> durationUp = new AtomicReference<>();
@@ -153,12 +158,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false, sdc);
 		}
 
-		final Font defaultFont = Font.decode(null);
-		g2.setFont(defaultFont);
-		g2.setColor(Color.red);
-		g2.drawString(Long.toString(getStartTime()), (int) (x + .5),
-				(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY(), musicFont, zoom)));
-
+		if (DEBUG_POSITION) {
+			final Font defaultFont = Font.decode(null);
+			g2.setFont(defaultFont);
+			g2.setColor(Color.red);
+			g2.drawString(Long.toString(getStartTime()), (int) (x + .5),
+					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY(), musicFont, zoom)));
+		}
 	}
 
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
