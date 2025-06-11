@@ -1104,6 +1104,7 @@ public class NwcModelBuilder {
 		return result;
 	}
 
+	@SuppressWarnings("unchecked")
 	private List<BigDecimal> getBigDecimals(final NwcTextValue value) {
 		if (value.getType() != Type.NUMBER) {
 			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));

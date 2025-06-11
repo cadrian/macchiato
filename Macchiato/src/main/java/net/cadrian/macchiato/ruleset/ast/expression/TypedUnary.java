@@ -97,8 +97,6 @@ public class TypedUnary extends Unary implements TypedExpression {
 		case NOT -> getStaticNot(op);
 		case MINUS -> getStaticMinus(op);
 		};
-		// never reached
-		return null;
 	}
 
 	private Expression getStaticNot(final Expression op) {

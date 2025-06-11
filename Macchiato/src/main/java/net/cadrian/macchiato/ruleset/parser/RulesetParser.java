@@ -829,7 +829,6 @@ public class RulesetParser {
 	}
 
 	private Expression parseOrRight(final Expression left, final Operator operator) {
-		final Expression result;
 		final TypedExpression leftOperand = left.typed(MacBoolean.class);
 		if (leftOperand == null) {
 			throw new ParserException(error("Expected boolean expression", left.position()));
@@ -862,7 +861,6 @@ public class RulesetParser {
 	}
 
 	private Expression parseAndRight(final Expression left, final Operator operator) {
-		final Expression result;
 		final TypedExpression leftOperand = left.typed(MacBoolean.class);
 		if (leftOperand == null) {
 			throw new ParserException(error("Expected boolean expression", left.position()));

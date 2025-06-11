@@ -217,7 +217,9 @@ public class NwcTextParser {
 			buffer.next();
 			values.add(parseSpecialValue(type));
 		}
-		return new NwcTextValue(type, values, startPosition);
+		result = new NwcTextValue(type, values, startPosition);
+		LOGGER.debug("--> {}", result);
+		return result;
 	}
 
 	private NwcTextSpecial<?> parseSpecialValue(final NwcTextValue.Type type) {

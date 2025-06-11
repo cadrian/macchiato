@@ -124,8 +124,6 @@ public class TypedBinary extends Binary implements TypedExpression {
 		case REMAINDER -> getStaticRemainder(left, right);
 		case POWER -> getStaticPower(left, right);
 		};
-		// never reached
-		return null;
 	}
 
 	private Expression getStaticAnd(final Expression left, final Expression right) {

@@ -147,7 +147,7 @@ public class Interpreter {
 			}
 			context.setEvent(tick, type, metaMessage);
 			filter(context);
-		} else if (message instanceof final SysexMessage sysexMessage) {
+		} else if (message instanceof SysexMessage) {
 			// System-exclusive message, ignored
 			trackOut.add(eventIn);
 		} else if (message instanceof final ShortMessage shortMessage) {
