@@ -37,6 +37,14 @@ public final class EditorUtils {
 		throw new IllegalStateException("no instance");
 	}
 
+	public static double getDurationWidth(final long duration, final double zoom) {
+		LOGGER.debug("<-- duration={} zoom={}", duration, zoom);
+		final double dur = Math.sqrt(duration);
+		final double result = Math.max(zoom / 10, dur * zoom / 100);
+		LOGGER.debug("--> dur={} result={}", dur, result);
+		return result;
+	}
+
 	public static double getWidth(final String string, final MusicFont musicFont, final double zoom) {
 		final AffineTransform affinetransform = new AffineTransform();
 		final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);

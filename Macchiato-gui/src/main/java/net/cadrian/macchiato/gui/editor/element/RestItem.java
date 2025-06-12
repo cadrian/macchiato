@@ -166,7 +166,7 @@ public class RestItem implements PositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom) + Math.max(zoom / 10, Math.log(duration) * zoom / 10);
+		return EditorUtils.getWidth(glyphs, musicFont, zoom) + EditorUtils.getDurationWidth(duration, zoom);
 	}
 
 	@Override

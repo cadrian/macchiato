@@ -195,7 +195,7 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	@Override
 	public double getWidth(final double zoom) {
 		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom)
-				+ Math.max(zoom / 10, Math.log(duration) * zoom/10);
+				+ EditorUtils.getDurationWidth(duration, zoom);
 	}
 
 	@Override
