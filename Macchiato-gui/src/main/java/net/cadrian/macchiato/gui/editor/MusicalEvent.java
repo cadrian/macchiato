@@ -33,11 +33,11 @@ public interface MusicalEvent {
 
 	long getDuration();
 
-	int getPosition();
+	double getPosition();
 
 	double getPreferredWidth(double zoom);
 
-	void setPosition(int position);
+	void setPosition(double position);
 
 	int getAccidentalOffset();
 

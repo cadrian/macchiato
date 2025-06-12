@@ -45,7 +45,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private static final boolean DEBUG_POSITION;
 	static {
-		DEBUG_POSITION = false;
+		DEBUG_POSITION = true;
 	}
 
 	private final List<PositionedMusicalItem> items = new ArrayList<>();
@@ -101,7 +101,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		for (final PositionedMusicalItem item : items) {
 			result = Math.max(result, item.getWidth(zoom));
 		}
-		return result + zoom / 5;
+		return result;
 	}
 
 	@Override
@@ -164,6 +164,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			g2.setColor(Color.red);
 			g2.drawString(Long.toString(getStartTime()), (int) (x + .5),
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY(), musicFont, zoom)));
+			g2.drawString(Long.toString(getDuration()), (int) (x + .5),
+					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 2, musicFont, zoom)));
+			g2.drawString(Integer.toString((int) (x + .5)), (int) (x + .5),
+					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
 	}
 

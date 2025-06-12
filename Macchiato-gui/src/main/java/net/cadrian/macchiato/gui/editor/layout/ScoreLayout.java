@@ -60,7 +60,7 @@ public class ScoreLayout {
 			return;
 		}
 
-		int x = startx;
+		double x = startx;
 		for (final TimeSlice slice : timeSlices) {
 			slice.computeWidth();
 			slice.setPosition(x);
@@ -108,10 +108,10 @@ public class ScoreLayout {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				final int x0 = x;
+				final double x0 = x;
 				boolean moved = slice.getPosition() != x0;
 				slice.setPosition(x0);
-				x += (int) (slice.getWidth() + .5);
+				x += slice.getWidth();
 				for (final TimeSlice nextSlice : slice.getNext()) {
 					moved |= nextSlice.getPosition() != x;
 					nextSlice.setPosition(x);

@@ -75,8 +75,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					final MusicalEventsConstraintSamePosition constraint = new MusicalEventsConstraintSamePosition(n1,
 							n2);
-					n2.addConstraint(constraint);
-					n++;
 					n1.addConstraint(constraint);
 					n++;
 				}
@@ -94,8 +92,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					final MusicalEventsConstraintMinDistance constraint = new MusicalEventsConstraintMinDistance(n1, n2,
 							zoom);
-					n2.addConstraint(constraint);
-					n++;
 					n1.addConstraint(constraint);
 					n++;
 				}
@@ -114,7 +110,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 		}
 		if (result) {
 			for (final ConstraintNode<MusicalEvent> node : nodes.values()) {
-				node.getObject().setPosition((int) (slice.getPosition() + node.getPosition() + .5));
+				node.getObject().setPosition(slice.getPosition() + node.getPosition());
 			}
 		}
 		return result;

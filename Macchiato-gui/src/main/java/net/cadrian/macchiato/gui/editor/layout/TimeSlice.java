@@ -16,9 +16,9 @@
 package net.cadrian.macchiato.gui.editor.layout;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 
@@ -26,10 +26,10 @@ public class TimeSlice {
 
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
-	private int position = -1;
+	private double position = -1;
 	private double width;
 	private final double zoom;
-	private final Set<TimeSlice> next = new HashSet<>();
+	private final Set<TimeSlice> next = new TreeSet<>((s1, s2) -> Long.compare(s1.getTime(), s2.getTime()));
 
 	TimeSlice(final long time, final double zoom) {
 		this.time = time;
@@ -54,7 +54,7 @@ public class TimeSlice {
 		simultaneousEvents.add(event);
 	}
 
-	public int getPosition() {
+	public double getPosition() {
 		return position;
 	}
 
@@ -69,12 +69,14 @@ public class TimeSlice {
 		return next;
 	}
 
-	public void setPosition(final int position) {
-		final int delta = position - this.position;
-		for (final MusicalEvent event : simultaneousEvents) {
-			event.setPosition(event.getPosition() + delta);
+	public void setPosition(final double position) {
+		final double delta = position - this.position;
+		if (delta != 0) {
+			for (final MusicalEvent event : simultaneousEvents) {
+				event.setPosition(event.getPosition() + delta);
+			}
+			this.position = position;
 		}
-		this.position = position;
 	}
 
 	public double getWidth() {

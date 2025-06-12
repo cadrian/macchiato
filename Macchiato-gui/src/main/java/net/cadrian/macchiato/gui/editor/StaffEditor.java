@@ -38,8 +38,8 @@ public class StaffEditor {
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
 	private final Glyph staffGlyph;
-	private int x;
-	private int y;
+	private double x;
+	private double y;
 	private int width;
 	private int height;
 	private String name;
@@ -103,7 +103,8 @@ public class StaffEditor {
 
 		if (focused) {
 			g2.setColor(Color.white);
-			g2.fillRect(x, y, width, height);
+			// TODO replace with double rect
+			g2.fillRect((int) (x + .5), (int) (y + .5), width, height);
 		}
 
 		g2.dispose();
@@ -127,15 +128,15 @@ public class StaffEditor {
 		// Note that the staff lines are drawn upwards; the first line (lowest) is at y.
 		// So if I want to center on the 3rd (central) line, I need that kind of math.
 		// Later, we will have to adjust that to take into account the staff properties.
-		final int ey = y + height * 3 / 4;
+		final double ey = y + height * 3 / 4;
 		final Graphics2D g2s = (Graphics2D) g2.create();
 		drawStaff(g2s, zoom, ey);
 		g2s.dispose();
 
 		// Draw the elements
-		final int clipmax = x + width;
+		final double clipmax = x + width;
 		for (final MusicalElement element : elements) {
-			final int ex = x + element.getPosition();
+			final double ex = x + element.getPosition();
 			final double elementWidth = element.getPreferredWidth(zoom);
 			if (ex + elementWidth >= x) {
 				if (ex > clipmax) {
@@ -150,7 +151,7 @@ public class StaffEditor {
 		g2.dispose();
 	}
 
-	private void drawStaff(final Graphics2D g2, final double zoom, final int y) {
+	private void drawStaff(final Graphics2D g2, final double zoom, final double y) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		final String glyph = Character.toString(staffGlyph.getCharacter());
@@ -159,32 +160,32 @@ public class StaffEditor {
 		final int ws = (int) (width - dx);
 		double x = 0;
 		while (x < ws) {
-			g2.drawString(glyph, (int) x, y);
+			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
 			x += dx;
 		}
 		// Draw the last element just at the right position
 		// zoom/10 is the hardcoded element margin.
 		// TODO to change when we deal with correct notes positionning.
-		int lx = (int) (width - dx - 2 - zoom / 10);
+		double lx = width - dx - 2 - zoom / 10;
 		while (lx >= x - dx) {
-			g2.drawString(glyph, lx, y);
+			g2.drawString(glyph, (int) (lx + .5), (int) (y + .5));
 			lx -= dx;
 		}
 	}
 
-	public int getX() {
+	public double getX() {
 		return x;
 	}
 
-	public void setX(final int x) {
+	public void setX(final double x) {
 		this.x = x;
 	}
 
-	public int getY() {
+	public double getY() {
 		return y;
 	}
 
-	public void setY(final int y) {
+	public void setY(final double y) {
 		this.y = y;
 	}
 

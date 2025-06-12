@@ -102,10 +102,10 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	@Override
 	public double getPreferredWidth(final double zoom) {
 		if (glyphs != null) {
-			return EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10;
+			return EditorUtils.getWidth(glyphs, musicFont, zoom);
 		}
-		final double num = EditorUtils.getWidth(numGlyphs, musicFont, zoom) + zoom / 10;
-		final double den = EditorUtils.getWidth(denGlyphs, musicFont, zoom) + zoom / 10;
+		final double num = EditorUtils.getWidth(numGlyphs, musicFont, zoom);
+		final double den = EditorUtils.getWidth(denGlyphs, musicFont, zoom);
 		return Math.max(num, den);
 	}
 

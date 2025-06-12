@@ -27,8 +27,8 @@ abstract class AbstractMusicalElement implements MusicalElement {
 
 	private StaffEditor staff;
 
-	private long startTime;
-	private int position;
+	private final long startTime;
+	private double position;
 
 	protected AbstractMusicalElement(final long startTime) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
@@ -50,17 +50,13 @@ abstract class AbstractMusicalElement implements MusicalElement {
 		return startTime;
 	}
 
-	public void setStartTime(final long startTime) {
-		this.startTime = startTime;
-	}
-
 	@Override
-	public int getPosition() {
+	public double getPosition() {
 		return position;
 	}
 
 	@Override
-	public void setPosition(final int position) {
+	public void setPosition(final double position) {
 		this.position = position;
 	}
 

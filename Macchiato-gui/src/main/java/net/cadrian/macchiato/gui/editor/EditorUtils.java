@@ -38,10 +38,10 @@ public final class EditorUtils {
 	}
 
 	public static double getDurationWidth(final long duration, final double zoom) {
-		LOGGER.debug("<-- duration={} zoom={}", duration, zoom);
+		// LOGGER.debug("<-- duration={} zoom={}", duration, zoom);
 		final double dur = Math.sqrt(duration);
 		final double result = Math.max(zoom / 10, dur * zoom / 100);
-		LOGGER.debug("--> dur={} result={}", dur, result);
+		// LOGGER.debug("--> dur={} result={}", dur, result);
 		return result;
 	}
 

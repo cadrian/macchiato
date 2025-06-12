@@ -145,9 +145,9 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	public double getPreferredWidth(final double zoom) {
 		double result = 0;
 		for (final PosGlyphs posGlyphs : signatureGlyphs) {
-			result += EditorUtils.getWidth(posGlyphs.glyphs, musicFont, zoom) + zoom / 10;
+			result += EditorUtils.getWidth(posGlyphs.glyphs, musicFont, zoom);
 		}
-		return result;
+		return result + (signatureGlyphs.size() - 1) * zoom / 10;
 	}
 
 	@Override
