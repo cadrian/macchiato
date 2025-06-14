@@ -18,7 +18,7 @@ package net.cadrian.macchiato.nwc.model;
 public class Duration {
 
 	private NoteDuration duration = NoteDuration.WHOLE;
-	private boolean dotted;
+	private int dotted;
 	private int tupletDivisor = 1;
 	private TupletPosition tupletPosition;
 
@@ -34,11 +34,11 @@ public class Duration {
 		this.duration = duration;
 	}
 
-	public boolean isDotted() {
+	public int getDotted() {
 		return dotted;
 	}
 
-	public void setDotted(final boolean dotted) {
+	public void setDotted(final int dotted) {
 		this.dotted = dotted;
 	}
 

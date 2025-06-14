@@ -951,7 +951,10 @@ public class NwcModelBuilder {
 			if (special instanceof final NwcTextString opt) {
 				switch (opt.getValue()) {
 				case "Dotted":
-					duration.setDotted(true);
+					duration.setDotted(1);
+					break;
+				case "DblDotted":
+					duration.setDotted(2);
 					break;
 				case "Triplet":
 					duration.setTupletDivisor(3);

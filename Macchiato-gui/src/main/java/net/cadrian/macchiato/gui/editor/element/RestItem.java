@@ -31,6 +31,7 @@ public class RestItem implements PositionedMusicalItem {
 
 	private final MusicFont musicFont;
 	private final String glyphs;
+	private final String extraGlyphs;
 	private String ledgerLineGlyphs;
 	private final Duration restDuration;
 	private final int restPosition;
@@ -48,21 +49,31 @@ public class RestItem implements PositionedMusicalItem {
 
 		final long num;
 		final long den;
-		if (restDuration.isDotted()) {
-			num = 3;
-			den = 2;
-		} else {
+		switch (restDuration.getDotted()) {
+		case 0:
 			den = restDuration.getTupletDivisor();
 			if (den == 1) {
 				num = 1;
 			} else {
 				num = Long.highestOneBit(den - 1);
 			}
+			break;
+		case 1:
+			num = 3;
+			den = 2;
+			break;
+		case 2:
+			num = 9;
+			den = 4;
+			break;
+		default:
+			throw new IllegalStateException("unexpected dotted value");
 		}
 
 		final Glyph restGlyph;
 
 		final StringBuilder glyphs = new StringBuilder();
+		final StringBuilder extraGlyphs = new StringBuilder();
 
 		restGlyph = switch (restDuration.getDuration()) {
 		case WHOLE -> {
@@ -103,10 +114,13 @@ public class RestItem implements PositionedMusicalItem {
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 		glyphs.append(restGlyph.getCharacter());
-		if (restDuration.isDotted()) {
-			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
+
+		for (int d = 0; d < restDuration.getDotted(); d++) {
+			extraGlyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
 		}
+
 		this.glyphs = glyphs.toString();
+		this.extraGlyphs = extraGlyphs.isEmpty() ? null : extraGlyphs.toString();
 
 		if (restPosition < -4 || restPosition > 4) {
 			ledgerLineGlyphs = switch (restDuration.getDuration()) {
@@ -142,6 +156,11 @@ public class RestItem implements PositionedMusicalItem {
 		}
 
 		g2.drawString(glyphs, posx, posy);
+
+		if (extraGlyphs != null) {
+			g2.drawString(extraGlyphs,
+					(int) (posx + position + EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10 + .5), posy);
+		}
 	}
 
 	@Override
@@ -166,7 +185,9 @@ public class RestItem implements PositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom) + EditorUtils.getDurationWidth(duration, zoom);
+		return EditorUtils.getWidth(glyphs, musicFont, zoom)
+				+ (extraGlyphs == null ? 0 : EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10)
+				+ EditorUtils.getDurationWidth(duration, zoom);
 	}
 
 	@Override

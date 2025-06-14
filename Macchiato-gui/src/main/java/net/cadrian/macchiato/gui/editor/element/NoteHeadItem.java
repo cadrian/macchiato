@@ -37,6 +37,7 @@ public class NoteHeadItem implements PositionedMusicalItem {
 
 	private final MusicFont musicFont;
 	private final String glyphs;
+	private final String extraGlyphs;
 	private final String accidentalGlyphs;
 	private final String ledgerLineGlyphs;
 	private final Duration noteDuration;
@@ -57,19 +58,29 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		final Glyph noteGlyph;
 
 		final StringBuilder glyphs = new StringBuilder();
+		final StringBuilder extraGlyphs = new StringBuilder();
 
 		final long num;
 		final long den;
-		if (noteDuration.isDotted()) {
-			num = 3;
-			den = 2;
-		} else {
+		switch (noteDuration.getDotted()) {
+		case 0:
 			den = noteDuration.getTupletDivisor();
 			if (den == 1) {
 				num = 1;
 			} else {
 				num = Long.highestOneBit(den - 1);
 			}
+			break;
+		case 1:
+			num = 3;
+			den = 2;
+			break;
+		case 2:
+			num = 7;
+			den = 4;
+			break;
+		default:
+			throw new IllegalStateException("unexpected dotted value");
 		}
 
 		noteGlyph = switch (noteDuration.getDuration()) {
@@ -104,10 +115,13 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 		glyphs.append(noteGlyph.getCharacter());
-		if (noteDuration.isDotted()) {
-			glyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
+
+		for (int d = 0; d < noteDuration.getDotted(); d++) {
+			extraGlyphs.append(musicFont.getGlyph("augmentationDot").getCharacter());
 		}
+
 		this.glyphs = glyphs.toString();
+		this.extraGlyphs = extraGlyphs.isEmpty() ? null : extraGlyphs.toString();
 
 		if (accidental == null) {
 			accidentalGlyphs = null;
@@ -170,6 +184,11 @@ public class NoteHeadItem implements PositionedMusicalItem {
 		} else {
 			g2.drawString(glyphs, (int) (posx + position + .5), posy);
 		}
+
+		if (extraGlyphs != null) {
+			g2.drawString(extraGlyphs,
+					(int) (posx + position + EditorUtils.getWidth(glyphs, musicFont, zoom) + zoom / 10 + .5), posy);
+		}
 	}
 
 	@Override
@@ -195,6 +214,7 @@ public class NoteHeadItem implements PositionedMusicalItem {
 	@Override
 	public double getWidth(final double zoom) {
 		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom)
+				+ (extraGlyphs == null ? 0 : EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10)
 				+ EditorUtils.getDurationWidth(duration, zoom);
 	}
 
