@@ -162,11 +162,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final Font defaultFont = Font.decode(null);
 			g2.setFont(defaultFont);
 			g2.setColor(Color.red);
-			g2.drawString(Long.toString(getStartTime()), (int) (x + .5),
+			final int ix = (int) (x + .5);
+			g2.drawString("t=" + getStartTime(), ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY(), musicFont, zoom)));
-			g2.drawString(Long.toString(getDuration()), (int) (x + .5),
+			g2.drawString("d=" + getDuration(), ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 2, musicFont, zoom)));
-			g2.drawString(Integer.toString((int) (x + .5)), (int) (x + .5),
+			g2.drawString("x=" + ix, ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
 	}
