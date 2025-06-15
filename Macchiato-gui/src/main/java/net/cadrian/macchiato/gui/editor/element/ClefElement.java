@@ -15,7 +15,12 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.font.FontRenderContext;
+import java.awt.font.GlyphVector;
+import java.awt.geom.Rectangle2D;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,8 +41,9 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	private final int pos;
 	private final MusicFont musicFont;
 	private final String glyphs;
+	private final String ottavaGlyphs;
 
-	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef) {
+	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef, final boolean small) {
 		super(startTime);
 
 		this.clef = clef;
@@ -52,36 +58,36 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 		case TREBLE:
 			pos = 2;
 			clefGlyph = switch (clef.getOctaveShift()) {
-			case NONE -> musicFont.getGlyph("gClef");
-			case OCTAVE_UP -> musicFont.getGlyph("gClef8va");
-			case OCTAVE_DOWN -> musicFont.getGlyph("gClef8vb");
+			case NONE -> musicFont.getGlyph(small ? "gClefChange" : "gClef");
+			case OCTAVE_UP -> musicFont.getGlyph(small ? "gClefChange" : "gClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "gClefChange" : "gClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
 		case BASS:
 			pos = 6;
 			clefGlyph = switch (clef.getOctaveShift()) {
-			case NONE -> musicFont.getGlyph("fClef");
-			case OCTAVE_UP -> musicFont.getGlyph("fClef8va");
-			case OCTAVE_DOWN -> musicFont.getGlyph("fClef8vb");
+			case NONE -> musicFont.getGlyph(small ? "fClefChange" : "fClef");
+			case OCTAVE_UP -> musicFont.getGlyph(small ? "fClefChange" : "fClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "fClefChange" : "fClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
 		case ALTO:
 			pos = 4;
 			clefGlyph = switch (clef.getOctaveShift()) {
-			case NONE -> musicFont.getGlyph("cClef");
-			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
-			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
+			case NONE -> musicFont.getGlyph(small ? "cClefChange" : "cClef");
+			case OCTAVE_UP -> musicFont.getGlyph(small ? "cClefChange" : "cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "cClefChange" : "cClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
 		case TENOR:
 			pos = 6;
 			clefGlyph = switch (clef.getOctaveShift()) {
-			case NONE -> musicFont.getGlyph("cClef");
-			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
-			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
+			case NONE -> musicFont.getGlyph(small ? "cClefChange" : "cClef");
+			case OCTAVE_UP -> musicFont.getGlyph(small ? "cClefChange" : "cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "cClefChange" : "cClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
@@ -99,6 +105,16 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 		}
 		if (clefGlyph != null) {
 			glyphs.append(clefGlyph.getCharacter());
+		}
+		if (small) {
+			// ottava
+			ottavaGlyphs = switch (clef.getOctaveShift()) {
+			case NONE -> null;
+			case OCTAVE_UP, OCTAVE_DOWN -> Character.toString(musicFont.getGlyph("ottava").getCharacter());
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
+		} else {
+			ottavaGlyphs = null;
 		}
 		this.glyphs = glyphs.toString();
 	}
@@ -120,10 +136,35 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
-		g2.setFont(musicFont.getFont(zoom));
+		final Font font = musicFont.getFont(zoom);
+		g2.setFont(font);
+
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));
-		g2.drawString(glyphs, posx, posy);
+
+		final FontRenderContext frc = g2.getFontRenderContext();
+		final GlyphVector clefGV = font.createGlyphVector(frc, glyphs);
+		final Shape clefShape = clefGV.getOutline(posx, posy);
+		g2.fill(clefShape);
+
+		if (ottavaGlyphs != null) {
+			final Font font8 = musicFont.getFont(zoom / 2);
+			g2.setFont(font8);
+
+			final GlyphVector ottavaGV = font8.createGlyphVector(frc, ottavaGlyphs);
+			final Rectangle2D clefBounds = clefGV.getVisualBounds();
+			final Rectangle2D ottavaBounds = ottavaGV.getVisualBounds();
+
+			final double ottavaX = posx + (clefBounds.getWidth() - ottavaBounds.getWidth()) / 2;
+			final double ottavaY = switch (clef.getOctaveShift()) {
+			case OCTAVE_UP -> posy + clefBounds.getY() - zoom / 10;
+			case OCTAVE_DOWN -> posy + clefBounds.getMaxY() + ottavaBounds.getHeight() + zoom / 10;
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
+
+			final Shape ottavaShape = ottavaGV.getOutline((float) ottavaX, (float) ottavaY);
+			g2.fill(ottavaShape);
+		}
 	}
 
 	@Override

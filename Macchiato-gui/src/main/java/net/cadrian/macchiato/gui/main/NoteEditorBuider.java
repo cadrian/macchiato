@@ -58,6 +58,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private BeamGroup currentBeamGroup;
 
 	private long time;
+	private boolean bar;
 
 	private TimeSignature currentTimeSignature = new TimeSignature();
 
@@ -70,6 +71,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int ns = score.getStaffCount();
 		for (int s = 0; s < ns; s++) {
 			LOGGER.debug("Staff #{}", s + 1);
+			bar = true;
 			time = 0;
 			lastClef = null;
 			lastKeySignature = null;
@@ -87,9 +89,10 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitClef(final Clef clef) {
 		LOGGER.debug("    Clef: {}", clef);
-		final ClefElement clefElement = new ClefElement(time, context, clef);
+		final ClefElement clefElement = new ClefElement(time, context, clef, !bar);
 		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
+		bar = false;
 	}
 
 	@Override
@@ -100,6 +103,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newKeySignature.setClef(lastClef);
 		staffEditor.addElement(newKeySignature);
 		lastKeySignature = newKeySignature;
+		bar = false;
 	}
 
 	@Override
@@ -158,6 +162,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		time += newNote.getDuration();
+		bar = false;
 	}
 
 	@Override
@@ -170,12 +175,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newRest.addItem(restItem);
 
 		time += newRest.getDuration();
+		bar = false;
 	}
 
 	@Override
 	public void visitBar(final Bar standardBar) {
 		LOGGER.debug("    Standard Bar: {}", standardBar);
 		staffEditor.addElement(new BarElement(time, context, standardBar));
+		bar = true;
 	}
 
 	@Override
@@ -188,6 +195,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		staffEditor.addElement(newMultiBarRestStartElement);
 		staffEditor.addElement(newMultiBarRestEndElement);
 		time += newMultiBarRestStartElement.getDuration();
+		bar = false;
 	}
 
 	@Override
@@ -195,6 +203,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Time signature: {}", timeSignature);
 		currentTimeSignature = timeSignature;
 		staffEditor.addElement(new TimeSignatureElement(time, context, timeSignature));
+		bar = false;
 	}
 
 }
