@@ -20,14 +20,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 
 public class TimeSlice {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(TimeSlice.class);
+
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
 	private double position = -1;
-	private double width;
 	private final double zoom;
 	private final Set<TimeSlice> next = new TreeSet<>((s1, s2) -> Long.compare(s1.getTime(), s2.getTime()));
 
@@ -50,7 +54,6 @@ public class TimeSlice {
 
 	public void addEvent(final MusicalEvent event) {
 		event.setPosition(position);
-		width = Math.max(width, event.getPreferredWidth(zoom));
 		simultaneousEvents.add(event);
 	}
 
@@ -79,21 +82,34 @@ public class TimeSlice {
 		}
 	}
 
-	public double getWidth() {
-		return width;
+	public double computeMaxWidth() {
+		double result = 0;
+		for (final MusicalEvent event : simultaneousEvents) {
+			result = Math.max(result, getPreferredEventWidth(event));
+		}
+		return result;
 	}
 
-	public void computeWidth() {
-		double w = 0;
+	public double computeMinWidth() {
+		double result = getPreferredEventWidth(simultaneousEvents.get(0));
 		for (final MusicalEvent event : simultaneousEvents) {
-			w = Math.max(w, event.getPosition() + event.getPreferredWidth(zoom) - position);
+			result = Math.min(result, getPreferredEventWidth(event));
 		}
-		width = w;
+		if (result == 0) {
+			LOGGER.warn("*** {}: min width = 0!!", time / MusicalEvent.DURATION_WHOLE);
+		} else {
+			LOGGER.debug("    {}: min width = {}", time / MusicalEvent.DURATION_WHOLE, result);
+		}
+		return result;
+	}
+
+	private double getPreferredEventWidth(final MusicalEvent event) {
+		return event.getPosition() + event.getPreferredWidth(zoom) - position;
 	}
 
 	@Override
 	public String toString() {
-		return "TimeSlice [time=" + time + ", position=" + position + ", width=" + width + ", zoom=" + zoom + "]";
+		return "TimeSlice [time=" + time + ", position=" + position + ", zoom=" + zoom + "]";
 	}
 
 }

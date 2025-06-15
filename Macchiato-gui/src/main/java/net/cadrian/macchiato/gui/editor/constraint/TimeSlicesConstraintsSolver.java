@@ -16,9 +16,7 @@
 package net.cadrian.macchiato.gui.editor.constraint;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,19 +35,11 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 		final ConstraintNode<TimeSlice> node = addNode(timeSlice);
 
 		int n = 0;
-		// Slices are ordered by their time. It helps skip redundant relations
-		final Set<TimeSlice> slices = new HashSet<>();
 		for (final TimeSlice slice : timeSlice.getNext()) {
-			if (!slices.contains(slice)) {
-				final ConstraintNode<TimeSlice> nextNode = addNode(slice);
-				final TimeSlicesConstraintMinDistance constraint = new TimeSlicesConstraintMinDistance(node, nextNode,
-						zoom);
-				node.addConstraint(constraint);
-				n++;
-				slices.add(slice);
-			} else {
-				LOGGER.debug("skipping redundant slice relation");
-			}
+			final ConstraintNode<TimeSlice> nextNode = addNode(slice);
+			final TimeSlicesConstraintLayout constraint = new TimeSlicesConstraintLayout(node, nextNode, zoom);
+			node.addConstraint(constraint);
+			n++;
 		}
 
 		LOGGER.debug("Created {} constraints", n);

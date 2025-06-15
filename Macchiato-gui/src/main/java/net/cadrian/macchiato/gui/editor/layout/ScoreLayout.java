@@ -52,20 +52,14 @@ public class ScoreLayout {
 	 * @param startx
 	 * @param starty
 	 */
-	public void stage1(final int startx, final int starty) {
-		final ArrayList<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
+	public void solve(final int startx, final int starty) {
+		final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 		final int nt = timeSlices.size();
-		LOGGER.debug("{} time slices", nt);
 		if (nt == 0) {
 			return;
 		}
 
-		double x = startx;
-		for (final TimeSlice slice : timeSlices) {
-			slice.computeWidth();
-			slice.setPosition(x);
-			x += slice.getWidth();
-		}
+		setMinSlicePositions(startx, timeSlices);
 
 		int changedIndex = 0;
 		do {
@@ -79,6 +73,7 @@ public class ScoreLayout {
 			for (int t = nt - 1; t >= init; t--) {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
+				final double w0 = slice.computeMaxWidth();
 
 				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
 						zoom);
@@ -87,53 +82,49 @@ public class ScoreLayout {
 				}
 
 				if (changed) {
-					final double w = slice.getWidth();
-					slice.computeWidth();
-					if (w != slice.getWidth()) {
+					final double w = slice.computeMaxWidth();
+					if (w != w0) {
 						changedIndex = t;
 						anyChange = true;
-						LOGGER.debug(" => slice #{} changed width", t);
+						LOGGER.debug(" => slice #{} ({}) changed width {} => {}", t, slice.getTime(), w0, w);
 					}
 				}
 			}
 
-			LOGGER.debug("Now {}", changedIndex);
+			LOGGER.debug("Recompute positions from {}", changedIndex);
 
 			// Inter-slice constraints.
 			// Must be performed in order as they propagate left to right.
 			// Optimize as much as possible as the number of constraints can be quite big.
-			x = timeSlices.get(init).getPosition();
 			final int max = changedIndex;
 			for (int t = init; t < max; t++) {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				final double x0 = x;
-				boolean moved = slice.getPosition() != x0;
-				slice.setPosition(x0);
-				x += slice.getWidth();
-				for (final TimeSlice nextSlice : slice.getNext()) {
-					moved |= nextSlice.getPosition() != x;
-					nextSlice.setPosition(x);
+				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(timeSlices.get(t),
+						zoom);
+				while (timeSlicesSolver.solve()) {
+					changed = true;
 				}
-				if (moved) {
-					final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(
-							timeSlices.get(t), zoom);
-					while (timeSlicesSolver.solve()) {
-						changed = true;
-					}
 
-					if (changed && slice.getPosition() != x0 && changedIndex > t) {
-						changedIndex = t;
-						anyChange = true;
-						LOGGER.debug(" => slice #{} changed position: {}", t, slice.getPosition());
-					}
+				if (changed && changedIndex > t) {
+					changedIndex = t;
+					anyChange = true;
+					LOGGER.debug(" => slice #{} ({}) changed position: {}", t, slice.getTime(), slice.getPosition());
 				}
 			}
 			if (!anyChange) {
 				break;
 			}
 		} while (changedIndex < nt);
+	}
+
+	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
+		double x = startx;
+		for (final TimeSlice slice : timeSlices) {
+			slice.setPosition(x);
+			x += slice.computeMinWidth();
+		}
 	}
 
 	public void setSizes(final int startx, final int starty) {

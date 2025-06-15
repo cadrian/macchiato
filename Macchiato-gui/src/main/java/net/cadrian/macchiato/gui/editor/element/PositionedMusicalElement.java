@@ -265,7 +265,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
 			if (flagGlyph != null) {
-				LOGGER.debug("flag");
 				final String flag = Character.toString(flagGlyph.getCharacter());
 				final double stemY = up ? posy1 : posy0;
 				final GlyphVector gv = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), flag);
