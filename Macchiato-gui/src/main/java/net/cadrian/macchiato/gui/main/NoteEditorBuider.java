@@ -168,7 +168,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, 0);
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null);
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(), rest.getDuration(), null);

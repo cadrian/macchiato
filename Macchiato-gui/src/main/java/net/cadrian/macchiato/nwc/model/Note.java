@@ -27,7 +27,7 @@ public class Note extends VisibleElement {
 	private boolean courtesyAccidental;
 	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
 	private BeamPosition beamPosition;
-	private int stemLength = 7;
+	private Integer stemLength = null;
 	private SlurDirection slurDirection = SlurDirection.AUTO;
 	private TieDirection tieDirection = TieDirection.AUTO;
 	private int extraNoteSpace;
@@ -96,7 +96,7 @@ public class Note extends VisibleElement {
 		return beamPosition;
 	}
 
-	public int getStemLength() {
+	public Integer getStemLength() {
 		return stemLength;
 	}
 

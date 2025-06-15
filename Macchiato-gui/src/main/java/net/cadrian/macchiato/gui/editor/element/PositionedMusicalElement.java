@@ -43,6 +43,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(PositionedMusicalElement.class);
 
+	private static final int DEFAULT_STEM_LENGTH = 7;
+
 	private static final boolean DEBUG_POSITION;
 	static {
 		DEBUG_POSITION = false;
@@ -56,13 +58,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicReference<PositionedMusicalItem> itemRest = new AtomicReference<>();
 	private final AtomicReference<NoteDuration> durationRest = new AtomicReference<>();
 	private final MusicFont musicFont;
-	private final int stemLength;
+	private final Integer stemLength;
 	private BeamGroup beamGroup;
 	private double stemUpX;
 	private double stemDownX;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final int stemLength) {
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength) {
 		super(startTime);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
@@ -157,10 +159,30 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		}
 
 		if (hasStemUp) {
-			drawStem(g2, x, y, minYup, maxYup + stemLength, zoom, true, sdc);
+			final int flagCount = switch (durationUp.get() == null ? NoteDuration.WHOLE : durationUp.get()) {
+			case WHOLE, HALF, QUARTER -> 0;
+			case EIGHTH -> 1;
+			case SIXTEENTH -> 2;
+			case THIRTY_SECOND -> 3;
+			case SIXTY_FOURTH -> 4;
+			default -> throw new IllegalStateException("unexpected note duration");
+			};
+			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
+					: this.stemLength;
+			drawStem(g2, x, y, minYup, maxYup + stemLength, zoom, true, sdc, this.stemLength == null, flagCount);
 		}
 		if (hasStemDown) {
-			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false, sdc);
+			final int flagCount = switch (durationDown.get() == null ? NoteDuration.WHOLE : durationDown.get()) {
+			case WHOLE, HALF, QUARTER -> 0;
+			case EIGHTH -> 1;
+			case SIXTEENTH -> 2;
+			case THIRTY_SECOND -> 3;
+			case SIXTY_FOURTH -> 4;
+			default -> throw new IllegalStateException("unexpected note duration");
+			};
+			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
+					: this.stemLength;
+			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false, sdc, this.stemLength == null, flagCount);
 		}
 
 		if (DEBUG_POSITION) {
@@ -178,7 +200,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
-			final double zoom, final boolean up, final ScoreDrawContext sdc) {
+			final double zoom, final boolean up, final ScoreDrawContext sdc, final boolean isDefaultStem,
+			final int flagCount) {
 		assert y1 > y0;
 
 		final double stemThickness = musicFont.getEngravingDefault("stemThickness", 0.16);
@@ -194,12 +217,18 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			dir = "Down";
 		}
 
-		final double posy0 = y - EditorUtils.getPosition(y0 + 4, musicFont, zoom);
-		final double posy1 = y - EditorUtils.getPosition(y1 + 4, musicFont, zoom);
-		final Rectangle2D stem = new Rectangle2D.Double(posx, posy1, stemWidth, posy0 - posy1);
-		g2.fill(stem);
-
 		final NoteDuration dur = up ? durationUp.get() : durationDown.get();
+
+		// Compensate the stem length when there is no flag
+		final int delta = switch (dur == null ? NoteDuration.WHOLE : dur) {
+		case WHOLE, HALF, QUARTER -> 2;
+		case EIGHTH, SIXTEENTH, THIRTY_SECOND, SIXTY_FOURTH -> 0;
+		default -> throw new IllegalStateException("unexpected note duration");
+		};
+
+		final double posy0 = y - EditorUtils.getPosition(y0 + 4 - (up ? 0 : delta), musicFont, zoom);
+		final double posy1 = y - EditorUtils.getPosition(y1 + 4 + (up ? delta : 0), musicFont, zoom);
+
 		if (beamGroup != null) {
 			final int nb = beamGroup.getGroupCount();
 			List<BeamPosition> beamPositions = sdc.get(beamGroup);
@@ -207,60 +236,34 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				beamPositions = new ArrayList<>(nb);
 				sdc.set(beamGroup, beamPositions);
 			}
-			final int n = switch (dur == null ? NoteDuration.WHOLE : dur) {
-			case WHOLE, HALF, QUARTER -> 0;
-			case EIGHTH -> 1;
-			case SIXTEENTH -> 2;
-			case THIRTY_SECOND -> 3;
-			case SIXTY_FOURTH -> 4;
-			default -> throw new IllegalStateException("unexpected note duration");
-			};
-			final BeamPosition bp = new BeamPosition(posx, posy0, posy1, n);
+			final BeamPosition bp = new BeamPosition(posx, posy0, posy1, flagCount, isDefaultStem);
 			beamPositions.add(bp);
-			if (beamPositions.size() == nb) {
-				final BeamPosition bp0 = beamPositions.get(0);
-				final double bx0 = bp0.posx;
-				final double bx1 = posx + stemWidth;
-				final double by0;
-				final double by1;
-				if (up) {
-					by0 = bp0.posy1;
-					by1 = posy1;
-				} else {
-					by0 = bp0.posy0;
-					by1 = posy0;
+			if (beamPositions.size() < nb) {
+				// Defer drawing of beam and stems until the end of the beam group
+			} else {
+				// OK now we have all the positions, let's draw the beams and stems
+
+				final double beamWidth = musicFont.getEngravingDefault("beamThickness", 0.16)
+						* EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+
+				// Start by straightening the beams to have something not too ugly (and close to
+				// what I observed NWC does)
+				final List<BeamPosition> straightenedBeamPositions = straightenBeamPositions(beamPositions, beamWidth,
+						up);
+
+				// Draw all stems
+				for (final BeamPosition bps : straightenedBeamPositions) {
+					final Rectangle2D stem = new Rectangle2D.Double(bps.posx, bps.posy1, stemWidth,
+							bps.posy0 - bps.posy1);
+					g2.fill(stem);
 				}
-				final double w = drawBeam(g2, bx0, by0, bx1, by1, zoom) * (up ? 1.5 : -1.5);
-				final double slope = (by1 - by0) / (bx1 - bx0);
-				for (int b = 2; b < 5; b++) {
-					BeamPosition bps = null; // start of beam
-					for (int i = 0; i < nb; i++) {
-						final BeamPosition bpi = beamPositions.get(i);
-						if (bpi.n >= b) {
-							if (bps == null) {
-								bps = bpi; // start a new beam
-							} else {
-								// nothing to do, just going on with this beam
-							}
-						} else if (bps != null) {
-							final double xs = bps.posx;
-							final double ys = (up ? bps.posy1 : bps.posy0) + (bpi.posx - bps.posx) * slope + w * b;
-							final double xi = bpi.posx;
-							final double yi = (up ? bpi.posy1 : bpi.posy0) + (bpi.posx - bps.posx) * slope + w * b;
-							drawBeam(g2, xs, ys, xi, yi, zoom);
-							bps = null;
-						}
-					}
-					if (bps != null) {
-						final double xs = bps.posx;
-						final double ys = (up ? bps.posy1 : bps.posy0) + (posx - bps.posx) * slope + w * b;
-						final double xi = posx;
-						final double yi = (up ? posy1 : posy0) + (posx - bps.posx) * slope + w * b;
-						drawBeam(g2, xs, ys, xi, yi, zoom);
-					}
-				}
+
+				drawBeams(g2, straightenedBeamPositions, stemWidth, beamWidth, up, zoom);
 			}
 		} else {
+			final Rectangle2D stem = new Rectangle2D.Double(posx, posy1, stemWidth, posy0 - posy1);
+			g2.fill(stem);
+
 			final Glyph flagGlyph = switch (dur == null ? NoteDuration.WHOLE : dur) {
 			case WHOLE, HALF, QUARTER -> null;
 			case EIGHTH -> musicFont.getGlyph("flag8th" + dir);
@@ -279,14 +282,149 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		}
 	}
 
-	private double drawBeam(final Graphics2D g2, final double x1, final double y1, final double x2, final double y2,
-			final double zoom) {
-		final double beamThickness = musicFont.getEngravingDefault("beamThickness", 0.16);
-		final double beamWidth = beamThickness * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+	private void drawBeams(final Graphics2D g2, final List<BeamPosition> beamPositions, final double stemWidth,
+			final double beamWidth, final boolean up, final double zoom) {
+		final double interBeamWidth = beamWidth * 1.5;
 
+		final BeamPosition bp0 = beamPositions.get(0);
+		final BeamPosition bpn = beamPositions.get(beamPositions.size() - 1);
+
+		final double bx0 = bp0.posx;
+		final double bx1 = bpn.posx + stemWidth;
+		final double by0;
+		final double by1;
+		if (up) {
+			by0 = bp0.posy1;
+			by1 = bpn.posy1;
+		} else {
+			by0 = bp0.posy0;
+			by1 = bpn.posy0;
+		}
+
+		// Draw first beam
+		drawBeam(g2, bx0, by0, bx1, by1, beamWidth);
+		final int maxBeams = getMaxBeams(beamPositions);
+		if (maxBeams > 1) {
+			// draw extra beams
+			final int nb = beamPositions.size();
+			for (int b = 2; b <= maxBeams; b++) {
+				BeamPosition bps = null; // start of beam
+				for (int i = 0; i < nb; i++) {
+					final BeamPosition bpi = beamPositions.get(i);
+					if (bpi.n >= b) {
+						if (bps == null) {
+							bps = bpi; // start a new beam
+						} else {
+							// nothing to do, just going on with this beam
+						}
+					} else if (bps != null) {
+						final double xs = bps.posx;
+						final double ys = (up ? bps.posy1 : bps.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
+						final double xi = bpi.posx;
+						final double yi = (up ? bpi.posy1 : bpi.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
+						drawBeam(g2, xs, ys, xi, yi, beamWidth);
+						bps = null;
+					}
+				}
+				if (bps != null) {
+					final double xs = bps.posx;
+					final double ys = (up ? bps.posy1 : bps.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
+					final double xn = bpn.posx;
+					final double yn = (up ? bpn.posy1 : bpn.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
+					drawBeam(g2, xs, ys, xn, yn, beamWidth);
+				}
+			}
+		}
+	}
+
+	private int getMaxBeams(final List<BeamPosition> beamPositions) {
+		int result = 0;
+		for (final BeamPosition bps : beamPositions) {
+			if (bps.n > result) {
+				result = bps.n;
+			}
+		}
+		return result;
+	}
+
+	private List<BeamPosition> straightenBeamPositions(final List<BeamPosition> beamPositions, final double beamWidth,
+			final boolean up) {
+		final List<BeamPosition> result;
+
+		if (beamPositions.isEmpty()) {
+			result = beamPositions;
+		} else {
+			final BeamPosition first = beamPositions.get(0);
+			final BeamPosition last = beamPositions.get(beamPositions.size() - 1);
+			final double noteheadSlope = (last.posy0 - first.posy0) / (last.posx - first.posx);
+
+			// First: gather all non-default stem, compare the resulting slope
+			// with the noteheads slope, adjust to keep the good slope
+			// Must keep the same slope except if only the extremities are non-default
+
+			// NWC behaviour:
+			// - check if the first and last one have a non-default value. If at least one
+			// does, this drives the slope
+			// - check if another stem has a non-default value. If so, use them for slope
+			// computation. The biggest stem wins. The slope cannot go opposite to the
+			// noteheads. It either goes in the same direction, or flat.
+
+			double slope = noteheadSlope;
+			if (!first.isDefaultStem || !last.isDefaultStem) {
+				// If the first or last stem is non-default, allow contrary slope
+				slope = (up ? last.posy1 - first.posy1 : last.posy0 - first.posy0) / (last.posx - first.posx);
+				LOGGER.debug("If the first or last stem is non-default, allow contrary slope => {} vs {}",
+						noteheadSlope, slope);
+			} else {
+				boolean hasMiddleNonDefault = false;
+				for (int i = 1; i < beamPositions.size() - 1; i++) {
+					if (!beamPositions.get(i).isDefaultStem) {
+						hasMiddleNonDefault = true;
+						break;
+					}
+				}
+				if (hasMiddleNonDefault) {
+					// Adjust slope based on all non-default stems in the middle
+					double adjustedSlope = 0;
+					int count = 0;
+					for (final BeamPosition bp : beamPositions) {
+						if (!bp.isDefaultStem) {
+							adjustedSlope += (up ? bp.posy1 - first.posy1 : bp.posy0 - first.posy0)
+									/ (bp.posx - first.posx);
+							count++;
+						}
+					}
+					slope = count > 0 ? adjustedSlope / count : noteheadSlope;
+					LOGGER.debug("Adjust slope based on all non-default stems in the middle => {} vs {}", noteheadSlope,
+							slope);
+
+					// Ensure the slope is consistent with the notehead slope
+					if (Math.signum(slope) != Math.signum(noteheadSlope)) {
+						slope = 0; // Flatten the slope
+						LOGGER.debug("Flatten the slope => 0");
+					}
+				}
+			}
+
+			// Update beam positions based on the calculated slope
+			result = new ArrayList<>(beamPositions.size());
+			for (final BeamPosition bp : beamPositions) {
+				final double adjustedY0 = up ? bp.posy0 : first.posy0 + slope * (bp.posx - first.posx) - beamWidth;
+				final double adjustedY1 = !up ? bp.posy1 : first.posy1 + slope * (bp.posx - first.posx);
+				result.add(new BeamPosition(bp.posx, adjustedY0, adjustedY1, bp.n, bp.isDefaultStem));
+			}
+		}
+
+		return result;
+	}
+
+	private void drawBeam(final Graphics2D g2, final double x1, final double y1, final double x2, final double y2,
+			final double beamWidth) {
 		// Bottom points of the beam (shift down by thickness)
 		final double y1b = y1 + beamWidth;
 		final double y2b = y2 + beamWidth;
+
+		LOGGER.debug("drawBeam: x1={} y1={} x2={} y2={} y1b={} y2b={}", x1, y1, x2, y2, y1b, y2b);
 
 		final Path2D.Double beam = new Path2D.Double();
 		beam.moveTo(x1, y1); // top left
@@ -296,8 +434,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		beam.closePath();
 
 		g2.fill(beam);
-
-		return beamWidth;
 	}
 
 	private void refresh() {
@@ -359,12 +495,15 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final double posy0;
 		final double posy1;
 		final int n;
+		final boolean isDefaultStem;
 
-		BeamPosition(final double posx, final double posy0, final double posy1, final int n) {
+		BeamPosition(final double posx, final double posy0, final double posy1, final int n,
+				final boolean isDefaultStem) {
 			this.posx = posx;
 			this.posy0 = posy0;
 			this.posy1 = posy1;
 			this.n = n;
+			this.isDefaultStem = isDefaultStem;
 		}
 	}
 
