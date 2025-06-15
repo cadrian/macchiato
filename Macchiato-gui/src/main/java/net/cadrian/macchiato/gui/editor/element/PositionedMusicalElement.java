@@ -45,7 +45,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private static final boolean DEBUG_POSITION;
 	static {
-		DEBUG_POSITION = true;
+		DEBUG_POSITION = false;
 	}
 
 	private final List<PositionedMusicalItem> items = new ArrayList<>();

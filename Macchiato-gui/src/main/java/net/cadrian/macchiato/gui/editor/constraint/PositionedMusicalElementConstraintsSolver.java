@@ -117,7 +117,7 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 				return null;
 			}
 			final double midy = (ymin + ymax) / 2;
-			if (midy > 4) {
+			if (midy >= 0) {
 				return down;
 			}
 			return up;
@@ -129,7 +129,7 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 				return null;
 			}
 			final double midy = (ymin + ymax) / 2;
-			if (midy > 4) {
+			if (midy >= 0) {
 				return durDown;
 			}
 			return durUp;
@@ -172,24 +172,24 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 				switch (noteHeadItem.getStemDirection()) {
 				case UP:
 					up.set(noteHeadItem);
-					durUp.set(noteHeadItem.getNoteDuration().getDuration());
+					durUp.set(noteHeadItem.getItemDuration().getDuration());
 					return;
 				case DOWN:
 					down.set(noteHeadItem);
-					durDown.set(noteHeadItem.getNoteDuration().getDuration());
+					durDown.set(noteHeadItem.getItemDuration().getDuration());
 					return;
 				case AUTO:
 					// continue below
 				}
 			}
 			auto.set(noteHeadItem);
-			durAuto.set(noteHeadItem.getNoteDuration().getDuration());
+			durAuto.set(noteHeadItem.getItemDuration().getDuration());
 		}
 
 		@Override
 		public void visitRestItem(final RestItem restItem) {
 			rest.set(restItem);
-			durRest.set(restItem.getRestDuration().getDuration());
+			durRest.set(restItem.getItemDuration().getDuration());
 		}
 
 	}
