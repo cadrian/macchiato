@@ -47,4 +47,6 @@ public interface MusicalEvent {
 
 	StaffEditor getStaff();
 
+	boolean isTimeless();
+
 }

@@ -26,7 +26,9 @@ class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
 			final ConstraintNode<MusicalEvent> right, final double zoom) {
 		this.left = left;
 		this.right = right;
-		minDistance = left.getObject().getPreferredWidth(zoom) + zoom / 10;
+		final boolean leftIsTimeless = left.getObject().isTimeless();
+		final boolean rightIsTimeless = right.getObject().isTimeless();
+		minDistance = left.getObject().getPreferredWidth(zoom) + zoom / (leftIsTimeless == rightIsTimeless ? 10 : 2);
 	}
 
 	@Override

@@ -57,9 +57,7 @@ public class ScoreEditor extends JComponent {
 	private final AtomicBoolean triggerComputePreferredSize = new AtomicBoolean();
 	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
 
-	// Default zoom is 50.0 (default staff size is twice that number => 100. That
-	// will change later.)
-	public static final double DEFAULT_ZOOM = 50.0;
+	public static final double DEFAULT_ZOOM = 35.0;
 	private final double zoom = DEFAULT_ZOOM;
 
 	private final class KeyActionsImpl implements KeyActions {

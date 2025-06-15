@@ -29,11 +29,17 @@ class MusicalEventsConstraintSamePosition implements Constraint<MusicalEvent> {
 
 	@Override
 	public boolean solve() {
+		final boolean result;
 		if (right.getPosition() < left.getPosition()) {
 			right.setPosition(left.getPosition());
-			return true;
+			result = true;
+		} else if (left.getPosition() < right.getPosition()) {
+			left.setPosition(right.getPosition());
+			result = true;
+		} else {
+			result = false;
 		}
-		return false;
+		return result;
 	}
 
 	@Override

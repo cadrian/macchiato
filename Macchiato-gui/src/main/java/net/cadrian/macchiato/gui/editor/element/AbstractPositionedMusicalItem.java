@@ -84,7 +84,8 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 		return itemPosition;
 	}
 
-	protected void drawExtraGlyphs(final Graphics2D g2, final double x, final double y, int pos, final double zoom) {
+	protected void drawExtraGlyphs(final Graphics2D g2, final double x, final double y, final int pos,
+			final double zoom) {
 		if (extraGlyphs != null) {
 			final double extraposx0 = x + position + zoom / 10;
 			final double extraw = EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 20;

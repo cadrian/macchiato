@@ -38,11 +38,8 @@ public final class EditorUtils {
 	}
 
 	public static double getDurationWidth(final long duration, final double zoom) {
-		// LOGGER.debug("<-- duration={} zoom={}", duration, zoom);
 		final double dur = Math.sqrt(duration);
-		final double result = Math.max(zoom / 10, dur * zoom / 100);
-		// LOGGER.debug("--> dur={} result={}", dur, result);
-		return result;
+		return Math.max(zoom / 10, dur * zoom / 100);
 	}
 
 	public static double getWidth(final String string, final MusicFont musicFont, final double zoom) {

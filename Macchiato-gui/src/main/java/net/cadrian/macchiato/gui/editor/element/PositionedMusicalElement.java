@@ -73,6 +73,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		visitor.visitPositionedMusicalElement(this);
 	}
 
+	@Override
+	public boolean isTimeless() {
+		return false;
+	}
+
 	public BeamGroup createBeamGroup() {
 		beamGroup = new BeamGroup();
 		beamGroup.addNote(this);

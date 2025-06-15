@@ -27,6 +27,11 @@ abstract class AbstractTimelessMusicalElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public boolean isTimeless() {
+		return true;
+	}
+
+	@Override
 	public String toString() {
 		return "AbstractTimelessMusicalElement [toString()=" + super.toString() + "]";
 	}

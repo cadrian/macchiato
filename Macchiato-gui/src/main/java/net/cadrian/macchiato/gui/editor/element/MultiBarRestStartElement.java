@@ -99,6 +99,11 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
+	public boolean isTimeless() {
+		return true;
+	}
+
+	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
