@@ -59,10 +59,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicReference<NoteDuration> durationRest = new AtomicReference<>();
 	private final MusicFont musicFont;
 	private final Integer stemLength;
-	private BeamGroup beamGroup;
+	private MusicalElementsGroup beamGroup;
+	private MusicalElementsGroup tupletGroup;
 	private double stemUpX;
 	private double stemDownX;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
+	private String tupletGlyphs;
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength) {
 		super(startTime);
@@ -80,18 +82,34 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return false;
 	}
 
-	public BeamGroup createBeamGroup() {
-		beamGroup = new BeamGroup();
+	public MusicalElementsGroup createBeamGroup() {
+		beamGroup = new MusicalElementsGroup("beam");
 		beamGroup.addNote(this);
 		return beamGroup;
 	}
 
-	public void addToBeamGroup(final BeamGroup beamGroup) {
+	public void addToBeamGroup(final MusicalElementsGroup beamGroup) {
 		this.beamGroup = beamGroup;
 		beamGroup.addNote(this);
 	}
 
-	public BeamGroup getBeamGroup() {
+	public MusicalElementsGroup createTupletGroup() {
+		tupletGroup = new MusicalElementsGroup("tuplet");
+		tupletGroup.addNote(this);
+		return tupletGroup;
+	}
+
+	public void addToTupletGroup(final MusicalElementsGroup tupletGroup) {
+		this.tupletGroup = tupletGroup;
+		tupletGroup.addNote(this);
+	}
+
+	public void addToTupletGroup(final MusicalElementsGroup tupletGroup, final int tupletDivisor) {
+		addToTupletGroup(tupletGroup);
+		tupletGlyphs = EditorUtils.getGlyphsNumber(tupletDivisor, "tuplet", musicFont);
+	}
+
+	public MusicalElementsGroup getBeamGroup() {
 		return beamGroup;
 	}
 
@@ -217,6 +235,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			dir = "Down";
 		}
 
+		// TODO: tuplets
+		// Glyphs: tuplet0...tuplet9
+		// Drawn differently if they match exactly the beam group or not (i.e. first and
+		// last notes are identical, no matter what's in between)
+
 		final NoteDuration dur = up ? durationUp.get() : durationDown.get();
 
 		// Compensate the stem length when there is no flag
@@ -259,6 +282,24 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				}
 
 				drawBeams(g2, straightenedBeamPositions, stemWidth, beamWidth, up, zoom);
+
+				if (beamGroup.sameRange(tupletGroup)) {
+					assert tupletGlyphs != null; // because it is the end of the tuplet too
+					final BeamPosition bp0 = beamPositions.get(0);
+					final BeamPosition bpn = beamPositions.get(beamPositions.size() - 1);
+
+					final double tupletX = bp0.posx
+							+ (bpn.posx - bp0.posx - EditorUtils.getWidth(tupletGlyphs, musicFont, zoom)) / 2;
+
+					final double beamSlope = (bpn.posy1 - bp0.posy1) / (bpn.posx - bp0.posx);
+					final double tupletY = up ? posy1 + beamSlope * (bpn.posx - bp0.posx) - zoom / 10
+							: posy0 + beamSlope * (bpn.posx - bp0.posx) + zoom / 10;
+
+					final GlyphVector gv = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+							tupletGlyphs);
+					final Shape tupletShape = gv.getOutline((float) tupletX, (float) tupletY);
+					g2.fill(tupletShape);
+				}
 			}
 		} else {
 			final Rectangle2D stem = new Rectangle2D.Double(posx, posy1, stemWidth, posy0 - posy1);
@@ -373,8 +414,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			if (!first.isDefaultStem || !last.isDefaultStem) {
 				// If the first or last stem is non-default, allow contrary slope
 				slope = (up ? last.posy1 - first.posy1 : last.posy0 - first.posy0) / (last.posx - first.posx);
-				LOGGER.debug("If the first or last stem is non-default, allow contrary slope => {} vs {}",
-						noteheadSlope, slope);
 			} else {
 				boolean hasMiddleNonDefault = false;
 				for (int i = 1; i < beamPositions.size() - 1; i++) {
@@ -395,13 +434,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 						}
 					}
 					slope = count > 0 ? adjustedSlope / count : noteheadSlope;
-					LOGGER.debug("Adjust slope based on all non-default stems in the middle => {} vs {}", noteheadSlope,
-							slope);
 
 					// Ensure the slope is consistent with the notehead slope
 					if (Math.signum(slope) != Math.signum(noteheadSlope)) {
 						slope = 0; // Flatten the slope
-						LOGGER.debug("Flatten the slope => 0");
 					}
 				}
 			}
@@ -423,8 +459,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		// Bottom points of the beam (shift down by thickness)
 		final double y1b = y1 + beamWidth;
 		final double y2b = y2 + beamWidth;
-
-		LOGGER.debug("drawBeam: x1={} y1={} x2={} y2={} y1b={} y2b={}", x1, y1, x2, y2, y1b, y2b);
 
 		final Path2D.Double beam = new Path2D.Double();
 		beam.moveTo(x1, y1); // top left

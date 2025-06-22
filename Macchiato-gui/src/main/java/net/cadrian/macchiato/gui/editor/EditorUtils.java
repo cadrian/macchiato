@@ -71,4 +71,12 @@ public final class EditorUtils {
 		return position * getPixelsPerStaffSpace(musicFont, zoom) / 2;
 	}
 
+	public static String getGlyphsNumber(final int number, final String glyphPrefix, final MusicFont musicFont) {
+		final StringBuilder result = new StringBuilder();
+		for (final char c : Integer.toString(number).toCharArray()) {
+			result.append(musicFont.getGlyph(glyphPrefix + c).getCharacter());
+		}
+		return result.toString();
+	}
+
 }

@@ -50,43 +50,34 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 			glyphs = Character.toString(abGlyph.getCharacter());
 			break;
 		case STANDARD:
-			final StringBuilder numGlyphs = new StringBuilder();
-			final StringBuilder denGlyphs = new StringBuilder();
+			numGlyphs = EditorUtils.getGlyphsNumber(timeSignature.getBeats(), "timeSig", musicFont);
 
-			for (final char c : Integer.toString(timeSignature.getBeats()).toCharArray()) {
-				numGlyphs.append(musicFont.getGlyph("timeSig" + c).getCharacter());
-			}
 			switch (timeSignature.getBeatValue()) {
 			case WHOLE:
-				denGlyphs.append(musicFont.getGlyph("timeSig1").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(1, "timeSig", musicFont);
 				break;
 			case HALF:
-				denGlyphs.append(musicFont.getGlyph("timeSig2").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(2, "timeSig", musicFont);
 				break;
 			case QUARTER:
-				denGlyphs.append(musicFont.getGlyph("timeSig4").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(4, "timeSig", musicFont);
 				break;
 			case EIGHTH:
-				denGlyphs.append(musicFont.getGlyph("timeSig8").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(8, "timeSig", musicFont);
 				break;
 			case SIXTEENTH:
-				denGlyphs.append(musicFont.getGlyph("timeSig1").getCharacter());
-				denGlyphs.append(musicFont.getGlyph("timeSig6").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(16, "timeSig", musicFont);
 				break;
 			case THIRTY_SECOND:
-				denGlyphs.append(musicFont.getGlyph("timeSig3").getCharacter());
-				denGlyphs.append(musicFont.getGlyph("timeSig2").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(32, "timeSig", musicFont);
 				break;
 			case SIXTY_FOURTH:
-				denGlyphs.append(musicFont.getGlyph("timeSig6").getCharacter());
-				denGlyphs.append(musicFont.getGlyph("timeSig4").getCharacter());
+				denGlyphs = EditorUtils.getGlyphsNumber(64, "timeSig", musicFont);
 				break;
 			default:
 				throw new IllegalStateException("Unsupported beat value");
 			}
 
-			this.numGlyphs = numGlyphs.toString();
-			this.denGlyphs = denGlyphs.toString();
 			glyphs = null;
 			break;
 		default:

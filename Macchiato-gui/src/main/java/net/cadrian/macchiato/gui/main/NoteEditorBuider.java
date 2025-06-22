@@ -22,11 +22,11 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
 import net.cadrian.macchiato.gui.editor.element.BarElement;
-import net.cadrian.macchiato.gui.editor.element.BeamGroup;
 import net.cadrian.macchiato.gui.editor.element.ClefElement;
 import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
+import net.cadrian.macchiato.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiato.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiato.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiato.gui.editor.element.PositionedMusicalElement;
@@ -43,6 +43,7 @@ import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StemDirection;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
+import net.cadrian.macchiato.nwc.model.TupletPosition;
 import net.cadrian.macchiato.nwc.model.VisitableElementVisitor;
 
 class NoteEditorBuider implements VisitableElementVisitor {
@@ -55,7 +56,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	private ClefElement lastClef;
 	private KeySignatureElement lastKeySignature;
-	private BeamGroup currentBeamGroup;
+	private MusicalElementsGroup currentBeamGroup;
+	private MusicalElementsGroup currentTupletGroup;
 
 	private long time;
 	private boolean bar;
@@ -157,6 +159,22 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			case END:
 				newNote.addToBeamGroup(currentBeamGroup);
 				currentBeamGroup = null;
+				break;
+			}
+		}
+
+		final TupletPosition tupletPosition = note.getDuration().getTupletPosition();
+		if (tupletPosition != null) {
+			switch (tupletPosition) {
+			case FIRST:
+				currentTupletGroup = newNote.createTupletGroup();
+				break;
+			case MIDDLE:
+				newNote.addToTupletGroup(currentTupletGroup);
+				break;
+			case END:
+				newNote.addToTupletGroup(currentTupletGroup, note.getDuration().getTupletDivisor());
+				currentTupletGroup = null;
 				break;
 			}
 		}
