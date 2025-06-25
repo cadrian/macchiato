@@ -41,10 +41,16 @@ public class MusicalElementsGroup {
 	}
 
 	public boolean sameRange(final MusicalElementsGroup other) {
-		if (group.isEmpty()) {
-			return other.group.isEmpty();
+		if (other == null) {
+			return false;
 		}
-		if (other.group.isEmpty()) {
+		if (group == null) {
+			return other.group == null;
+		}
+		if (group.isEmpty()) {
+			return other.group != null && other.group.isEmpty();
+		}
+		if (other.group == null || other.group.isEmpty()) {
 			return false;
 		}
 		final PositionedMusicalElement f1 = group.get(0);
