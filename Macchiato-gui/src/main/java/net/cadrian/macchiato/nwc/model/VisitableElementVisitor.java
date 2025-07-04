@@ -34,4 +34,6 @@ public interface VisitableElementVisitor {
 
 	void visitTimeSignature(TimeSignature timeSignature);
 
+	void visitChord(Chord chord);
+
 }

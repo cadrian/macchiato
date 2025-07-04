@@ -15,14 +15,16 @@
  */
 package net.cadrian.macchiato.nwc.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public abstract class VisibleElement implements VisitableElement {
 
 	private Visibility visibility;
 	private String color;
-	private int position;
+	private final List<Integer> positions = new ArrayList<>();
 
 	protected VisibleElement() {
-
 	}
 
 	public Visibility getVisibility() {
@@ -41,18 +43,34 @@ public abstract class VisibleElement implements VisitableElement {
 		this.color = color;
 	}
 
-	public int getPosition() {
-		return position;
+	public int getPosition(final int index) {
+		return index < positions.size() ? positions.get(index) : 0;
 	}
 
-	public void setPosition(final int position) {
-		this.position = position;
+	public void setPosition(final int index, final int position) {
+		if (index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		while (positions.size() < index) {
+			positions.add(0);
+		}
+		positions.add(index, position);
 	}
 
 	void copy(final VisibleElement element) {
 		visibility = element.visibility;
 		color = element.color;
-		position = element.position;
+		positions.addAll(element.positions);
+	}
+
+	protected int maxPositionSize() {
+		return 1;
+	}
+
+	@Override
+	public String toString() {
+		return "VisibleElement [visibility=" + visibility + ", color=" + color + ", positions=" + positions + ", "
+				+ super.toString() + "]";
 	}
 
 }

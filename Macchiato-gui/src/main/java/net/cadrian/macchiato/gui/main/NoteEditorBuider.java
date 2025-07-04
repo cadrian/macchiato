@@ -34,6 +34,7 @@ import net.cadrian.macchiato.gui.editor.element.RestItem;
 import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.BeamPosition;
+import net.cadrian.macchiato.nwc.model.Chord;
 import net.cadrian.macchiato.nwc.model.Clef;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
@@ -87,6 +88,83 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			staff.getClosingBar().accept(this);
 		}
 	}
+	
+	@Override
+	public void visitChord(Chord chord) {
+		LOGGER.debug("    Chord: {}", chord);
+		// TODO Auto-generated method stub
+		// For now, just display the first note
+
+		final StemPosition stemPosition;
+		final StemDirection stemDirection;
+		switch (chord.getDuration().getDuration()) {
+		case WHOLE:
+			stemPosition = null;
+			stemDirection = null;
+			break;
+		default:
+			stemDirection = chord.getStemDirection();
+			switch (stemDirection) {
+			case DOWN:
+				stemPosition = StemPosition.LEFT;
+				break;
+			case UP:
+				stemPosition = StemPosition.RIGHT;
+				break;
+			case AUTO:
+				if (chord.getPosition(0) > 4) {
+					stemPosition = StemPosition.LEFT;
+				} else {
+					stemPosition = StemPosition.RIGHT;
+				}
+				break;
+			default:
+				throw new IllegalStateException("unexpected stem direction");
+			}
+		}
+
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength());
+		staffEditor.addElement(newNote);
+
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(0), chord.getDuration(),
+				chord.getAccidental(0), chord.isCourtesyAccidental(0), stemPosition, chord.getStemDirection());
+		newNote.addItem(noteHeadItem);
+
+		final BeamPosition beam = chord.getBeamPosition();
+		if (beam != null) {
+			switch (beam) {
+			case FIRST:
+				currentBeamGroup = newNote.createBeamGroup();
+				break;
+			case MIDDLE:
+				newNote.addToBeamGroup(currentBeamGroup);
+				break;
+			case END:
+				newNote.addToBeamGroup(currentBeamGroup);
+				currentBeamGroup = null;
+				break;
+			}
+		}
+
+		final TupletPosition tupletPosition = chord.getDuration().getTupletPosition();
+		if (tupletPosition != null) {
+			switch (tupletPosition) {
+			case FIRST:
+				currentTupletGroup = newNote.createTupletGroup();
+				break;
+			case MIDDLE:
+				newNote.addToTupletGroup(currentTupletGroup);
+				break;
+			case END:
+				newNote.addToTupletGroup(currentTupletGroup, chord.getDuration().getTupletDivisor());
+				currentTupletGroup = null;
+				break;
+			}
+		}
+
+		time += newNote.getDuration();
+		bar = false;
+	}
 
 	@Override
 	public void visitClef(final Clef clef) {
@@ -129,7 +207,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				stemPosition = StemPosition.RIGHT;
 				break;
 			case AUTO:
-				if (note.getPosition() > 4) {
+				if (note.getPosition(0) > 4) {
 					stemPosition = StemPosition.LEFT;
 				} else {
 					stemPosition = StemPosition.RIGHT;
@@ -143,8 +221,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength());
 		staffEditor.addElement(newNote);
 
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(), note.getDuration(),
-				note.getAccidental(), note.isCourtesyAccidental(), stemPosition, note.getStemDirection());
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
+				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection());
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = note.getBeamPosition();
@@ -189,7 +267,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null);
 		staffEditor.addElement(newRest);
 
-		final RestItem restItem = new RestItem(context, rest.getPosition(), rest.getDuration(), null);
+		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);
 
 		time += newRest.getDuration();

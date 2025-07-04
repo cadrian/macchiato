@@ -37,7 +37,7 @@ public class Rest extends VisibleElement {
 
 	@Override
 	public String toString() {
-		return "Rest [duration=" + duration + "]";
+		return "Rest [duration=" + duration + ", " + super.toString() + "]";
 	}
 
 }

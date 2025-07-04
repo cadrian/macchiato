@@ -155,7 +155,7 @@ public class NwcTextParser {
 						error("Unexpected end of file after identifier in element", buffer.position()));
 			}
 			final NwcTextValue value = switch (identifier) {
-			case "Pos" -> parseSpecial(NwcTextValue.Type.POSITION, false);
+			case "Pos", "Pos2" -> parseSpecial(NwcTextValue.Type.POSITION, false);
 			case "Dur", "Dur2" -> parseSpecial(NwcTextValue.Type.DURATION, false);
 			case "Signature" -> parseSpecial(NwcTextValue.Type.SIGNATURE, false);
 			default -> parseValue(NwcTextValue.Type.SPECIAL, false);
