@@ -1,6 +1,8 @@
 package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.font.GlyphVector;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
@@ -90,9 +92,12 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 			final double extraposx0 = x + position + zoom / 10;
 			final double extraw = EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 20;
 			for (int d = 0; d < itemDuration.getDotted(); d++) {
-				final int extraposx = (int) (extraposx0 + extraw * d + .5);
-				final int extraposy = (int) (y + .5 - EditorUtils.getPosition(itemPosition + pos + 5, musicFont, zoom));
-				g2.drawString(extraGlyphs, extraposx, extraposy);
+				final double extraposx = extraposx0 + extraw * d;
+				final double extraposy = y - EditorUtils.getPosition(itemPosition + pos + 5, musicFont, zoom);
+				final GlyphVector gvExtra = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+						extraGlyphs);
+				final Shape extraShape = gvExtra.getOutline((float) extraposx, (float) extraposy);
+				g2.fill(extraShape);
 			}
 		}
 	}

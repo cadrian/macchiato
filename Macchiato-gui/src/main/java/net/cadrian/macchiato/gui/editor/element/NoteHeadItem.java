@@ -16,6 +16,8 @@
 package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.font.GlyphVector;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
@@ -96,26 +98,41 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 		// TODO get rid of int, use double always
 
-		final int posx = (int) (x + .5);
-		final int posy = (int) (y + .5 - EditorUtils.getPosition(itemPosition + 4, musicFont, zoom));
+		final double posx = x;
+		final double posy = y - EditorUtils.getPosition(itemPosition + 4, musicFont, zoom);
 
 		if (itemPosition < -4) {
 			for (int pos = -5; pos > itemPosition; pos -= 2) {
-				final int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 3, musicFont, zoom));
-				g2.drawString(ledgerLineGlyphs, posx, posLedgery);
+				final double posLedgery = y - EditorUtils.getPosition(pos + 3, musicFont, zoom);
+				final GlyphVector gvLedger = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+						ledgerLineGlyphs);
+				final Shape ledgerShape = gvLedger.getOutline((float) posx, (float) posLedgery);
+				g2.fill(ledgerShape);
 			}
 		} else if (itemPosition > 4) {
 			for (int pos = 5; pos < itemPosition; pos += 2) {
-				final int posLedgery = (int) (y + .5 - EditorUtils.getPosition(pos + 5, musicFont, zoom));
-				g2.drawString(ledgerLineGlyphs, posx, posLedgery);
+				final double posLedgery = y - EditorUtils.getPosition(pos + 5, musicFont, zoom);
+				final GlyphVector gvLedger = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+						ledgerLineGlyphs);
+				final Shape ledgerShape = gvLedger.getOutline((float) posx, (float) posLedgery);
+				g2.fill(ledgerShape);
 			}
 		}
 
 		if (accidentalGlyphs != null) {
-			g2.drawString(accidentalGlyphs, (int) (posx + position + .5), posy);
-			g2.drawString(glyphs, (int) (posx + position + accidentalOffset + .5), posy);
+			final GlyphVector gvAccidental = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+					accidentalGlyphs);
+			final Shape accidentalShape = gvAccidental.getOutline((float) (posx + position), (float) posy);
+			g2.fill(accidentalShape);
+
+			final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position + accidentalOffset),
+					(float) posy);
+			g2.fill(noteHeadShape);
 		} else {
-			g2.drawString(glyphs, (int) (posx + position + .5), posy);
+			final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
+			g2.fill(noteHeadShape);
 		}
 
 		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, zoom), y, 0, zoom);

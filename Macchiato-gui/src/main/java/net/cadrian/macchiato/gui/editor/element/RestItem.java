@@ -16,6 +16,8 @@
 package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.awt.font.GlyphVector;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
@@ -67,21 +69,26 @@ public class RestItem extends AbstractPositionedMusicalItem {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
 		g2.setFont(musicFont.getFont(zoom));
-		final int posx = (int) (x + .5);
-		final int posy = (int) (y + .5 - EditorUtils.getPosition(itemPosition + pos, musicFont, zoom));
+		final double posx = x;
+		final double posy = y - EditorUtils.getPosition(itemPosition + pos, musicFont, zoom);
 
 		// Draw the ledger line as NWC does: just as a "support" for the rest, only if
 		// it is a whole or half rest
 		switch (itemDuration.getDuration()) {
 		case WHOLE, HALF:
 			if (itemPosition < -4 || itemPosition > 4) {
-				g2.drawString(ledgerLineGlyphs, posx, posy);
+				final GlyphVector gvExtra = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+						ledgerLineGlyphs);
+				final Shape extraShape = gvExtra.getOutline((float) posx, (float) posy);
+				g2.fill(extraShape);
 			}
 		default:
 			// don't draw ledger lines for smaller rests
 		}
 
-		g2.drawString(glyphs, posx, posy);
+		final GlyphVector gvExtra = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+		final Shape extraShape = gvExtra.getOutline((float) posx, (float) posy);
+		g2.fill(extraShape);
 
 		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, zoom), y, pos - 4, zoom);
 	}
