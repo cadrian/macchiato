@@ -13,10 +13,10 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.ClazsMethod;
+import net.cadrian.macchiato.interpreter.ClassMethod;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
@@ -25,9 +25,9 @@ import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
 class MethodFunction implements Function {
 
-	private final ClazsMethod method;
+	private final ClassMethod method;
 
-	MethodFunction(final ClazsMethod method) {
+	MethodFunction(final ClassMethod method) {
 		this.method = method;
 	}
 
@@ -58,7 +58,7 @@ class MethodFunction implements Function {
 
 	@Override
 	public void run(final Context context, final Position position) {
-		method.run(((ClazsContext) context).getTarget(), context, position);
+		method.run(((ClassDefinitionContext) context).getTarget(), context, position);
 	}
 
 }

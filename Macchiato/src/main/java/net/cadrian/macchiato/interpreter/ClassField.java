@@ -15,14 +15,12 @@
  */
 package net.cadrian.macchiato.interpreter;
 
-import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.core.Context;
+import net.cadrian.macchiato.interpreter.core.classdef.MacClassObject;
+import net.cadrian.macchiato.interpreter.objects.MacObject;
 
-public interface ClazsConstructor extends Function {
+@SuppressWarnings("PMD.ImplicitFunctionalInterface")
+public interface ClassField extends Field<MacClassObject, MacObject> {
 
-	Clazs getTargetClazs();
-
-	@Override
-	void run(Context context, Position position);
+	ClassDefinition getTargetClassDefinition();
 
 }

@@ -13,7 +13,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,10 +25,10 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiato.interpreter.Clazs;
-import net.cadrian.macchiato.interpreter.ClazsConstructor;
-import net.cadrian.macchiato.interpreter.ClazsField;
-import net.cadrian.macchiato.interpreter.ClazsMethod;
+import net.cadrian.macchiato.interpreter.ClassConstructor;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
+import net.cadrian.macchiato.interpreter.ClassField;
+import net.cadrian.macchiato.interpreter.ClassMethod;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
@@ -37,36 +37,36 @@ import net.cadrian.macchiato.ruleset.ast.Expression;
 import net.cadrian.macchiato.ruleset.ast.Inheritance;
 import net.cadrian.macchiato.ruleset.ast.Inheritance.Parent;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedClazz;
+import net.cadrian.macchiato.ruleset.ast.Ruleset.ResolvedClass;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
 @SuppressWarnings("PMD.GodClass")
-public class ClazzClazs implements Clazs {
+public class ClassDefinitionImpl implements ClassDefinition {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(ClazzClazs.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(ClassDefinitionImpl.class);
 
 	private final Ruleset ruleset;
 	private final Identifier name;
 	private final Expression invariant;
 	private final Map<Identifier, MethodDefinition> methods = new LinkedHashMap<>();
 	private final Map<Identifier, FieldDefinition> fields = new LinkedHashMap<>();
-	private final ClazsConstructor constructor;
+	private final ClassConstructor constructor;
 
-	private final Set<ClazzClazs> parents = new LinkedHashSet<>();
-	private final Set<Clazs> conformanceCache = new LinkedHashSet<>();
+	private final Set<ClassDefinitionImpl> parents = new LinkedHashSet<>();
+	private final Set<ClassDefinition> conformanceCache = new LinkedHashSet<>();
 
 	@FunctionalInterface
 	public interface ClassRepository {
-		Clazs getClazs(LocalizedClazz localizedClazz);
+		ClassDefinition getClassDefinition(ResolvedClass resolvedClass);
 	}
 
 	private static class MethodDefinition {
-		final Clazs owner;
+		final ClassDefinition owner;
 		final Identifier name;
-		final ClazsMethod method;
+		final ClassMethod method;
 		final List<MethodDefinition> precursorMethods = new ArrayList<>();
 
-		MethodDefinition(final Clazs owner, final Identifier name, final ClazsMethod method) {
+		MethodDefinition(final ClassDefinition owner, final Identifier name, final ClassMethod method) {
 			this.owner = owner;
 			this.name = name;
 			this.method = method;
@@ -84,11 +84,11 @@ public class ClazzClazs implements Clazs {
 
 	private static class FieldDefinition {
 		@SuppressWarnings("unused")
-		final Clazs owner;
+		final ClassDefinition owner;
 		final Identifier name;
-		final ClazsField field;
+		final ClassField field;
 
-		FieldDefinition(final Clazs owner, final Identifier name, final ClazsField field) {
+		FieldDefinition(final ClassDefinition owner, final Identifier name, final ClassField field) {
 			this.owner = owner;
 			this.name = name;
 			this.field = field;
@@ -100,13 +100,13 @@ public class ClazzClazs implements Clazs {
 		}
 	}
 
-	public ClazzClazs(final ClassRepository repository, final LocalizedClazz localizedClazz) {
-		ruleset = localizedClazz.ruleset;
-		name = localizedClazz.clazz.name();
-		invariant = localizedClazz.clazz.getInvariant();
+	public ClassDefinitionImpl(final ClassRepository repository, final ResolvedClass resolvedClass) {
+		ruleset = resolvedClass.ruleset;
+		name = resolvedClass.clazz.name();
+		invariant = resolvedClass.clazz.getInvariant();
 
-		final Map<Identifier, Map<Clazs, MethodDefinition>> precursors = new LinkedHashMap<>();
-		final Inheritance inheritance = localizedClazz.clazz.getInheritance();
+		final Map<Identifier, Map<ClassDefinition, MethodDefinition>> precursors = new LinkedHashMap<>();
+		final Inheritance inheritance = resolvedClass.clazz.getInheritance();
 		if (inheritance != null) {
 			for (final Parent parent : inheritance.getParents()) {
 				resolve(repository, parent, precursors);
@@ -114,29 +114,29 @@ public class ClazzClazs implements Clazs {
 			LOGGER.debug("resolved precursors for {}: {}", name, precursors);
 		}
 
-		for (final Identifier field : localizedClazz.clazz.getFields()) {
+		for (final Identifier field : resolvedClass.clazz.getFields()) {
 			defineField(field);
 		}
 
-		ClazsConstructor clazsConstructor = null;
-		for (final Def def : localizedClazz.clazz.getDefs()) {
+		ClassConstructor classConstructor = null;
+		for (final Def def : resolvedClass.clazz.getDefs()) {
 			final Identifier defName = def.name();
 			if (defName.equals(name)) {
-				clazsConstructor = new ClazzClazsConstructor(this, def, defName, ruleset);
+				classConstructor = new ClassConstructorImpl(this, def, defName, ruleset);
 			} else {
 				defineMethod(precursors, def, defName);
 			}
 		}
-		for (final Map.Entry<Identifier, Map<Clazs, MethodDefinition>> precursorsEntry : precursors.entrySet()) {
+		for (final Map.Entry<Identifier, Map<ClassDefinition, MethodDefinition>> precursorsEntry : precursors
+				.entrySet()) {
 			getPrecursorMethod(precursorsEntry);
 		}
-		constructor = clazsConstructor == null ? new ClazzClazsDefaultConstructor(this, name, ruleset)
-				: clazsConstructor;
+		constructor = classConstructor == null ? new ClassDefaultConstructor(this, name, ruleset) : classConstructor;
 	}
 
 	private void defineField(final Identifier field) {
 		final FieldDefinition newDefinition = new FieldDefinition(this, field,
-				new ClazzClazsField(this, field, ruleset));
+				new ClassFieldImpl(this, field, ruleset));
 		final FieldDefinition parentDefinition = fields.put(field, newDefinition);
 		if (parentDefinition != null) {
 			throw new InterpreterException("Field already exists: " + field.getName(), parentDefinition.name.position(),
@@ -144,11 +144,11 @@ public class ClazzClazs implements Clazs {
 		}
 	}
 
-	private void defineMethod(final Map<Identifier, Map<Clazs, MethodDefinition>> precursors, final Def def,
+	private void defineMethod(final Map<Identifier, Map<ClassDefinition, MethodDefinition>> precursors, final Def def,
 			final Identifier defName) {
-		final ClazzClazsMethod method = new ClazzClazsMethod(this, def, defName, ruleset);
+		final ClassMethodImpl method = new ClassMethodImpl(this, def, defName, ruleset);
 		final MethodDefinition newDefinition = new MethodDefinition(this, defName, method);
-		final Map<Clazs, MethodDefinition> precursorDefinitions = precursors.remove(defName);
+		final Map<ClassDefinition, MethodDefinition> precursorDefinitions = precursors.remove(defName);
 		if (precursorDefinitions != null) {
 			for (final MethodDefinition precursorDefinition : precursorDefinitions.values()) {
 				final Class<? extends MacObject>[] precursorArgTypes = precursorDefinition.method.getArgTypes();
@@ -161,17 +161,19 @@ public class ClazzClazs implements Clazs {
 
 				newDefinition.addPrecursorMethod(precursorDefinition);
 
-				final MethodDefinition precursor = ((ClazzClazs) precursorDefinition.owner).methods.get(defName);
-				method.addPrecursor((ClazzClazsMethod) precursor.method);
+				final MethodDefinition precursor = ((ClassDefinitionImpl) precursorDefinition.owner).methods
+						.get(defName);
+				method.addPrecursor((ClassMethodImpl) precursor.method);
 			}
 		}
 		methods.put(defName, newDefinition);
 	}
 
-	private void getPrecursorMethod(final Map.Entry<Identifier, Map<Clazs, MethodDefinition>> precursorsEntry) {
+	private void getPrecursorMethod(
+			final Map.Entry<Identifier, Map<ClassDefinition, MethodDefinition>> precursorsEntry) {
 		final Identifier methodName = precursorsEntry.getKey();
 		MethodDefinition concretePrecursorMethod = null;
-		for (MethodDefinition precursorMethod : precursorsEntry.getValue().values()) {
+		for (final MethodDefinition precursorMethod : precursorsEntry.getValue().values()) {
 			LOGGER.debug("Checking method: {}", precursorMethod);
 			if (precursorMethod.method.isConcrete()) {
 				if (concretePrecursorMethod != null) {
@@ -202,34 +204,35 @@ public class ClazzClazs implements Clazs {
 	}
 
 	private void resolve(final ClassRepository repository, final Parent parent,
-			final Map<Identifier, Map<Clazs, MethodDefinition>> precursors) {
+			final Map<Identifier, Map<ClassDefinition, MethodDefinition>> precursors) {
 		final Identifier[] parentName = parent.getName();
 		final int n = parentName.length - 1;
-		Ruleset localizedRuleset = ruleset;
+		Ruleset resolvedRuleset = ruleset;
 		for (int i = 0; i < n; i++) {
-			localizedRuleset = localizedRuleset.getRuleset(parentName[i]);
-			if (localizedRuleset == null) {
+			resolvedRuleset = resolvedRuleset.getRuleset(parentName[i]);
+			if (resolvedRuleset == null) {
 				throw new InterpreterException(
 						"Class not found (unknown ruleset " + parentName[i].getName() + " in "
 								+ dottedName(parentName, i) + "): " + dottedName(parentName, parentName.length),
 						parent.position());
 			}
 		}
-		final LocalizedClazz localizedClazz = localizedRuleset.getClazz(parentName[n]);
-		if (localizedClazz == null) {
+		final ResolvedClass resolvedClass = resolvedRuleset.resolveClass(parentName[n]);
+		if (resolvedClass == null) {
 			throw new InterpreterException("Class not found: " + dottedName(parentName, parentName.length),
 					parent.position());
 		}
-		final ClazzClazs parentClazs = (ClazzClazs) repository.getClazs(localizedClazz);
-		parents.add(parentClazs);
-		conformanceCache.add(parentClazs);
+		final ClassDefinitionImpl parentClassDefinition = (ClassDefinitionImpl) repository
+				.getClassDefinition(resolvedClass);
+		parents.add(parentClassDefinition);
+		conformanceCache.add(parentClassDefinition);
 
-		for (final FieldDefinition fieldDefinition : parentClazs.fields.values()) {
+		for (final FieldDefinition fieldDefinition : parentClassDefinition.fields.values()) {
 			resolveParentField(fieldDefinition);
 		}
 
-		for (final MethodDefinition methodDefinition : parentClazs.methods.values()) {
-			resolveParentMethod(parent, precursors, parentClazs, methodDefinition);
+		for (final MethodDefinition methodDefinition : parentClassDefinition.methods.values()) {
+			resolveParentMethod(parent, precursors, parentClassDefinition, methodDefinition);
 		}
 	}
 
@@ -243,13 +246,14 @@ public class ClazzClazs implements Clazs {
 	}
 
 	private void resolveParentMethod(final Parent parent,
-			final Map<Identifier, Map<Clazs, MethodDefinition>> precursors, final ClazzClazs parentClazs,
-			final MethodDefinition methodDefinition) {
+			final Map<Identifier, Map<ClassDefinition, MethodDefinition>> precursors,
+			final ClassDefinitionImpl parentClassDefinition, final MethodDefinition methodDefinition) {
 		final Identifier methodName = methodDefinition.name;
-		final Map<Clazs, MethodDefinition> newPrecursorMethods = new LinkedHashMap<>();
-		final Map<Clazs, MethodDefinition> precursorMethods = precursors.putIfAbsent(methodName, newPrecursorMethods);
+		final Map<ClassDefinition, MethodDefinition> newPrecursorMethods = new LinkedHashMap<>();
+		final Map<ClassDefinition, MethodDefinition> precursorMethods = precursors.putIfAbsent(methodName,
+				newPrecursorMethods);
 		if (precursorMethods == null) {
-			newPrecursorMethods.put(parentClazs, methodDefinition);
+			newPrecursorMethods.put(parentClassDefinition, methodDefinition);
 		} else {
 			final MethodDefinition precursorDefinition = precursorMethods.values().iterator().next();
 			final Class<? extends MacObject>[] precursorArgTypes = precursorDefinition.method.getArgTypes();
@@ -260,7 +264,7 @@ public class ClazzClazs implements Clazs {
 						precursorDefinition.name.position(), methodName.position(), parent.position());
 			}
 
-			precursorMethods.put(parentClazs, methodDefinition);
+			precursorMethods.put(parentClassDefinition, methodDefinition);
 		}
 	}
 
@@ -275,30 +279,30 @@ public class ClazzClazs implements Clazs {
 	}
 
 	@Override
-	public ClazsConstructor getConstructor() {
+	public ClassConstructor getConstructor() {
 		return constructor;
 	}
 
 	@Override
-	public ClazsField getField(final Ruleset ruleset, final Identifier name) {
+	public ClassField getField(final Ruleset ruleset, final Identifier name) {
 		final FieldDefinition result = fields.get(name);
 		return result == null ? null : result.field;
 	}
 
 	@Override
-	public ClazsMethod getMethod(final Ruleset ruleset, final Identifier name) {
+	public ClassMethod getMethod(final Ruleset ruleset, final Identifier name) {
 		final MethodDefinition result = methods.get(name);
 		return result == null ? null : result.method;
 	}
 
 	@Override
-	public boolean conformsTo(final Clazs clazs) {
-		if (conformanceCache.contains(clazs)) {
+	public boolean conformsTo(final ClassDefinition classdef) {
+		if (conformanceCache.contains(classdef)) {
 			return true;
 		}
-		for (final Clazs c : conformanceCache) {
-			if (c.conformsTo(clazs)) {
-				conformanceCache.add(clazs);
+		for (final ClassDefinition c : conformanceCache) {
+			if (c.conformsTo(classdef)) {
+				conformanceCache.add(classdef);
 				return true;
 			}
 		}
@@ -307,12 +311,12 @@ public class ClazzClazs implements Clazs {
 
 	@Override
 	public String toString() {
-		return "{ClazzClazs name=" + name + " fields=" + fields + " methods=" + methods + "}";
+		return "{ClassDefinitionImpl name=" + name + " fields=" + fields + " methods=" + methods + "}";
 	}
 
 	void checkInvariant(final Context context) {
 		context.checkContract(invariant, name.getName() + " invariant");
-		for (final ClazzClazs parent : parents) {
+		for (final ClassDefinitionImpl parent : parents) {
 			parent.checkInvariant(context);
 		}
 	}

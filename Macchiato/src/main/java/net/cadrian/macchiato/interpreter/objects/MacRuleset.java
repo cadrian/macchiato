@@ -24,7 +24,7 @@ import net.cadrian.macchiato.interpreter.Method;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.interpreter.core.DefFunction;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedDef;
+import net.cadrian.macchiato.ruleset.ast.Ruleset.ResolvedDef;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
 public class MacRuleset implements MacObject {
@@ -37,7 +37,7 @@ public class MacRuleset implements MacObject {
 
 		private final DefFunction def;
 
-		RulesetMethod(final LocalizedDef def) {
+		RulesetMethod(final ResolvedDef def) {
 			this.def = new DefFunction(def);
 		}
 
@@ -100,7 +100,7 @@ public class MacRuleset implements MacObject {
 	@Override
 	public <T extends MacObject> Method<T> getMethod(final Ruleset ruleset, final Identifier name) {
 		return (Method<T>) methods.computeIfAbsent(name, n -> {
-			final LocalizedDef def = this.ruleset.getDef(name);
+			final ResolvedDef def = this.ruleset.resolveDef(name);
 			if (def != null) {
 				return new RulesetMethod(def);
 			}

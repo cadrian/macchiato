@@ -455,7 +455,7 @@ public class RulesetParser {
 
 		return switch (name) {
 		case "do" -> // TODO return parseDo();
-		throw new ParserException(error("not yet implemented"));
+			throw new ParserException(error("not yet implemented"));
 		case "emit" -> {
 			final Emit result = parseEmit(position);
 			LOGGER.debug("--> {}", result);
@@ -487,7 +487,7 @@ public class RulesetParser {
 			yield result;
 		}
 		case "switch" -> // TODO return parseSwitch();
-		throw new ParserException(error("not yet implemented"));
+			throw new ParserException(error("not yet implemented"));
 		case "while" -> {
 			final While result = parseWhile(position);
 			LOGGER.debug("--> {}", result);
@@ -1517,8 +1517,9 @@ public class RulesetParser {
 
 	private boolean isReserved(final String identifier) {
 		return switch (identifier) {
-		case "and", "as", "at", "case", "class", "def", "default", "do", "else", "emit", "ensures", "exists", "false", "for", "if", "import", "in", "local", "next", "not", "old", "or", "requires", "Result", "switch", "true", "where",
-				"while", "xor" ->
+		case "and", "as", "at", "case", "class", "def", "default", "do", "else", "emit", "ensures", "exists", "false",
+				"for", "if", "import", "in", "local", "next", "not", "old", "or", "requires", "Result", "switch",
+				"true", "where", "while", "xor" ->
 			true;
 		default -> false;
 		};

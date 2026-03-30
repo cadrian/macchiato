@@ -15,21 +15,14 @@
  */
 package net.cadrian.macchiato.interpreter;
 
-import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
+import net.cadrian.macchiato.common.parser.Position;
+import net.cadrian.macchiato.interpreter.core.Context;
 
-public interface Clazs {
+public interface ClassConstructor extends Function {
 
-	Identifier name();
+	ClassDefinition getTargetClassDefinition();
 
-	Ruleset getRuleset();
-
-	ClazsConstructor getConstructor();
-
-	ClazsField getField(Ruleset ruleset, Identifier name);
-
-	ClazsMethod getMethod(Ruleset ruleset, Identifier name);
-
-	boolean conformsTo(Clazs clazs);
+	@Override
+	void run(Context context, Position position);
 
 }

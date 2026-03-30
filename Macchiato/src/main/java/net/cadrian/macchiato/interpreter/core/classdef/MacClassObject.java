@@ -13,38 +13,38 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import net.cadrian.macchiato.interpreter.Clazs;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Method;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-public class MacClazsObject implements MacObject {
+public class MacClassObject implements MacObject {
 
-	private final Clazs clazs;
+	private final ClassDefinition classdef;
 	private final Map<String, MacObject> fieldValues = new LinkedHashMap<>();
 
-	public MacClazsObject(final Clazs clazs) {
-		this.clazs = clazs;
+	public MacClassObject(final ClassDefinition classdef) {
+		this.classdef = classdef;
 	}
 
 	@SuppressWarnings("unchecked")
 	@Override
 	public <T extends MacObject, R extends MacObject> Field<T, R> getField(final Ruleset ruleset,
 			final Identifier name) {
-		return (Field<T, R>) clazs.getField(ruleset, name);
+		return (Field<T, R>) classdef.getField(ruleset, name);
 	}
 
 	@SuppressWarnings("unchecked")
 	@Override
 	public <T extends MacObject> Method<T> getMethod(final Ruleset ruleset, final Identifier name) {
-		return (Method<T>) clazs.getMethod(ruleset, name);
+		return (Method<T>) classdef.getMethod(ruleset, name);
 	}
 
 	@Override

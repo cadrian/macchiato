@@ -15,11 +15,11 @@
  */
 package net.cadrian.macchiato.interpreter;
 
-import net.cadrian.macchiato.interpreter.core.clazs.MacClazsObject;
+import net.cadrian.macchiato.interpreter.core.classdef.MacClassObject;
 
-public interface ClazsMethod extends Method<MacClazsObject> {
+public interface ClassMethod extends Method<MacClassObject> {
 
-	Clazs getTargetClazs();
+	ClassDefinition getTargetClassDefinition();
 
 	boolean isConcrete();
 

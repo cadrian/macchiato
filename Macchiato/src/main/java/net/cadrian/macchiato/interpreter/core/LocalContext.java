@@ -25,7 +25,7 @@ import javax.sound.midi.MidiMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiato.interpreter.Clazs;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
 import net.cadrian.macchiato.interpreter.ContractException;
 import net.cadrian.macchiato.interpreter.Event;
 import net.cadrian.macchiato.interpreter.Function;
@@ -92,10 +92,10 @@ public class LocalContext extends Context {
 	}
 
 	@Override
-	protected Clazs getUncachedClazs(final Ruleset ruleset, final Identifier name) {
-		final Clazs result = super.getUncachedClazs(ruleset, name);
+	protected ClassDefinition getUncachedClassDefinition(final Ruleset ruleset, final Identifier name) {
+		final ClassDefinition result = super.getUncachedClassDefinition(ruleset, name);
 		if (result == null) {
-			return parent.getClazs(name);
+			return parent.getClassDefinition(name);
 		}
 		return result;
 	}

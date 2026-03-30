@@ -18,13 +18,13 @@ package net.cadrian.macchiato.interpreter.core;
 import java.util.Arrays;
 
 import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.Clazs;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.FormalArgs;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedDef;
+import net.cadrian.macchiato.ruleset.ast.Ruleset.ResolvedDef;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
 public class DefFunction implements Function {
@@ -33,12 +33,12 @@ public class DefFunction implements Function {
 	private static final Class<? extends MacObject>[] NO_ARG_TYPES = (Class<? extends MacObject>[]) new Class<?>[0];
 	private static final Identifier[] NO_ARG_NAMES = {};
 
-	private final LocalizedDef def;
+	private final ResolvedDef def;
 	private final Class<? extends MacObject>[] argTypes;
 	private final Identifier[] argNames;
 
 	@SuppressWarnings("unchecked")
-	public DefFunction(final LocalizedDef def) {
+	public DefFunction(final ResolvedDef def) {
 		this.def = def;
 		if (def.def != null) {
 			final FormalArgs args = def.def.getArgs();
@@ -82,8 +82,8 @@ public class DefFunction implements Function {
 	@Override
 	public void run(final Context context, final Position position) {
 		if (def.clazz != null) {
-			final Clazs clazs = context.getClazs(def);
-			clazs.getConstructor().run(context, position);
+			final ClassDefinition classdef = context.getClassDefinition(def);
+			classdef.getConstructor().run(context, position);
 		} else if (def.def == null) {
 			throw new InterpreterException("No def!!");
 		} else {

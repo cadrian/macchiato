@@ -40,7 +40,7 @@ public class Ruleset {
 
 	private List<Filter> filtersCache;
 
-	public static class LocalizedDef {
+	public static class ResolvedDef {
 		// non-null if it is a constructor
 		public final Clazz clazz;
 
@@ -50,18 +50,18 @@ public class Ruleset {
 		// always non-null
 		public final Ruleset ruleset;
 
-		LocalizedDef(final Clazz clazz, final Def def, final Ruleset ruleset) {
+		ResolvedDef(final Clazz clazz, final Def def, final Ruleset ruleset) {
 			this.clazz = clazz;
 			this.def = def;
 			this.ruleset = ruleset;
 		}
 	}
 
-	public static class LocalizedClazz {
+	public static class ResolvedClass {
 		public final Clazz clazz;
 		public final Ruleset ruleset;
 
-		LocalizedClazz(final Clazz clazz, final Ruleset ruleset) {
+		ResolvedClass(final Clazz clazz, final Ruleset ruleset) {
 			this.clazz = clazz;
 			this.ruleset = ruleset;
 		}
@@ -92,9 +92,9 @@ public class Ruleset {
 		filters.add(filter);
 	}
 
-	public LocalizedDef getDef(final Identifier name) {
+	public ResolvedDef resolveDef(final Identifier name) {
 		LOGGER.debug("<-- {}", name);
-		final LocalizedDef result;
+		final ResolvedDef result;
 		final Def def = defs.get(name);
 		if (def == null) {
 			final Clazz clazz = clazzes.get(name);
@@ -103,24 +103,24 @@ public class Ruleset {
 				result = null;
 			} else {
 				LOGGER.debug("def {} is a constructor in ruleset {}", name, path);
-				result = new LocalizedDef(clazz, clazz.getDef(name), this);
+				result = new ResolvedDef(clazz, clazz.getDef(name), this);
 			}
 		} else {
-			result = new LocalizedDef(null, def, this);
+			result = new ResolvedDef(null, def, this);
 		}
 		LOGGER.debug("--> {}", result);
 		return result;
 	}
 
-	public LocalizedClazz getClazz(final Identifier name) {
+	public ResolvedClass resolveClass(final Identifier name) {
 		LOGGER.debug("<-- {}", name);
-		final LocalizedClazz result;
+		final ResolvedClass result;
 		final Clazz clazz = clazzes.get(name);
 		if (clazz == null) {
 			LOGGER.debug("class {} not found in ruleset {}", name, path);
 			result = null;
 		} else {
-			result = new LocalizedClazz(clazz, this);
+			result = new ResolvedClass(clazz, this);
 		}
 		LOGGER.debug("--> {}", result);
 		return result;

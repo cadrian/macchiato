@@ -23,19 +23,19 @@ import javax.sound.midi.MidiMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiato.interpreter.Clazs;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
 import net.cadrian.macchiato.interpreter.ContractException;
 import net.cadrian.macchiato.interpreter.Event;
 import net.cadrian.macchiato.interpreter.Function;
-import net.cadrian.macchiato.interpreter.core.clazs.ClazzClazs;
+import net.cadrian.macchiato.interpreter.core.classdef.ClassDefinitionImpl;
 import net.cadrian.macchiato.interpreter.objects.MacNumber;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.midi.Message;
 import net.cadrian.macchiato.ruleset.ast.Expression;
 import net.cadrian.macchiato.ruleset.ast.Instruction;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
-import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedClazz;
-import net.cadrian.macchiato.ruleset.ast.Ruleset.LocalizedDef;
+import net.cadrian.macchiato.ruleset.ast.Ruleset.ResolvedClass;
+import net.cadrian.macchiato.ruleset.ast.Ruleset.ResolvedDef;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 import net.cadrian.macchiato.ruleset.ast.expression.TypedExpression;
 
@@ -44,7 +44,7 @@ public abstract class Context {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Context.class);
 
 	private final Map<Identifier, Function> functions = new LinkedHashMap<>();
-	private final Map<Identifier, Clazs> clazses = new LinkedHashMap<>();
+	private final Map<Identifier, ClassDefinition> classdefs = new LinkedHashMap<>();
 
 	abstract Ruleset getRuleset();
 
@@ -90,28 +90,28 @@ public abstract class Context {
 		return result;
 	}
 
-	final Clazs getClazs(final Identifier name) {
-		return getClazs(getRuleset(), name);
+	final ClassDefinition getClassDefinition(final Identifier name) {
+		return getClassDefinition(getRuleset(), name);
 	}
 
-	final Clazs getClazs(final LocalizedClazz localizedClazz) {
-		return getClazs(localizedClazz.ruleset, localizedClazz.clazz.name());
+	final ClassDefinition getClassDefinition(final ResolvedClass clazz) {
+		return getClassDefinition(clazz.ruleset, clazz.clazz.name());
 	}
 
-	final Clazs getClazs(final LocalizedDef localizedDef) {
-		return getClazs(localizedDef.ruleset, localizedDef.clazz.name());
+	final ClassDefinition getClassDefinition(final ResolvedDef resolvedDef) {
+		return getClassDefinition(resolvedDef.ruleset, resolvedDef.clazz.name());
 	}
 
-	private Clazs getClazs(final Ruleset ruleset, final Identifier name) {
+	private ClassDefinition getClassDefinition(final Ruleset ruleset, final Identifier name) {
 		LOGGER.debug("<-- {}", name);
-		final Clazs result;
-		final Clazs c = clazses.get(name);
+		final ClassDefinition result;
+		final ClassDefinition c = classdefs.get(name);
 		if (c != null) {
 			result = c;
 		} else {
-			result = getUncachedClazs(ruleset, name);
+			result = getUncachedClassDefinition(ruleset, name);
 		}
-		clazses.put(name, result);
+		classdefs.put(name, result);
 		LOGGER.debug("--> {}", result);
 		return result;
 	}
@@ -119,11 +119,11 @@ public abstract class Context {
 	protected Function getUncachedFunction(final Identifier name) {
 		LOGGER.debug("<-- {}", name);
 		final Function result;
-		final LocalizedDef def = getRuleset().getDef(name);
+		final ResolvedDef def = getRuleset().resolveDef(name);
 		if (def == null) {
-			final Clazs clazs = getClazs(name);
-			if (clazs != null) {
-				result = clazs.getConstructor();
+			final ClassDefinition classdef = getClassDefinition(name);
+			if (classdef != null) {
+				result = classdef.getConstructor();
 			} else {
 				result = null;
 			}
@@ -134,14 +134,14 @@ public abstract class Context {
 		return result;
 	}
 
-	protected Clazs getUncachedClazs(final Ruleset ruleset, final Identifier name) {
+	protected ClassDefinition getUncachedClassDefinition(final Ruleset ruleset, final Identifier name) {
 		LOGGER.debug("<-- {}", name);
-		final Clazs result;
-		final LocalizedClazz clazz = ruleset.getClazz(name);
+		final ClassDefinition result;
+		final ResolvedClass clazz = ruleset.resolveClass(name);
 		if (clazz == null) {
 			result = null;
 		} else {
-			result = new ClazzClazs(this::getClazs, clazz);
+			result = new ClassDefinitionImpl(this::getClassDefinition, clazz);
 		}
 		LOGGER.debug("--> {}", result);
 		return result;

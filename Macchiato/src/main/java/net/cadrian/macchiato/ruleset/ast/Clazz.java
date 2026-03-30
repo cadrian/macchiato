@@ -22,6 +22,10 @@ import java.util.Map;
 import net.cadrian.macchiato.common.parser.Position;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
+/**
+ * Should obviously be "Class", but that collides with the Java keyword.
+ * Represents a class definition in a ruleset.
+ */
 public class Clazz implements Node {
 
 	private final Identifier name;

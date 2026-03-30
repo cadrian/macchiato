@@ -13,9 +13,9 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
-import net.cadrian.macchiato.interpreter.ClazsMethod;
+import net.cadrian.macchiato.interpreter.ClassMethod;
 import net.cadrian.macchiato.interpreter.Field;
 import net.cadrian.macchiato.interpreter.Function;
 import net.cadrian.macchiato.interpreter.ObjectInexistentException;
@@ -25,11 +25,11 @@ import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-class ClazsContext extends LocalContext {
+class ClassDefinitionContext extends LocalContext {
 
-	private final MacClazsObject target;
+	private final MacClassObject target;
 
-	ClazsContext(final Context parent, final MacClazsObject target, final Ruleset ruleset) {
+	ClassDefinitionContext(final Context parent, final MacClassObject target, final Ruleset ruleset) {
 		super(parent, ruleset);
 		if (target == null) {
 			throw new ObjectInexistentException("BUG: Method target does not exist");
@@ -37,13 +37,13 @@ class ClazsContext extends LocalContext {
 		this.target = target;
 	}
 
-	public MacClazsObject getTarget() {
+	public MacClassObject getTarget() {
 		return target;
 	}
 
 	@Override
 	protected <T extends MacObject> T getDefault(final Identifier key) {
-		final Field<MacClazsObject, T> field = target.getField(ruleset, key);
+		final Field<MacClassObject, T> field = target.getField(ruleset, key);
 		if (field != null) {
 			return field.get(getTarget(), this, key.position());
 		}
@@ -52,7 +52,7 @@ class ClazsContext extends LocalContext {
 
 	@Override
 	protected <T extends MacObject> T setDefault(final Identifier key, final T value) {
-		final Field<MacClazsObject, T> field = target.getField(ruleset, key);
+		final Field<MacClassObject, T> field = target.getField(ruleset, key);
 		if (field != null) {
 			return field.set(getTarget(), this, key.position(), value);
 		}
@@ -61,7 +61,7 @@ class ClazsContext extends LocalContext {
 
 	@Override
 	protected Function getUncachedFunction(final Identifier name) {
-		final ClazsMethod method = (ClazsMethod) target.<MacClazsObject>getMethod(ruleset, name);
+		final ClassMethod method = (ClassMethod) target.<MacClassObject>getMethod(ruleset, name);
 		if (method != null) {
 			return new MethodFunction(method);
 		}
@@ -70,7 +70,7 @@ class ClazsContext extends LocalContext {
 
 	@Override
 	public LocalContext newLocalContext(final Ruleset ruleset) {
-		return new ClazsContext(this, target, ruleset);
+		return new ClassDefinitionContext(this, target, ruleset);
 	}
 
 }

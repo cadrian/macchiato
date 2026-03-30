@@ -15,12 +15,21 @@
  */
 package net.cadrian.macchiato.interpreter;
 
-import net.cadrian.macchiato.interpreter.core.clazs.MacClazsObject;
-import net.cadrian.macchiato.interpreter.objects.MacObject;
+import net.cadrian.macchiato.ruleset.ast.Ruleset;
+import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-@SuppressWarnings("PMD.ImplicitFunctionalInterface")
-public interface ClazsField extends Field<MacClazsObject, MacObject> {
+public interface ClassDefinition {
 
-	Clazs getTargetClazs();
+	Identifier name();
+
+	Ruleset getRuleset();
+
+	ClassConstructor getConstructor();
+
+	ClassField getField(Ruleset ruleset, Identifier name);
+
+	ClassMethod getMethod(Ruleset ruleset, Identifier name);
+
+	boolean conformsTo(ClassDefinition classdef);
 
 }

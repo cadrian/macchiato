@@ -13,24 +13,24 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.Clazs;
-import net.cadrian.macchiato.interpreter.ClazsField;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
+import net.cadrian.macchiato.interpreter.ClassField;
 import net.cadrian.macchiato.interpreter.core.Context;
 import net.cadrian.macchiato.interpreter.objects.MacObject;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-class ClazzClazsField implements ClazsField {
+class ClassFieldImpl implements ClassField {
 
-	private final ClazzClazs clazzClazs;
+	private final ClassDefinitionImpl classdef;
 	private final Identifier name;
 	private final Ruleset ruleset;
 
-	ClazzClazsField(final ClazzClazs clazzClazs, final Identifier name, final Ruleset ruleset) {
-		this.clazzClazs = clazzClazs;
+	ClassFieldImpl(final ClassDefinitionImpl classdef, final Identifier name, final Ruleset ruleset) {
+		this.classdef = classdef;
 		this.name = name;
 		this.ruleset = ruleset;
 	}
@@ -51,29 +51,29 @@ class ClazzClazsField implements ClazsField {
 	}
 
 	@Override
-	public Class<MacClazsObject> getTargetType() {
-		return MacClazsObject.class;
+	public Class<MacClassObject> getTargetType() {
+		return MacClassObject.class;
 	}
 
 	@Override
-	public Clazs getTargetClazs() {
-		return clazzClazs;
+	public ClassDefinition getTargetClassDefinition() {
+		return classdef;
 	}
 
 	@Override
-	public MacObject get(final MacClazsObject target, final Context context, final Position position) {
+	public MacObject get(final MacClassObject target, final Context context, final Position position) {
 		return target.getFieldValue(name.getName());
 	}
 
 	@Override
-	public MacObject set(final MacClazsObject target, final Context context, final Position position,
+	public MacObject set(final MacClassObject target, final Context context, final Position position,
 			final MacObject newValue) {
 		return target.setFieldValue(name.getName(), newValue);
 	}
 
 	@Override
 	public String toString() {
-		return "{ClazzClazsField name=" + name + "}";
+		return "{ClassFieldImpl name=" + name + "}";
 	}
 
 }

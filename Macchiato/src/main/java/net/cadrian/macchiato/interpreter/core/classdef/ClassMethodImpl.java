@@ -13,15 +13,15 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.Clazs;
-import net.cadrian.macchiato.interpreter.ClazsMethod;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
+import net.cadrian.macchiato.interpreter.ClassMethod;
 import net.cadrian.macchiato.interpreter.ContractException;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.core.Context;
@@ -32,19 +32,19 @@ import net.cadrian.macchiato.ruleset.ast.Instruction;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-class ClazzClazsMethod implements ClazsMethod {
+class ClassMethodImpl implements ClassMethod {
 
-	private final ClazzClazs clazzClazs;
+	private final ClassDefinitionImpl classdef;
 	private final Def def;
 	private final Identifier name;
 	private final Ruleset ruleset;
 	private final Class<? extends MacObject>[] argTypes;
 	private final Identifier[] argNames;
-	private final List<ClazzClazsMethod> precursors = new ArrayList<>();
+	private final List<ClassMethodImpl> precursors = new ArrayList<>();
 
 	@SuppressWarnings("unchecked")
-	ClazzClazsMethod(final ClazzClazs clazzClazs, final Def def, final Identifier name, final Ruleset ruleset) {
-		this.clazzClazs = clazzClazs;
+	ClassMethodImpl(final ClassDefinitionImpl classdef, final Def def, final Identifier name, final Ruleset ruleset) {
+		this.classdef = classdef;
 		this.def = def;
 		this.name = name;
 		this.ruleset = ruleset;
@@ -55,7 +55,7 @@ class ClazzClazsMethod implements ClazsMethod {
 		argNames = args.toArray();
 	}
 
-	void addPrecursor(final ClazzClazsMethod precursor) {
+	void addPrecursor(final ClassMethodImpl precursor) {
 		precursors.add(precursor);
 	}
 
@@ -85,13 +85,13 @@ class ClazzClazsMethod implements ClazsMethod {
 	}
 
 	@Override
-	public Class<MacClazsObject> getTargetType() {
-		return MacClazsObject.class;
+	public Class<MacClassObject> getTargetType() {
+		return MacClassObject.class;
 	}
 
 	@Override
-	public Clazs getTargetClazs() {
-		return clazzClazs;
+	public ClassDefinition getTargetClassDefinition() {
+		return classdef;
 	}
 
 	@Override
@@ -100,24 +100,25 @@ class ClazzClazsMethod implements ClazsMethod {
 	}
 
 	@Override
-	public void run(final MacClazsObject target, final Context context, final Position position) {
-		final ClazsContext clazsContext;
-		if (context instanceof ClazsContext && ((ClazsContext) context).getTarget().equals(target)) {
-			clazsContext = (ClazsContext) context;
+	public void run(final MacClassObject target, final Context context, final Position position) {
+		final ClassDefinitionContext classdefContext;
+		if (context instanceof ClassDefinitionContext
+				&& ((ClassDefinitionContext) context).getTarget().equals(target)) {
+			classdefContext = (ClassDefinitionContext) context;
 		} else {
-			clazsContext = new ClazsContext(context, target, ruleset);
+			classdefContext = new ClassDefinitionContext(context, target, ruleset);
 		}
 		final Instruction instruction = def.getInstruction();
 		if (instruction == null) {
 			throw new InterpreterException("Def is not concrete", def.position());
 		}
 		try {
-			evaluateOldData(clazsContext);
-			clazzClazs.checkInvariant(clazsContext);
-			checkRequires(clazsContext);
-			clazsContext.eval(instruction);
-			checkEnsures(clazsContext);
-			clazzClazs.checkInvariant(clazsContext);
+			evaluateOldData(classdefContext);
+			classdef.checkInvariant(classdefContext);
+			checkRequires(classdefContext);
+			classdefContext.eval(instruction);
+			checkEnsures(classdefContext);
+			classdef.checkInvariant(classdefContext);
 		} catch (final InterpreterException e) {
 			throw new InterpreterException(e.getMessage(), e, position);
 		}
@@ -134,7 +135,7 @@ class ClazzClazsMethod implements ClazsMethod {
 		} catch (final ContractException e) {
 			fails.add(e);
 		}
-		for (final ClazzClazsMethod precursor : precursors) {
+		for (final ClassMethodImpl precursor : precursors) {
 			try {
 				if (precursor.checkRequires(context)) {
 					ok = true;
@@ -157,21 +158,21 @@ class ClazzClazsMethod implements ClazsMethod {
 
 	private void evaluateOldData(final Context context) {
 		context.evaluateOldData(def.getEnsures());
-		for (final ClazzClazsMethod precursor : precursors) {
+		for (final ClassMethodImpl precursor : precursors) {
 			precursor.evaluateOldData(context);
 		}
 	}
 
 	private void checkEnsures(final Context context) {
 		context.checkContract(def.getEnsures(), "Ensures");
-		for (final ClazzClazsMethod precursor : precursors) {
+		for (final ClassMethodImpl precursor : precursors) {
 			precursor.checkEnsures(context);
 		}
 	}
 
 	@Override
 	public String toString() {
-		return "{ClazzClazsMethod name=" + name + " def=" + def + "}";
+		return "{ClassMethodImpl name=" + name + " def=" + def + "}";
 	}
 
 }

@@ -13,13 +13,13 @@
  * You should have received a copy of the GNU General Public License
  * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.cadrian.macchiato.interpreter.core.clazs;
+package net.cadrian.macchiato.interpreter.core.classdef;
 
 import java.util.Arrays;
 
 import net.cadrian.macchiato.common.parser.Position;
-import net.cadrian.macchiato.interpreter.Clazs;
-import net.cadrian.macchiato.interpreter.ClazsConstructor;
+import net.cadrian.macchiato.interpreter.ClassConstructor;
+import net.cadrian.macchiato.interpreter.ClassDefinition;
 import net.cadrian.macchiato.interpreter.Identifiers;
 import net.cadrian.macchiato.interpreter.InterpreterException;
 import net.cadrian.macchiato.interpreter.core.Context;
@@ -29,9 +29,9 @@ import net.cadrian.macchiato.ruleset.ast.FormalArgs;
 import net.cadrian.macchiato.ruleset.ast.Ruleset;
 import net.cadrian.macchiato.ruleset.ast.expression.Identifier;
 
-class ClazzClazsConstructor implements ClazsConstructor {
+class ClassConstructorImpl implements ClassConstructor {
 
-	private final ClazzClazs clazzClazs;
+	private final ClassDefinitionImpl classdef;
 	private final Def def;
 	private final Identifier name;
 	private final Ruleset ruleset;
@@ -39,8 +39,9 @@ class ClazzClazsConstructor implements ClazsConstructor {
 	private final Identifier[] argNames;
 
 	@SuppressWarnings("unchecked")
-	ClazzClazsConstructor(final ClazzClazs clazzClazs, final Def def, final Identifier name, final Ruleset ruleset) {
-		this.clazzClazs = clazzClazs;
+	ClassConstructorImpl(final ClassDefinitionImpl classdef, final Def def, final Identifier name,
+			final Ruleset ruleset) {
+		this.classdef = classdef;
 		this.def = def;
 		this.name = name;
 		this.ruleset = ruleset;
@@ -77,20 +78,20 @@ class ClazzClazsConstructor implements ClazsConstructor {
 	}
 
 	@Override
-	public Clazs getTargetClazs() {
-		return clazzClazs;
+	public ClassDefinition getTargetClassDefinition() {
+		return classdef;
 	}
 
 	@Override
 	public void run(final Context context, final Position position) {
-		final MacClazsObject target = new MacClazsObject(clazzClazs);
-		final ClazsContext clazsContext = new ClazsContext(context, target, ruleset);
+		final MacClassObject target = new MacClassObject(classdef);
+		final ClassDefinitionContext classdefContext = new ClassDefinitionContext(context, target, ruleset);
 		try {
 			context.evaluateOldData(def.getEnsures());
 			context.checkContract(def.getRequires(), "Requires");
-			clazsContext.eval(def.getInstruction());
+			classdefContext.eval(def.getInstruction());
 			context.checkContract(def.getEnsures(), "Ensures");
-			clazzClazs.checkInvariant(clazsContext);
+			classdef.checkInvariant(classdefContext);
 		} catch (final InterpreterException e) {
 			throw new InterpreterException(e.getMessage(), e, position);
 		}
