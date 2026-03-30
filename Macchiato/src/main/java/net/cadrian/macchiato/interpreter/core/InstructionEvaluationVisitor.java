@@ -179,7 +179,6 @@ class InstructionEvaluationVisitor implements InstructionVisitor {
 	@Override
 	public void visitFor(final For f) {
 		LOGGER.debug("<-- {}", f);
-		@SuppressWarnings("unchecked")
 		final MacContainer<? extends MacObject> loop = (MacContainer<? extends MacObject>) context
 				.eval(f.getLoop().typed(MacContainer.class));
 		if (loop != null) {
