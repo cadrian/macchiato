@@ -77,8 +77,15 @@ public class ScoreLayout {
 
 				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
 						zoom);
+				int diagIteration = 0;
 				while (musicalEventsSolver.solve()) {
 					changed = true;
+					diagIteration++;
+					if (diagIteration >= 200) {
+						System.err.println(
+								"[DIAG] BAILING OUT after " + diagIteration + " iterations to avoid a full freeze");
+						break;
+					}
 				}
 
 				if (changed) {

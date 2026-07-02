@@ -85,12 +85,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			for (int e = 0; e < ne; e++) {
 				staff.getElement(e).accept(this);
 			}
-			staff.getClosingBar().accept(this);
+			if (!bar) {
+				staff.getClosingBar().accept(this);
+			}
 		}
 	}
-	
+
 	@Override
-	public void visitChord(Chord chord) {
+	public void visitChord(final Chord chord) {
 		LOGGER.debug("    Chord: {}", chord);
 		// TODO Auto-generated method stub
 		// For now, just display the first note
