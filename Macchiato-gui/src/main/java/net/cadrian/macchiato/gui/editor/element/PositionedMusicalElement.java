@@ -285,7 +285,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				// Start by straightening the beams to have something not too ugly (and close to
 				// what I observed NWC does)
 				final List<BeamPosition> straightenedBeamPositions = straightenBeamPositions(beamPositions, beamWidth,
-						up);
+						up, zoom);
 
 				// Draw all stems
 				for (final BeamPosition bps : straightenedBeamPositions) {
@@ -427,35 +427,62 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		drawBeam(g2, bx0, by0, bx1, by1, beamWidth);
 		final int maxBeams = getMaxBeams(beamPositions);
 		if (maxBeams > 1) {
-			// draw extra beams
+			// draw extra beams (secondary beams for runs of >=2 notes at this level,
+			// beamlet stubs for isolated notes)
 			final int nb = beamPositions.size();
 			for (int b = 2; b <= maxBeams; b++) {
-				BeamPosition bps = null; // start of beam
+				int runStart = -1; // index of start of the current run
+				int runEnd = -1; // index of the last note seen so far that qualifies (n >= b)
 				for (int i = 0; i < nb; i++) {
 					final BeamPosition bpi = beamPositions.get(i);
 					if (bpi.n >= b) {
-						if (bps == null) {
-							bps = bpi; // start a new beam
-						} else {
-							// nothing to do, just going on with this beam
+						if (runStart == -1) {
+							runStart = i; // start a new run
 						}
-					} else if (bps != null) {
-						final double xs = bps.posx;
-						final double ys = (up ? bps.posy1 : bps.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
-						final double xi = bpi.posx;
-						final double yi = (up ? bpi.posy1 : bpi.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
-						drawBeam(g2, xs, ys, xi, yi, beamWidth);
-						bps = null;
+						runEnd = i;
+					} else if (runStart != -1) {
+						drawSecondaryBeamSegment(g2, beamPositions, runStart, runEnd, b, interBeamWidth, beamWidth,
+								up);
+						runStart = -1;
+						runEnd = -1;
 					}
 				}
-				if (bps != null) {
-					final double xs = bps.posx;
-					final double ys = (up ? bps.posy1 : bps.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
-					final double xn = bpn.posx;
-					final double yn = (up ? bpn.posy1 : bpn.posy0) + interBeamWidth * (up ? b - 1 : 1 - b);
-					drawBeam(g2, xs, ys, xn, yn, beamWidth);
+				if (runStart != -1) {
+					drawSecondaryBeamSegment(g2, beamPositions, runStart, runEnd, b, interBeamWidth, beamWidth, up);
 				}
 			}
+		}
+	}
+
+	/**
+	 * Draws one secondary-beam segment (or, for a run of a single note, a short
+	 * beamlet stub toward its nearest neighbour).
+	 *
+	 * @param runStart index (into beamPositions) of the first note of the run
+	 * @param runEnd   index (into beamPositions) of the last note of the run —
+	 *                 must be the last note that actually qualified for this beam
+	 *                 level, never a disqualifying one
+	 */
+	private void drawSecondaryBeamSegment(final Graphics2D g2, final List<BeamPosition> beamPositions,
+			final int runStart, final int runEnd, final int b, final double interBeamWidth, final double beamWidth,
+			final boolean up) {
+		final BeamPosition startBp = beamPositions.get(runStart);
+		final double levelOffset = interBeamWidth * (up ? b - 1 : 1 - b);
+		final double ys = (up ? startBp.posy1 : startBp.posy0) + levelOffset;
+		if (runEnd > runStart) {
+			// Two or more consecutive notes need this beam level: draw a full segment
+			// between the first and the last note that actually qualifies.
+			final BeamPosition endBp = beamPositions.get(runEnd);
+			final double ye = (up ? endBp.posy1 : endBp.posy0) + levelOffset;
+			drawBeam(g2, startBp.posx, ys, endBp.posx, ye, beamWidth);
+		} else {
+			// A single, isolated note needs this beam level: draw a short beamlet
+			// stub pointing toward its nearest neighbour in the beam group (toward
+			// the previous note, unless this is the very first note of the group).
+			final int neighbourIndex = runStart > 0 ? runStart - 1 : runStart + 1;
+			final BeamPosition neighbourBp = beamPositions.get(neighbourIndex);
+			final double stubX = startBp.posx + (neighbourBp.posx - startBp.posx) / 2.0;
+			drawBeam(g2, startBp.posx, ys, stubX, ys, beamWidth);
 		}
 	}
 
@@ -470,7 +497,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private List<BeamPosition> straightenBeamPositions(final List<BeamPosition> beamPositions, final double beamWidth,
-			final boolean up) {
+			final boolean up, final double zoom) {
 		final List<BeamPosition> result;
 
 		if (beamPositions.isEmpty()) {
@@ -520,6 +547,19 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					if (Math.signum(slope) != Math.signum(noteheadSlope)) {
 						slope = 0; // Flatten the slope
 					}
+				}
+			}
+
+			// Cap the slope so extreme intervals don't produce an overly steep beam:
+			// the total rise across the beam should not exceed about one staff space,
+			// regardless of how big the underlying pitch interval is.
+			final double dx = last.posx - first.posx;
+			if (dx != 0) {
+				final double maxSlope = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom) / dx;
+				if (slope > maxSlope) {
+					slope = maxSlope;
+				} else if (slope < -maxSlope) {
+					slope = -maxSlope;
 				}
 			}
 

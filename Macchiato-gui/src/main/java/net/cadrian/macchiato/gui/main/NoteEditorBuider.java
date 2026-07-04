@@ -15,6 +15,13 @@
  */
 package net.cadrian.macchiato.gui.main;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,10 +48,12 @@ import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
 import net.cadrian.macchiato.nwc.model.Rest;
 import net.cadrian.macchiato.nwc.model.Score;
+import net.cadrian.macchiato.nwc.model.SoundingElement;
 import net.cadrian.macchiato.nwc.model.Staff;
 import net.cadrian.macchiato.nwc.model.StemDirection;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.TupletPosition;
+import net.cadrian.macchiato.nwc.model.VisibleElement;
 import net.cadrian.macchiato.nwc.model.VisitableElementVisitor;
 
 class NoteEditorBuider implements VisitableElementVisitor {
@@ -62,6 +71,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	private long time;
 	private boolean bar;
+
+	private Map<SoundingElement, Boolean> beamGroupStemUp = new IdentityHashMap<>();
+	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private TimeSignature currentTimeSignature = new TimeSignature();
 
@@ -81,12 +93,92 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
+			beamGroupStemUp = new IdentityHashMap<>();
+			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
+			analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				staff.getElement(e).accept(this);
 			}
 			if (!bar) {
 				staff.getClosingBar().accept(this);
+			}
+		}
+	}
+
+	/**
+	 * A beam group must use a single, shared stem direction for all its notes —
+	 * never mixed per-note — or the beam/stem drawing geometry breaks down (see
+	 * design.md, "extreme-pitch-leap beam" investigation). Convention used here
+	 * (matching NWC): whichever note in the group is furthest from the middle
+	 * line (position 0) decides the direction for the whole group. Only applies
+	 * to notes whose own stem direction is AUTO — an explicit per-note
+	 * Stem=Up/Down override is still respected for that note.
+	 *
+	 * Also detects malformed beam sequences — a group that starts with First but
+	 * never reaches a proper End (e.g. ends on Middle, or the staff ends
+	 * mid-group). Real NWC would never emit such a sequence; when it happens
+	 * anyway (e.g. hand-edited or malformed input), the group is treated as if
+	 * the beam markers weren't there at all — every member note falls back to
+	 * individual flagged-note rendering instead of being drawn as a beam.
+	 */
+	private void analyzeBeamGroups(final Staff staff, final Map<SoundingElement, Boolean> stemUpResult,
+			final Set<SoundingElement> invalidResult) {
+		final List<SoundingElement> currentGroup = new ArrayList<>();
+		final int ne = staff.getElementsCount();
+		for (int e = 0; e < ne; e++) {
+			final VisibleElement element = staff.getElement(e);
+			if (!(element instanceof SoundingElement)) {
+				continue;
+			}
+			final SoundingElement sounding = (SoundingElement) element;
+			final BeamPosition beam = sounding.getBeamPosition();
+			if (beam == null) {
+				continue;
+			}
+			switch (beam) {
+			case FIRST:
+				if (!currentGroup.isEmpty()) {
+					// Previous group never reached a proper End — malformed.
+					invalidResult.addAll(currentGroup);
+				}
+				currentGroup.clear();
+				currentGroup.add(sounding);
+				break;
+			case MIDDLE:
+				currentGroup.add(sounding);
+				break;
+			case END:
+				currentGroup.add(sounding);
+				resolveBeamGroupStemDirection(currentGroup, stemUpResult);
+				currentGroup.clear();
+				break;
+			default:
+				break;
+			}
+		}
+		if (!currentGroup.isEmpty()) {
+			// Reached the end of the staff without a proper End — malformed.
+			invalidResult.addAll(currentGroup);
+		}
+	}
+
+	private void resolveBeamGroupStemDirection(final List<SoundingElement> group,
+			final Map<SoundingElement, Boolean> result) {
+		if (group.size() < 2) {
+			return; // nothing to unify
+		}
+		int furthestPosition = 0;
+		for (final SoundingElement sounding : group) {
+			final int position = sounding.getPosition(0);
+			if (Math.abs(position) > Math.abs(furthestPosition)) {
+				furthestPosition = position;
+			}
+		}
+		final boolean up = furthestPosition < 0;
+		for (final SoundingElement sounding : group) {
+			if (sounding.getStemDirection() == StemDirection.AUTO) {
+				result.put(sounding, up);
 			}
 		}
 	}
@@ -113,13 +205,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			case UP:
 				stemPosition = StemPosition.RIGHT;
 				break;
-			case AUTO:
-				if (chord.getPosition(0) > 4) {
-					stemPosition = StemPosition.LEFT;
-				} else {
-					stemPosition = StemPosition.RIGHT;
-				}
+			case AUTO: {
+				final Boolean groupUp = beamGroupStemUp.get(chord);
+				final boolean up = groupUp != null ? groupUp : chord.getPosition(0) < 0;
+				stemPosition = up ? StemPosition.RIGHT : StemPosition.LEFT;
 				break;
+			}
 			default:
 				throw new IllegalStateException("unexpected stem direction");
 			}
@@ -133,7 +224,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = chord.getBeamPosition();
-		if (beam != null) {
+		if (beam != null && !invalidBeamMembers.contains(chord)) {
 			switch (beam) {
 			case FIRST:
 				currentBeamGroup = newNote.createBeamGroup();
@@ -208,13 +299,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			case UP:
 				stemPosition = StemPosition.RIGHT;
 				break;
-			case AUTO:
-				if (note.getPosition(0) > 4) {
-					stemPosition = StemPosition.LEFT;
-				} else {
-					stemPosition = StemPosition.RIGHT;
-				}
+			case AUTO: {
+				final Boolean groupUp = beamGroupStemUp.get(note);
+				final boolean up = groupUp != null ? groupUp : note.getPosition(0) < 0;
+				stemPosition = up ? StemPosition.RIGHT : StemPosition.LEFT;
 				break;
+			}
 			default:
 				throw new IllegalStateException("unexpected stem direction");
 			}
@@ -228,7 +318,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = note.getBeamPosition();
-		if (beam != null) {
+		if (beam != null && !invalidBeamMembers.contains(note)) {
 			switch (beam) {
 			case FIRST:
 				currentBeamGroup = newNote.createBeamGroup();

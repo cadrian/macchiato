@@ -1,0 +1,777 @@
+# Macchiato-gui — Design Notes
+
+## Working agreement
+- Design first, get explicit confirmation, *then* implement.
+- Every design decision gets recorded here as we go.
+
+---
+
+## 2026-07-02 — Beam rendering investigation → hang discovered
+
+### Starting point
+Priority: make all elements display correctly ("beams need some love" — user's words).
+A synthetic test file (`beam-test.nwctxt`, 6 bars exercising: flat 2-note beam,
+ascending 4-note beam, mixed 8th/16th secondary-beam group, an extreme-leap
+2-note beam, a descending beam, and a plain rest/quarter/half) was opened in
+both real NoteWorthy Composer (renders correctly, screenshot confirmed) and
+Macchiato-gui.
+
+### Observed
+Macchiato-gui does **not** render the file at all. The window shows almost
+nothing (one small blue dot, top-left) and CPU usage spikes ("CPU heats").
+This is not a cosmetic beam bug — it's a hang.
+
+### Diagnosis (static analysis only — no JDK available in my sandbox to attach
+a debugger or profiler, so this is a hypothesis, not a confirmed root cause)
+
+The GUI's layout engine is a hand-rolled constraint/relaxation solver with
+**three unbounded fixpoint loops** and no iteration cap or convergence
+tolerance anywhere:
+
+1. `ScoreEditor` → `computePreferredSize()` (called once after a file loads)
+   runs on the Swing EDT via `invokeLater`. It builds a `ScoreLayout` and
+   calls `layout.solve(0, 0)`.
+2. `ScoreLayout.solve()` contains an outer `do { ... } while (changedIndex < nt)`
+   loop, and inside it, two inner unbounded loops:
+   - `while (musicalEventsSolver.solve())` — intra-time-slice constraints
+     (`MusicalEventsConstraintsSolver`, using `MusicalEventsConstraintSamePosition`
+     and `MusicalEventsConstraintMinDistance`).
+   - `while (timeSlicesSolver.solve())` — inter-time-slice constraints
+     (`TimeSlicesConstraintsSolver` → `TimeSlicesConstraintLayout`).
+3. `PositionedMusicalElement.refreshLayout()` also has its own
+   `while (solver.solve()) { ... }` (`PositionedMusicalElementConstraintsSolver`),
+   which runs per-note during both layout and painting.
+
+None of these loops have a max-iteration safety net or an epsilon-based
+"close enough" convergence check — they rely entirely on the constraints
+being monotone (each `solve()` call only ever pushes a position up, never
+down) so that the fixpoint is reached and `solve()` eventually returns
+`false`.
+
+I found **one constraint that is not monotone**:
+`TimeSlicesConstraintLayout.solve()` has a "soft constraint" branch (used
+when two *different* staves interact) that can call
+`setNextSlicePosition(pos, allowShrink=true)`, which is allowed to *decrease*
+a slice's position. If two different constraints push a slice's position up
+and down alternately across iterations, the loop never converges. However,
+this specific path only triggers when comparing **two different staves**
+(`staff1 != staff2`), and the test file has only one staff — so this
+particular non-monotone path is probably *not* what's hanging on our file,
+but it's a real bug worth fixing regardless (likely to bite multi-staff
+scores, e.g. piano grand staff).
+
+Because the crash happens even on a single staff, the more likely trigger is
+either:
+- an oscillation between `MusicalEventsConstraintsSolver` and the accidental/
+  width-dependent constraints causing `slice.computeMaxWidth()` to flip
+  between two values forever (which would re-trigger the outer `do/while` in
+  `ScoreLayout.solve()` indefinitely), or
+- a genuine infinite loop inside one of the per-note solvers for a specific
+  beam/duration combination in the test file (mixed 8th/16th secondary beams,
+  or the extreme-leap 2-note beam are the most likely candidates, since
+  they're the least common cases NWC itself has clearly special-cased).
+
+I can't narrow this further without either running the code or getting a
+stack trace of the hang.
+
+### Next step — need your help to pin down the exact trigger
+Two options, either works, first one is faster if you're comfortable with it:
+
+**Option A (fast, precise):** while it's hung, grab a thread dump
+(`jstack <pid>`, or your IDE's "pause"/thread dump feature) and share it.
+That will show exactly which loop is stuck, immediately — no guessing needed.
+
+**Option B (bisection):** I'll split `beam-test.nwctxt` into cumulative
+smaller files (bar 1 only, bars 1-2, bars 1-3, ... bars 1-6) and you open each
+in increasing order until one hangs. That tells us which bar/beam pattern
+triggers it, and I take it from there.
+
+### Update — bisection result: even the minimal 1-bar file hangs
+
+User confirmed: **all** cumulative bisection files hang, including
+`beam-test-bars1-1.nwctxt` (just bar 1: two same-pitch 8th notes with
+`Beam=First` then `Beam=Middle`). So the trigger is already isolated to this
+one bar — good, but that bar itself has a bug in it (see below), so it
+doesn't yet tell us whether beaming in general is broken or just this
+malformed case.
+
+### Correction — "missing Beam=End" theory ruled out by code reading
+
+Checked `NoteEditorBuider` (lines ~133-144, ~228-239): the `Middle` and `End`
+cases both call `newNote.addToBeamGroup(currentBeamGroup)` identically — the
+only difference is `End` also resets `currentBeamGroup` to `null` for the
+*next* group. `MusicalElementsGroup.getGroupCount()` is just `group.size()`,
+which reaches 2 either way. So the beam-drawing flush condition
+(`beamPositions.size() == nb`) should still be satisfied even with the
+malformed marker. **The missing `Beam=End` is probably not the actual
+trigger** — don't want to chase a fix for the wrong bug.
+
+### Next diagnostic step — four more minimal fixtures, in order
+
+- `step0-single-note.nwctxt` — one plain quarter note, no beam at all.
+  Sanity baseline: does *any* content render, or is loading itself broken?
+- `step1-two-notes-nobeam.nwctxt` — two unbeamed 8th notes, same pitch.
+  Isolates: is it about having 2 notes/a beam group at all, or unrelated?
+- `step2-two-notes-beamed-correct.nwctxt` — two 8th notes, properly beamed
+  (`Beam=First` / `Beam=End`). Isolates: does a *well-formed* minimal beam
+  group hang too?
+- `step3-two-notes-beamed-malformed.nwctxt` — same as the original malformed
+  bar 1 (`Beam=First` / `Beam=Middle`, no `End`), for direct comparison
+  against step2.
+
+Waiting on results from these before forming a fix design.
+
+### Update — beam hypothesis dead: even a single unbeamed note hangs
+
+User confirmed **all** of `step0`–`step3` hang, including
+`step0-single-note.nwctxt` (one plain quarter note, no beam, nothing else).
+
+This rules out beams entirely. The bug is not in the beam-drawing code — it's
+something more fundamental in the open → parse → layout → paint pipeline
+that breaks on *any* file.
+
+Hand-traced `ScoreLayout.solve()` for the single-note case: one time slice,
+zero pairwise constraints to evaluate, the outer `do/while` and both inner
+`while (solver.solve())` loops should all terminate on their first check.
+So the three unbounded loops flagged earlier are probably **not** actually
+where execution is stuck. Continuing to guess from static reading alone is
+no longer productive.
+
+### Real NWC-exported file received (`test_nwctxt.nwctxt`)
+
+Notable format details worth remembering once the hang is fixed (neither
+explains this hang, since it also happens on plain-LF synthetic files):
+- Uses `\r\n` (CRLF) line endings.
+- Uses a bare `Beam` option with no `=value` inside `Opts` (e.g.
+  `Opts:Stem=Down,Beam`) to mean "Middle" — need to confirm the parser
+  handles a valueless special mixed into a comma list correctly.
+- Two-staff piano template (`Right Hand` / `Left Hand`, grand staff,
+  `WithNextStaff:Brace,ConnectBars`) — relevant later for the
+  previously-noted non-monotone multi-staff soft-constraint bug in
+  `TimeSlicesConstraintLayout`, but not relevant to a single-staff hang.
+
+### Next step — need a real stack trace, static analysis has stalled
+
+Asking the user to capture a thread dump while the app is hung on
+`step0-single-note.nwctxt` (the simplest reproducer):
+
+```
+jps -l                    # find the Macchiato-gui process id (or: ps aux | grep -i macchiato)
+jstack <pid> > hang.txt   # dump all thread stacks to a file
+```
+
+Then share `hang.txt`. That will show exactly which method call is stuck
+(EDT thread, look for "AWT-EventQueue-0"), which turns this from guesswork
+into a two-minute fix.
+
+### Update — thread dump received, hang pinpointed
+
+`hang7130.txt` (captured on `step0-single-note.nwctxt`, the one-note file)
+shows the EDT (`AWT-EventQueue-0`) with `cpu=38678.47ms` out of
+`elapsed=58.38s` (~66% sustained CPU), stuck at:
+
+```
+java.util.HashMap$HashIterator.nextNode(HashMap.java:1609)
+java.util.HashMap$ValueIterator.next(HashMap.java:1633)
+net.cadrian.macchiato.gui.editor.constraint.MusicalEventsConstraintsSolver.solve(MusicalEventsConstraintsSolver.java:107)
+net.cadrian.macchiato.gui.editor.layout.ScoreLayout.solve(ScoreLayout.java:80)
+net.cadrian.macchiato.gui.editor.ScoreEditor.lambda$1(ScoreEditor.java:199)
+```
+
+i.e. exactly the `while (musicalEventsSolver.solve())` loop flagged in the
+very first investigation pass, confirmed as the actual hang site (not one of
+the other two unbounded loops).
+
+Hand-traced `MusicalEventsConstraintsSolver.solve()` (lines 104-117),
+`MusicalEventsConstraintMinDistance.solve()`, and
+`MusicalEventsConstraintSamePosition.solve()`: for a single-staff, one-note
+file the constraint set should be at most one `MinDistance` pair (note →
+bar), which converges in 1-2 calls by itself. A single stack sample can't
+distinguish "genuinely stuck forever inside one call" from "this tiny call
+is being made an astronomical number of times because the outer `while`
+never sees `solve()` return `false`" — both look identical in a snapshot,
+and 38.6s of CPU on a map with ~1-2 entries strongly suggests the latter:
+something's position never settles, so `solve()` returns `true` forever.
+
+Not yet certain *which* value oscillates or why — need a targeted diagnostic
+rather than a fourth guess.
+
+### Proposed next step (diagnostic only, not a fix) — awaiting confirmation
+
+Add temporary logging to `ScoreLayout.solve()`'s `while (musicalEventsSolver.solve())`
+loop (line 80): cap at ~20 iterations, print every node's object + position
+each pass, run against `step0-single-note.nwctxt`. Output will show exactly
+which element's position is bouncing/growing, pinpointing the actual broken
+constraint. Will be clearly marked temporary and removed once we have the
+real fix.
+
+### Implemented — temporary diagnostic logging (confirmed by user)
+
+Added to `ScoreLayout.solve()`, wrapping the `while (musicalEventsSolver.solve())`
+loop at the confirmed hang site (was line 80, now ~83-98):
+- Counts iterations.
+- On every iteration, prints (`System.err`, so it shows regardless of
+  logback config) the slice index/time and every event in that slice with
+  its current `position`.
+- Bails out after 200 iterations with a clear `[DIAG] BAILING OUT` message,
+  so the app won't actually freeze this time — should return control
+  promptly either way.
+
+Clearly marked `TEMPORARY DIAGNOSTIC` / `END TEMPORARY DIAGNOSTIC` in the
+source, to be removed once the root cause is confirmed and the real fix is
+in place.
+
+Not yet touched: the `timeSlicesSolver` loop (~line 106) has the same
+unbounded shape but is not the confirmed hang site, so left alone for now to
+keep this change minimal and targeted.
+
+### Root cause confirmed, via diagnostic log output
+
+`scorelayout-diagnostic_out.txt` shows two `BarElement`s at the same time
+slice (`time=5040`, same staff), with positions diverging by a constant
+~4.76 every iteration, forever:
+
+```
+iter=31: [0]=8509152.71  [1]=8509157.47
+iter=32: [0]=8509157.47  [1]=8509162.23   <- [0] jumped to previous [1]
+iter=33: [0]=8509162.23  [1]=8509166.99   <- same pattern, unbounded
+```
+
+`MusicalEventsConstraintsSolver` logs "Created 2 constraints" for this pair:
+one `MusicalEventsConstraintSamePosition` (both events are type `"Bar"`, so
+they're grouped together and required to be at the same position) **and**
+one `MusicalEventsConstraintMinDistance` (both on the same staff, so
+required to be `minDistance` apart). These two constraints directly
+contradict each other; applied repeatedly they leapfrog forever instead of
+converging — matching the observed unbounded growth exactly.
+
+**Why two co-located `BarElement`s exist at all:** `Staff.closingBar` (see
+`nwc/model/Staff.java`) is a separate `Bar` object representing the *style*
+of the staff's final barline (from the `EndingBar` staff property, e.g.
+`SECTION_CLOSE`) — it isn't meant to be an independent extra element.
+`NoteEditorBuider.fillEditor()` visits every real element in the staff, then
+**unconditionally** also visits `staff.getClosingBar()`:
+
+```java
+for (int e = 0; e < ne; e++) {
+    staff.getElement(e).accept(this);
+}
+staff.getClosingBar().accept(this);   // always runs
+```
+
+`NoteEditorBuider` already tracks a `bar` boolean flag (`true` right after
+`visitBar()` runs, `false` after every other visitor method) that exists
+specifically to know whether the most recent element was a bar line — but
+`fillEditor()` doesn't consult it before adding the closing bar. So any
+staff whose content already ends with an explicit `|Bar|` gets a duplicate,
+co-located `BarElement`, triggering the contradictory-constraint hang above.
+This is why *every* synthetic test file hung (they all end with `|Bar|`),
+while the real NWC file's first staff happens not to end with one.
+
+### Fix proposal — awaiting confirmation
+
+1. **Root-cause fix** (`NoteEditorBuider.fillEditor()`): guard the closing-bar
+   visit with the existing `bar` flag:
+   ```java
+   if (!bar) {
+       staff.getClosingBar().accept(this);
+   }
+   ```
+2. **Defense-in-depth** (optional, separate from the fix above): add an
+   iteration cap / warning log to all three unbounded `while (solver.solve())`
+   loops (`ScoreLayout.java` x2, `PositionedMusicalElement.refreshLayout()`
+   x1) so any future contradictory-constraint combination fails safely
+   instead of hanging the EDT forever.
+3. **Cleanup**: remove the temporary diagnostic logging block added earlier
+   to `ScoreLayout.java`, once the fix is verified.
+
+### Fix applied (user-side), synced locally
+
+User applied both changes directly and shared the diff:
+- `NoteEditorBuider.fillEditor()`: root-cause fix, `if (!bar) { staff.getClosingBar().accept(this); }`
+  (plus an incidental unrelated cleanup: `visitChord(Chord chord)` →
+  `visitChord(final Chord chord)`, and a whitespace fix).
+- `ScoreLayout.java`: kept a slimmed defense-in-depth guard on the
+  `musicalEventsSolver` loop only (iteration cap at 200, bail-out message,
+  no more per-node verbose diagnostic prints — those were removed since the
+  root cause is now known).
+
+Synced my local copy to match exactly.
+
+**Not yet done:** the other two unbounded loops (`timeSlicesSolver` in
+`ScoreLayout.java`, and the one in `PositionedMusicalElement.refreshLayout()`)
+still have no iteration cap. Asked user whether to add the same guard there
+for consistency, or leave them unguarded since the root cause is fixed and
+they haven't actually misbehaved.
+
+---
+
+## 2026-07-02 — Beam rendering bug #2: secondary-beam overshoot
+
+With the hang fixed, real beam rendering is now visible. User confirms bars
+1-2 of `beam-test-bars1-4.nwctxt` (flat 2-note beam, ascending 4-note beam)
+look correct; bar 3 (mixed 16th/16th/8th/16th/16th — secondary-beam group)
+renders as a tangled/overlapping wedge (screenshot).
+
+### Root cause (confirmed by code reading, `PositionedMusicalElement.drawBeams()`)
+
+`BeamPosition.n` = flag count for that note (1=8th, 2=16th, 3=32nd, ...),
+set from `flagCount` at the call site (line 275).
+
+The secondary-beam loop (lines ~428-459) scans for contiguous runs of notes
+with `n >= b` (needing beam level `b`) and draws one segment per run. Bug:
+when a run ends (`bpi.n < b`), it draws the segment ending at `bpi` — the
+note that just *failed* the test — instead of the *previous* note (the last
+one that actually qualified):
+
+```java
+} else if (bps != null) {
+    final double xs = bps.posx;
+    ...
+    final double xi = bpi.posx;   // wrong: bpi failed n>=b
+    ...
+    drawBeam(g2, xs, ys, xi, yi, beamWidth);
+```
+
+Every secondary-beam segment therefore overshoots by one full note-width,
+extending into the following (unrelated) note's stem/notehead — matching
+the tangled wedge in bar 3 exactly (16th,16th end their run at the 8th note,
+overshooting onto it).
+
+Related gap, not the same bug but adjacent: this loop only handles
+*contiguous runs* of ≥2 qualifying notes. A genuinely isolated note needing
+a higher beam level should get a short partial "beamlet" stub, not a full
+segment. Currently there's no beamlet logic at all — after fixing the
+overshoot alone, an isolated qualifying note (run length 1) would produce a
+zero-length (invisible) extra beam instead of a correct short stub.
+
+### Proposed fix — awaiting confirmation on scope
+
+1. **Overshoot fix (confirmed bug, high confidence):** track the last
+   qualifying `BeamPosition` seen in the run and use *that* as the segment
+   end point, not the disqualifying one.
+2. **Beamlet support (adjacent gap, more design needed):** for a run of
+   exactly one qualifying note, draw a short stub (~half the gap to a
+   neighbor) instead of a zero-length segment. Needs a direction convention
+   (which side to point toward) — proposing: point toward the previous note
+   if this isn't the first note in the beam group, else point toward the
+   next note. Can be done now or as a follow-up after part 1 is verified.
+
+### Implemented — both parts together (confirmed by user)
+
+Rewrote `PositionedMusicalElement.drawBeams()`'s secondary-beam loop:
+- Tracks `runStart`/`runEnd` (indices into `beamPositions`) instead of a
+  single `bps` pointer, so `runEnd` is always the last note that actually
+  qualified for the beam level — fixes the overshoot bug.
+- Extracted the per-run drawing into a new helper,
+  `drawSecondaryBeamSegment()`: for a run of ≥2 notes, draws the full
+  segment between the first and last qualifying note (as before, just with
+  the correct endpoint); for a run of exactly 1 note (isolated), draws a
+  short beamlet stub instead — half the horizontal distance to its nearest
+  neighbour in the beam group (previous note, unless it's the very first
+  note of the group, in which case the next note).
+
+Patch: `beam-secondary-fix.patch` (touches only
+`PositionedMusicalElement.java`, `drawBeams()` region).
+
+---
+
+## 2026-07-03 — Beam rendering bug #3: fixed staff height clips extreme positions
+
+Secondary-beam fix confirmed good for bars 1-3 of `beam-test-bars1-4.nwctxt`.
+Bar 4 (the extreme-leap 2-note beam, `Pos:-2` to `Pos:8`) is still wrong —
+screenshot shows it cut off / clipped, unlike the secondary-beam "junk"
+looked before. Different bug, unrelated to the secondary-beam fix.
+
+### Root cause (confirmed by code reading, `ScoreLayout.setSizes()`)
+
+```java
+final int sh = (int) (2 * zoom + .5);
+staff.setHeight(sh);
+```
+
+Every staff gets a **fixed** height of exactly `2 * zoom` pixels, regardless
+of how far actual note positions (and their stems/beams/ledger lines) extend
+above or below the 5-line staff. Bars 1-3 stay within a modest pitch range
+and happen to fit inside that fixed band; bar 4 goes well below (`Pos:-2`)
+and well above (`Pos:8`) the staff, so its content gets clipped by the
+component's reported bounds/viewport.
+
+### Proposed fix — awaiting confirmation
+
+`PositionedMusicalItem.getPositionY()` already exposes each note/rest's
+staff-position (used e.g. by `NoteHeadItem` for ledger-line placement), so a
+real content-based height is computable:
+
+1. Add a way to query the min/max staff-position of a `MusicalEvent`'s
+   content — e.g. `getMinStaffPosition()` / `getMaxStaffPosition()` on
+   `MusicalEvent`, meaningfully implemented on `PositionedMusicalElement`
+   (min/max across its items), defaulted to a small fixed range (e.g. 0) for
+   non-note elements (clef, bar, key/time signature) for now.
+2. In `ScoreLayout.setSizes()`, compute `sh` per staff as
+   `Math.max(2 * zoom, contentSpanInPixels + margin)`, where
+   `contentSpanInPixels` comes from converting the min/max staff-position
+   across all events in that staff via `EditorUtils.getPosition()`, and
+   `margin` is a fixed allowance for stems/flags/ledger-line glyphs beyond
+   the notehead itself.
+
+This is a pragmatic fix (good enough to stop clipping, not pixel-perfect
+bounding boxes) — a more thorough version (exact rendered bounding boxes via
+a measure-then-paint pass, covering every element type) would be a natural
+follow-up during the broader "all elements display prettily" pass, not
+needed just to fix this clipping.
+
+---
+
+## 2026-07-03 — Correction: previous report was about bar 4, not bar 1
+
+User clarified: the "starting beam is wrong" report was about bar 4 (the
+extreme-leap beam), not bar 1. The bar-1 investigation above (beam bug #4)
+was a misunderstanding on my part — no bug there, nothing further to chase.
+
+---
+
+## 2026-07-03 — Extreme-pitch-leap beam bug: hypothesis walked back, added diagnostics
+
+Confirmed with user: the report is about bar 4 specifically (`Pos:-2` beamed
+to `Pos:8`) — first note's stem starts ~one octave too high, and the beam
+sits at notehead level instead of extending to a proper stem tip. This
+matches a bug already flagged (unconfirmed) in earlier design notes: "stem
+foot anchored to shared minYup/maxYup rather than the note's own notehead
+position."
+
+On closer reading, that specific mechanism doesn't hold up for this case:
+bar 4's two notes are sequential (not a chord), so each is a separate
+`PositionedMusicalElement` with its own single-item `itemsUp`, meaning
+`minYup`/`maxYup` in `draw()` are already per-note, not shared. And in
+`straightenBeamPositions()`, the first note's own `posy0`/`posy1` are left
+completely unchanged (`bp.posx - first.posx == 0` for itself) — so the
+group-wide slope adjustment shouldn't be able to corrupt the first note's
+own foot position either, at least not through the mechanism written down
+previously.
+
+Rather than implement a fix aimed at a mechanism I can't actually confirm
+in the current code (already got two hypotheses wrong earlier tonight —
+beams, then bar 1), added temporary diagnostic prints instead:
+- In `drawStem()`: prints `y0`, `y1`, `posy0`, `posy1`, `flagCount`,
+  `isDefaultStem` for every stem drawn.
+- In `straightenBeamPositions()`: prints each `BeamPosition`'s `posx`,
+  `posy0`, `posy1` before and after the slope adjustment.
+
+Both marked `TEMPORARY DIAGNOSTIC`, trivial to remove. Waiting on console
+output from opening the bar-4 file to see the actual numbers before
+proposing a fix.
+
+---
+
+## 2026-07-03 — Build note (not a code bug): font failed to load via bare exec:java
+
+User hit `IOException: Problem reading font data` running the CLI Maven
+command from earlier. Diagnosed: the source `Bravura.otf` is fine (valid,
+512924 bytes, confirmed on user's machine); `target/classes/fonts/...` was
+simply missing entirely. Cause: invoking
+`org.codehaus.mojo:exec-maven-plugin:...:java` by full plugin coordinates
+runs only that one goal, bypassing the normal lifecycle (`process-resources`,
+`compile`), so resources never get copied to `target/classes` unless a full
+build already did it. Not a source-code issue — fixed by chaining `compile`
+before the exec-plugin goal in the same invocation so resources get copied
+first. No design decision needed here, noted for completeness.
+
+**Follow-up build note:** the corrected command still had `-am` left over
+from the first command, which added the root aggregator POM (and
+`Macchiato` core) into the reactor for that second command too — since
+goals given on the CLI run against every reactor project in turn,
+`exec:java` was attempted against the root POM project (packaging `pom`, no
+code), causing `ClassNotFoundException` before ever reaching
+`Macchiato-gui`. Fix: drop `-am` from the second command (not needed, since
+the first command already installed `Macchiato` core to the local repo) —
+`mvn -pl Macchiato-gui compile org.codehaus.mojo:exec-maven-plugin:...:java ...`
+targets only the one module.
+
+### Root cause confirmed via diagnostic output
+
+Bar 4 (`Pos:-2` beamed to `Pos:8`), from `beam-extreme-leap-diagnostic_out.txt`:
+
+```
+[DIAG] drawStem up=true  y0=-2.0 y1=5.0 -> posy0=43.197 posy1=12.389   (Note 1, Pos:-2)
+[DIAG] drawStem up=false y0=1.0  y1=8.0 -> posy0=29.994 posy1=-0.815   (Note 2, Pos:8)
+[DIAG] straighten up=false slope=-0.7089 bp.posx=412.7 bp.posy0=43.197 bp.posy1=12.389
+    -> adjustedY0=38.796 adjustedY1=12.389   (this is Note 1's data!)
+```
+
+`NoteEditorBuider` decides each note's stem direction **individually** from
+its own pitch (`position > 4 → down, else → up`; see `visitNote()`), with no
+awareness of the beam group. `Pos:-2` → up, `Pos:8` → down — genuinely
+opposite stem directions within one beam group. Real notation always uses
+**one shared stem direction per beam group**, never mixed per-note.
+
+`straightenBeamPositions()` then processes the whole group with a single
+`up` flag (here `false`), applied uniformly — even though Note 1 was built
+with up-stem semantics (`posy0`=notehead, `posy1`=tip for up; reversed for
+down). Applying the down-stem formula to Note 1's up-stem data shifts its
+notehead-reference value by `-beamWidth` (`43.197 → 38.796`), a real,
+confirmed corruption — though numerically only ~1 beam-width, not a full
+octave, so the full visual severity likely also comes from the mismatched
+stem directions themselves (one stem physically pointing up, one down,
+joined by a single beam), not this offset alone.
+
+### Proposed fix — awaiting confirmation
+
+The real fix is upstream of the drawing code: **a beam group must be
+assigned one stem direction for the whole group**, decided once, not derived
+independently per note from each note's own pitch. This means changes in
+`NoteEditorBuider` (or wherever stem direction is currently decided per
+note) to:
+1. Detect when a note belongs to a beam group (already tracked via
+   `currentBeamGroup`/`BeamPosition` FIRST/MIDDLE/END).
+2. For the whole group, compute a single direction using a real notation
+   convention — common choices: the note furthest from the middle line
+   determines the direction, or majority-of-notes-above/below decides it.
+3. Apply that one direction to every note in the group, overriding each
+   note's individual default.
+
+**Needs a decision:** which convention to use for picking the group's
+direction. Proposing "note furthest from the middle line wins" (standard in
+most engraving software) as the default, open to alternatives.
+
+This is a more structural change than previous fixes (touches how notes are
+built, not just how they're drawn) — flagging that explicitly before
+proceeding. Once this is fixed, the drawing-side `straightenBeamPositions()`
+code should no longer receive mismatched per-note `up` values at all, so no
+separate drawing-side patch should be needed for *this* bug.
+
+### Implemented (user confirmed convention #1, "furthest note wins")
+
+`NoteEditorBuider.java`:
+- Added `computeBeamGroupStemDirections(Staff)`: pre-scans a staff's
+  elements (before the main visitor pass) using `SoundingElement` (common
+  base of `Note`/`Chord`) to find beam groups via `getBeamPosition()`
+  (FIRST/MIDDLE/END), and for each resolved group of ≥2 notes, picks the
+  note furthest from the middle line (position 0) and uses its side
+  (above/below) to decide one shared stem direction for the whole group.
+  Only overrides notes whose own `getStemDirection() == AUTO` — an explicit
+  per-note `Stem=Up/Down` is still respected.
+- Result stored in a new `Map<SoundingElement, Boolean> beamGroupStemUp`
+  field (`IdentityHashMap`), recomputed per staff in `fillEditor()` before
+  visiting elements.
+- `visitNote()` and `visitChord()`'s `AUTO` case now consult this map first,
+  falling back to the old per-note `position > 4` default only when the note
+  isn't part of a (size ≥2) beam group.
+- Defensive: a beam group with no explicit `End` (malformed input, as our
+  own early test fixtures had) still gets its direction resolved rather than
+  left inconsistent.
+
+`PositionedMusicalElement.java`: removed the temporary diagnostic prints
+from `drawStem()` and `straightenBeamPositions()` now that the root cause is
+fixed further upstream (note-building time, not drawing time) — drawing code
+should no longer receive mismatched per-note `up` values within one beam
+group at all.
+
+Patches: `beam-group-stem-direction-fix.patch` (`NoteEditorBuider.java`),
+`beam-diagnostic-removal.patch` (empty — confirms `PositionedMusicalElement.java`
+is back to its state after the earlier secondary-beam fix, no diagnostic
+code left behind).
+
+### "Nothing changed" after applying the fix — likely stale build, not a logic bug
+
+User reported no visible change on bar 4 after applying
+`beam-group-stem-direction-fix.patch` and rebuilding. Their build log shows:
+
+```
+[INFO] --- compiler:3.13.0:compile (default-compile) @ Macchiato-gui ---
+[INFO] Nothing to compile - all classes are up to date.
+```
+
+This is the likely explanation: Maven's incremental compiler decided nothing
+needed rebuilding, so the app probably ran the **old** `.class` files from
+before the fix, not the patched source. Possible causes: the patch tool
+didn't update the file's mtime, or a previously-installed jar is shadowing
+the fresh module output. Asked user to (1) `grep` the source file to confirm
+the patch actually landed, and (2) rerun with `clean compile` (forcing a
+full wipe of `target/`) instead of plain `compile`, before concluding the
+fix itself is wrong.
+
+### Stem-direction fix confirmed correct, but a separate bug remains
+
+User tested bar 4 after the fix: **both stems now point down**, matching
+NWC's own rendering direction — confirms the beam-group stem-direction fix
+works as intended. However, a distinct bug remains: the first note's stem
+still starts far too high — the beam appears to come out of the notehead
+directly instead of extending down to it, so this was never fully explained
+by the direction-consistency bug alone.
+
+Re-traced `draw()`'s down-stem branch (`minYdown - stemLength` →
+`drawStem`) by hand for note 1 alone (single item, `minYdown = maxYdown =
+-2`, `stemLength = 7`): computes `y0 = -9, y1 = -2`, which should extend the
+stem correctly from the notehead down to well below the staff. Can't find
+the bug from this reasoning alone — already got this specific bug wrong
+once (the "shared minYup/maxYup" theory), so re-instrumenting instead of
+guessing again.
+
+### Re-added diagnostics (more complete this time, user confirmed "proceed")
+
+Added `[DIAG]` prints covering the *whole* chain in one pass, in
+`PositionedMusicalElement.java`:
+- `draw()`: both the up-stem and down-stem branches now print
+  `minYup`/`maxYup`/`minYdown`/`maxYdown`, `stemLength`, `flagCount`, and the
+  `y0`/`y1` about to be passed into `drawStem()`.
+- `drawStem()`: prints `y0`, `y1`, `delta`, and the resulting `posy0`/`posy1`.
+- `straightenBeamPositions()`: prints each `BeamPosition` before/after the
+  slope adjustment (unchanged from before).
+
+Patch: `beam-full-chain-diagnostic.patch` (touches only
+`PositionedMusicalElement.java`, applies on top of the already-applied
+stem-direction fix). All still marked temporary, to be removed once the real
+cause is found.
+
+### Correction — earlier stem-direction fix was dead code; found the real mechanism
+
+New diagnostic output revealed the earlier `NoteEditorBuider` fix had **no
+actual effect**. Bar 2 (positions 0,2,4,6) showed all four notes unified to
+`down-branch`, which looked like confirmation — but bar 4 (-2, 8) still
+showed mixed up/down, exposing that "bar 2 working" was coincidental.
+
+Root cause: `PositionedMusicalElementConstraintsSolver`'s
+`StemDirectionDetector`/`StemDirectionDispatcher` (used by
+`PositionedMusicalElement.refreshLayout()` to partition `items` into
+`itemsUp`/`itemsDown` at draw time) is the code that actually decides
+up/down — not the `stemPosition` computed in `NoteEditorBuider`. For any
+`NoteHeadItem` whose raw model `stemDirection` is `AUTO` (every note tested
+so far), it ignores the passed-in `stemPosition` entirely and re-derives
+direction from scratch via `midy = (ymin+ymax)/2; midy >= 0 ? down : up`
+(each item's own `positionY`, no beam-group awareness). `NoteHeadItem` never
+even exposes a getter for `stemPosition` — it's only used internally for
+`getStemPositionX()`. So `NoteEditorBuider`'s beam-group-aware decision had
+no way to reach the code that matters; it's been dead code for non-chord
+notes since it was written. For bar 2, positions 0,2,4,6 are all ≥0, so the
+independent `midy >= 0` rule alone already yields "all down," coincidentally
+matching what unification would have produced anyway. Bar 4 (-2, 8) exposed
+the truth: -2→up, 8→down per that independent per-item rule, unaffected by
+the earlier fix.
+
+### Corrected fix — awaiting confirmation
+
+1. Add a getter to `NoteHeadItem` exposing the already-computed
+   `stemPosition` (`LEFT`/`RIGHT`/`null`).
+2. In `StemDirectionDetector`/`StemDirectionDispatcher`
+   (`PositionedMusicalElementConstraintsSolver.java`), prefer that
+   `stemPosition` when set — route directly to `up`/`down` — falling back to
+   the existing ymin/ymax auto-derivation only when it's genuinely unset
+   (defensive; shouldn't happen for non-`WHOLE` notes given current code,
+   but harmless to keep as a fallback rather than an assumption).
+
+This makes `NoteEditorBuider`'s beam-group-aware decision (already
+implemented, just not reaching this code) actually take effect.
+
+### Implemented (user confirmed)
+
+`NoteHeadItem.java`:
+- Added a `stemPosition` field (was previously a constructor parameter that
+  was never stored anywhere — accepted and silently discarded).
+- Stored it in the constructor.
+- Added `getStemPosition()` getter.
+
+`PositionedMusicalElementConstraintsSolver.java`:
+- `StemDirectionDetector.visitNoteHeadItem()`: now returns early (skipping
+  the ymin/ymax auto-accumulation) when `noteHeadItem.getStemPosition() !=
+  null` — i.e., when direction was already decided upstream.
+- `StemDirectionDispatcher.visitNoteHeadItem()`: now checks
+  `getStemPosition()` when the raw model direction is `AUTO`, routing
+  directly to `up`/`down` (`RIGHT`→up, `LEFT`→down) instead of falling
+  through to the generic `auto` setter. Falls back to the original
+  ymin/ymax-based auto-derivation only when `stemPosition` is genuinely
+  `null` (e.g. `WHOLE` notes, which have no stem at all).
+
+This makes `NoteEditorBuider`'s beam-group-aware stem-direction decision
+(implemented earlier, previously inert) actually reach the code that decides
+`itemsUp`/`itemsDown` placement at draw time.
+
+Patches: `notehead-stemposition-field.patch`, `stem-direction-dispatch-fix.patch`
+(both apply on top of everything applied so far — the beam-group fix in
+`NoteEditorBuider.java` and the diagnostic prints in
+`PositionedMusicalElement.java`, which should now be removed since the real
+mechanism is confirmed).
+
+**Still pending:** removing the temporary diagnostic prints from
+`PositionedMusicalElement.java` (per the "clean up once confirmed" plan) —
+holding off until user confirms bar 4 actually renders correctly now, in
+case another round of diagnostics is needed.
+
+### Implemented (user confirmed both)
+
+**1. Middle-line beam groups now default to stem-down** —
+`NoteEditorBuider.resolveBeamGroupStemDirection()`: changed
+`up = furthestPosition <= 0` to `up = furthestPosition < 0`, so a group
+whose furthest note sits exactly on the middle line (position 0, as in
+bar 1) resolves to down instead of up. The separate single-note fallback
+(`position > 4`, used only outside beam groups) is untouched — not flagged,
+left as-is.
+
+**2. Beam slope capped for extreme intervals** —
+`PositionedMusicalElement.straightenBeamPositions()`: added a `zoom`
+parameter (needed to compute the cap), and after the existing slope
+computation, clamp it so the total rise across the beam never exceeds about
+one staff space (`EditorUtils.getPixelsPerStaffSpace(musicFont, zoom)`),
+regardless of the underlying pitch interval — preserving direction, only
+limiting steepness. Starting value chosen as a reasonable default; may need
+visual tuning against NWC after testing.
+
+**Cleanup:** removed all remaining temporary `[DIAG]` prints from
+`PositionedMusicalElement.java` (`draw()`'s up/down branches, `drawStem()`,
+and the `straightenBeamPositions()` update loop) — root cause fully
+confirmed, no longer needed.
+
+Patches: `middle-line-stem-down.patch` (`NoteEditorBuider.java`),
+`beam-slope-cap-and-cleanup.patch` (`PositionedMusicalElement.java`, slope
+cap + full diagnostic removal combined).
+
+**Workflow note:** going forward, `design.md` is sent to the user
+immediately whenever it's modified (added as a standing memory preference
+for this project, not just this session).
+
+### Implemented (user confirmed)
+
+User checked bar 1 against real NWC: those notes are **not beamed** in NWC
+— because the sequence ends on `Beam=Middle` with no proper `End` (my own
+test-fixture bug from early in this session), and NWC apparently falls back
+to individual flagged notes for a malformed sequence like that rather than
+drawing a beam. Also confirmed: for *unbeamed* notes, position 0 (middle
+line) should default to stem-down, not up.
+
+**1. Malformed beam sequences now render as individual flagged notes,
+matching NWC.** Renamed `computeBeamGroupStemDirections()` →
+`analyzeBeamGroups()`, which now populates two outputs in one pass over the
+staff: the existing `beamGroupStemUp` direction map, and a new
+`invalidBeamMembers` identity-set. A group is added to `invalidBeamMembers`
+whenever it doesn't cleanly close with `End` — either a new `First` starts
+before the current group closed, or the staff ends mid-group. In
+`visitNote()`/`visitChord()`, the beam-switch (`createBeamGroup`/
+`addToBeamGroup`) is now skipped entirely for members of
+`invalidBeamMembers` (`if (beam != null && !invalidBeamMembers.contains(note))`),
+so they never enter a `MusicalElementsGroup` and fall through to normal
+individual-note rendering (flags instead of a beam) — exactly like any other
+unbeamed note elsewhere in a file.
+
+**2. Consistent middle-line threshold for unbeamed notes.** Changed the
+single-note `AUTO` fallback (used when a note isn't part of a beam group,
+including ones just detected as invalid above) from `position > 4` to
+`position < 0`, matching the beam-group rule exactly. This makes an unbeamed
+note at position 0 default to down (as confirmed), and also flips the
+default for unbeamed notes at positions 1-4 from up to down — those weren't
+specifically tested, so flagging this in case it doesn't match NWC; easy to
+special-case position 0 alone instead if positions 1-4 turn out to need the
+old behavior.
+
+Patch: `malformed-beam-and-middle-line-fix.patch` (`NoteEditorBuider.java`
+only).
+
+### Decisions made so far (continued)
+- Added temporary diagnostic prints to `PositionedMusicalElement.java`
+  (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap
+  beam bug — not a fix, waiting on console output before proposing one.
+- Hang fix confirmed working by user (single-note file; other fixtures being
+  tested).
+- Open question (still open): extend the iteration-cap guard to the other
+  two unbounded solver loops, or leave as-is.
+- Secondary-beam overshoot fix: not yet implemented — awaiting confirmation
+  on scope (overshoot fix only, or overshoot fix + beamlet support).

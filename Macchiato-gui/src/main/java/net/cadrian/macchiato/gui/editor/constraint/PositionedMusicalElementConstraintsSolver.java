@@ -147,6 +147,11 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 					// continue below
 				}
 			}
+			if (noteHeadItem.getStemPosition() != null) {
+				// Direction was already decided upstream (e.g. by a beam group's
+				// shared stem direction) — nothing to auto-detect for this item.
+				return;
+			}
 			auto = true;
 			final double positionY = noteHeadItem.getPositionY();
 			if (ymin > positionY) {
@@ -180,6 +185,22 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 					return;
 				case AUTO:
 					// continue below
+				}
+			}
+			final NoteHeadItem.StemPosition stemPosition = noteHeadItem.getStemPosition();
+			if (stemPosition != null) {
+				// Direction was already decided upstream (e.g. by a beam group's
+				// shared stem direction) — use it directly rather than re-deriving
+				// from this single item's own position.
+				switch (stemPosition) {
+				case RIGHT:
+					up.set(noteHeadItem);
+					durUp.set(noteHeadItem.getItemDuration().getDuration());
+					return;
+				case LEFT:
+					down.set(noteHeadItem);
+					durDown.set(noteHeadItem.getItemDuration().getDuration());
+					return;
 				}
 			}
 			auto.set(noteHeadItem);
