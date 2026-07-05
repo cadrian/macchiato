@@ -25,6 +25,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+import com.formdev.flatlaf.FlatLaf;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
@@ -104,9 +107,11 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
-			g2.setColor(Color.white);
+			g2.setColor(FlatLaf.isLafDark() ? Color.black : Color.white);
 			// TODO replace with double rect
 			g2.fillRect((int) (x + .5), (int) (y + .5), width, height);
+			g2.setColor(UIManager.getColor("TextField.selectionBackground"));
+			g2.drawRect((int) (x + .5), (int) (y + .5), width, height);
 		}
 
 		g2.dispose();
@@ -116,9 +121,9 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
-			g2.setColor(Color.blue);
+			g2.setColor(UIManager.getColor("TextField.selectionBackground"));
 		} else {
-			g2.setColor(Color.black);
+			g2.setColor(FlatLaf.isLafDark() ? Color.white : Color.black);
 		}
 
 		final double zoom = scoreEditor.getZoom();

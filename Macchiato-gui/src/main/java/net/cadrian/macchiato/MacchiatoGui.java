@@ -32,9 +32,9 @@ public class MacchiatoGui {
 			JFrame.setDefaultLookAndFeelDecorated(true);
 			JDialog.setDefaultLookAndFeelDecorated(true);
 		}
-		FlatDarkLaf.setup();
 		FlatDarkLaf.installLafInfo();
 		FlatLightLaf.installLafInfo();
+		FlatLightLaf.setup();
 		final ApplicationContext context = new ApplicationContext();
 		new MainFrame(context).setVisible(true);
 	}

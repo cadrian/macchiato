@@ -15,7 +15,6 @@
  */
 package net.cadrian.macchiato.gui.editor;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -31,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,8 +88,8 @@ public class ScoreEditor extends JComponent {
 
 		setName(name);
 		setLayout(null);
-		setBackground(Color.lightGray);
-		setForeground(Color.black);
+		setBackground(UIManager.getColor("TitlePane.unifiedBackground"));
+		setForeground(UIManager.getColor("TextField.foreground"));
 		setOpaque(true);
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));

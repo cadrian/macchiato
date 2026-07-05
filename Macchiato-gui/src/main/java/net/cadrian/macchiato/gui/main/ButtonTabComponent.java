@@ -63,7 +63,10 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicButtonUI;
+
+import com.formdev.flatlaf.FlatLaf;
 
 /**
  * Inspired from
@@ -147,9 +150,9 @@ class ButtonTabComponent extends JPanel {
 				g2.translate(1, 1);
 			}
 			g2.setStroke(new BasicStroke(1.5f));
-			g2.setColor(Color.BLACK);
+			g2.setColor(FlatLaf.isLafDark() ? Color.white : Color.black);
 			if (getModel().isRollover()) {
-				g2.setColor(Color.RED);
+				g2.setColor(UIManager.getColor("Button.select"));
 			}
 			final int delta = 6;
 			g2.drawLine(delta, delta, getWidth() - delta, getHeight() - delta);
