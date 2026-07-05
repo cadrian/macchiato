@@ -885,6 +885,26 @@ Patches: `staff-boundary-center-reference-fix.patch` (`ScoreLayout.java`),
 `staff-anchor-center-reference-fix.patch` (`StaffEditor.java`). Still
 unconfirmed against NWC — awaiting user's next visual comparison.
 
+### Implemented (user confirmed)
+
+Found and fixed another pre-existing marked hack (`StaffEditor.drawStaff()`
+had a `TODO to change when we deal with correct notes positionning.`
+comment right above the buggy line): the staff-line tiling used the staff's
+full reported `width` as the right edge, with a hardcoded fudge factor
+(`- 2 - zoom / 10`) to land the last line-tile near it. But `width` is
+`barPosition + barWidth` (from `ScoreLayout.setSizes()`), i.e. it includes
+the closing bar's own glyph width *past* where the lines should actually
+end — the fudge factor didn't precisely compensate, leaving a visible gap
+before the last bar.
+
+**Fix:** `drawStaff()` now targets the actual last element's real position
+(`elements.get(elements.size() - 1).getPosition()`, typically the closing
+bar) as the line-tiling right edge, instead of reverse-approximating it from
+`width` via magic numbers. Falls back to `width` if the staff has no
+elements at all (defensive; shouldn't happen).
+
+Patch: `staff-line-end-fix.patch` (`StaffEditor.java` only).
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap

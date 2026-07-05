@@ -167,16 +167,22 @@ public class StaffEditor {
 		final String glyph = Character.toString(staffGlyph.getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
-		final int ws = (int) (width - dx);
+		// Staff lines should extend exactly up to the last element's own
+		// position (typically the closing bar), not the staff's full reported
+		// width — which also includes that last element's own glyph width
+		// beyond that point. Using the full width here left a visible gap
+		// between the lines and the closing bar.
+		final double lineEndX = elements.isEmpty() ? width : elements.get(elements.size() - 1).getPosition();
+
+		final int ws = (int) (lineEndX - dx);
 		double x = 0;
 		while (x < ws) {
 			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
 			x += dx;
 		}
-		// Draw the last element just at the right position
-		// zoom/10 is the hardcoded element margin.
-		// TODO to change when we deal with correct notes positionning.
-		double lx = width - dx - 2 - zoom / 10;
+		// Draw one final, precisely-placed tile so the lines reach exactly to
+		// lineEndX, without a gap and without needing a hardcoded fudge factor.
+		double lx = lineEndX - dx;
 		while (lx >= x - dx) {
 			g2.drawString(glyph, (int) (lx + .5), (int) (y + .5));
 			lx -= dx;
