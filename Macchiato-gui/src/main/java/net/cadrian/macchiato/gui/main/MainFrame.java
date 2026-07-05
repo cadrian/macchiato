@@ -191,11 +191,12 @@ public class MainFrame extends JFrame {
 			}
 		});
 
-		setSize(800, 600);
+		setSize(1024, 768);
+		setLocationRelativeTo(null); // Center the frame on the screen
 	}
 
 	private void closeApplication() {
-		LOGGER.debug("closing application");
+		LOGGER.debug("Closing application");
 		// TODO ask to save all unsaved files before closing
 		dispose();
 		System.exit(0);
