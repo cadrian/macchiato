@@ -167,22 +167,23 @@ public class StaffEditor {
 		final String glyph = Character.toString(staffGlyph.getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
-		// Staff lines should extend exactly up to the last element's own
-		// position (typically the closing bar), not the staff's full reported
-		// width — which also includes that last element's own glyph width
-		// beyond that point. Using the full width here left a visible gap
-		// between the lines and the closing bar.
-		final double lineEndX = elements.isEmpty() ? width : elements.get(elements.size() - 1).getPosition();
-
-		final int ws = (int) (lineEndX - dx);
+		// Staff lines must extend through the full width of the last element
+		// (typically the closing bar) — including multi-stroke glyphs like the
+		// double/final bar (thin+thick), not just up to their left edge/origin.
+		// The staff's own width is exactly the last element's right edge
+		// (see ScoreLayout.setSizes()'s pw calculation), so it's already the
+		// correct target here.
+		final int ws = (int) (width - dx);
 		double x = 0;
 		while (x < ws) {
 			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
 			x += dx;
 		}
 		// Draw one final, precisely-placed tile so the lines reach exactly to
-		// lineEndX, without a gap and without needing a hardcoded fudge factor.
-		double lx = lineEndX - dx;
+		// width, with no gap and no hardcoded fudge factor. dx is (glyph width
+		// - 1), so the tile's right edge would land one pixel past width
+		// without this extra -1.
+		double lx = width - dx - 1;
 		while (lx >= x - dx) {
 			g2.drawString(glyph, (int) (lx + .5), (int) (y + .5));
 			lx -= dx;

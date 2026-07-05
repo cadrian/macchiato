@@ -905,6 +905,50 @@ elements at all (defensive; shouldn't happen).
 
 Patch: `staff-line-end-fix.patch` (`StaffEditor.java` only).
 
+### Correction — target should be the right edge (width), not the left edge (position)
+
+User reports: for the end-of-staff double/final bar (`SECTION_CLOSE`, a
+visibly wide thin+thick glyph), the five staff lines now stop too early —
+at the glyph's left edge (where the thin stroke begins) instead of running
+through to its right edge (past the thick stroke). Expects the same issue
+for a plain single bar too, just less visible since that glyph is thin.
+
+Re-diagnosed: the real bug in the *previous* round was only the imprecise
+hardcoded fudge factor (`- 2 - zoom / 10`), not the target itself. The
+target should stay the *right* edge of the last element
+(`position + preferredWidth`) — which is exactly what the staff's own
+`width` field already equals (`ScoreLayout.setSizes()`'s
+`pw = lastElement.getPosition() + lastElement.getPreferredWidth(zoom)`).
+Switching to the left edge (`position` alone) in the last round was an
+overcorrection.
+
+### Corrected fix — awaiting confirmation
+
+Revert `drawStaff()`'s target back to `width` (right edge, correct for both
+single and double bars), but keep the actual improvement: remove the
+hardcoded fudge factor, aligning the final line-tile so its right edge lands
+exactly at `width` with no magic-number adjustment.
+
+### Implemented (corrected version)
+
+Reverted `drawStaff()`'s line-tiling target back to `width` (the last
+element's right edge — correct for both single and double/final bars),
+while keeping the actual fix: the last tile is now placed at exactly
+`width - dx` with no fudge factor, landing flush with no gap.
+
+Patch: `staff-line-end-fix-v2.patch` (`StaffEditor.java` only, supersedes
+the previous `staff-line-end-fix.patch`).
+
+### Implemented — one-pixel overshoot fix
+
+User reported the line now overshoots by one pixel. Cause: `dx` is defined
+as `trueGlyphWidth - 1` (a 1px tiling-overlap adjustment), so the final
+tile's right edge (`lx + trueGlyphWidth`) landed at `width + 1` when
+`lx = width - dx`. Fixed: `lx = width - dx - 1`.
+
+Patch: `staff-line-end-pixel-fix.patch` (`StaffEditor.java` only, applies on
+top of `staff-line-end-fix-v2.patch`).
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap
