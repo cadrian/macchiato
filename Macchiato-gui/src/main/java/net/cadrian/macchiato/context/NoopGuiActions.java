@@ -54,6 +54,10 @@ class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActi
 	}
 
 	@Override
+	public void lookAndFeelChanged(final String className) {
+	}
+
+	@Override
 	public void showMuteList() {
 	}
 

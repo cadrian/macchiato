@@ -21,4 +21,6 @@ public interface HelpActions {
 
 	void showAbout();
 
+	void lookAndFeelChanged(String className);
+
 }

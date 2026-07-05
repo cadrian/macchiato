@@ -39,6 +39,7 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.menu.FileActions;
+import net.cadrian.macchiato.gui.menu.HelpActions;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.parser.NwcModelBuilder;
@@ -136,6 +137,27 @@ public class MainFrame extends JFrame {
 
 	}
 
+	private class HelpActionsImpl implements HelpActions {
+
+		@Override
+		public void showHelp() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void showAbout() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void lookAndFeelChanged(final String className) {
+			SwingUtilities.updateComponentTreeUI(MainFrame.this);
+		}
+
+	}
+
 	public MainFrame(final ApplicationContext context) {
 		super("Macchiato - Music Notation Editor");
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -161,6 +183,7 @@ public class MainFrame extends JFrame {
 		setContentPane(tabs);
 
 		context.setFileActions(new FileActionsImpl());
+		context.setHelpActions(new HelpActionsImpl());
 		addWindowListener(new WindowAdapter() {
 			@Override
 			public void windowClosing(final WindowEvent e) {

@@ -17,13 +17,23 @@ package net.cadrian.macchiato.gui.menu;
 
 import java.awt.event.KeyEvent;
 
+import javax.swing.ButtonGroup;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
+import javax.swing.UIManager;
+import javax.swing.UIManager.LookAndFeelInfo;
+import javax.swing.UnsupportedLookAndFeelException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 
 public class HelpMenu extends JMenu {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(HelpMenu.class);
 
 	private static final long serialVersionUID = 2525247617107964381L;
 
@@ -41,8 +51,39 @@ public class HelpMenu extends JMenu {
 
 		addSeparator();
 
+		final JMenu laf = new JMenu("Look and Feel");
+		final LookAndFeelInfo[] installedLafs = UIManager.getInstalledLookAndFeels();
+		final ButtonGroup lafGroup = new ButtonGroup();
+		for (final LookAndFeelInfo installedLaf : installedLafs) {
+			final String className = installedLaf.getClassName();
+			if (className.startsWith("com.formdev.flatlaf")) {
+				final JRadioButtonMenuItem lafItem = new JRadioButtonMenuItem(installedLaf.getName());
+				lafItem.addActionListener(e -> {
+					try {
+						LOGGER.info("Setting Look and Feel to " + installedLaf.getName());
+						UIManager.setLookAndFeel(className);
+						context.getHelpActions().lookAndFeelChanged(className);
+					} catch (ClassNotFoundException | InstantiationException | IllegalAccessException
+							| UnsupportedLookAndFeelException e1) {
+						// TODO Auto-generated catch block
+						e1.printStackTrace();
+					}
+				});
+				if (UIManager.getLookAndFeel().getName().equals(installedLaf.getName())) {
+					lafItem.setSelected(true);
+				}
+				lafGroup.add(lafItem);
+				laf.add(lafItem);
+			}
+		}
+
+		add(laf);
+
+		addSeparator();
+
 		aboutItem = new JMenuItem("About…", KeyEvent.VK_A);
 		aboutItem.addActionListener(e -> context.getHelpActions().showAbout());
+		add(aboutItem);
 	}
 
 	public JMenuItem getHelpItem() {
