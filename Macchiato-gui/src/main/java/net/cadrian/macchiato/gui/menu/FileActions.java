@@ -31,4 +31,6 @@ public interface FileActions {
 
 	void showFileHistory();
 
+	void quitApplication();
+
 }

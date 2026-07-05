@@ -35,6 +35,7 @@ public class FileMenu extends JMenu {
 	private final JMenuItem saveAllItem;
 	private final JMenuItem infoItem;
 	private final JMenuItem historyItem;
+	private final JMenuItem quitItem;
 
 	FileMenu(final ApplicationContext context) {
 		super("File");
@@ -73,11 +74,20 @@ public class FileMenu extends JMenu {
 		infoItem.addActionListener(e -> context.getFileActions().showFileInfo());
 		infoItem.setEnabled(false);
 		add(infoItem);
+
 		addSeparator();
+
 		historyItem = new JMenuItem("History", KeyEvent.VK_H);
 		historyItem.addActionListener(e -> context.getFileActions().showFileHistory());
 		historyItem.setEnabled(false);
 		add(historyItem);
+
+		addSeparator();
+
+		quitItem = new JMenuItem("Quit", KeyEvent.VK_Q);
+		quitItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
+		quitItem.addActionListener(e -> context.getFileActions().quitApplication());
+		add(quitItem);
 	}
 
 	public JMenuItem getNewItem() {

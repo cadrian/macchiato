@@ -15,7 +15,12 @@
  */
 package net.cadrian.macchiato;
 
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+
 import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.util.SystemInfo;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.gui.main.MainFrame;
@@ -23,7 +28,12 @@ import net.cadrian.macchiato.gui.main.MainFrame;
 public class MacchiatoGui {
 
 	public static void main(final String... arg) {
+		if (SystemInfo.isLinux) {
+			JFrame.setDefaultLookAndFeelDecorated(true);
+			JDialog.setDefaultLookAndFeelDecorated(true);
+		}
 		FlatDarkLaf.setup();
+		FlatLightLaf.installLafInfo();
 		final ApplicationContext context = new ApplicationContext();
 		new MainFrame(context).setVisible(true);
 	}

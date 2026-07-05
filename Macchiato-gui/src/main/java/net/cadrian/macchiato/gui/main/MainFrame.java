@@ -16,6 +16,8 @@
 package net.cadrian.macchiato.gui.main;
 
 import java.awt.BorderLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -127,11 +129,16 @@ public class MainFrame extends JFrame {
 			LOGGER.debug("show file history");
 		}
 
+		@Override
+		public void quitApplication() {
+			closeApplication();
+		}
+
 	}
 
 	public MainFrame(final ApplicationContext context) {
 		super("Macchiato - Music Notation Editor");
-		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 		setLocationRelativeTo(null); // Center the frame on the screen
 		setResizable(true);
 
@@ -154,8 +161,21 @@ public class MainFrame extends JFrame {
 		setContentPane(tabs);
 
 		context.setFileActions(new FileActionsImpl());
+		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowClosing(final WindowEvent e) {
+				closeApplication();
+			}
+		});
 
 		setSize(800, 600);
+	}
+
+	private void closeApplication() {
+		LOGGER.debug("closing application");
+		// TODO ask to save all unsaved files before closing
+		dispose();
+		System.exit(0);
 	}
 
 	private ScoreEditor createEditor(final String title, final Score score) {

@@ -373,4 +373,8 @@ class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActi
 	public void showFileHistory() {
 	}
 
+	@Override
+	public void quitApplication() {
+	}
+
 }
