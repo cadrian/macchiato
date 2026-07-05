@@ -24,6 +24,7 @@ import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
@@ -126,6 +127,26 @@ public class ScoreLayout {
 		} while (changedIndex < nt);
 	}
 
+	/**
+	 * Height for a staff, derived from the vertical boundaries declared in the
+	 * source file's StaffProperties (BoundaryTop / BoundaryBottom), so that
+	 * content extending above/below the 5-line staff (ledger lines, tall beam
+	 * groups, etc.) isn't clipped. Falls back to a fixed minimum when a staff
+	 * doesn't declare boundaries at all (both 0 — e.g. minimal/hand-written
+	 * test files), so those don't collapse to zero height.
+	 */
+	private int computeStaffHeight(final StaffEditor staff) {
+		final int boundaryTop = staff.getBoundaryTop();
+		final int boundaryBottom = staff.getBoundaryBottom();
+		final int fallback = (int) (2 * zoom + .5);
+		if (boundaryTop == 0 && boundaryBottom == 0) {
+			return fallback;
+		}
+		final double declaredHeight = EditorUtils.getPosition(boundaryTop + boundaryBottom, staff.getMusicFont(),
+				zoom);
+		return (int) Math.max(fallback, declaredHeight + .5);
+	}
+
 	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
 		double x = startx;
 		for (final TimeSlice slice : timeSlices) {
@@ -146,7 +167,7 @@ public class ScoreLayout {
 			if (ne > 0) {
 				final MusicalEvent event = staff.getElement(ne - 1);
 				final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
-				final int sh = (int) (2 * zoom + .5);
+				final int sh = computeStaffHeight(staff);
 				staff.setX(x);
 				staff.setY(preferredHeight);
 				staff.setWidth(pw);

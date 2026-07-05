@@ -765,6 +765,68 @@ old behavior.
 Patch: `malformed-beam-and-middle-line-fix.patch` (`NoteEditorBuider.java`
 only).
 
+---
+
+## 2026-07-03 — Staff height: corrected design using declared StaffProperties
+
+User pointed out a much better approach than my original min/max-note-
+position proposal: nwctxt files already declare staff vertical extent via
+`StaffProperties`, e.g. `|StaffProperties|...|BoundaryTop:18|BoundaryBottom:10|...`.
+
+Checked the model: `Staff.getProperties().getBoundaryTop()`/
+`getBoundaryBottom()` are already fully parsed by `NwcModelBuilder`
+(`parseStaffPropertiesElement`) — this data exists, it's just never consumed
+by the GUI layer. My original plan (compute height from note min/max
+position) is scrapped in favor of using this directly.
+
+### Revised design — awaiting confirmation
+
+1. `StaffEditor` (GUI layer) currently only copies the staff's `name` from
+   the model (`staffEditor.setName(staff.getName())`) — add `boundaryTop`/
+   `boundaryBottom` fields + getters/setters.
+2. `NoteEditorBuider.fillEditor()`: also copy
+   `staff.getProperties().getBoundaryTop()`/`getBoundaryBottom()` onto the
+   `StaffEditor` when building it.
+3. `ScoreLayout.setSizes()`: replace the fixed `2 * zoom` with a height
+   derived from `boundaryTop + boundaryBottom`, converted to pixels via the
+   existing `EditorUtils.getPosition()`.
+
+### Open uncertainty
+- Units/reference point for `BoundaryTop`/`BoundaryBottom` assumed to match
+  the same half-line-space position units as note `Pos` values (so directly
+  usable via `EditorUtils.getPosition()`), each measured from the middle
+  line — not yet confirmed against NWC's actual behavior; may need visual
+  tuning.
+- Fallback needed when both are `0` (file omits `StaffProperties` or these
+  fields, e.g. some of our own test fixtures) — falling back to the old
+  `2 * zoom` minimum so minimal files don't regress to a collapsed staff.
+
+### Implemented (user confirmed)
+
+**`StaffEditor.java`**: added `boundaryTop`/`boundaryBottom` fields +
+getters/setters, and a `getMusicFont()` getter (needed for the pixel
+conversion in `ScoreLayout`; the field already existed privately).
+
+**`NoteEditorBuider.fillEditor()`**: now also copies
+`staff.getProperties().getBoundaryTop()`/`getBoundaryBottom()` onto the
+`StaffEditor` when building it, alongside the existing `setName()` copy.
+
+**`ScoreLayout.java`**: replaced the fixed `sh = 2 * zoom` with a new
+`computeStaffHeight(StaffEditor)` helper: converts
+`boundaryTop + boundaryBottom` to pixels via the existing
+`EditorUtils.getPosition()`, falling back to the old `2 * zoom` minimum only
+when a staff declares no boundaries at all (both `0` — e.g. our own minimal
+hand-written test fixtures that never set `StaffProperties`).
+
+Patches: `staff-boundary-properties.patch` (`StaffEditor.java`),
+`copy-staff-boundaries.patch` (`NoteEditorBuider.java`),
+`staff-height-from-boundaries.patch` (`ScoreLayout.java`).
+
+**Still open/unconfirmed:** exact unit/reference-point assumption for
+`BoundaryTop`/`BoundaryBottom` (treated as same half-line-space position
+units as note `Pos`, usable directly via `EditorUtils.getPosition()`) — not
+yet visually verified against NWC.
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap

@@ -43,6 +43,8 @@ public class StaffEditor {
 	private int width;
 	private int height;
 	private String name;
+	private int boundaryTop;
+	private int boundaryBottom;
 
 	private boolean focused;
 
@@ -211,6 +213,26 @@ public class StaffEditor {
 
 	public void setName(final String name) {
 		this.name = name;
+	}
+
+	public int getBoundaryTop() {
+		return boundaryTop;
+	}
+
+	public void setBoundaryTop(final int boundaryTop) {
+		this.boundaryTop = boundaryTop;
+	}
+
+	public int getBoundaryBottom() {
+		return boundaryBottom;
+	}
+
+	public void setBoundaryBottom(final int boundaryBottom) {
+		this.boundaryBottom = boundaryBottom;
+	}
+
+	public MusicFont getMusicFont() {
+		return musicFont;
 	}
 
 	@Override
