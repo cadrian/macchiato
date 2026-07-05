@@ -20,7 +20,7 @@
   <modelVersion>4.0.0</modelVersion>
   <artifactId>Macchiato-gui</artifactId>
   <packaging>jar</packaging>
-  
+
   <parent>
     <groupId>net.cadrian.macchiato</groupId>
     <artifactId>Macchiato-all</artifactId>
@@ -32,7 +32,7 @@
     <dependency>
       <groupId>com.formdev</groupId>
       <artifactId>flatlaf</artifactId>
-      <version>3.6</version>
+      <version>3.7.1</version>
     </dependency>
     <dependency>
       <groupId>com.google.code.gson</groupId>
