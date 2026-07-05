@@ -126,11 +126,19 @@ public class StaffEditor {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		// For now, centered.
-		// Note that the staff lines are drawn upwards; the first line (lowest) is at y.
-		// So if I want to center on the 3rd (central) line, I need that kind of math.
-		// Later, we will have to adjust that to take into account the staff properties.
-		final double ey = y + height * 3 / 4;
+		// The staff lines are drawn upwards; the first line (lowest) is at ey.
+		// BoundaryTop/BoundaryBottom are measured from the staff's center
+		// reference (position 0, the middle line) — matching how NWC uses them
+		// to space stacked staves — so the bottom line sits 4 half-line-units
+		// below that same reference point. Falls back to the old fixed-ratio
+		// placement only when no boundaries were declared at all (matching
+		// ScoreLayout.computeStaffHeight's fallback).
+		final double ey;
+		if (boundaryTop == 0 && boundaryBottom == 0) {
+			ey = y + height * 3 / 4;
+		} else {
+			ey = y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+		}
 		final Graphics2D g2s = (Graphics2D) g2.create();
 		drawStaff(g2s, zoom, ey);
 		g2s.dispose();

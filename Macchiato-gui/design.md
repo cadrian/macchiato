@@ -827,6 +827,64 @@ Patches: `staff-boundary-properties.patch` (`StaffEditor.java`),
 units as note `Pos`, usable directly via `EditorUtils.getPosition()`) — not
 yet visually verified against NWC.
 
+### Root cause of "no visible change" clarified, then TODO fixed
+
+User confirmed: `beam-test-bars1-4.nwctxt` never had `StaffProperties` at
+all, so the fallback path was (correctly) taken — not a bug. Works fine
+against the real NWC file, which does declare boundaries.
+
+Provided an improved fixture,
+`beam-test-bars1-4-with-boundaries.nwctxt`, with a realistic
+`StaffProperties` line (`BoundaryTop:18|BoundaryBottom:10`) and bar 1's
+malformed `Beam=Middle` corrected to `Beam=End`, so minimal hand-written
+test files can exercise the boundary-based path too, not just the real NWC
+file.
+
+**Fixed the pre-existing TODO** found while investigating (`StaffEditor.
+drawContent()` used a fixed `height * 3/4` ratio for the staff-line anchor,
+never actually consulting `BoundaryTop`/`BoundaryBottom` despite the
+comment above it saying "Later, we will have to adjust that to take into
+account the staff properties"):
+- `StaffEditor.drawContent()`: anchor (`ey`, the pixel Y of the bottom staff
+  line) is now `y + EditorUtils.getPosition(boundaryTop + 8, musicFont, zoom)`
+  — top of the box, down past the declared top margin, then down the full
+  8-half-unit staff span — falling back to the old fixed ratio only when a
+  staff declares no boundaries at all.
+- `ScoreLayout.computeStaffHeight()`: found and fixed a related bug in the
+  formula from the previous round — it summed `boundaryTop + boundaryBottom`
+  without the staff's own 8-half-unit span, undersizing the total height by
+  that amount. Now `boundaryTop + 8 + boundaryBottom`.
+
+Both assumptions (margins measured from the staff lines, not the center;
+`8` being the right span for a 5-line staff) are my best reading of the
+property name and the existing `+4`-offset convention used elsewhere
+(`drawStem`), not yet confirmed pixel-precise against NWC — worth a visual
+check.
+
+Patches: `staff-anchor-fix.patch` (`StaffEditor.java`),
+`staff-height-plus8-fix.patch` (`ScoreLayout.java`).
+
+### Correction — boundaries are likely measured from center, not the staff lines
+
+User reports the staff space now looks too big compared to NWC with the
+`+8` version. Reconsidered the model: NWC primarily uses `BoundaryTop`/
+`BoundaryBottom` to space *stacked* staves, which suggests they're measured
+from the staff's **center reference** (position 0, the middle line) rather
+than from the outer staff lines — so the earlier `+8` (full staff span) was
+likely wrong; reverted:
+
+- `ScoreLayout.computeStaffHeight()`: back to `boundaryTop + boundaryBottom`
+  (no `+8`) — this was the original formula from two rounds ago.
+- `StaffEditor.drawContent()`: anchor changed from
+  `y + EditorUtils.getPosition(boundaryTop + 8, ...)` to
+  `y + EditorUtils.getPosition(boundaryTop + 4, ...)` — the bottom line
+  sits 4 half-line-units below the center reference, not 8 below the top of
+  a margin-only box.
+
+Patches: `staff-boundary-center-reference-fix.patch` (`ScoreLayout.java`),
+`staff-anchor-center-reference-fix.patch` (`StaffEditor.java`). Still
+unconfirmed against NWC — awaiting user's next visual comparison.
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap
