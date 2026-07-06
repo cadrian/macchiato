@@ -33,6 +33,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private SlurDirection slurDirection = SlurDirection.AUTO;
 	private TieDirection tieDirection = TieDirection.AUTO;
 	private float extraNoteSpace;
+	private boolean muted;
 
 	public Duration getDuration() {
 		return duration;
@@ -103,6 +104,14 @@ public abstract class SoundingElement extends VisibleElement {
 
 	public BeamPosition getBeamPosition() {
 		return beamPosition;
+	}
+
+	public void setMuted(final boolean muted) {
+		this.muted = muted;
+	}
+
+	public boolean isMuted() {
+		return muted;
 	}
 
 	public Integer getStemLength() {

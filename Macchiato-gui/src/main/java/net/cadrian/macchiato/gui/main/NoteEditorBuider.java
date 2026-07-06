@@ -232,7 +232,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		if (beam != null && !invalidBeamMembers.contains(chord)) {
 			switch (beam) {
 			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
-			case MIDDLE -> newNote.addToBeamGroup(currentBeamGroup);
+			case MIDDLE -> {
+				if (currentBeamGroup == null) {
+					currentBeamGroup = newNote.createBeamGroup();
+				}
+				newNote.addToBeamGroup(currentBeamGroup);
+			}
 			case END -> {
 				newNote.addToBeamGroup(currentBeamGroup);
 				currentBeamGroup = null;
@@ -319,7 +324,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		if (beam != null && !invalidBeamMembers.contains(note)) {
 			switch (beam) {
 			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
-			case MIDDLE -> newNote.addToBeamGroup(currentBeamGroup);
+			case MIDDLE -> {
+				if (currentBeamGroup == null) {
+					currentBeamGroup = newNote.createBeamGroup();
+				}
+				newNote.addToBeamGroup(currentBeamGroup);
+			}
 			case END -> {
 				newNote.addToBeamGroup(currentBeamGroup);
 				currentBeamGroup = null;

@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
@@ -99,8 +100,14 @@ public class MainFrame extends JFrame {
 					final Score score = converter.read();
 					final ScoreEditor scoreEditor = createEditor(fileName, score);
 					LOGGER.debug("file opened: {}", scoreEditor.getName());
-				} catch (final IOException e) {
-					LOGGER.debug("could not open file");
+				} catch (final IOException | RuntimeException e) {
+					LOGGER.debug("could not open file", e);
+					SwingUtilities.invokeLater(() -> {
+						JOptionPane.showMessageDialog(
+								null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
+										+ e.getMessage() + "</i></html>",
+								"Application Error", JOptionPane.ERROR_MESSAGE);
+					});
 				}
 			} else {
 				LOGGER.debug("cancelled");

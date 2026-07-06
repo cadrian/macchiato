@@ -568,8 +568,14 @@ public class NwcModelBuilder {
 		case "RestMultiBar":
 			parseMultiRestBar(staff, element);
 			break;
+		case "SustainPedal":
+			parseSustainPedal(staff, element);
+			break;
 		case "Tempo":
 			parseTempo(staff, element);
+			break;
+		case "TempoVariance":
+			parseTempoVariance(staff, element);
 			break;
 		case "Text":
 			parseText(staff, element);
@@ -830,6 +836,9 @@ public class NwcModelBuilder {
 						case "Beam":
 							soundingElement.setBeamPosition(BeamPosition.MIDDLE);
 							break;
+						case "Muted":
+							soundingElement.setMuted(true);
+							break;
 						default:
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
 						}
@@ -903,7 +912,17 @@ public class NwcModelBuilder {
 		staff.addElement(multiRestBar);
 	}
 
+	private void parseSustainPedal(final Staff staff, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
 	private void parseTempo(final Staff staff, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseTempoVariance(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
