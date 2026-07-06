@@ -29,10 +29,12 @@ abstract class AbstractMusicalElement implements MusicalElement {
 
 	private final long startTime;
 	private double position;
+	private final String color;
 
-	protected AbstractMusicalElement(final long startTime) {
+	protected AbstractMusicalElement(final long startTime, final String color) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
 		this.startTime = startTime;
+		this.color = color;
 	}
 
 	@Override
@@ -58,6 +60,10 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	@Override
 	public void setPosition(final double position) {
 		this.position = position;
+	}
+
+	public String getColor() {
+		return color;
 	}
 
 	@Override

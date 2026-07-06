@@ -40,6 +40,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
+import net.cadrian.macchiato.gui.main.Colors;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 
 public class PositionedMusicalElement extends AbstractTimedMusicalElement {
@@ -69,8 +70,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength) {
-		super(startTime);
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength, final String color) {
+		super(startTime, color);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
 	}
@@ -140,6 +141,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
 		refreshLayout(zoom);
+
+		final String color = getColor();
+		if (color != null) {
+			// one of the highlight colors
+			LOGGER.debug("**** drawing {} with highlight color {}", this, color);
+			g2.setColor(Colors.highlight(color).getColor());
+		}
 
 		boolean hasStemUp = false;
 		double minYup = 1000;
@@ -441,8 +449,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 						}
 						runEnd = i;
 					} else if (runStart != -1) {
-						drawSecondaryBeamSegment(g2, beamPositions, runStart, runEnd, b, interBeamWidth, beamWidth,
-								up);
+						drawSecondaryBeamSegment(g2, beamPositions, runStart, runEnd, b, interBeamWidth, beamWidth, up);
 						runStart = -1;
 						runEnd = -1;
 					}
@@ -459,9 +466,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	 * beamlet stub toward its nearest neighbour).
 	 *
 	 * @param runStart index (into beamPositions) of the first note of the run
-	 * @param runEnd   index (into beamPositions) of the last note of the run —
-	 *                 must be the last note that actually qualified for this beam
-	 *                 level, never a disqualifying one
+	 * @param runEnd   index (into beamPositions) of the last note of the run — must
+	 *                 be the last note that actually qualified for this beam level,
+	 *                 never a disqualifying one
 	 */
 	private void drawSecondaryBeamSegment(final Graphics2D g2, final List<BeamPosition> beamPositions,
 			final int runStart, final int runEnd, final int b, final double interBeamWidth, final double beamWidth,

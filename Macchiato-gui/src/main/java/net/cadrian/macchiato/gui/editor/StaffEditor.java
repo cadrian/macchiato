@@ -16,7 +16,6 @@
 package net.cadrian.macchiato.gui.editor;
 
 import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Stroke;
@@ -25,13 +24,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
-
-import com.formdev.flatlaf.FlatLaf;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
+import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.nwc.model.StaffProperties;
 
 public class StaffEditor {
 
@@ -46,8 +44,7 @@ public class StaffEditor {
 	private int width;
 	private int height;
 	private String name;
-	private int boundaryTop;
-	private int boundaryBottom;
+	private StaffProperties properties;
 
 	private boolean focused;
 
@@ -85,6 +82,11 @@ public class StaffEditor {
 		refresh();
 	}
 
+	public void setProperties(final StaffProperties properties) {
+		this.properties = properties;
+		refresh();
+	}
+
 	private void refresh() {
 		SwingUtilities.invokeLater(() -> {
 			scoreEditor.computePreferredSize();
@@ -107,11 +109,13 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
-			g2.setColor(FlatLaf.isLafDark() ? Color.black : Color.white);
-			// TODO replace with double rect
+			g2.setColor(Colors.EDITOR_ACTIVE_BACKGROUND.getColor());
 			g2.fillRect((int) (x + .5), (int) (y + .5), width, height);
-			g2.setColor(UIManager.getColor("TextField.selectionBackground"));
+			g2.setColor(Colors.ACTIVE_STAFF.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), width, height);
+		} else {
+			g2.setColor(Colors.EDITOR_INACTIVE_BACKGROUND.getColor());
+			g2.fillRect((int) (x + .5), (int) (y + .5), width, height);
 		}
 
 		g2.dispose();
@@ -120,10 +124,13 @@ public class StaffEditor {
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
-		if (focused) {
-			g2.setColor(UIManager.getColor("TextField.selectionBackground"));
+		final String color = properties != null ? properties.getColor() : null;
+		if (color != null) {
+			g2.setColor(Colors.get(properties.getColor()).getColor());
+		} else if (focused) {
+			g2.setColor(Colors.ACTIVE_STAFF.getColor());
 		} else {
-			g2.setColor(FlatLaf.isLafDark() ? Color.white : Color.black);
+			g2.setColor(Colors.INACTIVE_STAFF.getColor());
 		}
 
 		final double zoom = scoreEditor.getZoom();
@@ -139,6 +146,8 @@ public class StaffEditor {
 		// placement only when no boundaries were declared at all (matching
 		// ScoreLayout.computeStaffHeight's fallback).
 		final double ey;
+		final int boundaryTop = getBoundaryTop();
+		final int boundaryBottom = getBoundaryBottom();
 		if (boundaryTop == 0 && boundaryBottom == 0) {
 			ey = y + height * 3 / 4;
 		} else {
@@ -236,19 +245,11 @@ public class StaffEditor {
 	}
 
 	public int getBoundaryTop() {
-		return boundaryTop;
-	}
-
-	public void setBoundaryTop(final int boundaryTop) {
-		this.boundaryTop = boundaryTop;
+		return properties != null ? properties.getBoundaryTop() : 0;
 	}
 
 	public int getBoundaryBottom() {
-		return boundaryBottom;
-	}
-
-	public void setBoundaryBottom(final int boundaryBottom) {
-		this.boundaryBottom = boundaryBottom;
+		return properties != null ? properties.getBoundaryBottom() : 0;
 	}
 
 	public MusicFont getMusicFont() {

@@ -1095,7 +1095,7 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue color = element.getValue("Color");
 		if (color != null) {
-			visibleElement.setColor(getSpecial(color));
+			visibleElement.setColor(getBigDecimal(color).toString());
 		}
 		if (parsePosition) {
 			parsePosition(element, visibleElement, false);
