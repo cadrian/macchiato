@@ -20,9 +20,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
@@ -36,8 +33,6 @@ import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
 
 public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, ConstraintsSolver<MusicalEvent> {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(MusicalEventsConstraintsSolver.class);
 
 	private final TimeSlice slice;
 	private final Map<String, List<MusicalEvent>> comparableEvents = new HashMap<>();
@@ -61,8 +56,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			eventsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
 		}
 
-		int n = 0;
-
 		for (final Map.Entry<String, List<MusicalEvent>> entry : comparableEvents.entrySet()) {
 			final List<MusicalEvent> events = entry.getValue();
 			final int nvs = events.size();
@@ -84,7 +77,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 					final MusicalEventsConstraintSamePosition constraint = new MusicalEventsConstraintSamePosition(n1,
 							n2);
 					n1.addConstraint(constraint);
-					n++;
 				}
 			}
 		}
@@ -108,7 +100,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 						constraint = new MusicalEventsConstraintMinDistance(n1, n2, zoom);
 					}
 					n1.addConstraint(constraint);
-					n++;
 				}
 			}
 		}

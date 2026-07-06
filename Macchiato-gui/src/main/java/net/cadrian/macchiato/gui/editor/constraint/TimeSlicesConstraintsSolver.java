@@ -18,26 +18,19 @@ package net.cadrian.macchiato.gui.editor.constraint;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
 
 public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice> {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(TimeSlicesConstraintsSolver.class);
 
 	private final Map<TimeSlice, ConstraintNode<TimeSlice>> nodes = new HashMap<>();
 
 	public TimeSlicesConstraintsSolver(final TimeSlice timeSlice, final double zoom) {
 		final ConstraintNode<TimeSlice> node = addNode(timeSlice);
 
-		int n = 0;
 		for (final TimeSlice slice : timeSlice.getNext()) {
 			final ConstraintNode<TimeSlice> nextNode = addNode(slice);
 			final TimeSlicesConstraintLayout constraint = new TimeSlicesConstraintLayout(node, nextNode, zoom);
 			node.addConstraint(constraint);
-			n++;
 		}
 	}
 

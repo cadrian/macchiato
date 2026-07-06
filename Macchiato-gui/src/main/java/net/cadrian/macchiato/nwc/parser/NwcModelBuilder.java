@@ -820,7 +820,7 @@ public class NwcModelBuilder {
 							soundingElement.setTieDirection(tieDirection);
 							break;
 						case "XNoteSpace":
-							soundingElement.setExtraNoteSpace(getInteger(property.getValue()));
+							soundingElement.setExtraNoteSpace(getFloat(property.getValue()));
 							break;
 						default:
 							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));

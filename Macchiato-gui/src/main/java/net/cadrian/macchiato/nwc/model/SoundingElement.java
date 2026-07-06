@@ -32,7 +32,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private Integer stemLength = null;
 	private SlurDirection slurDirection = SlurDirection.AUTO;
 	private TieDirection tieDirection = TieDirection.AUTO;
-	private int extraNoteSpace;
+	private float extraNoteSpace;
 
 	public Duration getDuration() {
 		return duration;
@@ -129,11 +129,11 @@ public abstract class SoundingElement extends VisibleElement {
 		this.tieDirection = tieDirection;
 	}
 
-	public int getExtraNoteSpace() {
+	public float getExtraNoteSpace() {
 		return extraNoteSpace;
 	}
 
-	public void setExtraNoteSpace(final int extraNoteSpace) {
+	public void setExtraNoteSpace(final float extraNoteSpace) {
 		this.extraNoteSpace = extraNoteSpace;
 	}
 
