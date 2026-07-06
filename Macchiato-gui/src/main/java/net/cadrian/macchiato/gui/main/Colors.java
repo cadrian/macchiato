@@ -13,27 +13,47 @@ import com.formdev.flatlaf.FlatLightLaf;
 
 public enum Colors {
 
-	STAFF_LABEL_PANEL(null, "staffLabelPanel", "TextField.selectionBackground", Color.darkGray, Color.lightGray),
-	EDITOR_INACTIVE_BACKGROUND(null, "editorInactiveBackground", "TitlePane.unifiedBackground", Color.darkGray,
-			Color.lightGray),
+	STAFF_LABEL_PANEL(null, "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
+			Defaults.DARK_GREY),
+	EDITOR_INACTIVE_BACKGROUND(null, "editorInactiveBackground", "TitlePane.unifiedBackground", Defaults.LIGHT_GREY,
+			Defaults.DARK_GREY),
 	EDITOR_ACTIVE_BACKGROUND(null, "editorActiveBackground", Color.black, Color.white),
-	ACTIVE_STAFF("Default", "activeStaff", "TextField.selectionBackground", Color.cyan, Color.blue),
+	ACTIVE_STAFF("Default", "activeStaff", "TextField.selectionBackground", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
 	INACTIVE_STAFF(null, "inactiveStaff", Color.white, Color.black),
 	ACTIVE_HIDDEN_NOTATION(null, "activeHiddenNotation", Color.gray, Color.gray),
 	INACTIVE_HIDDEN_NOTATION(null, "inactiveHiddenNotation", Color.darkGray, Color.lightGray),
-	PLAY_HIGHLIGHT(null, "playHighlight", Color.red, Color.red),
-	HIGHLIGHT_1("Highlight 1", "highlight1", Color.pink, Color.red),
-	HIGHLIGHT_2("Highlight 2", "highlight2", Color.green, Color.green),
-	HIGHLIGHT_3("Highlight 3", "highlight3", Color.cyan, Color.blue),
-	HIGHLIGHT_4("Highlight 4", "highlight4", Color.orange, Color.yellow),
-	HIGHLIGHT_5("Highlight 5", "highlight5", Color.blue, Color.cyan),
-	HIGHLIGHT_6("Highlight 6", "highlight6", Color.red, Color.pink),
-	HIGHLIGHT_7("Highlight 7", "highlight7", Color.gray, Color.gray);
+	PLAY_HIGHLIGHT(null, "playHighlight", Defaults.DARK_INTENSE_RED, Defaults.LIGHT_INTENSE_RED),
+	HIGHLIGHT_1("Highlight 1", "highlight1", Defaults.DARK_RED, Defaults.LIGHT_RED),
+	HIGHLIGHT_2("Highlight 2", "highlight2", Defaults.DARK_GREEN, Defaults.LIGHT_GREEN),
+	HIGHLIGHT_3("Highlight 3", "highlight3", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
+	HIGHLIGHT_4("Highlight 4", "highlight4", Defaults.DARK_YELLOW, Defaults.LIGHT_YELLOW),
+	HIGHLIGHT_5("Highlight 5", "highlight5", Defaults.DARK_MUTED_BLUE, Defaults.LIGHT_MUTED_BLUE),
+	HIGHLIGHT_6("Highlight 6", "highlight6", Defaults.DARK_MUTED_RED, Defaults.LIGHT_MUTED_RED),
+	HIGHLIGHT_7("Highlight 7", "highlight7", Defaults.DARK_GREY, Defaults.LIGHT_GREY);
 
 	private static class Defaults {
+		// --- LIGHT THEME VARIANTS ---
+		static final Color LIGHT_INTENSE_RED = new Color(0xC2185B);
+		static final Color LIGHT_RED = new Color(0xD32F2F);
+		static final Color LIGHT_GREEN = new Color(0x1B5E20);
+		static final Color LIGHT_BLUE = new Color(0x0D47A1);
+		static final Color LIGHT_YELLOW = new Color(0xE65100); // Amber for legibility
+		static final Color LIGHT_MUTED_BLUE = new Color(0xE3F2FD); // Light tint
+		static final Color LIGHT_MUTED_RED = new Color(0xFFEBEE); // Light tint
+		static final Color LIGHT_GREY = new Color(0x616161);
 
-		private static final UIDefaults darkDefaults = new UIDefaults();
-		private static final UIDefaults lightDefaults = new UIDefaults();
+		// --- DARK THEME VARIANTS ---
+		static final Color DARK_INTENSE_RED = new Color(0xFF5252);
+		static final Color DARK_RED = new Color(0xEF5350);
+		static final Color DARK_GREEN = new Color(0x66BB6A);
+		static final Color DARK_BLUE = new Color(0x42A5F5);
+		static final Color DARK_YELLOW = new Color(0xFFEE58);
+		static final Color DARK_MUTED_BLUE = new Color(0x1A237E); // Dark depth
+		static final Color DARK_MUTED_RED = new Color(0x4A148C); // Dark deep plum
+		static final Color DARK_GREY = new Color(0xBDBDBD);
+
+		static final UIDefaults darkDefaults = new UIDefaults();
+		static final UIDefaults lightDefaults = new UIDefaults();
 
 		static {
 			// Force the internal FlatLaf property-loading mechanism explicitly
