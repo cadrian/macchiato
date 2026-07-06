@@ -72,6 +72,15 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				final ConstraintNode<MusicalEvent> n1 = nodes.get(event1);
 				for (int v2 = v1 + 1; v2 < nvs; v2++) {
 					final MusicalEvent event2 = events.get(v2);
+					if (event1.getStaff() == event2.getStaff()) {
+						// Same-staff same-type events at the same time slice (e.g. a
+						// regular bar immediately followed by the staff's ending bar)
+						// are sequential, not meant to align — they only need
+						// MinDistance (below), never SamePosition. Applying both would
+						// be a direct contradiction: one pulls them together, the
+						// other pushes them apart, and neither ever settles.
+						continue;
+					}
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
 					final MusicalEventsConstraintSamePosition constraint = new MusicalEventsConstraintSamePosition(n1,
 							n2);
@@ -90,8 +99,15 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				for (int v2 = v1 + 1; v2 < nvs; v2++) {
 					final MusicalEvent event2 = events.get(v2);
 					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
-					final MusicalEventsConstraintMinDistance constraint = new MusicalEventsConstraintMinDistance(n1, n2,
-							zoom);
+					final Constraint<MusicalEvent> constraint;
+					if (event1 instanceof BarElement && event2 instanceof BarElement) {
+						// Two consecutive bar-lines (e.g. a regular bar immediately
+						// followed by the staff's ending bar) need a more generous
+						// gap than the generic rule gives two thin bar glyphs.
+						constraint = new MusicalEventsConstraintBarMinDistance(n1, n2, zoom);
+					} else {
+						constraint = new MusicalEventsConstraintMinDistance(n1, n2, zoom);
+					}
 					n1.addConstraint(constraint);
 					n++;
 				}

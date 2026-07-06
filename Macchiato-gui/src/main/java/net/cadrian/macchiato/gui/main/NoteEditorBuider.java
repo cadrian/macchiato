@@ -102,9 +102,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			for (int e = 0; e < ne; e++) {
 				staff.getElement(e).accept(this);
 			}
-			if (!bar) {
-				staff.getClosingBar().accept(this);
-			}
+			staff.getClosingBar().accept(this);
 		}
 	}
 
