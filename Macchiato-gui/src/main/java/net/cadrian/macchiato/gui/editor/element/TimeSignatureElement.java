@@ -23,7 +23,7 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
 public class TimeSignatureElement extends AbstractTimelessMusicalElement {
@@ -109,7 +109,7 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 		final String color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(Colors.highlight(color).getColor());
+			g2.setColor(ThemeColor.highlight(color).getColor());
 		}
 
 		if (glyphs != null) {

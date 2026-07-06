@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.ApplicationOptions;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 
 class ColorOptionsPanel extends AbstractOptionsPanel {
 
@@ -54,10 +54,10 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ColorOptionsPanel.class);
 
 	// A simple data model holder for our properties
-	public record ColorProperty(Colors colors, Color color) {
+	public record ColorProperty(ThemeColor themeColor, Color color) {
 		@Override
 		public String toString() {
-			return colors.getNwcName();
+			return themeColor.getNwcName();
 		}
 	}
 
@@ -78,8 +78,8 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 
 		// 2. Data & JList
 		final Vector<ColorProperty> data = new Vector<>();
-		for (final Colors colors : Colors.values()) {
-			data.add(new ColorProperty(colors, colors.getColor()));
+		for (final ThemeColor themeColor : ThemeColor.values()) {
+			data.add(new ColorProperty(themeColor, themeColor.getColor()));
 		}
 
 		final JList<ColorProperty> propertyList = new JList<>(data);
@@ -122,12 +122,12 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 			// 3. Launch FlatLaf's customized JColorChooser modal dialog
 			// Parameters: parent, title, initial selected color
 			final Color chosenColor = JColorChooser.showDialog(this,
-					"Select Color for " + selectedProperty.colors().getNwcName(), selectedProperty.color());
+					"Select Color for " + selectedProperty.themeColor().getNwcName(), selectedProperty.color());
 
 			// 4. Update the item data map and force the list UI layout to redraw
 			if (chosenColor != null) {
 				// Replace the item with the updated color snapshot
-				data.set(selectedIndex, new ColorProperty(selectedProperty.colors(), chosenColor));
+				data.set(selectedIndex, new ColorProperty(selectedProperty.themeColor(), chosenColor));
 
 				// Notify the JList underlying model framework to repaint that cell row
 				propertyList.setListData(data);
@@ -135,17 +135,17 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 
 				// Prepare save
 				addOptionSaver((final ApplicationOptions options) -> {
-					LOGGER.debug("Saving color change for {} to {}", selectedProperty.colors().getNwcName(),
+					LOGGER.debug("Saving color change for {} to {}", selectedProperty.themeColor().getNwcName(),
 							chosenColor);
-					options.set(selectedProperty.colors().getPropertyName(), Integer.toHexString(chosenColor.getRGB()));
-					selectedProperty.colors().setColor(chosenColor);
+					options.set(selectedProperty.themeColor().getPropertyName(), Integer.toHexString(chosenColor.getRGB()));
+					selectedProperty.themeColor().setColor(chosenColor);
 				});
 			}
 		});
 
 		restoreButton.addActionListener(ev -> {
 			final JDialog confirmDialog = new JOptionPane(
-					"Are you sure you want to restore all colors to their default values?",
+					"Are you sure you want to restore all themeColor to their default values?",
 					JOptionPane.QUESTION_MESSAGE, JOptionPane.YES_NO_OPTION)
 					.createDialog(this, "Confirm Restore Defaults");
 			confirmDialog.setVisible(true);
@@ -156,16 +156,16 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 
 			for (int i = 0; i < data.size(); i++) {
 				final ColorProperty property = data.get(i);
-				final Color defaultColor = property.colors().getDefaultColor();
-				data.set(i, new ColorProperty(property.colors(), defaultColor));
-				property.colors().setColor(defaultColor);
+				final Color defaultColor = property.themeColor().getDefaultColor();
+				data.set(i, new ColorProperty(property.themeColor(), defaultColor));
+				property.themeColor().setColor(defaultColor);
 			}
 
 			// Prepare save
 			addOptionSaver((final ApplicationOptions options) -> {
-				LOGGER.debug("Restoring all colors to their default values");
-				for (final Colors colors : Colors.values()) {
-					options.set(colors.getPropertyName(), null);
+				LOGGER.debug("Restoring all themeColor to their default values");
+				for (final ThemeColor themeColor : ThemeColor.values()) {
+					options.set(themeColor.getPropertyName(), null);
 				}
 			});
 		});
@@ -232,7 +232,7 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 		public Component getListCellRendererComponent(final JList<?> list, final Object value, final int index,
 				final boolean isSelected, final boolean cellHasFocus) {
 			if (value instanceof final ColorProperty item) {
-				nameLabel.setText(item.colors().getNwcName());
+				nameLabel.setText(item.themeColor().getNwcName());
 				colorIndicator.setBackground(item.color());
 
 				// Track standard look-and-feel highlight logic selections smoothly

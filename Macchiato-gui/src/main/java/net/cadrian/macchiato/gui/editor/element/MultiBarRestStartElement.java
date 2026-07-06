@@ -23,7 +23,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 
@@ -112,7 +112,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final String color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(Colors.highlight(color).getColor());
+			g2.setColor(ThemeColor.highlight(color).getColor());
 		}
 
 		final int posx = (int) (x + .5);

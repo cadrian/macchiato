@@ -40,7 +40,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 
 public class PositionedMusicalElement extends AbstractTimedMusicalElement {
@@ -146,7 +146,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		if (color != null) {
 			// one of the highlight colors
 			LOGGER.debug("**** drawing {} with highlight color {}", this, color);
-			g2.setColor(Colors.highlight(color).getColor());
+			g2.setColor(ThemeColor.highlight(color).getColor());
 		}
 
 		boolean hasStemUp = false;

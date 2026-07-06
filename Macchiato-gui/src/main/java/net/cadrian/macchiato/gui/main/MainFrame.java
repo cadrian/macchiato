@@ -188,7 +188,7 @@ public class MainFrame extends JFrame {
 		setResizable(true);
 
 		this.context = context;
-		Colors.initializeColors(context.getOptions());
+		ThemeColor.initializeColors(context.getOptions());
 
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);

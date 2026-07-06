@@ -32,7 +32,7 @@ import com.formdev.flatlaf.FlatLightLaf;
 
 import net.cadrian.macchiato.context.ApplicationOptions;
 
-public enum Colors {
+public enum ThemeColor {
 
 	STAFF_LABEL_PANEL("Staff Label Panel", "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
 			Defaults.DARK_GREY),
@@ -108,11 +108,11 @@ public enum Colors {
 		}
 	}
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(Colors.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(ThemeColor.class);
 
-	private static final Map<String, Colors> MAP = new HashMap<>();
+	private static final Map<String, ThemeColor> MAP = new HashMap<>();
 	static {
-		for (final Colors color : Colors.values()) {
+		for (final ThemeColor color : ThemeColor.values()) {
 			MAP.put(color.name(), color);
 			if (color.nwcName != null) {
 				MAP.put(color.nwcName, color);
@@ -120,11 +120,11 @@ public enum Colors {
 		}
 	}
 
-	public static Colors highlight(final String color) {
+	public static ThemeColor highlight(final String color) {
 		return MAP.getOrDefault("HIGHLIGHT_" + color, ACTIVE_STAFF);
 	}
 
-	public static Colors get(final String name) {
+	public static ThemeColor get(final String name) {
 		return MAP.getOrDefault(name, ACTIVE_STAFF);
 	}
 
@@ -135,7 +135,7 @@ public enum Colors {
 	}
 
 	static void initializeColors(final ApplicationOptions options) {
-		for (final Colors color : Colors.values()) {
+		for (final ThemeColor color : ThemeColor.values()) {
 			final String hexDark = options.get(color.darkName);
 			if (hexDark != null) {
 				try {
@@ -172,13 +172,13 @@ public enum Colors {
 	private final String darkName;
 	private final String lightName;
 
-	private Colors(final String nwcName, final String name, final String defaultName, final Color defaultDark,
+	private ThemeColor(final String nwcName, final String name, final String defaultName, final Color defaultDark,
 			final Color defaultLight) {
 		this(nwcName, name, Defaults.getDarkColor(defaultName, defaultDark),
 				Defaults.getLightColor(defaultName, defaultLight));
 	}
 
-	private Colors(final String nwcName, final String name, final Color defaultDark, final Color defaultLight) {
+	private ThemeColor(final String nwcName, final String name, final Color defaultDark, final Color defaultLight) {
 		this.nwcName = nwcName;
 		this.defaultDark = defaultDark;
 		this.defaultLight = defaultLight;

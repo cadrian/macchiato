@@ -28,7 +28,7 @@ import javax.swing.SwingUtilities;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 
 public class StaffEditor {
@@ -125,15 +125,15 @@ public class StaffEditor {
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
 		if (focused) {
-			g2.setColor(Colors.EDITOR_ACTIVE_BACKGROUND.getColor());
+			g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
 			// TODO replace with double rect
 			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
-			g2.setColor(Colors.ACTIVE_STAFF.getColor());
+			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
 			final double zoom = scoreEditor.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
 		} else {
-			g2.setColor(Colors.EDITOR_INACTIVE_BACKGROUND.getColor());
+			g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
 			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
 		}
 
@@ -145,11 +145,11 @@ public class StaffEditor {
 
 		final String color = properties != null ? properties.getColor() : null;
 		if (color != null) {
-			g2.setColor(Colors.get(properties.getColor()).getColor());
+			g2.setColor(ThemeColor.get(properties.getColor()).getColor());
 		} else if (focused) {
-			g2.setColor(Colors.ACTIVE_STAFF.getColor());
+			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
 		} else {
-			g2.setColor(Colors.INACTIVE_STAFF.getColor());
+			g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
 		}
 
 		final double zoom = scoreEditor.getZoom();

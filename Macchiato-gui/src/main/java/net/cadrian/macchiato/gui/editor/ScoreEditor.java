@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.KeyActions;
 import net.cadrian.macchiato.gui.editor.layout.ScoreLayout;
-import net.cadrian.macchiato.gui.main.Colors;
+import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.gui.menu.FileMenu;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
@@ -91,8 +91,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 		setName(name);
 		setLayout(null);
-		setBackground(Colors.EDITOR_INACTIVE_BACKGROUND.getColor());
-		setForeground(Colors.ACTIVE_STAFF.getColor());
+		setBackground(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
+		setForeground(ThemeColor.ACTIVE_STAFF.getColor());
 		setOpaque(true);
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));
