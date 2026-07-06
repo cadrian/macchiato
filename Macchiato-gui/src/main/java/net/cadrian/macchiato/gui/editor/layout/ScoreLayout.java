@@ -148,7 +148,7 @@ public class ScoreLayout {
 	}
 
 	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
-		double x = startx;
+		double x = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom;
 		for (final TimeSlice slice : timeSlices) {
 			slice.setPosition(x);
 			x += slice.computeMinWidth();

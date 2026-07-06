@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor;
 
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -29,6 +30,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -41,7 +44,7 @@ import net.cadrian.macchiato.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiato.gui.menu.FileMenu;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
 
-public class ScoreEditor extends JComponent {
+public class ScoreEditor extends JComponent implements Scrollable {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreEditor.class);
 
@@ -184,6 +187,38 @@ public class ScoreEditor extends JComponent {
 		}
 
 		g2.dispose();
+	}
+
+	// -- Scrollable --
+	// Lets the editor stretch to fill the viewport width when the score is
+	// narrower than the window (matching NWC, which doesn't bound the staff's
+	// row to its actual content on the right), while still scrolling normally
+	// once the score is wider than the viewport.
+
+	@Override
+	public Dimension getPreferredScrollableViewportSize() {
+		return getPreferredSize();
+	}
+
+	@Override
+	public boolean getScrollableTracksViewportWidth() {
+		final Container parent = getParent();
+		return parent == null || parent.getWidth() > getPreferredSize().width;
+	}
+
+	@Override
+	public boolean getScrollableTracksViewportHeight() {
+		return false;
+	}
+
+	@Override
+	public int getScrollableUnitIncrement(final Rectangle visibleRect, final int orientation, final int direction) {
+		return (int) zoom;
+	}
+
+	@Override
+	public int getScrollableBlockIncrement(final Rectangle visibleRect, final int orientation, final int direction) {
+		return orientation == SwingConstants.HORIZONTAL ? visibleRect.width : visibleRect.height;
 	}
 
 	void computePreferredSize() {

@@ -1060,6 +1060,40 @@ combination — unaffected.
 Patches: `MusicalEventsConstraintBarMinDistance.java` (new file),
 `bar-specific-min-distance.patch` (`MusicalEventsConstraintsSolver.java`).
 
+### Implemented (user confirmed both, outline also stretches to full width)
+
+**Right side — staff background fills the viewport:**
+- `ScoreEditor` now implements `Scrollable`. `getScrollableTracksViewportWidth()`
+  returns `true` only when the viewport is wider than the content
+  (`parent.getWidth() > getPreferredSize().width`) — standard Swing idiom:
+  stretch to fill when there's extra room, scroll normally once content is
+  wider than the window. `getScrollableTracksViewportHeight()` stays `false`
+  (vertical scrolling untouched). Unit/block increments added for
+  completeness (`(int) zoom`, and visible-rect width/height respectively).
+- `StaffEditor.drawBackground()`: both the fill and the outline now use
+  `Math.max(width, scoreEditor.getWidth() - x)` instead of just `width`, so
+  the focused-staff row extends to the full component width once `Scrollable`
+  lets that width exceed the content.
+
+**Left side — reserved margin + system-start line:**
+- New constant `StaffEditor.LEFT_MARGIN_FACTOR = 0.5` (in zoom units) — a
+  starting guess, not tuned for pixel-exact NWC parity, easy to adjust.
+- `ScoreLayout.setMinSlicePositions()`: element positions now start at
+  `startx + LEFT_MARGIN_FACTOR * zoom` instead of `startx`, reserving the
+  margin before the first element (typically the clef).
+- `StaffEditor.drawStaff()`: line-tiling also starts at
+  `LEFT_MARGIN_FACTOR * zoom` instead of `0`, so the 5 lines don't extend
+  into the reserved margin.
+- `StaffEditor.drawContent()`: new thin vertical "system start" line drawn
+  at the staff's own left edge (`x`, before the margin), spanning the full
+  staff height (`ey - EditorUtils.getPosition(8, ...)` to `ey`) — matches
+  NWC's convention of showing this even for a single staff, not just a
+  grand-staff brace.
+
+Patches: `staff-margin-and-fullwidth.patch` (`StaffEditor.java`),
+`score-editor-scrollable.patch` (`ScoreEditor.java`),
+`score-layout-left-margin.patch` (`ScoreLayout.java`).
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap

@@ -20,6 +20,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Stroke;
+import java.awt.geom.Line2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +37,16 @@ import net.cadrian.macchiato.context.MusicFont;
 public class StaffEditor {
 
 	private static final AtomicInteger ID_COUNT = new AtomicInteger();
+
+	/**
+	 * Left margin reserved before the first element (clef), in zoom units —
+	 * matching NWC's convention of leaving a small gap at the very start of a staff
+	 * (eventually useful for showing a cursor/ledger lines there before any content
+	 * exists). Referenced by ScoreLayout when positioning elements, and here when
+	 * drawing the staff lines and the start line. Starting guess, not tuned for
+	 * pixel-exact NWC parity.
+	 */
+	public static final double LEFT_MARGIN_FACTOR = 0.3;
 
 	private final int id;
 	private final ScoreEditor scoreEditor;
@@ -107,11 +118,18 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		if (focused) {
+			// Fill (and outline) at least the content width, but extend further to
+			// cover the whole component width when it's wider (e.g. a wide window
+			// with a short score) — matches NWC, which doesn't bound the staff's
+			// row to its actual content on the right.
+			final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 			g2.setColor(FlatLaf.isLafDark() ? Color.black : Color.white);
 			// TODO replace with double rect
-			g2.fillRect((int) (x + .5), (int) (y + .5), width, height);
+			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
 			g2.setColor(UIManager.getColor("TextField.selectionBackground"));
-			g2.drawRect((int) (x + .5), (int) (y + .5), width, height);
+			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
+			final double zoom = scoreEditor.getZoom();
+			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
 		}
 
 		g2.dispose();
@@ -177,9 +195,11 @@ public class StaffEditor {
 		// double/final bar (thin+thick), not just up to their left edge/origin.
 		// The staff's own width is exactly the last element's right edge
 		// (see ScoreLayout.setSizes()'s pw calculation), so it's already the
-		// correct target here.
+		// correct target here. Lines start after the reserved left margin (the
+		// system-start line occupies that space instead), matching where the
+		// clef actually begins.
 		final int ws = (int) (width - dx);
-		double x = 0;
+		double x = LEFT_MARGIN_FACTOR * zoom;
 		while (x < ws) {
 			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
 			x += dx;
