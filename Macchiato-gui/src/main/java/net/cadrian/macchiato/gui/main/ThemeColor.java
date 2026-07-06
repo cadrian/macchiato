@@ -34,17 +34,16 @@ import net.cadrian.macchiato.context.ApplicationOptions;
 
 public enum ThemeColor {
 
-	STAFF_LABEL_PANEL("Staff Label Panel", "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
+	STAFF_LABEL_PANEL("Staff Label Panel", "staffLabelPanel", "Component.accentColor", Defaults.LIGHT_GREY,
 			Defaults.DARK_GREY),
 	EDITOR_INACTIVE_BACKGROUND("Editor Background", "editorInactiveBackground", "Viewport.background",
 			Defaults.LIGHT_GREY, Defaults.DARK_GREY),
 	EDITOR_ACTIVE_BACKGROUND("Active Background", "editorActiveBackground", Color.black, Color.white),
-	ACTIVE_STAFF("Active Staff", "activeStaff", "TextField.selectionBackground", Defaults.DARK_BLUE,
-			Defaults.LIGHT_BLUE),
+	ACTIVE_STAFF("Active Staff", "activeStaff", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
 	INACTIVE_STAFF("Inactive Staff", "inactiveStaff", Color.white, Color.black),
 	ACTIVE_HIDDEN_NOTATION("Active Hidden Notation", "activeHiddenNotation", Color.gray, Color.gray),
 	INACTIVE_HIDDEN_NOTATION("Inactive Hidden Notation", "inactiveHiddenNotation", Color.darkGray, Color.lightGray),
-	PLAY_HIGHLIGHT("Play Highlight", "playHighlight", Defaults.DARK_INTENSE_RED, Defaults.LIGHT_INTENSE_RED),
+	PLAY_HIGHLIGHT("Play Highlight", "playHighlight", Defaults.DARK_INTENSE_ORANGE, Defaults.LIGHT_INTENSE_ORANGE),
 	HIGHLIGHT_1("Highlight 1", "highlight1", Defaults.DARK_RED, Defaults.LIGHT_RED),
 	HIGHLIGHT_2("Highlight 2", "highlight2", Defaults.DARK_GREEN, Defaults.LIGHT_GREEN),
 	HIGHLIGHT_3("Highlight 3", "highlight3", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
@@ -55,17 +54,17 @@ public enum ThemeColor {
 
 	private static class Defaults {
 		// --- LIGHT THEME VARIANTS ---
-		static final Color LIGHT_INTENSE_RED = new Color(0xC2185B);
+		static final Color LIGHT_INTENSE_ORANGE = new Color(0xE65100); // Deep Amber-Orange
 		static final Color LIGHT_RED = new Color(0xD32F2F);
 		static final Color LIGHT_GREEN = new Color(0x1B5E20);
 		static final Color LIGHT_BLUE = new Color(0x0D47A1);
-		static final Color LIGHT_YELLOW = new Color(0xE65100); // Amber for legibility
+		static final Color LIGHT_YELLOW = new Color(0xD4A017); // Gold Leaf
 		static final Color LIGHT_MUTED_BLUE = new Color(0xE3F2FD); // Light tint
 		static final Color LIGHT_MUTED_RED = new Color(0xFFEBEE); // Light tint
 		static final Color LIGHT_GREY = new Color(0x616161);
 
 		// --- DARK THEME VARIANTS ---
-		static final Color DARK_INTENSE_RED = new Color(0xFF5252);
+		static final Color DARK_INTENSE_ORANGE = new Color(0xFF9100); // Vivid Mandarin
 		static final Color DARK_RED = new Color(0xEF5350);
 		static final Color DARK_GREEN = new Color(0x66BB6A);
 		static final Color DARK_BLUE = new Color(0x42A5F5);
@@ -156,13 +155,6 @@ public enum ThemeColor {
 					LOGGER.warn("Invalid color format for {}: {}", color.lightName, hexLight);
 				}
 			}
-			// If no custom color is set, ensure the default is used
-			if (UIManager.get(color.darkName) == null) {
-				UIManager.put(color.darkName, color.defaultDark);
-			}
-			if (UIManager.get(color.lightName) == null) {
-				UIManager.put(color.lightName, color.defaultLight);
-			}
 		}
 	}
 
@@ -172,13 +164,13 @@ public enum ThemeColor {
 	private final String darkName;
 	private final String lightName;
 
-	private ThemeColor(final String nwcName, final String name, final String defaultName, final Color defaultDark,
+	ThemeColor(final String nwcName, final String name, final String defaultName, final Color defaultDark,
 			final Color defaultLight) {
 		this(nwcName, name, Defaults.getDarkColor(defaultName, defaultDark),
 				Defaults.getLightColor(defaultName, defaultLight));
 	}
 
-	private ThemeColor(final String nwcName, final String name, final Color defaultDark, final Color defaultLight) {
+	ThemeColor(final String nwcName, final String name, final Color defaultDark, final Color defaultLight) {
 		this.nwcName = nwcName;
 		this.defaultDark = defaultDark;
 		this.defaultLight = defaultLight;
@@ -195,35 +187,19 @@ public enum ThemeColor {
 	}
 
 	public Color getColor() {
-		Color result;
-		if (FlatLaf.isLafDark()) {
-			result = UIManager.getColor(darkName);
-			if (result == null) {
-				result = defaultDark;
-			}
-		} else {
-			result = UIManager.getColor(lightName);
-			if (result == null) {
-				result = defaultLight;
-			}
+		Color result = FlatLaf.isLafDark() ? UIManager.getColor(darkName) : UIManager.getColor(lightName);
+		if (result == null) {
+			result = getDefaultColor();
 		}
 		return result;
 	}
 
 	public void setColor(final Color color) {
-		if (FlatLaf.isLafDark()) {
-			UIManager.put(darkName, color);
-		} else {
-			UIManager.put(lightName, color);
-		}
+		UIManager.put(FlatLaf.isLafDark() ? darkName : lightName, color);
 	}
 
 	public Color getDefaultColor() {
-		if (FlatLaf.isLafDark()) {
-			return defaultDark;
-		} else {
-			return defaultLight;
-		}
+		return FlatLaf.isLafDark() ? defaultDark : defaultLight;
 	}
 
 }

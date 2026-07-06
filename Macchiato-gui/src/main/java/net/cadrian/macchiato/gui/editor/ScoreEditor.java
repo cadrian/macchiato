@@ -92,7 +92,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		setName(name);
 		setLayout(null);
 		setBackground(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
-		setForeground(ThemeColor.ACTIVE_STAFF.getColor());
+		setForeground(ThemeColor.INACTIVE_STAFF.getColor());
 		setOpaque(true);
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));

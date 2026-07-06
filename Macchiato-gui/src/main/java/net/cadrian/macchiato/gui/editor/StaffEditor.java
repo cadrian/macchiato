@@ -128,7 +128,7 @@ public class StaffEditor {
 			g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
 			// TODO replace with double rect
 			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
-			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
+			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
 			final double zoom = scoreEditor.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
@@ -144,7 +144,7 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		final String color = properties != null ? properties.getColor() : null;
-		if (color != null) {
+		if (color != null && !"Default".equals(color)) {
 			g2.setColor(ThemeColor.get(properties.getColor()).getColor());
 		} else if (focused) {
 			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
