@@ -36,9 +36,9 @@ public enum Colors {
 
 	STAFF_LABEL_PANEL("Staff Label Panel", "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
 			Defaults.DARK_GREY),
-	EDITOR_INACTIVE_BACKGROUND("Editor Background", "editorInactiveBackground", "TitlePane.unifiedBackground",
+	EDITOR_INACTIVE_BACKGROUND("Editor Background", "editorInactiveBackground", "Viewport.background",
 			Defaults.LIGHT_GREY, Defaults.DARK_GREY),
-	EDITOR_ACTIVE_BACKGROUND("Activ Background", "editorActiveBackground", Color.black, Color.white),
+	EDITOR_ACTIVE_BACKGROUND("Active Background", "editorActiveBackground", Color.black, Color.white),
 	ACTIVE_STAFF("Active Staff", "activeStaff", "TextField.selectionBackground", Defaults.DARK_BLUE,
 			Defaults.LIGHT_BLUE),
 	INACTIVE_STAFF("Inactive Staff", "inactiveStaff", Color.white, Color.black),
@@ -98,12 +98,12 @@ public enum Colors {
 		}
 
 		private static Color getLightColor(final String defaultName, final Color defaultColor) {
-			final Color result = darkDefaults.getColor(defaultName);
+			final Color result = lightDefaults.getColor(defaultName);
 			return result == null ? defaultColor : result;
 		}
 
 		private static Color getDarkColor(final String defaultName, final Color defaultColor) {
-			final Color result = lightDefaults.getColor(defaultName);
+			final Color result = darkDefaults.getColor(defaultName);
 			return result == null ? defaultColor : result;
 		}
 	}
