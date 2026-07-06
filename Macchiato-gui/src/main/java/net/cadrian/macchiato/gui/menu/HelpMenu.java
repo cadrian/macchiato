@@ -41,7 +41,7 @@ public class HelpMenu extends JMenu {
 	private final JMenuItem aboutItem;
 
 	HelpMenu(final ApplicationContext context) {
-		super("Tools");
+		super("Help");
 		setMnemonic(KeyEvent.VK_H);
 
 		helpItem = new JMenuItem("Help", KeyEvent.VK_H);

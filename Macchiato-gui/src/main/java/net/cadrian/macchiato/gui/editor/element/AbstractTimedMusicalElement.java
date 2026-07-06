@@ -19,8 +19,8 @@ abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
 
 	private long duration;
 
-	protected AbstractTimedMusicalElement(final long startTime) {
-		super(startTime);
+	protected AbstractTimedMusicalElement(final long startTime, final String color) {
+		super(startTime, color);
 	}
 
 	@Override

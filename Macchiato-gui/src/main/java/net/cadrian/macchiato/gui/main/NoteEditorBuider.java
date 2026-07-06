@@ -93,8 +93,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
-			staffEditor.setBoundaryTop(staff.getProperties().getBoundaryTop());
-			staffEditor.setBoundaryBottom(staff.getProperties().getBoundaryBottom());
+			staffEditor.setProperties(staff.getProperties());
 			beamGroupStemUp = new IdentityHashMap<>();
 			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 			analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
@@ -110,17 +109,17 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	 * A beam group must use a single, shared stem direction for all its notes —
 	 * never mixed per-note — or the beam/stem drawing geometry breaks down (see
 	 * design.md, "extreme-pitch-leap beam" investigation). Convention used here
-	 * (matching NWC): whichever note in the group is furthest from the middle
-	 * line (position 0) decides the direction for the whole group. Only applies
-	 * to notes whose own stem direction is AUTO — an explicit per-note
-	 * Stem=Up/Down override is still respected for that note.
+	 * (matching NWC): whichever note in the group is furthest from the middle line
+	 * (position 0) decides the direction for the whole group. Only applies to notes
+	 * whose own stem direction is AUTO — an explicit per-note Stem=Up/Down override
+	 * is still respected for that note.
 	 *
 	 * Also detects malformed beam sequences — a group that starts with First but
 	 * never reaches a proper End (e.g. ends on Middle, or the staff ends
-	 * mid-group). Real NWC would never emit such a sequence; when it happens
-	 * anyway (e.g. hand-edited or malformed input), the group is treated as if
-	 * the beam markers weren't there at all — every member note falls back to
-	 * individual flagged-note rendering instead of being drawn as a beam.
+	 * mid-group). Real NWC would never emit such a sequence; when it happens anyway
+	 * (e.g. hand-edited or malformed input), the group is treated as if the beam
+	 * markers weren't there at all — every member note falls back to individual
+	 * flagged-note rendering instead of being drawn as a beam.
 	 */
 	private void analyzeBeamGroups(final Staff staff, final Map<SoundingElement, Boolean> stemUpResult,
 			final Set<SoundingElement> invalidResult) {
@@ -216,7 +215,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength());
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
+				chord.getColor());
 		staffEditor.addElement(newNote);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(0), chord.getDuration(),
@@ -310,7 +310,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength());
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
+				note.getColor());
 		staffEditor.addElement(newNote);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
@@ -356,7 +357,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null);
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor());
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);

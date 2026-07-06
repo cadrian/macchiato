@@ -17,8 +17,8 @@ package net.cadrian.macchiato.gui.editor.element;
 
 abstract class AbstractTimelessMusicalElement extends AbstractMusicalElement {
 
-	protected AbstractTimelessMusicalElement(final long startTime) {
-		super(startTime);
+	protected AbstractTimelessMusicalElement(final long startTime, final String color) {
+		super(startTime, color);
 	}
 
 	@Override

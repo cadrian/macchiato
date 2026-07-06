@@ -41,6 +41,8 @@ import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.menu.FileActions;
 import net.cadrian.macchiato.gui.menu.HelpActions;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
+import net.cadrian.macchiato.gui.menu.ToolsActions;
+import net.cadrian.macchiato.gui.options.OptionsDialog;
 import net.cadrian.macchiato.nwc.model.Score;
 import net.cadrian.macchiato.nwc.parser.NwcModelBuilder;
 
@@ -137,6 +139,27 @@ public class MainFrame extends JFrame {
 
 	}
 
+	private class ToolsActionsImpl implements ToolsActions {
+
+		@Override
+		public void showMuteList() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void showTransposeStaff() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void showOptions() {
+			new OptionsDialog(MainFrame.this, context).setVisible(true);
+		}
+
+	}
+
 	private class HelpActionsImpl implements HelpActions {
 
 		@Override
@@ -165,6 +188,7 @@ public class MainFrame extends JFrame {
 		setResizable(true);
 
 		this.context = context;
+		Colors.initializeColors(context.getOptions());
 
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
@@ -183,6 +207,7 @@ public class MainFrame extends JFrame {
 		setContentPane(tabs);
 
 		context.setFileActions(new FileActionsImpl());
+		context.setToolsActions(new ToolsActionsImpl());
 		context.setHelpActions(new HelpActionsImpl());
 		addWindowListener(new WindowAdapter() {
 			@Override
