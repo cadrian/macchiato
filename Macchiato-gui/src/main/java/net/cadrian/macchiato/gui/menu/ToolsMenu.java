@@ -54,7 +54,7 @@ public class ToolsMenu extends JMenu {
 
 		optionsItem = new JMenuItem("Options…", KeyEvent.VK_O);
 		optionsItem.addActionListener(e -> context.getToolsActions().showOptions());
-		optionsItem.setEnabled(false);
+		optionsItem.setEnabled(true);
 		add(optionsItem);
 	}
 

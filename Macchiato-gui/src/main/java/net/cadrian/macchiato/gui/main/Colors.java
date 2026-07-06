@@ -16,28 +16,35 @@
 package net.cadrian.macchiato.gui.main;
 
 import java.awt.Color;
+import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 
 import javax.swing.UIDefaults;
 import javax.swing.UIManager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
+import net.cadrian.macchiato.context.ApplicationOptions;
+
 public enum Colors {
 
-	STAFF_LABEL_PANEL(null, "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
+	STAFF_LABEL_PANEL("Staff Label Panel", "staffLabelPanel", "TextField.selectionBackground", Defaults.LIGHT_GREY,
 			Defaults.DARK_GREY),
-	EDITOR_INACTIVE_BACKGROUND(null, "editorInactiveBackground", "TitlePane.unifiedBackground", Defaults.LIGHT_GREY,
-			Defaults.DARK_GREY),
-	EDITOR_ACTIVE_BACKGROUND(null, "editorActiveBackground", Color.black, Color.white),
-	ACTIVE_STAFF("Default", "activeStaff", "TextField.selectionBackground", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
-	INACTIVE_STAFF(null, "inactiveStaff", Color.white, Color.black),
-	ACTIVE_HIDDEN_NOTATION(null, "activeHiddenNotation", Color.gray, Color.gray),
-	INACTIVE_HIDDEN_NOTATION(null, "inactiveHiddenNotation", Color.darkGray, Color.lightGray),
-	PLAY_HIGHLIGHT(null, "playHighlight", Defaults.DARK_INTENSE_RED, Defaults.LIGHT_INTENSE_RED),
+	EDITOR_INACTIVE_BACKGROUND("Editor Background", "editorInactiveBackground", "TitlePane.unifiedBackground",
+			Defaults.LIGHT_GREY, Defaults.DARK_GREY),
+	EDITOR_ACTIVE_BACKGROUND("Activ Background", "editorActiveBackground", Color.black, Color.white),
+	ACTIVE_STAFF("Active Staff", "activeStaff", "TextField.selectionBackground", Defaults.DARK_BLUE,
+			Defaults.LIGHT_BLUE),
+	INACTIVE_STAFF("Inactive Staff", "inactiveStaff", Color.white, Color.black),
+	ACTIVE_HIDDEN_NOTATION("Active Hidden Notation", "activeHiddenNotation", Color.gray, Color.gray),
+	INACTIVE_HIDDEN_NOTATION("Inactive Hidden Notation", "inactiveHiddenNotation", Color.darkGray, Color.lightGray),
+	PLAY_HIGHLIGHT("Play Highlight", "playHighlight", Defaults.DARK_INTENSE_RED, Defaults.LIGHT_INTENSE_RED),
 	HIGHLIGHT_1("Highlight 1", "highlight1", Defaults.DARK_RED, Defaults.LIGHT_RED),
 	HIGHLIGHT_2("Highlight 2", "highlight2", Defaults.DARK_GREEN, Defaults.LIGHT_GREEN),
 	HIGHLIGHT_3("Highlight 3", "highlight3", Defaults.DARK_BLUE, Defaults.LIGHT_BLUE),
@@ -101,6 +108,64 @@ public enum Colors {
 		}
 	}
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(Colors.class);
+
+	private static final Map<String, Colors> MAP = new HashMap<>();
+	static {
+		for (final Colors color : Colors.values()) {
+			MAP.put(color.name(), color);
+			if (color.nwcName != null) {
+				MAP.put(color.nwcName, color);
+			}
+		}
+	}
+
+	public static Colors highlight(final String color) {
+		return MAP.getOrDefault("HIGHLIGHT_" + color, ACTIVE_STAFF);
+	}
+
+	public static Colors get(final String name) {
+		return MAP.getOrDefault(name, ACTIVE_STAFF);
+	}
+
+	private static Color getColor(final String code) {
+		// code is 32-bit with alpha, Color.decode() refuses it
+		final int argb = new BigInteger(code, 16).intValue();
+		return new Color(argb, true);
+	}
+
+	static void initializeColors(final ApplicationOptions options) {
+		for (final Colors color : Colors.values()) {
+			final String hexDark = options.get(color.darkName);
+			if (hexDark != null) {
+				try {
+					final Color darkColor = getColor(hexDark);
+					UIManager.put(color.darkName, darkColor);
+				} catch (final NumberFormatException e) {
+					// Invalid color format, ignore and use default
+					LOGGER.warn("Invalid color format for {}: {}", color.darkName, hexDark);
+				}
+			}
+			final String hexLight = options.get(color.lightName);
+			if (hexLight != null) {
+				try {
+					final Color lightColor = getColor(hexLight);
+					UIManager.put(color.lightName, lightColor);
+				} catch (final NumberFormatException e) {
+					// Invalid color format, ignore and use default
+					LOGGER.warn("Invalid color format for {}: {}", color.lightName, hexLight);
+				}
+			}
+			// If no custom color is set, ensure the default is used
+			if (UIManager.get(color.darkName) == null) {
+				UIManager.put(color.darkName, color.defaultDark);
+			}
+			if (UIManager.get(color.lightName) == null) {
+				UIManager.put(color.lightName, color.defaultLight);
+			}
+		}
+	}
+
 	private final String nwcName;
 	private final Color defaultDark;
 	private final Color defaultLight;
@@ -119,6 +184,14 @@ public enum Colors {
 		this.defaultLight = defaultLight;
 		darkName = name + ".dark";
 		lightName = name + ".light";
+	}
+
+	public String getNwcName() {
+		return nwcName;
+	}
+
+	public String getPropertyName() {
+		return FlatLaf.isLafDark() ? darkName : lightName;
 	}
 
 	public Color getColor() {
@@ -145,22 +218,12 @@ public enum Colors {
 		}
 	}
 
-	private static final Map<String, Colors> colorMap = new HashMap<>();
-	static {
-		for (final Colors color : Colors.values()) {
-			colorMap.put(color.name(), color);
-			if (color.nwcName != null) {
-				colorMap.put(color.nwcName, color);
-			}
+	public Color getDefaultColor() {
+		if (FlatLaf.isLafDark()) {
+			return defaultDark;
+		} else {
+			return defaultLight;
 		}
-	}
-
-	public static Colors highlight(final String color) {
-		return colorMap.getOrDefault("HIGHLIGHT_" + color, ACTIVE_STAFF);
-	}
-
-	public static Colors get(final String name) {
-		return colorMap.getOrDefault(name, ACTIVE_STAFF);
 	}
 
 }

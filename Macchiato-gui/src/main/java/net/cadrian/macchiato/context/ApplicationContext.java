@@ -17,6 +17,7 @@ package net.cadrian.macchiato.context;
 
 import java.awt.event.InputEvent;
 import java.io.File;
+import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import net.cadrian.macchiato.gui.menu.EditActions;
@@ -46,10 +47,17 @@ public class ApplicationContext {
 	private final AtomicReference<HelpActions> helpActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<KeyActions> keyActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 
+	private final ApplicationOptions options;
+
 	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
 			new File(System.getProperty("user.home")));
 
 	public ApplicationContext() {
+		try {
+			options = ApplicationOptions.load();
+		} catch (final IOException e) {
+			throw new RuntimeException("Failed to load application options", e);
+		}
 	}
 
 	public FileActions getFileActions() {
@@ -152,6 +160,10 @@ public class ApplicationContext {
 	public void setCurrentDirectory(final File currentDirectory) {
 		assert currentDirectory.isDirectory();
 		this.currentDirectory.set(currentDirectory);
+	}
+
+	public ApplicationOptions getOptions() {
+		return options;
 	}
 
 }
