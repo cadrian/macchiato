@@ -44,7 +44,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
 
 	public MusicalEventsConstraintsSolver(final TimeSlice slice, final double zoom) {
-		// LOGGER.debug("Create solver for time slice {}", slice.getTime());
 		this.slice = slice;
 
 		// TODO: add a constraint to correctly align note stems
@@ -113,8 +112,6 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				}
 			}
 		}
-
-		LOGGER.debug("Created {} constraints", n);
 	}
 
 	@Override

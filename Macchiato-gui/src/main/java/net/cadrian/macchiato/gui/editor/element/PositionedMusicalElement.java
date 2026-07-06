@@ -70,7 +70,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength, final String color) {
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
+			final String color) {
 		super(startTime, color);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
@@ -145,7 +146,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final String color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			LOGGER.debug("**** drawing {} with highlight color {}", this, color);
 			g2.setColor(ThemeColor.highlight(color).getColor());
 		}
 
@@ -616,15 +616,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
 					items, zoom, itemsUp::add, durationUp::set, itemsDown::add, durationDown::set, itemRest::set,
 					durationRest::set);
-			boolean changed = false;
-			while (solver.solve()) {
-				changed = true;
+			int i = 100;
+			while (solver.solve() && i > 0) {
+				i--;
 			}
 			stemUpX = solver.getStemUpX();
 			stemDownX = solver.getStemDownX();
-			if (changed) {
-				LOGGER.debug("stem: upx={} downx={}", stemUpX, stemDownX);
-				LOGGER.debug("duration: up={} down={}", durationUp.get(), durationDown.get());
+			if (i < 0) {
+				LOGGER.warn("Too many changes");
 			}
 		}
 	}

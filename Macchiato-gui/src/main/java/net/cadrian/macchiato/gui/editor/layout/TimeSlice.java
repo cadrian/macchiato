@@ -97,8 +97,6 @@ public class TimeSlice {
 		}
 		if (result == 0) {
 			LOGGER.warn("*** {}: min width = 0!!", time / MusicalEvent.DURATION_WHOLE);
-		} else {
-			LOGGER.debug("    {}: min width = {}", time / MusicalEvent.DURATION_WHOLE, result);
 		}
 		return result;
 	}

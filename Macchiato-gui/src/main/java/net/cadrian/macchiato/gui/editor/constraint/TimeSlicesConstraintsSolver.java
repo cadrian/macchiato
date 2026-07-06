@@ -30,8 +30,6 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 	private final Map<TimeSlice, ConstraintNode<TimeSlice>> nodes = new HashMap<>();
 
 	public TimeSlicesConstraintsSolver(final TimeSlice timeSlice, final double zoom) {
-		// LOGGER.debug("Create time slices solver");
-
 		final ConstraintNode<TimeSlice> node = addNode(timeSlice);
 
 		int n = 0;
@@ -41,8 +39,6 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 			node.addConstraint(constraint);
 			n++;
 		}
-
-		LOGGER.debug("Created {} constraints", n);
 	}
 
 	private ConstraintNode<TimeSlice> addNode(final TimeSlice slice) {

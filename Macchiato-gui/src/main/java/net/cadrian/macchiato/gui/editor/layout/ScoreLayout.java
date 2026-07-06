@@ -21,9 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
@@ -32,8 +29,6 @@ import net.cadrian.macchiato.gui.editor.constraint.MusicalEventsConstraintsSolve
 import net.cadrian.macchiato.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	private final ScoreEditor scoreEditor;
 	private final List<StaffEditor> staves;
@@ -66,7 +61,6 @@ public class ScoreLayout {
 		do {
 			boolean anyChange = false;
 			final int init = changedIndex;
-			LOGGER.debug("Start from {}", init);
 			changedIndex = nt;
 
 			// Intra-slice constraints. Can be performed in any order
@@ -94,12 +88,9 @@ public class ScoreLayout {
 					if (w != w0) {
 						changedIndex = t;
 						anyChange = true;
-						LOGGER.debug(" => slice #{} ({}) changed width {} => {}", t, slice.getTime(), w0, w);
 					}
 				}
 			}
-
-			LOGGER.debug("Recompute positions from {}", changedIndex);
 
 			// Inter-slice constraints.
 			// Must be performed in order as they propagate left to right.
@@ -109,8 +100,7 @@ public class ScoreLayout {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(timeSlices.get(t),
-						zoom);
+				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(slice, zoom);
 				while (timeSlicesSolver.solve()) {
 					changed = true;
 				}
@@ -118,7 +108,6 @@ public class ScoreLayout {
 				if (changed && changedIndex > t) {
 					changedIndex = t;
 					anyChange = true;
-					LOGGER.debug(" => slice #{} ({}) changed position: {}", t, slice.getTime(), slice.getPosition());
 				}
 			}
 			if (!anyChange) {
@@ -129,11 +118,11 @@ public class ScoreLayout {
 
 	/**
 	 * Height for a staff, derived from the vertical boundaries declared in the
-	 * source file's StaffProperties (BoundaryTop / BoundaryBottom), so that
-	 * content extending above/below the 5-line staff (ledger lines, tall beam
-	 * groups, etc.) isn't clipped. Falls back to a fixed minimum when a staff
-	 * doesn't declare boundaries at all (both 0 — e.g. minimal/hand-written
-	 * test files), so those don't collapse to zero height.
+	 * source file's StaffProperties (BoundaryTop / BoundaryBottom), so that content
+	 * extending above/below the 5-line staff (ledger lines, tall beam groups, etc.)
+	 * isn't clipped. Falls back to a fixed minimum when a staff doesn't declare
+	 * boundaries at all (both 0 — e.g. minimal/hand-written test files), so those
+	 * don't collapse to zero height.
 	 */
 	private int computeStaffHeight(final StaffEditor staff) {
 		final int boundaryTop = staff.getBoundaryTop();
@@ -142,8 +131,7 @@ public class ScoreLayout {
 		if (boundaryTop == 0 && boundaryBottom == 0) {
 			return fallback;
 		}
-		final double declaredHeight = EditorUtils.getPosition(boundaryTop + boundaryBottom, staff.getMusicFont(),
-				zoom);
+		final double declaredHeight = EditorUtils.getPosition(boundaryTop + boundaryBottom, staff.getMusicFont(), zoom);
 		return (int) Math.max(fallback, declaredHeight + .5);
 	}
 
