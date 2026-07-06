@@ -97,6 +97,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			beamGroupStemUp = new IdentityHashMap<>();
 			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 			analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
+
+			// Add a first bar on the left of the staff
+			final Bar startBar = new Bar();
+			startBar.setExcludeFromBarCount(true);
+			staffEditor.addElement(new BarElement(time, context, startBar));
+
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				staff.getElement(e).accept(this);
@@ -127,10 +133,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int ne = staff.getElementsCount();
 		for (int e = 0; e < ne; e++) {
 			final VisibleElement element = staff.getElement(e);
-			if (!(element instanceof SoundingElement)) {
+			if (!(element instanceof final SoundingElement sounding)) {
 				continue;
 			}
-			final SoundingElement sounding = (SoundingElement) element;
 			final BeamPosition beam = sounding.getBeamPosition();
 			if (beam == null) {
 				continue;
@@ -226,32 +231,24 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final BeamPosition beam = chord.getBeamPosition();
 		if (beam != null && !invalidBeamMembers.contains(chord)) {
 			switch (beam) {
-			case FIRST:
-				currentBeamGroup = newNote.createBeamGroup();
-				break;
-			case MIDDLE:
-				newNote.addToBeamGroup(currentBeamGroup);
-				break;
-			case END:
+			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
+			case MIDDLE -> newNote.addToBeamGroup(currentBeamGroup);
+			case END -> {
 				newNote.addToBeamGroup(currentBeamGroup);
 				currentBeamGroup = null;
-				break;
+			}
 			}
 		}
 
 		final TupletPosition tupletPosition = chord.getDuration().getTupletPosition();
 		if (tupletPosition != null) {
 			switch (tupletPosition) {
-			case FIRST:
-				currentTupletGroup = newNote.createTupletGroup();
-				break;
-			case MIDDLE:
-				newNote.addToTupletGroup(currentTupletGroup);
-				break;
-			case END:
+			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
+			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
+			case END -> {
 				newNote.addToTupletGroup(currentTupletGroup, chord.getDuration().getTupletDivisor());
 				currentTupletGroup = null;
-				break;
+			}
 			}
 		}
 
@@ -321,32 +318,24 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final BeamPosition beam = note.getBeamPosition();
 		if (beam != null && !invalidBeamMembers.contains(note)) {
 			switch (beam) {
-			case FIRST:
-				currentBeamGroup = newNote.createBeamGroup();
-				break;
-			case MIDDLE:
-				newNote.addToBeamGroup(currentBeamGroup);
-				break;
-			case END:
+			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
+			case MIDDLE -> newNote.addToBeamGroup(currentBeamGroup);
+			case END -> {
 				newNote.addToBeamGroup(currentBeamGroup);
 				currentBeamGroup = null;
-				break;
+			}
 			}
 		}
 
 		final TupletPosition tupletPosition = note.getDuration().getTupletPosition();
 		if (tupletPosition != null) {
 			switch (tupletPosition) {
-			case FIRST:
-				currentTupletGroup = newNote.createTupletGroup();
-				break;
-			case MIDDLE:
-				newNote.addToTupletGroup(currentTupletGroup);
-				break;
-			case END:
+			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
+			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
+			case END -> {
 				newNote.addToTupletGroup(currentTupletGroup, note.getDuration().getTupletDivisor());
 				currentTupletGroup = null;
-				break;
+			}
 			}
 		}
 
