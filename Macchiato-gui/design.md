@@ -1094,6 +1094,240 @@ Patches: `staff-margin-and-fullwidth.patch` (`StaffEditor.java`),
 `score-editor-scrollable.patch` (`ScoreEditor.java`),
 `score-layout-left-margin.patch` (`ScoreLayout.java`).
 
+---
+
+## 2026-07-06 — User-contributed additions synced (options, theming, highlight colors, robustness)
+
+User implemented this round entirely themselves — a much larger set of
+changes than the left-bar-thickness fix discussed just before, but all
+coherent. Compared their upload against my sandbox file by file and synced
+to match exactly (source trees now identical). Documenting for the record.
+
+**Left margin / active-staff marker (resolves the two open items from the
+previous exchange):**
+- `LEFT_MARGIN_FACTOR` tuned from `0.5` down to `0.3` after visual testing.
+- The unconditional "system start line" I'd added is removed — replaced
+  with a real leading `BarElement` added to every staff in
+  `NoteEditorBuider.fillEditor()` (`new Bar(); startBar.setExcludeFromBarCount(true);`),
+  giving each staff a proper model-backed opening bar-line instead of a
+  decorative one.
+- `StaffEditor.drawBackground()`: the active-staff marker is now a thick
+  left-edge bar (`4 * zoom / DEFAULT_ZOOM` wide) drawn only when `focused`,
+  exactly as discussed — plus a background fill for the *inactive* case too
+  (`ThemeColor.EDITOR_INACTIVE_BACKGROUND`), which wasn't part of the
+  original ask but fits naturally with the new theming system below.
+
+**New: full options/theming system:**
+- `ApplicationOptions` (new): loads/saves a `Properties` file in the OS's
+  standard config directory (`%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or
+  `~/.config` elsewhere), layered under a bundled `application.properties`
+  default. Owned by `ApplicationContext`, exposed via `getOptions()`.
+- `ThemeColor` (new, `gui.main`): an enum of every themable color (staff
+  highlight, active/inactive backgrounds, active/inactive staff, 7 numbered
+  highlight colors, etc.), each with light/dark defaults sourced directly
+  from FlatLaf's own theme defaults where sensible. Colors are stored in
+  `UIManager` (so they participate in the existing theme system) and
+  persisted via `ApplicationOptions`. `ThemeColor.get(name)` also resolves
+  NWC's own named colors (e.g. `"Highlight1"`) via `ThemeColor.highlight()`.
+- `gui.options` package (new): `OptionsDialog` plus seven tabbed panels
+  (`ColorOptionsPanel`, `MidiOptionsPanel`, `RecordOptionsPanel`,
+  `ImportOptionsPanel`, `FoldersOptionsPanel`, `EditorOptionsPanel`,
+  `FileOptionsPanel`) — a full preferences UI. Wired up: `MainFrame` gets a
+  `ToolsActionsImpl` whose `showOptions()` opens it; `ToolsMenu`'s
+  previously-disabled "Options…" item is now enabled. (`showMuteList()`/
+  `showTransposeStaff()` remain TODO stubs, correctly not yet implemented.)
+
+**New: per-element highlight-color support from the nwctxt `Color:`
+property** — threaded through the whole element hierarchy:
+- `AbstractMusicalElement`/`AbstractTimedMusicalElement`/
+  `AbstractTimelessMusicalElement`: constructors now take a `color` String,
+  stored and exposed via `getColor()`.
+- Every concrete element (`BarElement`, `ClefElement`, `KeySignatureElement`,
+  `MultiBarRestStart/EndElement`, `TimeSignatureElement`,
+  `PositionedMusicalElement`) passes its model object's `getColor()` through,
+  and in `draw()`, if non-null, sets `g2.setColor(ThemeColor.highlight(color).getColor())`
+  before drawing — same pattern in each, consistently applied.
+- `NoteEditorBuider`: `PositionedMusicalElement`'s constructor call sites
+  updated to pass `chord.getColor()`/`note.getColor()`/`rest.getColor()`.
+- `NwcModelBuilder`: `Color` property parsing changed from `getSpecial()` to
+  `getBigDecimal(color).toString()` — suggests these values are numeric/hex
+  codes in practice, matching `ThemeColor`'s ARGB `BigInteger` parsing.
+
+**Other robustness/correctness fixes:**
+- `PositionedMusicalElement.refreshLayout()`: the third previously-unguarded
+  `while (solver.solve())` loop (`PositionedMusicalElementConstraintsSolver`,
+  used for accidental positioning) now has an iteration cap (100, with a
+  `LOGGER.warn("Too many changes")` if exhausted) — the defense-in-depth
+  item flagged as still-open earlier in this document. `ScoreLayout`'s
+  `timeSlicesSolver` loop remains unguarded (still open, not addressed this
+  round).
+- `NoteEditorBuider`: beam `MIDDLE` case now creates a new beam group if
+  `currentBeamGroup` is somehow `null` (defensive — avoids an NPE on a
+  `Middle` with no preceding `First`), instead of assuming a group is always
+  already open.
+- `MainFrame`: file-open now catches `RuntimeException` in addition to
+  `IOException`, and shows a proper `JOptionPane` error dialog instead of
+  only logging — real user-facing feedback on a bad/unsupported file
+  instead of a silent failure.
+- **Bug fix:** `HelpMenu` was calling `super("Tools")` instead of
+  `super("Help")` — a pre-existing copy-paste bug meaning the Help menu's
+  title was literally "Tools". Fixed.
+- `NwcModelBuilder`: two more recognized (stubbed) element types,
+  `SustainPedal` and `TempoVariance`; `Muted` note option now parsed
+  (`SoundingElement.setMuted()`, new field); `XNoteSpace` changed from `int`
+  to `float` for finer control.
+- `ScoreLayout`: verbose `LOGGER.debug` tracing removed from the solve loop;
+  the last remaining `System.err` diagnostic print (the 200-iteration
+  bail-out warning) replaced with a proper `LOGGER.warn`.
+- Minor Java 21 modernization pass in `NoteEditorBuider` (arrow-style
+  `switch` expressions for beam/tuplet handling, pattern-matching
+  `instanceof`).
+
+Verified no conflicts with prior session work — all changes build on top of
+it cleanly. Full file list synced: `ApplicationContext.java`,
+`ApplicationOptions.java` (new), `ScoreEditor.java`, `StaffEditor.java`,
+`MusicalEventsConstraintsSolver.java`, `TimeSlicesConstraintsSolver.java`,
+`AbstractMusicalElement.java`, `AbstractTimedMusicalElement.java`,
+`AbstractTimelessMusicalElement.java`, `BarElement.java`, `ClefElement.java`,
+`KeySignatureElement.java`, `MultiBarRestEndElement.java`,
+`MultiBarRestStartElement.java`, `PositionedMusicalElement.java`,
+`TimeSignatureElement.java`, `ScoreLayout.java`, `TimeSlice.java`,
+`MainFrame.java`, `NoteEditorBuider.java`, `ThemeColor.java` (new),
+`HelpMenu.java`, `ToolsMenu.java`, `gui/options/*` (new package, 8 files),
+`SoundingElement.java`, `NwcModelBuilder.java`, `pom.xml`.
+
+### Implemented (user confirmed) — last unguarded loop closed
+
+Added the same iteration cap (200, `LOGGER.warn` on bail-out) to
+`ScoreLayout`'s `timeSlicesSolver` loop, matching the other two loops
+(`musicalEventsSolver` here, and `PositionedMusicalElementConstraintsSolver`
+in `PositionedMusicalElement.refreshLayout()`, both already guarded). All
+three of the layout engine's originally-unbounded fixpoint loops (flagged
+back at the very start of the beam-rendering investigation) are now capped.
+
+Patch: `timeslices-iteration-cap.patch` (`ScoreLayout.java` only).
+
+On the `Color:` parsing question raised last round: user notes NWC's own
+color scheme isn't internally coherent, so the current `getBigDecimal()`
+handling is a reasonable pragmatic choice rather than a bug to chase further.
+
+---
+
+## 2026-07-06 — Real-world multi-staff file hits the flagged soft-constraint bug
+
+User uploaded `sol-score.nwctxt`, a real 5-staff piano piece (Right/Left
+Hand + secondary voices + Pedal, grand-staff-grouped via
+`WithNextStaff:Brace,ConnectBars,Layer`). It hit the newly-added
+`timeSlicesSolver` iteration cap (`BAILING OUT after 200 iterations`) —
+the safety net worked as intended (no freeze), but the underlying
+oscillation needed a real fix.
+
+### Root cause: the non-monotone soft constraint, flagged early this session, never revisited
+
+Confirmed this is exactly the bug flagged in the very first investigation
+pass (before the beam-rendering work took over): `TimeSlicesConstraintLayout`
+computes a **hard** candidate position (from same-staff overlap — always
+grows, never shrinks) and a **soft** candidate (triggered when a
+*different* staff also has overlapping content — meant to avoid
+over-widening when other staves are busy). The soft path was allowed to
+**shrink** a slice's position (`setNextSlicePosition(..., allowShrink=true)`),
+unlike the hard path. In a single-staff score this branch never triggers
+(needs a different staff with content spanning both slices), which is
+exactly why none of this session's test files — all single-staff — ever
+hit it. `sol-score.nwctxt`'s 5 staves with very uneven content density
+across them is precisely the condition needed: a hard constraint pushes a
+slice forward, a soft constraint from a different staff pair later shrinks
+it back, a hard constraint pushes it forward again, forever — the exact
+oscillation the iteration cap caught.
+
+### Implemented (user confirmed)
+
+Made the soft constraint non-shrinking too — same monotone rule as the hard
+constraint (`Math.max`, only ever grow). Removed the `allowShrink` parameter
+from `setNextSlicePosition()` entirely; both call sites now use the single,
+always-grow version. Guarantees convergence. Tradeoff: in some edge cases
+spacing may end up slightly more generous than the original "shrink when
+possible" logic intended — acceptable given a hang is a hard failure and
+loose spacing is cosmetic, matching the "usable over pixel-perfect" priority.
+
+Patch: `soft-constraint-monotone-fix.patch`
+(`TimeSlicesConstraintLayout.java` only).
+
+### Fix didn't resolve it — need to know which loop is actually oscillating
+
+User reports the bail-out still fires after the monotone soft-constraint
+fix. Realized both bail-out messages are currently identical text
+("BAILING OUT after {} iterations...") — no way to tell whether it's still
+`timeSlicesSolver` (meaning the fix above is incomplete or there's a second
+issue in the same area) or actually `musicalEventsSolver` (meaning the fix
+was aimed at the wrong loop entirely — this file's 5-staff bars/dynamics/
+markers could plausibly hit a *different* oscillation there, e.g. in the
+cross-staff `SamePosition` handling).
+
+Added solver name + slice index/time to both messages so the next log
+capture will disambiguate immediately, instead of guessing a second time.
+
+Patch: `distinguish-bailout-source.patch` (`ScoreLayout.java` only).
+
+### Confirmed: musicalEventsSolver, not timeSlicesSolver
+
+Log line: `BAILING OUT (musicalEventsSolver, slice t=595, time=1569960) after
+200 iterations`. So the previous fix (`TimeSlicesConstraintLayout`) was
+aimed at the wrong solver — needed to confirm rather than guess a second
+time. Given the earlier same-staff exclusion already applied to
+`SamePosition`, it's not obvious from static reading alone whether this
+slice (likely a dense multi-staff chord/dynamic/marker convergence) is
+genuinely cycling forever or just needs more than 200 monotone passes to
+settle — added a targeted diagnostic instead of guessing again.
+
+Added a call counter to `MusicalEventsConstraintsSolver.solve()`; once it
+reaches 185 (15 shy of the 200-iteration cap), every node's object +
+position is printed on each remaining call — will show directly whether
+values are truly repeating (real cycle → needs a constraint fix) or still
+monotonically creeping upward (just needs a higher cap).
+
+Patch: `sol-score-node-diagnostic.patch`
+(`MusicalEventsConstraintsSolver.java` only).
+
+### Implemented (user confirmed, robust fix + performance improvement)
+
+**New:** `MusicalEventsConstraintGroupPosition` — replaces the pairwise
+`MusicalEventsConstraintSamePosition` (deleted). All members of a same-type
+cross-staff group share one small mutable holder (`double[1]`) representing
+the group's current maximum position; each member's constraint raises
+itself to the shared max if behind, or records a new max if ahead.
+Converges in a small, constant number of passes regardless of group size
+(worst case 2: one pass to discover the true max wherever it lands in
+`nodes.values()` iteration order, one more to broadcast it to anything
+visited earlier) — replacing the old pairwise ripple, whose convergence
+time grew with the number of staves and exceeded the 200-iteration cap on
+`sol-score.nwctxt`'s 5-staff bar-alignment slices. Also cuts constraint
+object count for a group of n members from O(n²) pairs to O(n) — fewer
+objects, less work per pass.
+
+**Also fixed, a latent issue the per-pair exclusion didn't fully cover:**
+`MusicalEventsConstraintsSolver`'s constraint-building now selects only the
+*last* same-type event per staff (`Map<StaffEditor, MusicalEvent>`, insertion
+order, last write wins) as that staff's representative for cross-staff
+alignment — groups with fewer than 2 distinct staff-representatives are
+skipped entirely (nothing to align). This closes a real gap in the earlier
+per-pair skip: with 3+ staves, a staff's *earlier* same-type duplicate (e.g.
+a regular bar before its own staff's ending bar) could still have been
+individually pulled toward a *different* staff's single event, directly
+fighting the `MinDistance` against its own staff's later duplicate — a
+contradiction our single-staff test files never exercised. Now only the
+true representative per staff competes for alignment at all.
+
+Since this fixes the actual scaling behavior rather than just budgeting for
+it, the iteration caps didn't need to change — the existing 200 is now far
+more headroom than this group of constraints should ever need.
+
+Files: new `MusicalEventsConstraintGroupPosition.java`; deleted
+`MusicalEventsConstraintSamePosition.java` (user needs to `rm` this file
+manually, patches can't delete files); `group-position-broadcast-fix.patch`
+(`MusicalEventsConstraintsSolver.java`, also removes the temporary
+node-position diagnostic now that the cause is confirmed and fixed).
+
 ### Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap

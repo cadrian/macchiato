@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
@@ -29,6 +32,8 @@ import net.cadrian.macchiato.gui.editor.constraint.MusicalEventsConstraintsSolve
 import net.cadrian.macchiato.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	private final ScoreEditor scoreEditor;
 	private final List<StaffEditor> staves;
@@ -77,8 +82,8 @@ public class ScoreLayout {
 					changed = true;
 					diagIteration++;
 					if (diagIteration >= 200) {
-						System.err.println(
-								"[DIAG] BAILING OUT after " + diagIteration + " iterations to avoid a full freeze");
+						LOGGER.warn("BAILING OUT (musicalEventsSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
+								t, slice.getTime(), diagIteration);
 						break;
 					}
 				}
@@ -101,8 +106,15 @@ public class ScoreLayout {
 				boolean changed = false;
 
 				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(slice, zoom);
+				int iteration = 0;
 				while (timeSlicesSolver.solve()) {
 					changed = true;
+					iteration++;
+					if (iteration >= 200) {
+						LOGGER.warn("BAILING OUT (timeSlicesSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
+								t, slice.getTime(), iteration);
+						break;
+					}
 				}
 
 				if (changed && changedIndex > t) {

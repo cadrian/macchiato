@@ -118,22 +118,28 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 			if (softNextPosition < 0) {
 				result = false;
 			} else {
-				result = setNextSlicePosition(softNextPosition + nextPositionDelta, true);
+				result = setNextSlicePosition(softNextPosition + nextPositionDelta);
 			}
 		} else if (softNextPosition < 0) {
-			result = setNextSlicePosition(hardNextPosition + nextPositionDelta, false);
+			result = setNextSlicePosition(hardNextPosition + nextPositionDelta);
 		} else if (hardNextPosition < softNextPosition) {
-			result = setNextSlicePosition(hardNextPosition + nextPositionDelta, false);
+			result = setNextSlicePosition(hardNextPosition + nextPositionDelta);
 		} else {
-			result = setNextSlicePosition(softNextPosition + nextPositionDelta, true);
+			result = setNextSlicePosition(softNextPosition + nextPositionDelta);
 		}
 
 		return result;
 	}
 
-	private boolean setNextSlicePosition(final double nextPosition, final boolean allowShrink) {
-		// avoid rounding problems
-		if (nextPosition - next.getPosition() > 0.5 || allowShrink && next.getPosition() - nextPosition > 0.5) {
+	private boolean setNextSlicePosition(final double nextPosition) {
+		// Avoid rounding problems, and never shrink a previously-computed
+		// position — only grow it, exactly like the hard constraint. The soft
+		// constraint used to be allowed to shrink (allowShrink=true), which let
+		// it fight with the hard constraint across iterations and oscillate
+		// forever on multi-staff scores with uneven content density (e.g. a
+		// grand staff where one staff is busy and another sparse at the same
+		// time slice) — see design.md.
+		if (nextPosition - next.getPosition() > 0.5) {
 			next.setPosition(nextPosition);
 			return true;
 		}

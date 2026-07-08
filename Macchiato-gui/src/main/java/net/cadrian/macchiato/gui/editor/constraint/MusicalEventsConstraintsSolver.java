@@ -17,6 +17,7 @@ package net.cadrian.macchiato.gui.editor.constraint;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -58,26 +59,37 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 		for (final Map.Entry<String, List<MusicalEvent>> entry : comparableEvents.entrySet()) {
 			final List<MusicalEvent> events = entry.getValue();
-			final int nvs = events.size();
-			for (int v1 = 0; v1 < nvs - 1; v1++) {
-				final MusicalEvent event1 = events.get(v1);
-				final ConstraintNode<MusicalEvent> n1 = nodes.get(event1);
-				for (int v2 = v1 + 1; v2 < nvs; v2++) {
-					final MusicalEvent event2 = events.get(v2);
-					if (event1.getStaff() == event2.getStaff()) {
-						// Same-staff same-type events at the same time slice (e.g. a
-						// regular bar immediately followed by the staff's ending bar)
-						// are sequential, not meant to align — they only need
-						// MinDistance (below), never SamePosition. Applying both would
-						// be a direct contradiction: one pulls them together, the
-						// other pushes them apart, and neither ever settles.
-						continue;
-					}
-					final ConstraintNode<MusicalEvent> n2 = nodes.get(event2);
-					final MusicalEventsConstraintSamePosition constraint = new MusicalEventsConstraintSamePosition(n1,
-							n2);
-					n1.addConstraint(constraint);
-				}
+			if (events.size() < 2) {
+				continue;
+			}
+			// Only the last same-type event per staff represents that staff for
+			// cross-staff alignment (e.g. a regular bar immediately followed by
+			// the staff's ending bar: only the ending bar competes for alignment
+			// with other staves; the regular bar is governed purely by
+			// MinDistance against it, below — never pulled toward other staves).
+			// This also fixes a latent contradiction the previous pairwise
+			// exclusion (skip same-staff pairs) didn't fully cover: with 3+
+			// staves, a staff's *earlier* same-type duplicate could still get
+			// pulled toward a different staff's single event, fighting the
+			// MinDistance against its own staff's later duplicate.
+			final Map<StaffEditor, MusicalEvent> representativePerStaff = new LinkedHashMap<>();
+			for (final MusicalEvent event : events) {
+				representativePerStaff.put(event.getStaff(), event);
+			}
+			if (representativePerStaff.size() < 2) {
+				// Everything here is on the same staff; nothing to align across
+				// staves.
+				continue;
+			}
+			// Broadcast to a single shared group maximum instead of pairwise
+			// comparisons — converges in a small, constant number of passes
+			// regardless of how many staves are in the group (see
+			// MusicalEventsConstraintGroupPosition), instead of needing more
+			// passes the more staves are involved.
+			final double[] groupMax = { Double.NEGATIVE_INFINITY };
+			for (final MusicalEvent event : representativePerStaff.values()) {
+				final ConstraintNode<MusicalEvent> node = nodes.get(event);
+				node.addConstraint(new MusicalEventsConstraintGroupPosition(node, groupMax));
 			}
 		}
 
