@@ -167,6 +167,25 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
+	/**
+	 * Returns the position (relative to the middle line) furthest from the
+	 * middle line (position 0) across all noteheads of a sounding element —
+	 * for a single {@link Note}, that's just its one position; for a
+	 * {@link Chord}, the most extreme of all its noteheads. Used to decide
+	 * stem direction by the "furthest note wins" convention.
+	 */
+	private static int furthestPosition(final SoundingElement sounding) {
+		int furthest = 0;
+		final int n = sounding.getPositionCount();
+		for (int p = 0; p < n; p++) {
+			final int position = sounding.getPosition(p);
+			if (Math.abs(position) > Math.abs(furthest)) {
+				furthest = position;
+			}
+		}
+		return furthest;
+	}
+
 	private void resolveBeamGroupStemDirection(final List<SoundingElement> group,
 			final Map<SoundingElement, Boolean> result) {
 		if (group.size() < 2) {
@@ -174,7 +193,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 		int furthestPosition = 0;
 		for (final SoundingElement sounding : group) {
-			final int position = sounding.getPosition(0);
+			final int position = furthestPosition(sounding);
 			if (Math.abs(position) > Math.abs(furthestPosition)) {
 				furthestPosition = position;
 			}
@@ -190,8 +209,6 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitChord(final Chord chord) {
 		LOGGER.debug("    Chord: {}", chord);
-		// TODO Auto-generated method stub
-		// For now, just display the first note
 
 		final StemPosition stemPosition;
 		final StemDirection stemDirection;
@@ -211,7 +228,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				break;
 			case AUTO: {
 				final Boolean groupUp = beamGroupStemUp.get(chord);
-				final boolean up = groupUp != null ? groupUp : chord.getPosition(0) < 0;
+				final boolean up = groupUp != null ? groupUp : furthestPosition(chord) < 0;
 				stemPosition = up ? StemPosition.RIGHT : StemPosition.LEFT;
 				break;
 			}
@@ -224,9 +241,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				chord.getColor());
 		staffEditor.addElement(newNote);
 
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(0), chord.getDuration(),
-				chord.getAccidental(0), chord.isCourtesyAccidental(0), stemPosition, chord.getStemDirection());
-		newNote.addItem(noteHeadItem);
+		final int np = chord.getPositionCount();
+		for (int p = 0; p < np; p++) {
+			final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(p), chord.getDuration(),
+					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection());
+			newNote.addItem(noteHeadItem);
+		}
 
 		final BeamPosition beam = chord.getBeamPosition();
 		if (beam != null && !invalidBeamMembers.contains(chord)) {

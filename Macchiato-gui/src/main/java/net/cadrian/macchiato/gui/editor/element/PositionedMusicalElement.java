@@ -620,11 +620,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			while (solver.solve() && i > 0) {
 				i--;
 			}
-			stemUpX = solver.getStemUpX();
-			stemDownX = solver.getStemDownX();
-			if (i < 0) {
+			if (i <= 0) {
 				LOGGER.warn("Too many changes");
 			}
+			stemUpX = solver.getStemUpX();
+			stemDownX = solver.getStemDownX();
 		}
 	}
 

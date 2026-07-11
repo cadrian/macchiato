@@ -627,7 +627,9 @@ public class NwcModelBuilder {
 		parsePosition(element, chord, false);
 		parsePosition(element, chord, true);
 
-		parseVisibility(chord, element);
+		parseNoteOptions(element, chord);
+
+		parseVisibility(chord, element, false);
 		staff.addElement(chord);
 	}
 
@@ -1094,8 +1096,8 @@ public class NwcModelBuilder {
 			} catch (final NumberFormatException e) {
 				throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE), e);
 			}
+			index++;
 		}
-		index++;
 	}
 
 	private void parseVisibility(final VisibleElement visibleElement, final NwcTextElement element) {

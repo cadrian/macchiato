@@ -47,6 +47,10 @@ public abstract class VisibleElement implements VisitableElement {
 		return index < positions.size() ? positions.get(index) : 0;
 	}
 
+	public int getPositionCount() {
+		return positions.size();
+	}
+
 	public void setPosition(final int index, final int position) {
 		if (index >= maxPositionSize()) {
 			throw new IllegalStateException("too many positions");
