@@ -143,27 +143,36 @@ public class StaffHeader {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		final Font barnumFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD);
-
-		// Draw the elements
 		final double clipmax = x + width;
 		final int size = barPositions.size();
+
+		// Draw bars
+		g2.setFont(musicFont.getFont(zoom));
 		for (int barnum = 0; barnum < size; barnum++) {
 			final double position = barPositions.get(barnum);
 			if (position > 0 && position >= x) {
 				if (position > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				// draw the bar
-				g2.setFont(musicFont.getFont(zoom));
 				g2.drawString(glyphs, (int) (position + 0.5), height);
+			}
+		}
+
+		// Draw bar numbers
+		final Font barnumFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD);
+		g2.setFont(barnumFont);
+		final FontRenderContext frc = g2.getFontRenderContext();
+		for (int barnum = 0; barnum < size; barnum++) {
+			final double position = barPositions.get(barnum);
+			if (position > 0 && position >= x) {
+				if (position > clipmax) {
+					break; // Stop if the bar is outside the visible area
+				}
 				if (barnum < size - 1) {
 					// draw the bar number
 					final double nextPosition = barPositions.get(barnum + 1);
-					g2.setFont(barnumFont);
 					final String text = Integer.toString(barnum);
 
-					final FontRenderContext frc = g2.getFontRenderContext();
 					final TextLayout layout = new TextLayout(text, barnumFont, frc);
 
 					// Get visual bounds (more accurate than stringWidth for specific glyphs)
