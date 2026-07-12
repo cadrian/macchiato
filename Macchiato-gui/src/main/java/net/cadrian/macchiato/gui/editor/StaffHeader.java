@@ -1,0 +1,216 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiato.gui.editor;
+
+import java.awt.BasicStroke;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Stroke;
+import java.awt.font.FontRenderContext;
+import java.awt.font.TextLayout;
+import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.swing.UIManager;
+
+import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.context.Glyph;
+import net.cadrian.macchiato.context.MusicFont;
+import net.cadrian.macchiato.gui.editor.element.BarElement;
+import net.cadrian.macchiato.gui.editor.element.ClefElement;
+import net.cadrian.macchiato.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiato.gui.editor.element.MultiBarRestStartElement;
+import net.cadrian.macchiato.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiato.gui.editor.element.TimeSignatureElement;
+import net.cadrian.macchiato.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiato.gui.main.ThemeColor;
+
+public class StaffHeader {
+
+	private final ScoreEditor scoreEditor;
+	private List<Double> barPositions;
+
+	private double x;
+	private double y;
+	private int width;
+	private int height;
+
+	private final MusicFont musicFont;
+	private final String glyphs;
+
+	StaffHeader(final ApplicationContext context, final ScoreEditor scoreEditor) {
+		this.scoreEditor = scoreEditor;
+
+		final StringBuilder glyphs = new StringBuilder();
+
+		musicFont = context.getMusicFont();
+		final Glyph barGlyph = musicFont.getGlyph("barlineSingle");
+		glyphs.append(barGlyph.getCharacter());
+		this.glyphs = glyphs.toString();
+	}
+
+	public void setTimeSlices(final List<TimeSlice> timeSlices) {
+		final AtomicInteger bar = new AtomicInteger();
+		barPositions = new ArrayList<>();
+		final double[] lastPosition = { 0.0 };
+		final MusicalEventVisitor v = new MusicalEventVisitor() {
+
+			@Override
+			public void visitTimeSignatureElement(final TimeSignatureElement timeSignatureElement) {
+			}
+
+			@Override
+			public void visitPositionedMusicalElement(final PositionedMusicalElement positionedMusicalElement) {
+			}
+
+			@Override
+			public void visitMultiBarRestStartElement(final MultiBarRestStartElement multiBarRestElement) {
+			}
+
+			@Override
+			public void visitMultiBarRestEndElement(final MultiBarRestEndElement multiBarRestEndElement) {
+			}
+
+			@Override
+			public void visitKeySignatureElement(final KeySignatureElement keySignatureElement) {
+			}
+
+			@Override
+			public void visitClefElement(final ClefElement clefElement) {
+			}
+
+			@Override
+			public void visitBarElement(final BarElement barElement) {
+				final double position = barElement.getPosition();
+				if (position > lastPosition[0]) {
+					final int barPosition = bar.incrementAndGet();
+					while (barPositions.size() <= barPosition) {
+						barPositions.add(0.0);
+					}
+					barPositions.set(barPosition, position);
+					lastPosition[0] = position;
+				}
+			}
+		};
+
+		for (final TimeSlice timeSlice : timeSlices) {
+			final int n = timeSlice.getEventsCount();
+			for (int i = 0; i < n; i++) {
+				timeSlice.getEvent(i).accept(v);
+			}
+		}
+	}
+
+	void drawBackground(final Graphics g) {
+		final Graphics2D g2 = (Graphics2D) g.create();
+
+		// Fill (and outline) at least the content width, but extend further to
+		// cover the whole component width when it's wider (e.g. a wide window
+		// with a short score) — matches NWC, which doesn't bound the staff's
+		// row to its actual content on the right.
+		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
+
+		g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
+		g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+
+		g2.dispose();
+	}
+
+	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
+		final Graphics2D g2 = (Graphics2D) g.create();
+
+		g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
+
+		final double zoom = scoreEditor.getZoom();
+		final float strokeWidth = (float) (zoom / 33.0);
+		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
+		g2.setStroke(stroke);
+
+		final Font barnumFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD);
+
+		// Draw the elements
+		final double clipmax = x + width;
+		final int size = barPositions.size();
+		for (int barnum = 0; barnum < size; barnum++) {
+			final double position = barPositions.get(barnum);
+			if (position > 0 && position >= x) {
+				if (position > clipmax) {
+					break; // Stop if the bar is outside the visible area
+				}
+				// draw the bar
+				g2.setFont(musicFont.getFont(zoom));
+				g2.drawString(glyphs, (int) (position + 0.5), height);
+				if (barnum < size - 1) {
+					// draw the bar number
+					final double nextPosition = barPositions.get(barnum + 1);
+					g2.setFont(barnumFont);
+					final String text = Integer.toString(barnum);
+
+					final FontRenderContext frc = g2.getFontRenderContext();
+					final TextLayout layout = new TextLayout(text, barnumFont, frc);
+
+					// Get visual bounds (more accurate than stringWidth for specific glyphs)
+					final Rectangle2D bounds = layout.getBounds();
+
+					final double width = bounds.getWidth();
+					final double height = layout.getAscent() + layout.getDescent();
+
+					g2.drawString(text, (int) ((position + nextPosition - width) / 2.0 + 0.5),
+							(int) (this.height - height / 2 + 0.5));
+				}
+			}
+		}
+
+		g2.dispose();
+	}
+
+	public double getX() {
+		return x;
+	}
+
+	public void setX(final double x) {
+		this.x = x;
+	}
+
+	public double getY() {
+		return y;
+	}
+
+	public void setY(final double y) {
+		this.y = y;
+	}
+
+	public int getWidth() {
+		return width;
+	}
+
+	public void setWidth(final int width) {
+		this.width = width;
+	}
+
+	public int getHeight() {
+		return height;
+	}
+
+	public void setHeight(final int height) {
+		this.height = height;
+	}
+
+}

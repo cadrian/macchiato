@@ -50,6 +50,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private static final long serialVersionUID = 4176582520170180662L;
 
+	private final StaffHeader staffHeader;
 	private final List<StaffEditor> staves = new ArrayList<>();
 	private int focusedStaff;
 
@@ -96,6 +97,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		setOpaque(true);
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));
+
+		staffHeader = new StaffHeader(context, this);
 
 		addKeyListener(new KeyAdapter() {
 			@Override
@@ -166,6 +169,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.setColor(getBackground());
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
+		staffHeader.drawBackground(g2);
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
@@ -175,7 +179,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 			gs.dispose();
 		}
+
 		final ScoreDrawContext sdc = new ScoreDrawContext();
+		staffHeader.drawContent(g2, sdc);
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
@@ -230,7 +236,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		SwingUtilities.invokeLater(() -> {
 			LOGGER.debug("computePreferredSize");
 			triggerComputePreferredSize.set(false);
-			final ScoreLayout layout = new ScoreLayout(this, staves, zoom);
+			final ScoreLayout layout = new ScoreLayout(this, staffHeader, staves, zoom);
 			layout.solve(0, 0);
 			layout.setSizes(0, 0);
 			SwingUtilities.invokeLater(() -> {

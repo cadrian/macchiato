@@ -28,6 +28,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.gui.editor.StaffHeader;
 import net.cadrian.macchiato.gui.editor.constraint.MusicalEventsConstraintsSolver;
 import net.cadrian.macchiato.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
@@ -36,12 +37,15 @@ public class ScoreLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	private final ScoreEditor scoreEditor;
+	private final StaffHeader staffHeader;
 	private final List<StaffEditor> staves;
 	private final double zoom;
 	private final Map<Long, TimeSlice> timeMap;
 
-	public ScoreLayout(final ScoreEditor scoreEditor, final List<StaffEditor> staves, final double zoom) {
+	public ScoreLayout(final ScoreEditor scoreEditor, final StaffHeader staffHeader, final List<StaffEditor> staves,
+			final double zoom) {
 		this.scoreEditor = scoreEditor;
+		this.staffHeader = staffHeader;
 		this.staves = staves;
 		this.zoom = zoom;
 		timeMap = buildTimeMap(staves, zoom);
@@ -82,7 +86,8 @@ public class ScoreLayout {
 					changed = true;
 					diagIteration++;
 					if (diagIteration >= 200) {
-						LOGGER.warn("BAILING OUT (musicalEventsSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
+						LOGGER.warn(
+								"BAILING OUT (musicalEventsSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
 								t, slice.getTime(), diagIteration);
 						break;
 					}
@@ -111,7 +116,8 @@ public class ScoreLayout {
 					changed = true;
 					iteration++;
 					if (iteration >= 200) {
-						LOGGER.warn("BAILING OUT (timeSlicesSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
+						LOGGER.warn(
+								"BAILING OUT (timeSlicesSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
 								t, slice.getTime(), iteration);
 						break;
 					}
@@ -126,6 +132,9 @@ public class ScoreLayout {
 				break;
 			}
 		} while (changedIndex < nt);
+
+		// Now update the header with the bar lines positions
+		staffHeader.setTimeSlices(timeSlices);
 	}
 
 	/**
@@ -162,6 +171,12 @@ public class ScoreLayout {
 		int preferredWidth = 0;
 		int preferredHeight = 0;
 		final int x = 0;
+
+		staffHeader.setX(x);
+		staffHeader.setY(preferredHeight);
+		staffHeader.setHeight((int) zoom);
+		preferredHeight += staffHeader.getHeight();
+
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
@@ -177,6 +192,7 @@ public class ScoreLayout {
 				preferredHeight += sh;
 			}
 		}
+		staffHeader.setWidth(preferredWidth);
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
 	}
