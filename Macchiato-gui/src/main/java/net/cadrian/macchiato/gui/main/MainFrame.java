@@ -16,12 +16,20 @@
 package net.cadrian.macchiato.gui.main;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Insets;
+import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
+import javax.swing.Box;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
@@ -29,8 +37,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
+import javax.swing.JToggleButton;
+import javax.swing.JToolBar;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileFilter;
 
@@ -42,6 +53,7 @@ import net.cadrian.macchiato.gui.editor.ScoreEditor;
 import net.cadrian.macchiato.gui.menu.FileActions;
 import net.cadrian.macchiato.gui.menu.HelpActions;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
+import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.gui.menu.ToolsActions;
 import net.cadrian.macchiato.gui.options.OptionsDialog;
 import net.cadrian.macchiato.nwc.model.Score;
@@ -56,8 +68,14 @@ public class MainFrame extends JFrame {
 	private static final AtomicInteger NEW_FILE_COUNTER = new AtomicInteger();
 
 	private final ApplicationContext context;
+	private final JToolBar tools;
 	private final JTabbedPane tabs;
 	private final MainMenuBar menubar;
+	private final AtomicReference<ScoreEditor> currentEditor = new AtomicReference<>();
+
+	private final ToggleIconButton muteStaff;
+	private final ToggleIconButton viewerMode;
+	private final ToggleIconButton layeringMode;
 
 	private class FileActionsImpl implements FileActions {
 
@@ -188,6 +206,90 @@ public class MainFrame extends JFrame {
 
 	}
 
+	private class ToolBarActionsImpl implements ToolBarActions {
+
+		@Override
+		public void setMuteStaff(final boolean selected) {
+			muteStaff.setSelected(selected);
+		}
+
+		@Override
+		public boolean isMuteStaff() {
+			return muteStaff.isSelected();
+		}
+
+		@Override
+		public void setViewerMode(final boolean selected) {
+			viewerMode.setSelected(selected);
+		}
+
+		@Override
+		public boolean isViewerMode() {
+			return viewerMode.isSelected();
+		}
+
+		@Override
+		public void setLayeringMode(final boolean selected) {
+			layeringMode.setSelected(selected);
+		}
+
+		@Override
+		public boolean isLayeringMode() {
+			return layeringMode.isSelected();
+		}
+
+	}
+
+	private static class ToggleIconButton extends JToggleButton {
+		private static final long serialVersionUID = 3512735392241410549L;
+
+		ToggleIconButton(final String icon) {
+			super(icon);
+
+			setFocusPainted(false);
+			setMargin(new Insets(2, 2, 2, 2));
+		}
+
+		@Override
+		public Color getForeground() {
+			return isSelected() ? ThemeColor.ACTIVE_STAFF.getColor() : ThemeColor.INACTIVE_STAFF.getColor();
+		}
+	}
+
+	/**
+	 * Akin to JSeparator
+	 */
+	private static class ToolSeparator extends JComponent {
+		private static final long serialVersionUID = 4406118386715527663L;
+
+		private static final Dimension DIMENSION = new Dimension(5, 24);
+
+		@Override
+		protected void paintComponent(final Graphics g) {
+			// FlatLAF uses "Separator.foreground" for standard lines
+			g.setColor(UIManager.getColor("Separator.foreground"));
+			// Draw centered vertically
+			final int midX = getWidth() / 2;
+			final int midY = getHeight() / 2;
+			g.drawLine(midX, midY - 8, midX, midY + 8);
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			return DIMENSION;
+		}
+
+		@Override
+		public Dimension getMaximumSize() {
+			return DIMENSION;
+		}
+
+		@Override
+		public Dimension getMinimumSize() {
+			return DIMENSION;
+		}
+	}
+
 	public MainFrame(final ApplicationContext context) {
 		super("Macchiato - Music Notation Editor");
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -200,6 +302,34 @@ public class MainFrame extends JFrame {
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
 
+		final ToolBarActions toolBarActions = new ToolBarActionsImpl();
+		context.setToolBarActions(toolBarActions);
+
+		tools = new JToolBar();
+		final ActionListener refreshEditorAction = e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null) { // should never be null, but...
+				editor.refreshFromToolBar();
+			}
+		};
+		viewerMode = new ToggleIconButton("\uD83D\uDC53");
+		viewerMode.setToolTipText("Viewer Mode");
+		viewerMode.setEnabled(false);
+		viewerMode.addActionListener(refreshEditorAction);
+		tools.add(viewerMode);
+		layeringMode = new ToggleIconButton("\u21F6");
+		layeringMode.setToolTipText("Allow Layering in Edit Mode");
+		layeringMode.setEnabled(false);
+		layeringMode.addActionListener(refreshEditorAction);
+		tools.add(layeringMode);
+		tools.add(new ToolSeparator());
+		muteStaff = new ToggleIconButton("\uD83D\uDD07");
+		muteStaff.setToolTipText("Mute Staff");
+		muteStaff.setEnabled(false);
+		muteStaff.addActionListener(refreshEditorAction);
+		tools.add(muteStaff);
+		tools.add(Box.createHorizontalGlue());
+
 		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
 		tabs.addChangeListener(e -> {
 			final int idx = tabs.getSelectedIndex();
@@ -207,11 +337,28 @@ public class MainFrame extends JFrame {
 				final JPanel panel = (JPanel) tabs.getComponentAt(idx);
 				final JScrollPane scroll = (JScrollPane) panel.getComponent(0);
 				final ScoreEditor editor = (ScoreEditor) scroll.getViewport().getView();
+				viewerMode.setEnabled(true);
+				layeringMode.setEnabled(true);
+				muteStaff.setEnabled(true);
+				currentEditor.set(editor);
+				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
+			} else {
+				viewerMode.setSelected(false);
+				viewerMode.setEnabled(false);
+				layeringMode.setSelected(false);
+				layeringMode.setEnabled(false);
+				muteStaff.setSelected(false);
+				muteStaff.setEnabled(false);
+				currentEditor.set(null);
 			}
 		});
 
-		setContentPane(tabs);
+		final JPanel content = new JPanel(new BorderLayout());
+		content.add(tools, BorderLayout.NORTH);
+		content.add(tabs, BorderLayout.CENTER);
+
+		setContentPane(content);
 
 		context.setFileActions(new FileActionsImpl());
 		context.setToolsActions(new ToolsActionsImpl());
@@ -250,6 +397,8 @@ public class MainFrame extends JFrame {
 
 		addTab(title, noteEditorPanel);
 
+		// Ensure tool bar is in sync with editor
+		SwingUtilities.invokeLater(result::refreshToolBar);
 		// Ensure focus after tab is selected and UI is updated
 		SwingUtilities.invokeLater(result::requestFocusInWindow);
 

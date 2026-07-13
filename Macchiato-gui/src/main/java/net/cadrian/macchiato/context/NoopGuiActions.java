@@ -21,6 +21,7 @@ import net.cadrian.macchiato.gui.menu.HelpActions;
 import net.cadrian.macchiato.gui.menu.InsertActions;
 import net.cadrian.macchiato.gui.menu.NotesActions;
 import net.cadrian.macchiato.gui.menu.StaffActions;
+import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.gui.menu.ToolsActions;
 import net.cadrian.macchiato.gui.menu.ViewActions;
 import net.cadrian.macchiato.nwc.model.Accidental;
@@ -28,8 +29,8 @@ import net.cadrian.macchiato.nwc.model.HairPin;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.StemDirection;
 
-class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActions, InsertActions, NotesActions,
-		ToolsActions, HelpActions, KeyActions {
+class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewActions, StaffActions, InsertActions,
+		NotesActions, ToolsActions, HelpActions, KeyActions {
 
 	public static final NoopGuiActions INSTANCE = new NoopGuiActions();
 
@@ -238,10 +239,6 @@ class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActi
 	}
 
 	@Override
-	public void setMuteStaff(final boolean selected) {
-	}
-
-	@Override
 	public void setBracketWithNext(final boolean selected) {
 	}
 
@@ -271,10 +268,6 @@ class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActi
 
 	@Override
 	public void setLayeringInEditMode(final boolean selected) {
-	}
-
-	@Override
-	public void setViewerMode(final boolean selected) {
 	}
 
 	@Override
@@ -379,6 +372,33 @@ class NoopGuiActions implements FileActions, EditActions, ViewActions, StaffActi
 
 	@Override
 	public void quitApplication() {
+	}
+
+	@Override
+	public void setMuteStaff(final boolean selected) {
+	}
+
+	@Override
+	public boolean isMuteStaff() {
+		return false;
+	}
+
+	@Override
+	public void setViewerMode(final boolean selected) {
+	}
+
+	@Override
+	public boolean isViewerMode() {
+		return false;
+	}
+
+	@Override
+	public void setLayeringMode(final boolean selected) {
+	}
+
+	@Override
+	public boolean isLayeringMode() {
+		return false;
 	}
 
 }
