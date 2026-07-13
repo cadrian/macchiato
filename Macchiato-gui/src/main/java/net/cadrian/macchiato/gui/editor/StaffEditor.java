@@ -26,6 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
@@ -34,6 +37,8 @@ import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 
 public class StaffEditor {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
 
 	private static final AtomicInteger ID_COUNT = new AtomicInteger();
 
@@ -120,11 +125,23 @@ public class StaffEditor {
 		refreshToolBar();
 	}
 
+	public boolean isLayeredWithNext() {
+		final boolean result;
+		LOGGER.debug("<-- viewerMode={} layeringMode={}", viewerMode, layeringMode);
+		if (viewerMode.get() || layeringMode.get()) {
+			result = properties.getWithNextStaff().isLayer();
+		} else {
+			result = false;
+		}
+		LOGGER.debug("--> {}", result);
+		return result;
+	}
+
 	ScoreEditor getScoreEditor() {
 		return scoreEditor;
 	}
 
-	void drawBackground(final Graphics g) {
+	void drawBackground(final Graphics g, final boolean fill) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		// Fill (and outline) at least the content width, but extend further to
@@ -134,13 +151,15 @@ public class StaffEditor {
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
 		if (focused && !viewerMode.get()) {
-			g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
-			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+			if (fill) {
+				g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
+				g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+			}
 			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
 			final double zoom = scoreEditor.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
-		} else {
+		} else if (fill) {
 			g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
 			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
 		}
@@ -294,17 +313,17 @@ public class StaffEditor {
 	boolean refreshFromToolBar() {
 		final ToolBarActions toolBarActions = context.getToolBarActions();
 		boolean changed = false;
+		final boolean tbViewerMode = toolBarActions.isViewerMode();
+		if (viewerMode.get() != tbViewerMode) {
+			viewerMode.set(tbViewerMode);
+			changed = true;
+		}
+		final boolean tbLayeringMode = toolBarActions.isLayeringMode();
+		if (layeringMode.get() != tbLayeringMode) {
+			layeringMode.set(tbLayeringMode);
+			changed = true;
+		}
 		if (focused) {
-			final boolean tbViewerMode = toolBarActions.isViewerMode();
-			if (viewerMode.get() != tbViewerMode) {
-				viewerMode.set(tbViewerMode);
-				changed = true;
-			}
-			final boolean tbLayeringMode = toolBarActions.isLayeringMode();
-			if (layeringMode.get() != tbLayeringMode) {
-				layeringMode.set(tbLayeringMode);
-				changed = true;
-			}
 			final boolean tbMuteStaff = toolBarActions.isMuteStaff();
 			if (mute.get() != tbMuteStaff) {
 				mute.set(tbMuteStaff);

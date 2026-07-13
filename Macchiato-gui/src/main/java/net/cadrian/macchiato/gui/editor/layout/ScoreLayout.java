@@ -177,24 +177,54 @@ public class ScoreLayout {
 		staffHeader.setHeight((int) zoom);
 		preferredHeight += staffHeader.getHeight();
 
+		final List<StaffEditor> layeredStaves = new ArrayList<>();
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				final MusicalEvent event = staff.getElement(ne - 1);
 				final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
-				final int sh = computeStaffHeight(staff);
 				staff.setX(x);
-				staff.setY(preferredHeight);
 				staff.setWidth(pw);
-				staff.setHeight(sh);
 
 				preferredWidth = Math.max(preferredWidth, pw);
-				preferredHeight += sh;
+				if (staff.isLayeredWithNext()) {
+					layeredStaves.add(staff);
+				} else if (layeredStaves.isEmpty()) {
+					final int sh = computeStaffHeight(staff);
+					staff.setY(preferredHeight);
+					staff.setHeight(sh);
+					preferredHeight += sh;
+				} else {
+					layeredStaves.add(staff);
+					preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
+				}
 			}
+		}
+		if (!layeredStaves.isEmpty()) {
+			preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
 		}
 		staffHeader.setWidth(preferredWidth);
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
+	}
+
+	public int reconcileLayeredStavesSize(final int preferredHeight, final List<StaffEditor> layeredStaves) {
+		int top = 0;
+		int prefHeight = 0;
+		for (final StaffEditor staff : layeredStaves) {
+			final int boundaryTop = staff.getBoundaryTop();
+			top = Math.max(boundaryTop == 0 ? (int) (zoom + .5) : boundaryTop, top);
+			final int sh = computeStaffHeight(staff);
+			staff.setHeight(sh);
+			prefHeight = Math.max(sh, prefHeight);
+		}
+		for (final StaffEditor staff : layeredStaves) {
+			final double declaredHeight = EditorUtils.getPosition(top - staff.getBoundaryTop(), staff.getMusicFont(),
+					zoom);
+			staff.setY(preferredHeight + declaredHeight);
+		}
+		layeredStaves.clear();
+		return preferredHeight + prefHeight;
 	}
 
 	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final double zoom) {

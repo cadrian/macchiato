@@ -20,7 +20,9 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Insets;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
@@ -28,17 +30,22 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
 import javax.swing.Box;
+import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JRootPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -316,19 +323,23 @@ public class MainFrame extends JFrame {
 		viewerMode.setToolTipText("Viewer Mode");
 		viewerMode.setEnabled(false);
 		viewerMode.addActionListener(refreshEditorAction);
+		viewerMode.setFocusable(false);
 		tools.add(viewerMode);
 		layeringMode = new ToggleIconButton("\u21F6");
 		layeringMode.setToolTipText("Allow Layering in Edit Mode");
 		layeringMode.setEnabled(false);
 		layeringMode.addActionListener(refreshEditorAction);
+		layeringMode.setFocusable(false);
 		tools.add(layeringMode);
 		tools.add(new ToolSeparator());
 		muteStaff = new ToggleIconButton("\uD83D\uDD07");
 		muteStaff.setToolTipText("Mute Staff");
 		muteStaff.setEnabled(false);
 		muteStaff.addActionListener(refreshEditorAction);
+		muteStaff.setFocusable(false);
 		tools.add(muteStaff);
 		tools.add(Box.createHorizontalGlue());
+		tools.setFocusable(false);
 
 		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
 		tabs.addChangeListener(e -> {
@@ -370,8 +381,40 @@ public class MainFrame extends JFrame {
 			}
 		});
 
+		setupKeyBindings();
+
 		setSize(1024, 768);
 		setLocationRelativeTo(null); // Center the frame on the screen
+	}
+
+	private void setupKeyBindings() {
+		// 1. Get the RootPane (the top-level container)
+		final JRootPane root = getRootPane();
+
+		// 2. Define the InputMap (the "When")
+		// WHEN_IN_FOCUSED_WINDOW ensures it catches the key as long as the frame is
+		// active
+		final InputMap inputMap = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+
+		// 3. Define the ActionMap (the "What")
+		final ActionMap actionMap = root.getActionMap();
+
+		// 4. Map the key string to an action key
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "toggleViewerMode");
+
+		// 5. Assign the logic to the action key
+		actionMap.put("toggleViewerMode", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				if (viewerMode.isEnabled()) {
+					viewerMode.setSelected(!viewerMode.isSelected());
+					final ScoreEditor editor = currentEditor.get();
+					if (editor != null) { // should never be null, but...
+						editor.refreshFromToolBar();
+					}
+				}
+			}
+		});
 	}
 
 	private void closeApplication() {

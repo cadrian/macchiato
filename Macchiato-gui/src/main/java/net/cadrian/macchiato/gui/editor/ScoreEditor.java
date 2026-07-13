@@ -161,7 +161,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	@Override
 	protected void paintComponent(final Graphics g) {
-		super.paintComponent(g);
+		//super.paintComponent(g);
 
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
@@ -174,14 +174,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
 		staffHeader.drawBackground(g2);
+		boolean layered = false;
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
-				staff.drawBackground(gs);
+				staff.drawBackground(gs, !layered);
 			} catch (final RuntimeException e) {
 				LOGGER.error("error drawing score", e);
 			}
 			gs.dispose();
+			layered = staff.isLayeredWithNext();
 		}
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
@@ -298,10 +300,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			changed |= c;
 		}
 		if (changed) {
-			SwingUtilities.invokeLater(() -> {
-				revalidate();
-				repaint();
-			});
+			SwingUtilities.invokeLater(this::computePreferredSize);
 		}
 		return changed;
 	}
