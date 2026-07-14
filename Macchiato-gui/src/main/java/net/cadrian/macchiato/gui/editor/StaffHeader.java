@@ -113,7 +113,10 @@ public class StaffHeader {
 		for (final TimeSlice timeSlice : timeSlices) {
 			final int n = timeSlice.getEventsCount();
 			for (int i = 0; i < n; i++) {
-				timeSlice.getEvent(i).accept(v);
+				final MusicalEvent event = timeSlice.getEvent(i);
+				if (event.getStaff().isFocused()) {
+					event.accept(v);
+				}
 			}
 		}
 	}
