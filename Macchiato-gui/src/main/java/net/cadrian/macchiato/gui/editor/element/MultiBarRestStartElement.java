@@ -24,7 +24,9 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
+import net.cadrian.macchiato.nwc.model.BarStyle;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
+import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Visibility;
 
@@ -35,19 +37,22 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	private final String leftGlyphs;
 	private final String middleGlyphs;
 	private final String countGlyphs;
+	private final String barGlyphs;
+	private final String restGlyphs;
 	private final MultiBarRestEndElement endElement;
-	private final boolean showBars;
-	private final boolean showRests;
 
 	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
 			final TimeSignature timeSignature, final MultiRestBar multiRestBar, final Visibility visibility) {
 		super(startTime, multiRestBar.getColor(), visibility);
 		this.context = context;
-		showBars = multiRestBar.isShowBars();
-		showRests = multiRestBar.isShowRests();
+		final boolean showBars = multiRestBar.isShowBars();
+		final boolean showRests = multiRestBar.isShowRests();
 
 		final int count = multiRestBar.getBarCount();
 		musicFont = context.getMusicFont();
+
+		barGlyphs = showBars ? BarElement.getGlyphs(BarStyle.SINGLE, musicFont) : null;
+		restGlyphs = showRests ? RestItem.getGlyphs(NoteDuration.WHOLE, musicFont) : null;
 
 		final long barDuration;
 		switch (timeSignature.getSig()) {
@@ -116,7 +121,8 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 			final ScoreDrawContext sdc) {
 		if (context.getToolBarActions().isViewerMode()) {
 			// TODO show normal rests & bars instead of multi-bar count
-			// depends on showRests & showBars
+			// depends on barGlyphs & restGlyphs
+			// must align with other staff bars
 			return;
 		}
 

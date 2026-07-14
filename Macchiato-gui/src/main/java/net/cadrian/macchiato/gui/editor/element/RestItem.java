@@ -21,8 +21,10 @@ import java.awt.font.GlyphVector;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
+import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.nwc.model.Duration;
+import net.cadrian.macchiato.nwc.model.NoteDuration;
 import net.cadrian.macchiato.nwc.model.StemDirection;
 
 public class RestItem extends AbstractPositionedMusicalItem {
@@ -37,16 +39,20 @@ public class RestItem extends AbstractPositionedMusicalItem {
 
 		this.stemDirection = stemDirection;
 
-		final Glyph restGlyph;
+		final NoteDuration duration = restDuration.getDuration();
 
-		final StringBuilder glyphs = new StringBuilder();
-
-		pos = switch (restDuration.getDuration()) {
+		pos = switch (duration) {
 		case WHOLE -> 6;
 		default -> 4;
 		};
 
-		restGlyph = switch (restDuration.getDuration()) {
+		glyphs = getGlyphs(duration, musicFont);
+	}
+
+	public static String getGlyphs(final NoteDuration duration, final MusicFont musicFont) {
+		final StringBuilder glyphs = new StringBuilder();
+
+		final Glyph restGlyph = switch (duration) {
 		case WHOLE -> musicFont.getGlyph("restWhole");
 		case HALF -> musicFont.getGlyph("restHalf");
 		case QUARTER -> musicFont.getGlyph("restQuarter");
@@ -58,7 +64,7 @@ public class RestItem extends AbstractPositionedMusicalItem {
 		};
 		glyphs.append(restGlyph.getCharacter());
 
-		this.glyphs = glyphs.toString();
+		return glyphs.toString();
 	}
 
 	@Override

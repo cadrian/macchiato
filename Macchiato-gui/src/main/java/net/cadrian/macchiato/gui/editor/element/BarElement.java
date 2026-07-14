@@ -28,6 +28,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.nwc.model.Bar;
+import net.cadrian.macchiato.nwc.model.BarStyle;
 
 public class BarElement extends AbstractTimelessMusicalElement {
 
@@ -42,12 +43,16 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 		musicFont = context.getMusicFont();
 
+		glyphs = getGlyphs(bar.getStyle(), musicFont).toString();
+	}
+
+	public static String getGlyphs(final BarStyle barStyle, final MusicFont musicFont) {
 		final Glyph barGlyph;
 
 		final StringBuilder glyphs = new StringBuilder();
 
-		LOGGER.debug("style={}", bar.getStyle());
-		barGlyph = switch (bar.getStyle()) {
+		LOGGER.debug("style={}", barStyle);
+		barGlyph = switch (barStyle) {
 		case SINGLE -> musicFont.getGlyph("barlineSingle");
 		case DOUBLE -> musicFont.getGlyph("barlineDouble");
 		case BROKEN_SINGLE -> musicFont.getGlyph("barlineDashed");
@@ -64,7 +69,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 		if (barGlyph != null) {
 			glyphs.append(barGlyph.getCharacter());
 		}
-		this.glyphs = glyphs.toString();
+		return glyphs.toString();
 	}
 
 	@Override
