@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 
 import net.cadrian.macchiato.context.ApplicationContext;
@@ -23,21 +24,27 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
+import net.cadrian.macchiato.nwc.model.Visibility;
 
 public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
+	private final ApplicationContext context;
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
 	private final String middleGlyphs;
 	private final String countGlyphs;
 	private final MultiBarRestEndElement endElement;
+	private final boolean showBars;
+	private final boolean showRests;
 
 	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
-			final TimeSignature timeSignature, final MultiRestBar multiRestBar) {
-		super(startTime, multiRestBar.getColor());
+			final TimeSignature timeSignature, final MultiRestBar multiRestBar, final Visibility visibility) {
+		super(startTime, multiRestBar.getColor(), visibility);
+		this.context = context;
+		showBars = multiRestBar.isShowBars();
+		showRests = multiRestBar.isShowRests();
 
 		final int count = multiRestBar.getBarCount();
 		musicFont = context.getMusicFont();
@@ -70,7 +77,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final long duration = barDuration * multiRestBar.getBarCount();
 
 		final long endTime = startTime + duration;
-		endElement = new MultiBarRestEndElement(endTime, context);
+		endElement = new MultiBarRestEndElement(endTime, context, visibility);
 		setDuration(duration);
 
 		// TODO "restHBar" if count==1 ? (don't think so)
@@ -107,12 +114,18 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
+		if (context.getToolBarActions().isViewerMode()) {
+			// TODO show normal rests & bars instead of multi-bar count
+			// depends on showRests & showBars
+			return;
+		}
+
 		g2.setFont(musicFont.getFont(zoom));
 
-		final String color = getColor();
+		final Color color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(ThemeColor.highlight(color).getColor());
+			g2.setColor(color);
 		}
 
 		final int posx = (int) (x + .5);

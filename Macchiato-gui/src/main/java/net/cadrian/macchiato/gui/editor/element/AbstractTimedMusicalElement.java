@@ -15,12 +15,14 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import net.cadrian.macchiato.nwc.model.Visibility;
+
 abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
 
 	private long duration;
 
-	protected AbstractTimedMusicalElement(final long startTime, final String color) {
-		super(startTime, color);
+	protected AbstractTimedMusicalElement(final long startTime, final String color, final Visibility visibility) {
+		super(startTime, color, visibility);
 	}
 
 	@Override

@@ -150,6 +150,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor result = new StaffEditor(context, this);
 
 		final int nextFocus = staves.size();
+		result.setIndex(nextFocus);
 		staves.add(result);
 
 		SwingUtilities.invokeLater(() -> {
@@ -161,8 +162,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	@Override
 	protected void paintComponent(final Graphics g) {
-		//super.paintComponent(g);
-
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 

@@ -26,9 +26,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
@@ -37,8 +34,6 @@ import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 
 public class StaffEditor {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(StaffEditor.class);
 
 	private static final AtomicInteger ID_COUNT = new AtomicInteger();
 
@@ -63,7 +58,7 @@ public class StaffEditor {
 	private int height;
 	private String name;
 	private StaffProperties properties;
-
+	private int index;
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
@@ -127,13 +122,11 @@ public class StaffEditor {
 
 	public boolean isLayeredWithNext() {
 		final boolean result;
-		LOGGER.debug("<-- viewerMode={} layeringMode={}", viewerMode, layeringMode);
 		if (viewerMode.get() || layeringMode.get()) {
 			result = properties.getWithNextStaff().isLayer();
 		} else {
 			result = false;
 		}
-		LOGGER.debug("--> {}", result);
 		return result;
 	}
 
@@ -169,11 +162,12 @@ public class StaffEditor {
 
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
+		final boolean viewerMode = this.viewerMode.get();
 
 		final String color = properties != null ? properties.getColor() : null;
 		if (color != null && !"Default".equals(color)) {
 			g2.setColor(ThemeColor.get(properties.getColor()).getColor());
-		} else if (focused && !viewerMode.get()) {
+		} else if (focused && !viewerMode) {
 			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
 		} else {
 			g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
@@ -212,9 +206,11 @@ public class StaffEditor {
 				if (ex > clipmax) {
 					break; // Stop if the bar is outside the visible area
 				}
-				final Graphics2D g2e = (Graphics2D) g2.create();
-				element.draw(g2e, ex, ey, zoom, sdc);
-				g2e.dispose();
+				if (!viewerMode || element.isVisible()) {
+					final Graphics2D g2e = (Graphics2D) g2.create();
+					element.draw(g2e, ex, ey, zoom, sdc);
+					g2e.dispose();
+				}
 			}
 		}
 
@@ -338,6 +334,14 @@ public class StaffEditor {
 		toolBarActions.setMuteStaff(mute.get());
 		viewerMode.set(toolBarActions.isViewerMode());
 		layeringMode.set(toolBarActions.isLayeringMode());
+	}
+
+	public int getIndex() {
+		return index;
+	}
+
+	public void setIndex(final int index) {
+		this.index = index;
 	}
 
 }

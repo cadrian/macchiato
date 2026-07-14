@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 
 import org.slf4j.Logger;
@@ -26,7 +27,6 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.Bar;
 
 public class BarElement extends AbstractTimelessMusicalElement {
@@ -38,7 +38,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	private final String glyphs;
 
 	public BarElement(final long startTime, final ApplicationContext context, final Bar bar) {
-		super(startTime, bar.getColor());
+		super(startTime, bar.getColor(), bar.getVisibility());
 
 		musicFont = context.getMusicFont();
 
@@ -81,10 +81,10 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
 
-		final String color = getColor();
+		final Color color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(ThemeColor.highlight(color).getColor());
+			g2.setColor(color);
 		}
 
 		final int posx = (int) (x + .5);

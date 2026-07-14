@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Shape;
@@ -31,7 +32,6 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.Clef;
 
 public class ClefElement extends AbstractTimelessMusicalElement {
@@ -45,7 +45,7 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	private final String ottavaGlyphs;
 
 	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef, final boolean small) {
-		super(startTime, clef.getColor());
+		super(startTime, clef.getColor(), clef.getVisibility());
 
 		this.clef = clef;
 		musicFont = context.getMusicFont();
@@ -140,10 +140,10 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 		final Font font = musicFont.getFont(zoom);
 		g2.setFont(font);
 
-		final String color = getColor();
+		final Color color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(ThemeColor.highlight(color).getColor());
+			g2.setColor(color);
 		}
 
 		final int posx = (int) (x + .5);

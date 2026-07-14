@@ -15,11 +15,15 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.gui.main.ThemeColor;
+import net.cadrian.macchiato.nwc.model.Visibility;
 
 abstract class AbstractMusicalElement implements MusicalElement {
 
@@ -30,11 +34,13 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	private final long startTime;
 	private double position;
 	private final String color;
+	private final Visibility visibility;
 
-	protected AbstractMusicalElement(final long startTime, final String color) {
+	protected AbstractMusicalElement(final long startTime, final String color, final Visibility visibility) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
 		this.startTime = startTime;
 		this.color = color;
+		this.visibility = visibility == null ? Visibility.DEFAULT : visibility;
 	}
 
 	@Override
@@ -62,8 +68,35 @@ abstract class AbstractMusicalElement implements MusicalElement {
 		this.position = position;
 	}
 
-	public String getColor() {
-		return color;
+	@Override
+	public boolean isVisible() {
+		switch (visibility) {
+		case ALWAYS, DEFAULT:
+			return true;
+		case NEVER:
+			return false;
+		case MULTI_STAFF_PRINTS:
+		case SINGLE_STAFF_PRINTS:
+			// TODO
+			return true;
+		case TOP_STAFF:
+			return staff.getIndex() == 0;
+		default:
+			return true;
+		}
+	}
+
+	public Color getColor() {
+		return isVisible() ? visibleColor() : invisibleColor();
+	}
+
+	private Color visibleColor() {
+		return color == null ? null : ThemeColor.highlight(color).getColor();
+	}
+
+	private Color invisibleColor() {
+		return staff.isFocused() ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
+				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
 	}
 
 	@Override
