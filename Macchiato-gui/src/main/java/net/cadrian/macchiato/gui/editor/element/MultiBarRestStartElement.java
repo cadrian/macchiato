@@ -17,16 +17,22 @@ package net.cadrian.macchiato.gui.editor.element;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
+import net.cadrian.macchiato.gui.editor.MusicalElement;
 import net.cadrian.macchiato.gui.editor.MusicalEvent;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.nwc.model.BarStyle;
+import net.cadrian.macchiato.gui.editor.StaffEditor;
+import net.cadrian.macchiato.nwc.model.Bar;
+import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
-import net.cadrian.macchiato.nwc.model.NoteDuration;
+import net.cadrian.macchiato.nwc.model.StemDirection;
 import net.cadrian.macchiato.nwc.model.TimeSignature;
 import net.cadrian.macchiato.nwc.model.Visibility;
 
@@ -37,22 +43,20 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	private final String leftGlyphs;
 	private final String middleGlyphs;
 	private final String countGlyphs;
-	private final String barGlyphs;
-	private final String restGlyphs;
+	private final boolean showBars;
+	private final boolean showRests;
 	private final MultiBarRestEndElement endElement;
+	private final List<MusicalElement> viewerBars = new ArrayList<>();
 
 	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
 			final TimeSignature timeSignature, final MultiRestBar multiRestBar, final Visibility visibility) {
 		super(startTime, multiRestBar.getColor(), visibility);
 		this.context = context;
-		final boolean showBars = multiRestBar.isShowBars();
-		final boolean showRests = multiRestBar.isShowRests();
+		showBars = multiRestBar.isShowBars();
+		showRests = multiRestBar.isShowRests();
 
 		final int count = multiRestBar.getBarCount();
 		musicFont = context.getMusicFont();
-
-		barGlyphs = showBars ? BarElement.getGlyphs(BarStyle.SINGLE, musicFont) : null;
-		restGlyphs = showRests ? RestItem.getGlyphs(NoteDuration.WHOLE, musicFont) : null;
 
 		final long barDuration;
 		switch (timeSignature.getSig()) {
@@ -81,6 +85,21 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		}
 		final long duration = barDuration * multiRestBar.getBarCount();
 
+		long barStartTime = startTime;
+		final Bar bar = new Bar();
+		bar.setVisibility(showBars ? visibility : Visibility.NEVER);
+		final RestItem restItem = new RestItem(context, 0, new Duration(), StemDirection.AUTO);
+		for (int i = 0; i < count; i++) {
+			if (i > 0) {
+				viewerBars.add(new BarElement(barStartTime, context, bar));
+			}
+			final PositionedMusicalElement newRest = new PositionedMusicalElement(barStartTime, context, null,
+					multiRestBar.getColor(), showRests ? visibility : Visibility.NEVER);
+			newRest.addItem(restItem);
+			viewerBars.add(newRest);
+			barStartTime += barDuration;
+		}
+
 		final long endTime = startTime + duration;
 		endElement = new MultiBarRestEndElement(endTime, context, visibility);
 		setDuration(duration);
@@ -95,6 +114,14 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
 		leftGlyphs = Character.toString(musicFont.getGlyph("restHBarLeft").getCharacter());
 		middleGlyphs = Character.toString(musicFont.getGlyph("restHBarMiddle").getCharacter());
+	}
+
+	@Override
+	public void setStaff(final StaffEditor staff) {
+		super.setStaff(staff);
+		for (final MusicalElement event : viewerBars) {
+			event.setStaff(staff);
+		}
 	}
 
 	@Override
@@ -117,13 +144,20 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
+	public List<MusicalEvent> getElementsToDraw() {
+		// Show normal rests & bars instead of multi-bar count
+		// TODO The rests must be centered (if restGlyphs != null)
+		if (context.getToolBarActions().isViewerMode()) {
+			return Collections.unmodifiableList(viewerBars);
+		}
+		return super.getElementsToDraw();
+	}
+
+	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
 		if (context.getToolBarActions().isViewerMode()) {
-			// TODO show normal rests & bars instead of multi-bar count
-			// depends on barGlyphs & restGlyphs
-			// must align with other staff bars
-			return;
+			throw new IllegalStateException("Drawing multiple rest in viewer mode");
 		}
 
 		g2.setFont(musicFont.getFont(zoom));

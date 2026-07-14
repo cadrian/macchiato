@@ -200,16 +200,22 @@ public class StaffEditor {
 		// Draw the elements
 		final double clipmax = x + width;
 		for (final MusicalElement element : elements) {
-			final double ex = x + element.getPosition();
-			final double elementWidth = element.getPreferredWidth(zoom);
-			if (ex + elementWidth >= x) {
-				if (ex > clipmax) {
-					break; // Stop if the bar is outside the visible area
-				}
-				if (!viewerMode || element.isVisible()) {
-					final Graphics2D g2e = (Graphics2D) g2.create();
-					element.draw(g2e, ex, ey, zoom, sdc);
-					g2e.dispose();
+			for (final MusicalEvent e : element.getElementsToDraw()) {
+				if (e instanceof final MusicalElement elt) {
+					final double ex = x + elt.getPosition();
+					final double elementWidth = elt.getPreferredWidth(zoom);
+					if (ex + elementWidth >= x) {
+						if (ex > clipmax) {
+							break; // Stop if the bar is outside the visible area
+						}
+						if (!viewerMode || elt.isVisible()) {
+							final Graphics2D g2e = (Graphics2D) g2.create();
+							elt.draw(g2e, ex, ey, zoom, sdc);
+							g2e.dispose();
+						}
+					}
+				} else {
+					// ignored
 				}
 			}
 		}
