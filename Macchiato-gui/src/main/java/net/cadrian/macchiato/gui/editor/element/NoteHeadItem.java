@@ -124,18 +124,13 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		if (accidentalGlyphs != null) {
 			final GlyphVector gvAccidental = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
 					accidentalGlyphs);
-			final Shape accidentalShape = gvAccidental.getOutline((float) (posx + position), (float) posy);
+			final Shape accidentalShape = gvAccidental.getOutline((float) (posx + accidentalOffset), (float) posy);
 			g2.fill(accidentalShape);
-
-			final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
-			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position + accidentalOffset),
-					(float) posy);
-			g2.fill(noteHeadShape);
-		} else {
-			final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
-			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
-			g2.fill(noteHeadShape);
 		}
+
+		final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
+		g2.fill(noteHeadShape);
 
 		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, zoom), y, 0, zoom);
 	}
@@ -151,7 +146,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom)
+		return position + EditorUtils.getWidth(glyphs, musicFont, zoom)
 				+ (extraGlyphs == null ? 0
 						: itemDuration.getDotted() * (EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10))
 				+ EditorUtils.getDurationWidth(duration, zoom);
@@ -159,13 +154,12 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	@Override
 	public double getStemPositionX(final double zoom) {
-		// TODO will change with chords, when stems can be on the other side
-		return accidentalOffset + EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return position + EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 	@Override
 	public double getNotePositionX(final double zoom) {
-		return accidentalOffset;
+		return position;
 	}
 
 	@Override
