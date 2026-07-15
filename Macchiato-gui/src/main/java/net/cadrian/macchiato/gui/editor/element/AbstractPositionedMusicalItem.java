@@ -30,7 +30,6 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 	protected final long duration;
 	protected final MusicFont musicFont;
 	protected final String extraGlyphs; // dots
-	protected final String ledgerLineGlyphs;
 	protected final Duration itemDuration;
 	protected final int itemPosition;
 
@@ -78,12 +77,6 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 
 		extraGlyphs = itemDuration.getDotted() == 0 ? null
 				: Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
-
-		if (itemPosition < -4 || itemPosition > 4) {
-			ledgerLineGlyphs = Character.toString(musicFont.getGlyph("legerLine").getCharacter());
-		} else {
-			ledgerLineGlyphs = null;
-		}
 	}
 
 	@Override

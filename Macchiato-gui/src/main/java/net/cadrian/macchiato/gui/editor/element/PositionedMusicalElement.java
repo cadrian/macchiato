@@ -149,6 +149,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			g2.setColor(ThemeColor.highlight(color).getColor());
 		}
 
+		drawLedgers(g2, x, y, zoom);
+
 		boolean hasStemUp = false;
 		double minYup = 1000;
 		double maxYup = -1000;
@@ -229,6 +231,83 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 2, musicFont, zoom)));
 			g2.drawString("x=" + ix, ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
+		}
+	}
+
+	/**
+	 * Draws ledger lines for the whole chord as filled rectangles, one per
+	 * ledger Y, spanning the union of all laid-out notehead X's plus a
+	 * half-notehead extension on each side. Replaces the former per-notehead
+	 * glyph approach, which broke under chord voicing offsets.
+	 */
+	private void drawLedgers(final Graphics2D g2, final double x, final double y, final double zoom) {
+		// Gather all noteheads (both sides + treat them uniformly for ledger Y).
+		final List<PositionedMusicalItem> notes = new ArrayList<>();
+		notes.addAll(itemsUp);
+		notes.addAll(itemsDown);
+
+		// Collect the set of ledger Y positions needed (even positions only).
+		// Below the staff: positions -6,-8,...  Above: 6,8,...
+		final java.util.TreeSet<Integer> ledgerPositions = new java.util.TreeSet<>();
+		for (final PositionedMusicalItem item : notes) {
+			final int pos = (int) item.getPositionY();
+			if (pos < -4) {
+				for (int p = -5; p >= pos; p -= 2) {
+					ledgerPositions.add(p);
+				}
+			} else if (pos > 4) {
+				for (int p = 5; p <= pos; p += 2) {
+					ledgerPositions.add(p);
+				}
+			}
+		}
+		if (ledgerPositions.isEmpty()) {
+			return;
+		}
+
+		// Compute X span: union of notehead [position, position+W] across all notes
+		// that have any ledger at all (only notes contributing to ledgerPositions
+		// should widen the span — but in practice all chord notes with |pos|>4 do;
+		// a note inside the staff doesn't extend the ledger, so filter).
+		double xMin = Double.MAX_VALUE;
+		double xMax = -Double.MAX_VALUE;
+		double noteheadW = 0;
+		for (final PositionedMusicalItem item : notes) {
+			final int pos = (int) item.getPositionY();
+			if (pos >= -4 && pos <= 4) {
+				continue; // inside the staff, no ledger contribution
+			}
+			if (item instanceof final NoteHeadItem nhi) {
+				final double left = nhi.getPositionX();
+				final double w = nhi.getNoteheadWidth(zoom);
+				xMin = Math.min(xMin, left);
+				xMax = Math.max(xMax, left + w);
+				noteheadW = w;
+			}
+		}
+		if (noteheadW == 0) {
+			return; // no noteheads above/below — nothing to draw
+		}
+
+		final double extension = noteheadW / 2;
+		final double x0 = x + xMin - extension;
+		final double x1 = x + xMax + extension;
+
+		final double thickness = musicFont.getEngravingDefault("legerLineThickness", 0.16)
+				* EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double halfThickness = thickness / 2;
+
+		for (final int pos : ledgerPositions) {
+			// Y for this ledger position. Below the staff: pos is -6,-8,...
+			// The existing per-item formula used (pos + 3) for below, (pos + 5) for above.
+			final double posLedgery;
+			if (pos < 0) {
+				posLedgery = y - EditorUtils.getPosition(pos + 3, musicFont, zoom);
+			} else {
+				posLedgery = y - EditorUtils.getPosition(pos + 5, musicFont, zoom);
+			}
+			final Rectangle2D ledger = new Rectangle2D.Double(x0, posLedgery - halfThickness, x1 - x0, thickness);
+			g2.fill(ledger);
 		}
 	}
 

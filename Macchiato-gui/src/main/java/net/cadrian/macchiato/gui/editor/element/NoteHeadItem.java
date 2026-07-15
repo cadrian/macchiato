@@ -103,24 +103,6 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		final double posx = x;
 		final double posy = y - EditorUtils.getPosition(itemPosition + 4, musicFont, zoom);
 
-		if (itemPosition < -4) {
-			for (int pos = -5; pos > itemPosition; pos -= 2) {
-				final double posLedgery = y - EditorUtils.getPosition(pos + 3, musicFont, zoom);
-				final GlyphVector gvLedger = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
-						ledgerLineGlyphs);
-				final Shape ledgerShape = gvLedger.getOutline((float) posx, (float) posLedgery);
-				g2.fill(ledgerShape);
-			}
-		} else if (itemPosition > 4) {
-			for (int pos = 5; pos < itemPosition; pos += 2) {
-				final double posLedgery = y - EditorUtils.getPosition(pos + 5, musicFont, zoom);
-				final GlyphVector gvLedger = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
-						ledgerLineGlyphs);
-				final Shape ledgerShape = gvLedger.getOutline((float) posx, (float) posLedgery);
-				g2.fill(ledgerShape);
-			}
-		}
-
 		if (accidentalGlyphs != null) {
 			final GlyphVector gvAccidental = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
 					accidentalGlyphs);

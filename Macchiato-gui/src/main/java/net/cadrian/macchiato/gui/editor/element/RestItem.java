@@ -30,6 +30,7 @@ public class RestItem extends AbstractPositionedMusicalItem {
 	private final String glyphs;
 	private final int pos;
 	private final StemDirection stemDirection;
+	private final String ledgerLineGlyphs;
 
 	public RestItem(final ApplicationContext context, final int restPosition, final Duration restDuration,
 			final StemDirection stemDirection) {
@@ -59,6 +60,8 @@ public class RestItem extends AbstractPositionedMusicalItem {
 		glyphs.append(restGlyph.getCharacter());
 
 		this.glyphs = glyphs.toString();
+
+		ledgerLineGlyphs = Character.toString(musicFont.getGlyph("legerLine").getCharacter());
 	}
 
 	@Override
