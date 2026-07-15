@@ -184,6 +184,11 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		return EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom);
 	}
 
+	/** Width of the notehead glyph alone (no accidental, no dots), at this zoom. */
+	public double getNoteheadWidth(final double zoom) {
+		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
 	public void setAccidentalOffset(final double accidentalOffset) {
 		this.accidentalOffset = accidentalOffset;
 	}

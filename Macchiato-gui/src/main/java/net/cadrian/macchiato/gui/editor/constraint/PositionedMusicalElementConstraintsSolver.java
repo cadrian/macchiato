@@ -15,10 +15,10 @@
  */
 package net.cadrian.macchiato.gui.editor.constraint;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
+import net.cadrian.macchiato.gui.editor.element.ChordLayout;
 import net.cadrian.macchiato.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiato.gui.editor.element.PositionedMusicalItem;
 import net.cadrian.macchiato.gui.editor.element.PositionedMusicalItemVisitor;
@@ -46,7 +46,8 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 
 	private final double zoom;
 	private final List<PositionedMusicalItem> items;
-	private final Map<PositionedMusicalItem, ConstraintNode<PositionedMusicalItem>> nodes = new HashMap<>();
+	private final List<NoteHeadItem> upNotes = new ArrayList<>();
+	private final List<NoteHeadItem> downNotes = new ArrayList<>();
 
 	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
 			final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
@@ -73,28 +74,44 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 			item.accept(dispatcher);
 		}
 
+		// Deterministic chord layout replaces the per-item accidental constraint.
+		// Collect noteheads per side based on the StemPosition the dispatcher used
+		// (RIGHT = up, LEFT = down). For WHOLE notes (StemPosition null), fall back
+		// to the auto-detected direction; if none, default to the up side.
 		for (final PositionedMusicalItem item : items) {
-			final ConstraintNode<PositionedMusicalItem> node = new ConstraintNode<>(item);
-			nodes.put(item, node);
-			node.addConstraint(new PositionedMusicalElementConstraintAccidental(item, zoom));
+			if (item instanceof final NoteHeadItem nhi) {
+				if (nhi.getStemPosition() == NoteHeadItem.StemPosition.RIGHT) {
+					upNotes.add(nhi);
+				} else if (nhi.getStemPosition() == NoteHeadItem.StemPosition.LEFT) {
+					downNotes.add(nhi);
+				} else if (auto == up) {
+					upNotes.add(nhi);
+				} else if (auto == down) {
+					downNotes.add(nhi);
+				} else {
+					// WHOLE note with no stem — still needs notehead placement.
+					upNotes.add(nhi);
+				}
+			}
 		}
 
-		stemUpX = items.get(0).getStemPositionX(zoom);
-		stemDownX = items.get(0).getNotePositionX(zoom);
+		final double noteheadWidth = noteheadWidthOf(items, zoom);
+		stemUpX = ChordLayout.layout(upNotes, noteheadWidth, zoom, true);
+		stemDownX = ChordLayout.layout(downNotes, noteheadWidth, zoom, false);
+	}
+
+	private static double noteheadWidthOf(final List<PositionedMusicalItem> items, final double zoom) {
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem nhi) {
+				return nhi.getNoteheadWidth(zoom);
+			}
+		}
+		return 0;
 	}
 
 	@Override
 	public boolean solve() {
-		boolean result = false;
-		for (final ConstraintNode<PositionedMusicalItem> node : nodes.values()) {
-			final boolean changed = node.solve();
-			result |= changed;
-		}
-		if (result) {
-			stemUpX = items.get(0).getStemPositionX(zoom);
-			stemDownX = items.get(0).getNotePositionX(zoom);
-		}
-		return result;
+		return false; // layout is deterministic, done in the constructor
 	}
 
 	public double getStemUpX() {
