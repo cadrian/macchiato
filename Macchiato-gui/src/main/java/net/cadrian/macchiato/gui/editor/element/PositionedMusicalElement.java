@@ -40,8 +40,8 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
-import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
+import net.cadrian.macchiato.nwc.model.Visibility;
 
 public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
@@ -71,8 +71,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private String tupletGlyphs;
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
-			final String color) {
-		super(startTime, color);
+			final String color, final Visibility visibility) {
+		super(startTime, color, visibility);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
 	}
@@ -143,10 +143,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final ScoreDrawContext sdc) {
 		refreshLayout(zoom);
 
-		final String color = getColor();
+		final Color color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(ThemeColor.highlight(color).getColor());
+			g2.setColor(color);
 		}
 
 		drawLedgers(g2, x, y, zoom);

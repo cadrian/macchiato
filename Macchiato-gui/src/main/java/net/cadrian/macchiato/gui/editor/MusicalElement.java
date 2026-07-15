@@ -32,4 +32,6 @@ public interface MusicalElement extends MusicalEvent {
 
 	void setStaff(StaffEditor staff);
 
+	boolean isVisible();
+
 }

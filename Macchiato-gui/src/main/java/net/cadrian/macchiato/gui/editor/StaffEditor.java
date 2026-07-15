@@ -21,6 +21,7 @@ import java.awt.Graphics2D;
 import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
@@ -29,6 +30,7 @@ import net.cadrian.macchiato.context.ApplicationContext;
 import net.cadrian.macchiato.context.Glyph;
 import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.main.ThemeColor;
+import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.nwc.model.StaffProperties;
 
 public class StaffEditor {
@@ -46,6 +48,7 @@ public class StaffEditor {
 	public static final double LEFT_MARGIN_FACTOR = 0.3;
 
 	private final int id;
+	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
 	private final Glyph staffGlyph;
@@ -55,14 +58,19 @@ public class StaffEditor {
 	private int height;
 	private String name;
 	private StaffProperties properties;
-
+	private int index;
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
 
+	private final AtomicBoolean viewerMode = new AtomicBoolean();
+	private final AtomicBoolean layeringMode = new AtomicBoolean();
+	private final AtomicBoolean mute = new AtomicBoolean();
+
 	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		id = ID_COUNT.incrementAndGet();
 		this.scoreEditor = scoreEditor;
+		this.context = context;
 
 		musicFont = context.getMusicFont();
 		staffGlyph = musicFont.getGlyph("staff5LinesWide");
@@ -109,13 +117,24 @@ public class StaffEditor {
 
 	void setFocused(final boolean focused) {
 		this.focused = focused;
+		refreshToolBar();
+	}
+
+	public boolean isLayeredWithNext() {
+		final boolean result;
+		if (viewerMode.get() || layeringMode.get()) {
+			result = properties.getWithNextStaff().isLayer();
+		} else {
+			result = false;
+		}
+		return result;
 	}
 
 	ScoreEditor getScoreEditor() {
 		return scoreEditor;
 	}
 
-	void drawBackground(final Graphics g) {
+	void drawBackground(final Graphics g, final boolean fill) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
 		// Fill (and outline) at least the content width, but extend further to
@@ -124,15 +143,16 @@ public class StaffEditor {
 		// row to its actual content on the right.
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
-		if (focused) {
-			g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
-			// TODO replace with double rect
-			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+		if (focused && !viewerMode.get()) {
+			if (fill) {
+				g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
+				g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+			}
 			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
 			final double zoom = scoreEditor.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
-		} else {
+		} else if (fill) {
 			g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
 			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
 		}
@@ -142,11 +162,12 @@ public class StaffEditor {
 
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
+		final boolean viewerMode = this.viewerMode.get();
 
 		final String color = properties != null ? properties.getColor() : null;
 		if (color != null && !"Default".equals(color)) {
 			g2.setColor(ThemeColor.get(properties.getColor()).getColor());
-		} else if (focused) {
+		} else if (focused && !viewerMode) {
 			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
 		} else {
 			g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
@@ -179,15 +200,23 @@ public class StaffEditor {
 		// Draw the elements
 		final double clipmax = x + width;
 		for (final MusicalElement element : elements) {
-			final double ex = x + element.getPosition();
-			final double elementWidth = element.getPreferredWidth(zoom);
-			if (ex + elementWidth >= x) {
-				if (ex > clipmax) {
-					break; // Stop if the bar is outside the visible area
+			for (final MusicalEvent e : element.getElementsToDraw()) {
+				if (e instanceof final MusicalElement elt) {
+					final double ex = x + elt.getPosition();
+					final double elementWidth = elt.getPreferredWidth(zoom);
+					if (ex + elementWidth >= x) {
+						if (ex > clipmax) {
+							break; // Stop if the bar is outside the visible area
+						}
+						if (!viewerMode || elt.isVisible()) {
+							final Graphics2D g2e = (Graphics2D) g2.create();
+							elt.draw(g2e, ex, ey, zoom, sdc);
+							g2e.dispose();
+						}
+					}
+				} else {
+					// ignored
 				}
-				final Graphics2D g2e = (Graphics2D) g2.create();
-				element.draw(g2e, ex, ey, zoom, sdc);
-				g2e.dispose();
 			}
 		}
 
@@ -281,6 +310,44 @@ public class StaffEditor {
 	public String toString() {
 		return "StaffEditor [id=" + id + ", name=" + name + ", x=" + x + ", y=" + y + ", width=" + width + ", height="
 				+ height + ", focused=" + focused + ", elements=" + elements + "]";
+	}
+
+	boolean refreshFromToolBar() {
+		final ToolBarActions toolBarActions = context.getToolBarActions();
+		boolean changed = false;
+		final boolean tbViewerMode = toolBarActions.isViewerMode();
+		if (viewerMode.get() != tbViewerMode) {
+			viewerMode.set(tbViewerMode);
+			changed = true;
+		}
+		final boolean tbLayeringMode = toolBarActions.isLayeringMode();
+		if (layeringMode.get() != tbLayeringMode) {
+			layeringMode.set(tbLayeringMode);
+			changed = true;
+		}
+		if (focused) {
+			final boolean tbMuteStaff = toolBarActions.isMuteStaff();
+			if (mute.get() != tbMuteStaff) {
+				mute.set(tbMuteStaff);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	void refreshToolBar() {
+		final ToolBarActions toolBarActions = context.getToolBarActions();
+		toolBarActions.setMuteStaff(mute.get());
+		viewerMode.set(toolBarActions.isViewerMode());
+		layeringMode.set(toolBarActions.isLayeringMode());
+	}
+
+	public int getIndex() {
+		return index;
+	}
+
+	public void setIndex(final int index) {
+		this.index = index;
 	}
 
 }

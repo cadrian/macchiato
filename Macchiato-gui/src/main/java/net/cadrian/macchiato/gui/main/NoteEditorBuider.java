@@ -168,11 +168,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Returns the position (relative to the middle line) furthest from the
-	 * middle line (position 0) across all noteheads of a sounding element —
-	 * for a single {@link Note}, that's just its one position; for a
-	 * {@link Chord}, the most extreme of all its noteheads. Used to decide
-	 * stem direction by the "furthest note wins" convention.
+	 * Returns the position (relative to the middle line) furthest from the middle
+	 * line (position 0) across all noteheads of a sounding element — for a single
+	 * {@link Note}, that's just its one position; for a {@link Chord}, the most
+	 * extreme of all its noteheads. Used to decide stem direction by the "furthest
+	 * note wins" convention.
 	 */
 	private static int furthestPosition(final SoundingElement sounding) {
 		int furthest = 0;
@@ -238,7 +238,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
-				chord.getColor());
+				chord.getColor(), chord.getVisibility());
 		staffEditor.addElement(newNote);
 
 		final int np = chord.getPositionCount();
@@ -333,7 +333,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
-				note.getColor());
+				note.getColor(), note.getVisibility());
 		staffEditor.addElement(newNote);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
@@ -376,7 +376,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor());
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
+				rest.getVisibility());
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);
@@ -398,7 +399,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Multi-rest bar: {}", multiRestBar);
 
 		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,
-				currentTimeSignature, multiRestBar);
+				currentTimeSignature, multiRestBar, multiRestBar.getVisibility());
 		final MultiBarRestEndElement newMultiBarRestEndElement = newMultiBarRestStartElement.getEndElement();
 		staffEditor.addElement(newMultiBarRestStartElement);
 		staffEditor.addElement(newMultiBarRestEndElement);

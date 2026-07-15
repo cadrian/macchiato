@@ -15,6 +15,9 @@
  */
 package net.cadrian.macchiato.gui.editor;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Basic interface used for correct layout
  */
@@ -48,5 +51,9 @@ public interface MusicalEvent {
 	StaffEditor getStaff();
 
 	boolean isTimeless();
+
+	default List<MusicalEvent> getElementsToDraw() {
+		return Collections.singletonList(this);
+	}
 
 }

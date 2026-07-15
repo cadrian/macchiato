@@ -26,6 +26,7 @@ import net.cadrian.macchiato.gui.menu.HelpActions;
 import net.cadrian.macchiato.gui.menu.InsertActions;
 import net.cadrian.macchiato.gui.menu.NotesActions;
 import net.cadrian.macchiato.gui.menu.StaffActions;
+import net.cadrian.macchiato.gui.menu.ToolBarActions;
 import net.cadrian.macchiato.gui.menu.ToolsActions;
 import net.cadrian.macchiato.gui.menu.ViewActions;
 
@@ -37,6 +38,7 @@ public class ApplicationContext {
 
 	private final MusicFont musicFont = new MusicFont();
 
+	private final AtomicReference<ToolBarActions> toolBarActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<FileActions> fileActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<EditActions> editActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<ViewActions> viewActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
@@ -58,6 +60,14 @@ public class ApplicationContext {
 		} catch (final IOException e) {
 			throw new RuntimeException("Failed to load application options", e);
 		}
+	}
+
+	public ToolBarActions getToolBarActions() {
+		return toolBarActions.get();
+	}
+
+	public void setToolBarActions(final ToolBarActions toolBarActions) {
+		this.toolBarActions.set(toolBarActions != null ? toolBarActions : NoopGuiActions.INSTANCE);
 	}
 
 	public FileActions getFileActions() {

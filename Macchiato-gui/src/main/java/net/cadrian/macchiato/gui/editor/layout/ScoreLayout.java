@@ -177,24 +177,55 @@ public class ScoreLayout {
 		staffHeader.setHeight((int) zoom);
 		preferredHeight += staffHeader.getHeight();
 
+		final List<StaffEditor> layeredStaves = new ArrayList<>();
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
-				final MusicalEvent event = staff.getElement(ne - 1);
-				final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
-				final int sh = computeStaffHeight(staff);
-				staff.setX(x);
-				staff.setY(preferredHeight);
-				staff.setWidth(pw);
-				staff.setHeight(sh);
+				for (final MusicalEvent event : staff.getElement(ne - 1).getElementsToDraw()) {
+					final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
+					staff.setX(x);
+					staff.setWidth(pw);
 
-				preferredWidth = Math.max(preferredWidth, pw);
-				preferredHeight += sh;
+					preferredWidth = Math.max(preferredWidth, pw);
+					if (staff.isLayeredWithNext()) {
+						layeredStaves.add(staff);
+					} else if (layeredStaves.isEmpty()) {
+						final int sh = computeStaffHeight(staff);
+						staff.setY(preferredHeight);
+						staff.setHeight(sh);
+						preferredHeight += sh;
+					} else {
+						layeredStaves.add(staff);
+						preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
+					}
+				}
 			}
+		}
+		if (!layeredStaves.isEmpty()) {
+			preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
 		}
 		staffHeader.setWidth(preferredWidth);
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
+	}
+
+	public int reconcileLayeredStavesSize(final int preferredHeight, final List<StaffEditor> layeredStaves) {
+		int top = 0;
+		int prefHeight = 0;
+		for (final StaffEditor staff : layeredStaves) {
+			final int boundaryTop = staff.getBoundaryTop();
+			top = Math.max(boundaryTop == 0 ? (int) (zoom + .5) : boundaryTop, top);
+			final int sh = computeStaffHeight(staff);
+			staff.setHeight(sh);
+			prefHeight = Math.max(sh, prefHeight);
+		}
+		for (final StaffEditor staff : layeredStaves) {
+			final double declaredHeight = EditorUtils.getPosition(top - staff.getBoundaryTop(), staff.getMusicFont(),
+					zoom);
+			staff.setY(preferredHeight + declaredHeight);
+		}
+		layeredStaves.clear();
+		return preferredHeight + prefHeight;
 	}
 
 	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final double zoom) {
@@ -202,16 +233,21 @@ public class ScoreLayout {
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
-				final MusicalEvent event = staff.getElement(e);
-				result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, zoom)).addEvent(event);
+				for (final MusicalEvent event : staff.getElement(e).getElementsToDraw()) {
+					result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, zoom)).addEvent(event);
+				}
 			}
 			for (int e = 0; e < ne - 1; e++) {
-				final MusicalEvent event1 = staff.getElement(e);
-				final MusicalEvent event2 = staff.getElement(e + 1);
-				final long t1 = event1.getStartTime();
-				final long t2 = event2.getStartTime();
-				if (t1 < t2) {
-					result.get(t1).addNext(result.get(t2));
+				final MusicalEvent me1 = staff.getElement(e);
+				final MusicalEvent me2 = staff.getElement(e + 1);
+				for (final MusicalEvent event1 : me1.getElementsToDraw()) {
+					for (final MusicalEvent event2 : me2.getElementsToDraw()) {
+						final long t1 = event1.getStartTime();
+						final long t2 = event2.getStartTime();
+						if (t1 < t2) {
+							result.get(t1).addNext(result.get(t2));
+						}
+					}
 				}
 			}
 		}

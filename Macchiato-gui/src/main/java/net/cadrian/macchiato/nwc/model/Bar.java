@@ -22,7 +22,6 @@ public class Bar extends VisibleElement {
 	private boolean excludeFromBarCount;
 
 	public Bar() {
-		// package only
 	}
 
 	@Override

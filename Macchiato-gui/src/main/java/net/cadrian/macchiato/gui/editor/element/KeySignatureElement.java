@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiato.gui.editor.element;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,6 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
-import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 
@@ -63,7 +63,7 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 
 	public KeySignatureElement(final long startTime, final ApplicationContext context,
 			final KeySignature keySignature) {
-		super(startTime, keySignature.getColor());
+		super(startTime, keySignature.getColor(), keySignature.getVisibility());
 
 		this.keySignature = keySignature;
 		musicFont = context.getMusicFont();
@@ -156,10 +156,10 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 			final ScoreDrawContext sdc) {
 		g2.setFont(musicFont.getFont(zoom));
 
-		final String color = getColor();
+		final Color color = getColor();
 		if (color != null) {
 			// one of the highlight colors
-			g2.setColor(ThemeColor.highlight(color).getColor());
+			g2.setColor(color);
 		}
 
 		double x0 = x;

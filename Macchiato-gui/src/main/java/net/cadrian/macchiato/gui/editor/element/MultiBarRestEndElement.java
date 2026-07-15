@@ -22,14 +22,15 @@ import net.cadrian.macchiato.context.MusicFont;
 import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
+import net.cadrian.macchiato.nwc.model.Visibility;
 
 public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 
 	private final MusicFont musicFont;
 	final String rightGlyphs;
 
-	public MultiBarRestEndElement(final long startTime, final ApplicationContext context) {
-		super(startTime, null);
+	public MultiBarRestEndElement(final long startTime, final ApplicationContext context, final Visibility visibility) {
+		super(startTime, null, visibility);
 		musicFont = context.getMusicFont();
 		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
 	}
@@ -52,7 +53,7 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {
-		// empty, handled by MultiBarStartElement
+		// empty, handled by MultiBarRestStartElement
 	}
 
 	@Override

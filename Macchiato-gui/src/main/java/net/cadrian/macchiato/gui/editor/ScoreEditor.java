@@ -43,6 +43,7 @@ import net.cadrian.macchiato.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiato.gui.main.ThemeColor;
 import net.cadrian.macchiato.gui.menu.FileMenu;
 import net.cadrian.macchiato.gui.menu.MainMenuBar;
+import net.cadrian.macchiato.gui.menu.ToolBarActions;
 
 public class ScoreEditor extends JComponent implements Scrollable {
 
@@ -60,6 +61,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
 	private final AtomicBoolean triggerComputePreferredSize = new AtomicBoolean();
 	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
+
+	private final AtomicBoolean viewerMode = new AtomicBoolean();
+	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private final double zoom = DEFAULT_ZOOM;
@@ -146,6 +150,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor result = new StaffEditor(context, this);
 
 		final int nextFocus = staves.size();
+		result.setIndex(nextFocus);
 		staves.add(result);
 
 		SwingUtilities.invokeLater(() -> {
@@ -157,8 +162,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	@Override
 	protected void paintComponent(final Graphics g) {
-		super.paintComponent(g);
-
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 
@@ -170,14 +173,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
 
 		staffHeader.drawBackground(g2);
+		boolean layered = false;
 		for (final StaffEditor staff : staves) {
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
-				staff.drawBackground(gs);
+				staff.drawBackground(gs, !layered);
 			} catch (final RuntimeException e) {
 				LOGGER.error("error drawing score", e);
 			}
 			gs.dispose();
+			layered = staff.isLayeredWithNext();
 		}
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
@@ -265,6 +270,38 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		SwingUtilities.invokeLater(() -> {
 			computePreferredSize();
 		});
+	}
+
+	public void refreshToolBar() {
+		final ToolBarActions toolBarActions = context.getToolBarActions();
+		toolBarActions.setViewerMode(viewerMode.get());
+		toolBarActions.setLayeringMode(layeringMode.get());
+		for (final StaffEditor staff : staves) {
+			staff.refreshToolBar();
+		}
+	}
+
+	public boolean refreshFromToolBar() {
+		final ToolBarActions toolBarActions = context.getToolBarActions();
+		boolean changed = false;
+		final boolean tbViewerMode = toolBarActions.isViewerMode();
+		if (viewerMode.get() != tbViewerMode) {
+			viewerMode.set(tbViewerMode);
+			changed = true;
+		}
+		final boolean tbLayeringMode = toolBarActions.isLayeringMode();
+		if (layeringMode.get() != tbLayeringMode) {
+			layeringMode.set(tbLayeringMode);
+			changed = true;
+		}
+		for (final StaffEditor staff : staves) {
+			final boolean c = staff.refreshFromToolBar();
+			changed |= c;
+		}
+		if (changed) {
+			SwingUtilities.invokeLater(this::computePreferredSize);
+		}
+		return changed;
 	}
 
 }
