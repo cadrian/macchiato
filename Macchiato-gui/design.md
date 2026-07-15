@@ -1615,3 +1615,18 @@ notehead.
 Two-voice chords (`Pos2`/`Dur2`), cross-staff accidental collisions,
 pixel tuning against NWC, `RestItem` ledger handling (rests use a
 different path — `RestItem.draw()` lines 77-87 — unchanged).
+
+### Implemented (plan: docs/superpowers/plans/2026-07-12-chord-placement.md)
+All four scope items + ledger lines, per the design above. Files touched:
+`NoteHeadItem.java` (field semantics, `getNoteheadWidth`, ledger loop
+removed), `AbstractPositionedMusicalItem.java` (`ledgerLineGlyphs`
+removed), `ChordLayout.java` (new), `PositionedMusicalElementConstraintsSolver.java`
+(deterministic layout, `solve()` no-op, stem-X from all items),
+`PositionedMusicalElementConstraintAccidental.java` (deleted),
+`PositionedMusicalElement.java` (element-level ledger rectangles),
+`RestItem.java` (own `ledgerLineGlyphs` field). New tests:
+`TestNoteHeadItem`, `TestChordLayout`,
+`TestPositionedMusicalElementConstraintsSolver`.
+
+Awaiting visual confirmation against a chord-containing test file before
+closing.
