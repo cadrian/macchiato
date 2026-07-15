@@ -235,10 +235,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	/**
-	 * Draws ledger lines for the whole chord as filled rectangles, one per
-	 * ledger Y, spanning the union of all laid-out notehead X's plus a
-	 * half-notehead extension on each side. Replaces the former per-notehead
-	 * glyph approach, which broke under chord voicing offsets.
+	 * Draws ledger lines for the whole chord as filled rectangles, one per ledger
+	 * Y, spanning the union of all laid-out notehead X's plus a half-notehead
+	 * extension on each side. Replaces the former per-notehead glyph approach,
+	 * which broke under chord voicing offsets.
 	 */
 	private void drawLedgers(final Graphics2D g2, final double x, final double y, final double zoom) {
 		// Gather all noteheads (both sides + treat them uniformly for ledger Y).
@@ -247,16 +247,16 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		notes.addAll(itemsDown);
 
 		// Collect the set of ledger Y positions needed (even positions only).
-		// Below the staff: positions -6,-8,...  Above: 6,8,...
+		// Below the staff: positions -6,-8,... Above: 6,8,...
 		final java.util.TreeSet<Integer> ledgerPositions = new java.util.TreeSet<>();
 		for (final PositionedMusicalItem item : notes) {
 			final int pos = (int) item.getPositionY();
 			if (pos < -4) {
-				for (int p = -5; p >= pos; p -= 2) {
+				for (int p = -5; p > pos; p -= 2) {
 					ledgerPositions.add(p);
 				}
 			} else if (pos > 4) {
-				for (int p = 5; p <= pos; p += 2) {
+				for (int p = 5; p < pos; p += 2) {
 					ledgerPositions.add(p);
 				}
 			}
@@ -289,7 +289,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			return; // no noteheads above/below — nothing to draw
 		}
 
-		final double extension = noteheadW / 2;
+		final double extension = noteheadW / 4;
 		final double x0 = x + xMin - extension;
 		final double x1 = x + xMax + extension;
 
