@@ -238,7 +238,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
-				chord.getColor(), chord.getVisibility());
+				chord.getColor(), chord.getVisibility(), chord.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
 
 		final int np = chord.getPositionCount();
@@ -333,7 +333,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
-				note.getColor(), note.getVisibility());
+				note.getColor(), note.getVisibility(), note.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
@@ -377,7 +377,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
-				rest.getVisibility());
+				rest.getVisibility(), 0);
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);

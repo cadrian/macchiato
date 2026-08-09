@@ -63,6 +63,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicReference<NoteDuration> durationRest = new AtomicReference<>();
 	private final MusicFont musicFont;
 	private final Integer stemLength;
+	private final float extraNoteSpace;
 	private MusicalElementsGroup beamGroup;
 	private MusicalElementsGroup tupletGroup;
 	private double stemUpX;
@@ -70,11 +71,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
 
+
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
-			final String color, final Visibility visibility) {
+			final String color, final Visibility visibility, final float extraNoteSpace) {
 		super(startTime, color, visibility);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
+		this.extraNoteSpace = extraNoteSpace;
 	}
 
 	@Override
