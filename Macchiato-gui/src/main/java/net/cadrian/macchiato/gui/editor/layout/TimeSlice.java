@@ -79,26 +79,38 @@ public class TimeSlice {
 				event.setPosition(event.getPosition() + delta);
 			}
 			this.position = position;
+			cachedMaxWidth = -1;
+			cachedMinWidth = -1;
 		}
 	}
+
+	private double cachedMaxWidth = -1;
 
 	public double computeMaxWidth() {
-		double result = 0;
-		for (final MusicalEvent event : simultaneousEvents) {
-			result = Math.max(result, getPreferredEventWidth(event));
+		if (cachedMaxWidth < 0) {
+			double result = 0;
+			for (final MusicalEvent event : simultaneousEvents) {
+				result = Math.max(result, getPreferredEventWidth(event));
+			}
+			cachedMaxWidth = result;
 		}
-		return result;
+		return cachedMaxWidth;
 	}
 
+	private double cachedMinWidth = -1;
+
 	public double computeMinWidth() {
-		double result = getPreferredEventWidth(simultaneousEvents.get(0));
-		for (final MusicalEvent event : simultaneousEvents) {
-			result = Math.min(result, getPreferredEventWidth(event));
+		if (cachedMinWidth < 0) {
+			double result = getPreferredEventWidth(simultaneousEvents.get(0));
+			for (final MusicalEvent event : simultaneousEvents) {
+				result = Math.min(result, getPreferredEventWidth(event));
+			}
+			if (result == 0) {
+				LOGGER.warn("*** {}: min width = 0!!", time / MusicalEvent.DURATION_WHOLE);
+			}
+			cachedMinWidth = result;
 		}
-		if (result == 0) {
-			LOGGER.warn("*** {}: min width = 0!!", time / MusicalEvent.DURATION_WHOLE);
-		}
-		return result;
+		return cachedMinWidth;
 	}
 
 	private double getPreferredEventWidth(final MusicalEvent event) {

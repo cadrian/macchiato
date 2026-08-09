@@ -20,20 +20,23 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Deterministic, one-shot layout of noteheads on one stem side of a chord
- * (or single note). Computes each notehead's absolute X offset
- * ({@link NoteHeadItem#getPositionX()}) and each accidental's absolute X
- * offset ({@link NoteHeadItem#getAccidentalOffset()}), plus the stem-X for
- * the side. Replaces the former per-item iterative accidental constraint.
+ * Deterministic, one-shot layout of noteheads on one stem side of a chord (or
+ * single note). Computes each notehead's absolute X offset
+ * ({@link NoteHeadItem#getPositionX()}) and each accidental's absolute X offset
+ * ({@link NoteHeadItem#getAccidentalOffset()}), plus the stem-X for the side.
+ * Replaces the former per-item iterative accidental constraint.
  *
- * <p>Reference: standard engraving (Gould). Priority: usable over
- * pixel-perfect.
+ * <p>
+ * Reference: standard engraving (Gould). Priority: usable over pixel-perfect.
  */
 public final class ChordLayout {
 
 	/** Position-step threshold: |ΔPos| == this means a second (voicing applies). */
 	private static final int VOICING_SECOND_THRESHOLD = 1;
-	/** Position-step threshold at or below which two accidentals collide (a third or less). */
+	/**
+	 * Position-step threshold at or below which two accidentals collide (a third or
+	 * less).
+	 */
 	private static final int ACCIDENTAL_COLLIDE_THRESHOLD = 2;
 
 	private ChordLayout() {
@@ -41,14 +44,16 @@ public final class ChordLayout {
 	}
 
 	/**
-	 * Lay out one stem side. Sets {@code position} and {@code accidentalOffset}
-	 * on every item as a side effect.
+	 * Lay out one stem side. Sets {@code position} and {@code accidentalOffset} on
+	 * every item as a side effect.
 	 *
-	 * @param items         noteheads on this side (unsorted; will be sorted by pitch)
+	 * @param items         noteheads on this side (unsorted; will be sorted by
+	 *                      pitch)
 	 * @param noteheadWidth width of a notehead glyph at this zoom
 	 * @param zoom          current zoom
 	 * @param up            true if this is the stem-up side, false for stem-down
-	 * @return the stem-X for this side (rightmost right edge if up, leftmost left edge if down)
+	 * @return the stem-X for this side (rightmost right edge if up, leftmost left
+	 *         edge if down)
 	 */
 	public static double layout(final List<NoteHeadItem> items, final double noteheadWidth, final double zoom,
 			final boolean up) {
@@ -82,7 +87,7 @@ public final class ChordLayout {
 
 		// Step 4: assign positions and accidental offsets.
 		double stemX = up ? -Double.MAX_VALUE : Double.MAX_VALUE;
-		for (int i = 0; i < sorted.size(); i++) {
+		for (int i = sorted.size() - 1; i >= 0; i--) {
 			final NoteHeadItem item = sorted.get(i);
 			final double position = voicing[i] + sideAccSpace;
 			item.setPosition(position);
@@ -112,8 +117,8 @@ public final class ChordLayout {
 		final double[] voicing = new double[sorted.size()];
 		int runStart = -1;
 		for (int i = 0; i < sorted.size(); i++) {
-			final boolean continuesRun = i > 0
-					&& Math.abs(sorted.get(i).getPositionY() - sorted.get(i - 1).getPositionY()) <= VOICING_SECOND_THRESHOLD;
+			final boolean continuesRun = i > 0 && Math
+					.abs(sorted.get(i).getPositionY() - sorted.get(i - 1).getPositionY()) <= VOICING_SECOND_THRESHOLD;
 			if (continuesRun) {
 				if (runStart == -1) {
 					runStart = i - 1;
@@ -135,7 +140,7 @@ public final class ChordLayout {
 			final boolean up) {
 		for (int i = start; i <= end; i++) {
 			final int indexInRun = i - start;
-			final boolean oppositeStem = (indexInRun % 2 == 0); // lowest is opposite stem
+			final boolean oppositeStem = indexInRun % 2 == 0; // lowest is opposite stem
 			if (up) {
 				voicing[i] = oppositeStem ? 0 : noteheadWidth;
 			} else {
@@ -152,7 +157,7 @@ public final class ChordLayout {
 		final double[] columns = new double[sorted.size()];
 		double prevPitch = Double.NaN;
 		int col = 0;
-		for (int i = 0; i < sorted.size(); i++) {
+		for (int i = sorted.size() - 1; i >= 0; i--) {
 			if (!sorted.get(i).hasAccidental()) {
 				continue;
 			}
