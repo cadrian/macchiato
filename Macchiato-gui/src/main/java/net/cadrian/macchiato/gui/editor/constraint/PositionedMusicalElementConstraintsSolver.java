@@ -32,8 +32,9 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		void set(T item);
 	}
 
-	private double stemUpX;
-	private double stemDownX;
+	private final double stemUpX;
+	private final double stemDownX;
+	private final double extraNoteSpace;
 
 	private final Setter<PositionedMusicalItem> auto;
 	private final Setter<NoteDuration> durAuto;
@@ -44,17 +45,13 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 	private final Setter<PositionedMusicalItem> rest;
 	private final Setter<NoteDuration> durRest;
 
-	private final double zoom;
-	private final List<PositionedMusicalItem> items;
 	private final List<NoteHeadItem> upNotes = new ArrayList<>();
 	private final List<NoteHeadItem> downNotes = new ArrayList<>();
 
 	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
-			final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
+			final float extraNoteSpace, final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
 			final Setter<PositionedMusicalItem> down, final Setter<NoteDuration> durDown,
 			final Setter<PositionedMusicalItem> rest, final Setter<NoteDuration> durRest) {
-		this.items = items;
-		this.zoom = zoom;
 		this.up = up;
 		this.durUp = durUp;
 		this.down = down;
@@ -96,8 +93,12 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		}
 
 		final double noteheadWidth = noteheadWidthOf(items, zoom);
-		stemUpX = ChordLayout.layout(upNotes, noteheadWidth, zoom, true);
-		stemDownX = ChordLayout.layout(downNotes, noteheadWidth, zoom, false);
+		final ChordLayout upLayout = new ChordLayout(upNotes, noteheadWidth, zoom, true);
+		stemUpX = upLayout.getStemX();
+		final ChordLayout downLayout = new ChordLayout(downNotes, noteheadWidth, zoom, false);
+		stemDownX = downLayout.getStemX();
+		this.extraNoteSpace = extraNoteSpace * noteheadWidth
+				- Math.max(upLayout.getSideAccSpace(), downLayout.getSideAccSpace());
 	}
 
 	private static double noteheadWidthOf(final List<PositionedMusicalItem> items, final double zoom) {
@@ -120,6 +121,10 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 
 	public double getStemDownX() {
 		return stemDownX;
+	}
+
+	public double getExtraNoteSpace() {
+		return extraNoteSpace;
 	}
 
 	private static class StemDirectionDetector implements PositionedMusicalItemVisitor {

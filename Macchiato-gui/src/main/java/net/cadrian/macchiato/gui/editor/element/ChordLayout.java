@@ -33,15 +33,15 @@ public final class ChordLayout {
 
 	/** Position-step threshold: |ΔPos| == this means a second (voicing applies). */
 	private static final int VOICING_SECOND_THRESHOLD = 1;
+
 	/**
 	 * Position-step threshold at or below which two accidentals collide (a third or
 	 * less).
 	 */
 	private static final int ACCIDENTAL_COLLIDE_THRESHOLD = 2;
 
-	private ChordLayout() {
-		// no instances
-	}
+	private final double stemX;
+	private final double sideAccSpace;
 
 	/**
 	 * Lay out one stem side. Sets {@code position} and {@code accidentalOffset} on
@@ -55,10 +55,11 @@ public final class ChordLayout {
 	 * @return the stem-X for this side (rightmost right edge if up, leftmost left
 	 *         edge if down)
 	 */
-	public static double layout(final List<NoteHeadItem> items, final double noteheadWidth, final double zoom,
+	public ChordLayout(final List<NoteHeadItem> items, final double noteheadWidth, final double zoom,
 			final boolean up) {
 		if (items.isEmpty()) {
-			return 0;
+			stemX = sideAccSpace = 0;
+			return;
 		}
 
 		// Sort ascending by pitch (getPositionY returns the staff position).
@@ -66,10 +67,17 @@ public final class ChordLayout {
 		sorted.sort(Comparator.comparingDouble(NoteHeadItem::getPositionY));
 
 		// Step 1: voicing offsets (seconds).
-		final double[] voicing = computeVoicing(sorted, noteheadWidth, up);
+		final boolean[] alternate = { false };
+		final double[] voicing = computeVoicing(sorted, noteheadWidth, up, alternate);
+		// pre-set positions without accidentals, to manage accidental/notehead
+		// collisions
+		for (int i = sorted.size() - 1; i >= 0; i--) {
+			final NoteHeadItem item = sorted.get(i);
+			final double position = voicing[i];
+			item.setPosition(position);
+		}
 
 		// Steps 2-3: accidental stacking.
-		final double[] columns = computeAccidentalColumns(sorted);
 		double maxAccidentalWidth = 0;
 		for (final NoteHeadItem item : sorted) {
 			if (item.hasAccidental()) {
@@ -77,13 +85,14 @@ public final class ChordLayout {
 			}
 		}
 		final double colWidth = maxAccidentalWidth > 0 ? maxAccidentalWidth + zoom / 10 : 0;
-		int maxCol = 0;
+		final double[] columns = computeAccidentalColumns(sorted, colWidth, zoom);
+		double maxCol = 0;
 		for (int i = 0; i < sorted.size(); i++) {
 			if (sorted.get(i).hasAccidental()) {
-				maxCol = Math.max(maxCol, (int) columns[i]);
+				maxCol = Math.max(maxCol, columns[i]);
 			}
 		}
-		final double sideAccSpace = maxAccidentalWidth > 0 ? (maxCol + 1) * colWidth : 0;
+		final double sideAccSpace = maxAccidentalWidth > 0 ? maxCol : 0;
 
 		// Step 4: assign positions and accidental offsets.
 		double stemX = up ? -Double.MAX_VALUE : Double.MAX_VALUE;
@@ -93,8 +102,7 @@ public final class ChordLayout {
 			item.setPosition(position);
 			if (item.hasAccidental()) {
 				final double thisAccW = item.getAccidentalWidth(zoom);
-				final int col = (int) columns[i];
-				final double rightEdge = position - zoom / 10 - col * colWidth;
+				final double rightEdge = position - zoom / 10 - columns[i];
 				item.setAccidentalOffset(rightEdge - thisAccW);
 			} else {
 				item.setAccidentalOffset(0);
@@ -105,7 +113,8 @@ public final class ChordLayout {
 				stemX = Math.min(stemX, position);
 			}
 		}
-		return stemX;
+		this.stemX = alternate[0] ? stemX - noteheadWidth : stemX;
+		this.sideAccSpace = sideAccSpace;
 	}
 
 	/**
@@ -113,9 +122,10 @@ public final class ChordLayout {
 	 * NOTEHEAD_W, 0, ... Stem-down: lowest at NOTEHEAD_W, then 0, NOTEHEAD_W, ...
 	 */
 	private static double[] computeVoicing(final List<NoteHeadItem> sorted, final double noteheadWidth,
-			final boolean up) {
+			final boolean up, final boolean[] alternate) {
 		final double[] voicing = new double[sorted.size()];
 		int runStart = -1;
+		alternate[0] = false;
 		for (int i = 0; i < sorted.size(); i++) {
 			final boolean continuesRun = i > 0 && Math
 					.abs(sorted.get(i).getPositionY() - sorted.get(i - 1).getPositionY()) <= VOICING_SECOND_THRESHOLD;
@@ -126,12 +136,14 @@ public final class ChordLayout {
 			} else {
 				if (runStart != -1) {
 					assignRun(voicing, runStart, i - 1, noteheadWidth, up);
+					alternate[0] = true;
 					runStart = -1;
 				}
 			}
 		}
 		if (runStart != -1) {
 			assignRun(voicing, runStart, sorted.size() - 1, noteheadWidth, up);
+			alternate[0] = true;
 		}
 		return voicing;
 	}
@@ -152,24 +164,46 @@ public final class ChordLayout {
 	/**
 	 * Column index per item (0 = rightmost accidental column). Colliding
 	 * accidentals (≤ ACCIDENTAL_COLLIDE_THRESHOLD steps apart) step left.
+	 *
+	 * @param zoom
 	 */
-	private static double[] computeAccidentalColumns(final List<NoteHeadItem> sorted) {
+	private static double[] computeAccidentalColumns(final List<NoteHeadItem> sorted, final double colWidth,
+			final double zoom) {
+
 		final double[] columns = new double[sorted.size()];
+		for (int i = 1; i < sorted.size(); i++) {
+			final double pitch = sorted.get(i).getPositionY();
+			if (sorted.get(i).hasAccidental()) {
+				final double pitch2 = sorted.get(i - 1).getPositionY();
+				if (Math.abs(pitch2 - pitch) <= VOICING_SECOND_THRESHOLD) {
+					columns[i] += sorted.get(i).getNotePositionX(zoom) - sorted.get(i - 1).getNotePositionX(zoom);
+				}
+			}
+		}
+
 		double prevPitch = Double.NaN;
 		int col = 0;
 		for (int i = sorted.size() - 1; i >= 0; i--) {
-			if (!sorted.get(i).hasAccidental()) {
-				continue;
+			if (sorted.get(i).hasAccidental()) {
+				final double pitch = sorted.get(i).getPositionY();
+				if (!Double.isNaN(prevPitch) && Math.abs(pitch - prevPitch) <= ACCIDENTAL_COLLIDE_THRESHOLD) {
+					col++;
+				} else {
+					col = 0;
+				}
+				columns[i] += col * colWidth;
+				prevPitch = pitch;
 			}
-			final double pitch = sorted.get(i).getPositionY();
-			if (!Double.isNaN(prevPitch) && Math.abs(pitch - prevPitch) <= ACCIDENTAL_COLLIDE_THRESHOLD) {
-				col++;
-			} else {
-				col = 0;
-			}
-			columns[i] = col;
-			prevPitch = pitch;
 		}
+
 		return columns;
+	}
+
+	public double getStemX() {
+		return stemX;
+	}
+
+	public double getSideAccSpace() {
+		return sideAccSpace;
 	}
 }

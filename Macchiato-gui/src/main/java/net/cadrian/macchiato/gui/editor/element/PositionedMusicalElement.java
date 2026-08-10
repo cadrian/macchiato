@@ -66,11 +66,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final float extraNoteSpace;
 	private MusicalElementsGroup beamGroup;
 	private MusicalElementsGroup tupletGroup;
-	private double stemUpX;
-	private double stemDownX;
+	private double solverStemUpX;
+	private double solverStemDownX;
+	private double solverExtraNoteSpace;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
-
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
 			final String color, final Visibility visibility, final float extraNoteSpace) {
@@ -138,7 +138,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		for (final PositionedMusicalItem item : items) {
 			result = Math.max(result, item.getWidth(zoom));
 		}
-		return result;
+		return result + solverExtraNoteSpace;
 	}
 
 	@Override
@@ -152,14 +152,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			g2.setColor(color);
 		}
 
-		drawLedgers(g2, x, y, zoom);
+		drawLedgers(g2, x + solverExtraNoteSpace, y, zoom);
 
 		boolean hasStemUp = false;
 		double minYup = 1000;
 		double maxYup = -1000;
 		PositionedMusicalItem firstItem = null;
 		for (final PositionedMusicalItem itemUp : itemsUp) {
-			itemUp.draw(g2, x, y, zoom);
+			itemUp.draw(g2, x + solverExtraNoteSpace, y, zoom);
 			final double itemY = itemUp.getPositionY();
 			if (firstItem == null || itemY < firstItem.getPositionY()) {
 				firstItem = itemUp;
@@ -175,7 +175,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		double minYdown = 1000;
 		double maxYdown = -1000;
 		for (final PositionedMusicalItem itemDown : itemsDown) {
-			itemDown.draw(g2, x, y, zoom);
+			itemDown.draw(g2, x + solverExtraNoteSpace, y, zoom);
 			final double itemY = itemDown.getPositionY();
 			if (firstItem == null || itemY < firstItem.getPositionY()) {
 				firstItem = itemDown;
@@ -187,7 +187,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			}
 		}
 		if (itemRest.get() != null) {
-			itemRest.get().draw(g2, x, y, zoom);
+			itemRest.get().draw(g2, x + solverExtraNoteSpace, y, zoom);
 			if (firstItem == null || itemRest.get().getPositionY() < firstItem.getPositionY()) {
 				firstItem = itemRest.get();
 			}
@@ -207,7 +207,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			};
 			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
 					: this.stemLength;
-			drawStem(g2, x, y, minYup, maxYup + stemLength, zoom, true, sdc, this.stemLength == null, flagCount);
+			drawStem(g2, x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom, true, sdc,
+					this.stemLength == null, flagCount);
 		}
 		if (hasStemDown) {
 			final int flagCount = switch (durationDown.get() == null ? NoteDuration.WHOLE : durationDown.get()) {
@@ -220,14 +221,15 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			};
 			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
 					: this.stemLength;
-			drawStem(g2, x, y, minYdown - stemLength, maxYdown, zoom, false, sdc, this.stemLength == null, flagCount);
+			drawStem(g2, x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom, false, sdc,
+					this.stemLength == null, flagCount);
 		}
 
 		if (DEBUG_POSITION) {
 			final Font defaultFont = Font.decode(null);
 			g2.setFont(defaultFont);
 			g2.setColor(Color.red);
-			final int ix = (int) (x + .5);
+			final int ix = (int) (x + solverExtraNoteSpace + .5);
 			g2.drawString("t=" + getStartTime(), ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY(), musicFont, zoom)));
 			g2.drawString("d=" + getDuration(), ix,
@@ -328,12 +330,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final double xright;
 		if (up) {
 			xleft = x;
-			xright = x + stemUpX;
+			xright = x + solverStemUpX;
 			posx = xright - stemWidth;
 			dir = "Up";
 		} else {
 			xleft = x;
-			xright = x + stemDownX;
+			xright = x + solverStemDownX;
 			posx = xright;
 			dir = "Down";
 		}
@@ -696,8 +698,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			itemsDown.clear();
 			itemRest.set(null);
 			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
-					items, zoom, itemsUp::add, durationUp::set, itemsDown::add, durationDown::set, itemRest::set,
-					durationRest::set);
+					items, zoom, this.extraNoteSpace, itemsUp::add, durationUp::set, itemsDown::add, durationDown::set,
+					itemRest::set, durationRest::set);
 			int i = 100;
 			while (solver.solve() && i > 0) {
 				i--;
@@ -705,8 +707,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			if (i <= 0) {
 				LOGGER.warn("Too many changes");
 			}
-			stemUpX = solver.getStemUpX();
-			stemDownX = solver.getStemDownX();
+			solverStemUpX = solver.getStemUpX();
+			solverStemDownX = solver.getStemDownX();
+			solverExtraNoteSpace = solver.getExtraNoteSpace();
 		}
 	}
 
