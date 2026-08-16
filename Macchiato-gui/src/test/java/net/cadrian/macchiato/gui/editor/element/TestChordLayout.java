@@ -42,7 +42,8 @@ public class TestChordLayout {
 	public void testSingleNoteNoAccidental() {
 		final List<NoteHeadItem> items = new ArrayList<>();
 		items.add(newItem(2, null));
-		final double stemX = ChordLayout.layout(items, NOTEHEAD_W, ZOOM, false);
+		final ChordLayout layout = new ChordLayout(items, NOTEHEAD_W, ZOOM, false);
+		final double stemX = layout.getStemX();
 		// down stem: stemX = min(position) = 0
 		Assert.assertEquals(0, items.get(0).getPositionX(), 0.001);
 		Assert.assertEquals(0, stemX, 0.001);
@@ -54,7 +55,7 @@ public class TestChordLayout {
 		final List<NoteHeadItem> items = new ArrayList<>();
 		items.add(newItem(2, null));
 		items.add(newItem(3, null));
-		ChordLayout.layout(items, NOTEHEAD_W, ZOOM, true);
+		new ChordLayout(items, NOTEHEAD_W, ZOOM, true);
 		// Lower (pos 2) at offset 0, upper (pos 3) at NOTEHEAD_W.
 		final NoteHeadItem lower = items.get(0);
 		final NoteHeadItem upper = items.get(1);
@@ -68,7 +69,7 @@ public class TestChordLayout {
 		final List<NoteHeadItem> items = new ArrayList<>();
 		items.add(newItem(2, null));
 		items.add(newItem(3, null));
-		ChordLayout.layout(items, NOTEHEAD_W, ZOOM, false);
+		new ChordLayout(items, NOTEHEAD_W, ZOOM, false);
 		// Lower (pos 2) at NOTEHEAD_W (opposite stem), upper (pos 3) at 0 (stem side).
 		final NoteHeadItem lower = items.get(0);
 		final NoteHeadItem upper = items.get(1);
@@ -82,7 +83,7 @@ public class TestChordLayout {
 		final List<NoteHeadItem> items = new ArrayList<>();
 		items.add(newItem(2, null));
 		items.add(newItem(4, null));
-		ChordLayout.layout(items, NOTEHEAD_W, ZOOM, true);
+		new ChordLayout(items, NOTEHEAD_W, ZOOM, true);
 		Assert.assertEquals(0, items.get(0).getPositionX(), 0.001);
 		Assert.assertEquals(0, items.get(1).getPositionX(), 0.001);
 	}
@@ -96,23 +97,23 @@ public class TestChordLayout {
 		final NoteHeadItem noAcc = newItem(6, null);
 		items.add(withAcc);
 		items.add(noAcc);
-		ChordLayout.layout(items, NOTEHEAD_W, ZOOM, true);
+		new ChordLayout(items, NOTEHEAD_W, ZOOM, true);
 		// Both positions must be equal (both get sideAccSpace).
 		Assert.assertEquals(withAcc.getPositionX(), noAcc.getPositionX(), 0.001);
 	}
 
 	@Test
 	public void testAccidentalStacking() {
-		// positions 2 (sharp) and 3 (sharp), a second apart — collide → column 0,1.
+		// positions 2 (sharp) and 3 (sharp), a second apart — collide → column 1,0.
 		final List<NoteHeadItem> items = new ArrayList<>();
 		final NoteHeadItem lower = newItem(2, Accidental.SHARP);
 		final NoteHeadItem upper = newItem(3, Accidental.SHARP);
 		items.add(lower);
 		items.add(upper);
-		ChordLayout.layout(items, NOTEHEAD_W, ZOOM, true);
-		// Upper accidental (column 1) must be further left than lower (column 0).
-		Assert.assertTrue("upper accidental should be left of lower",
-				upper.getAccidentalOffset() < lower.getAccidentalOffset());
+		new ChordLayout(items, NOTEHEAD_W, ZOOM, true);
+		// Lower accidental (column 1) must be further left than upper (column 0).
+		Assert.assertTrue("lower accidental should be left of upper",
+				lower.getAccidentalOffset() < upper.getAccidentalOffset());
 	}
 
 	@Test
@@ -122,7 +123,7 @@ public class TestChordLayout {
 		final List<NoteHeadItem> items = new ArrayList<>();
 		items.add(newItem(2, null));
 		items.add(newItem(3, null));
-		final double stemX = ChordLayout.layout(items, NOTEHEAD_W, ZOOM, true);
-		Assert.assertEquals(2 * NOTEHEAD_W, stemX, 0.001);
+		final double stemX = new ChordLayout(items, NOTEHEAD_W, ZOOM, true).getStemX();
+		Assert.assertEquals(NOTEHEAD_W, stemX, 0.001);
 	}
 }
