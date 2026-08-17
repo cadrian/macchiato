@@ -43,6 +43,7 @@ import net.cadrian.macchiato.nwc.model.Bar;
 import net.cadrian.macchiato.nwc.model.BeamPosition;
 import net.cadrian.macchiato.nwc.model.Chord;
 import net.cadrian.macchiato.nwc.model.Clef;
+import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 import net.cadrian.macchiato.nwc.model.MultiRestBar;
 import net.cadrian.macchiato.nwc.model.Note;
@@ -246,6 +247,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(p), chord.getDuration(),
 					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection());
 			newNote.addItem(noteHeadItem);
+		}
+
+		final Duration duration2 = chord.getDuration2() != null ? chord.getDuration2() : chord.getDuration();
+		final int secondaryCount = chord.getPosition2Count();
+		for (int i = 0; i < secondaryCount; i++) {
+			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(context, chord.getPosition2(i), duration2,
+					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection());
+			newNote.addItem(noteHeadItem2);
 		}
 
 		final BeamPosition beam = chord.getBeamPosition();

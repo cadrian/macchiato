@@ -58,6 +58,11 @@ public class Chord extends SoundingElement {
 		positions2.add(index, position);
 	}
 
+	public int getPosition2Count() {
+		return positions2.size();
+	}
+
+
 	public boolean isTie2(final int index) {
 		return index < ties2.size() ? ties2.get(index) : false;
 	}
