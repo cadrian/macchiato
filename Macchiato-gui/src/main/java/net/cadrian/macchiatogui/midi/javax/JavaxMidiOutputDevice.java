@@ -1,0 +1,48 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.midi.javax;
+
+import java.io.Closeable;
+import java.io.IOException;
+
+import javax.sound.midi.MidiDevice;
+import javax.sound.midi.MidiUnavailableException;
+import javax.sound.midi.Receiver;
+
+import net.cadrian.macchiatogui.midi.MidiOutputDevice;
+
+class JavaxMidiOutputDevice implements MidiOutputDevice, Closeable {
+
+	private final MidiDevice device;
+	private final Receiver receiver;
+
+	public JavaxMidiOutputDevice(final MidiDevice device) throws MidiUnavailableException {
+		this.device = device;
+		if (!device.isOpen()) {
+			device.open();
+		}
+		receiver = device.getReceiver();
+	}
+
+	@Override
+	public void close() throws IOException {
+		receiver.close();
+		if (device.isOpen()) {
+			device.close();
+		}
+	}
+
+}

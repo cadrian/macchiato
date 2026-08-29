@@ -20,6 +20,13 @@ import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
 
+import javax.sound.midi.MidiDevice;
+import javax.sound.midi.MidiSystem;
+import javax.sound.midi.MidiUnavailableException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.gui.menu.EditActions;
 import net.cadrian.macchiatogui.gui.menu.FileActions;
 import net.cadrian.macchiatogui.gui.menu.HelpActions;
@@ -29,12 +36,17 @@ import net.cadrian.macchiatogui.gui.menu.StaffActions;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.menu.ToolsActions;
 import net.cadrian.macchiatogui.gui.menu.ViewActions;
+import net.cadrian.macchiatogui.midi.MidiDriver;
+import net.cadrian.macchiatogui.midi.MidiDriverFactory;
+import net.cadrian.macchiatogui.midi.MidiPortInfo;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
  * information.
  */
 public class ApplicationContext {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationContext.class);
 
 	private final MusicFont musicFont = new MusicFont();
 
@@ -55,6 +67,21 @@ public class ApplicationContext {
 			new File(System.getProperty("user.home")));
 
 	public ApplicationContext() {
+		final MidiDriver md = MidiDriverFactory.createDriver();
+		for (final MidiPortInfo info : md.listOutputPorts()) {
+			LOGGER.info("Nom         : {}", info.rawInfo().getName());
+			LOGGER.info("Vendeur     : {}", info.rawInfo().getVendor());
+			LOGGER.info("Description : {}", info.rawInfo().getDescription());
+			try {
+				final MidiDevice device = MidiSystem.getMidiDevice(info.rawInfo());
+				LOGGER.info("Entrées max : {}", device.getMaxTransmitters()); // -1 = illimité
+				LOGGER.info("Sorties max : {}", device.getMaxReceivers()); // -1 = illimité
+			} catch (final MidiUnavailableException e) {
+				LOGGER.error("Faild to load midi device", e);
+			}
+			LOGGER.info("----------------------------------------");
+		}
+
 		try {
 			options = ApplicationOptions.load();
 		} catch (final IOException e) {
