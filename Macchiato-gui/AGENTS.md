@@ -3,9 +3,10 @@
 ## Critical Instructions (Never Overridable)
 
 - **Always read `design.md`** before starting any work on this project
-- **Always update `design.md`** once work is complete and validated by the user
+- **Immediately update `design.md`** with a dated section as soon as any implementation is finished and tests pass — do not wait for user validation or a reminder
 - **Always update this AGENTS.md** when adding new startup file reading instructions
 - Follow the principle: **Design first, get explicit confirmation, then implement**
+- **Plan→Dev handovers**: after implementing any plan or overview, append a dated design.md section before reporting completion. The user should never need to ask "now update design.md".
 
 ---
 

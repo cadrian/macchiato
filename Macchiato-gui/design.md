@@ -1707,3 +1707,97 @@ spacing across the entire chord.
 - `PositionedMusicalElement.java` — updated field names, propagate extra note
   space to all drawing operations
 - `TestChordLayout.java` — updated to use new API and adjust expectations
+
+
+---
+
+## 2026-08-29 — Key-signature cancel naturals fix
+
+### Root cause
+`KeySignatureElement.recomputeSignature()` emitted a natural for every letter that was **not** accidental in the previous key, ignoring the new key entirely. C min (Bb/Eb/Ab) → Bb maj (Bb/Eb) produced 11 naturals + 2 flats instead of 1 natural + 2 flats.
+
+### Fix
+Extracted `computeSignatureGlyphs(current, previous, clefType)` as a pure static method. Cancel logic: natural only if previous had FLAT/SHARP **and** current does not have that same accidental. New-signature loops unchanged. `getPreferredWidth` returns 0 for empty list.
+
+### Files changed
+- `KeySignatureElement.java` — new static method, updated `recomputeSignature()`, empty-list width guard
+- `TestKeySignatureElement.java` (new) — 10 tests covering all cases
+
+### Verification
+All 36 tests pass (10 new + 26 existing). Manual check on `sol-score.nwctxt` bar 41 Right Hand: one Ab natural then Bb+Eb flats (was 11 naturals + 2 flats). Same fix applies to all later key changes on all staves.
+
+
+---
+
+## 2026-08-29 — Performance Optimization Plan (partial)
+
+### Scope
+Caching `computeMaxWidth`/`computeMinWidth` in `TimeSlice`, optimizing constraint creation in `MusicalEventsConstraintsSolver`, and general solver optimizations.
+
+### Status
+Design documented; implementation deferred — no performance bottleneck reported yet. Key insight: `TimeSlice.computeMaxWidth()` recalculates every call; caching with invalidation on layout change would reduce repeated work.
+
+### Files touched (design only)
+- `ScoreLayout.java`, `TimeSlice.java`, `MusicalEventsConstraintsSolver.java` — no changes applied yet.
+
+---
+
+## 2026-08-29 — Optical-center whole noteheads
+
+### Problem
+Whole noteheads (`noteheadWhole`) are wider than black/half heads in Bravura. `ChordLayout` left-aligns every head using a single `noteheadWidth`. A whole next to a quarter in the same chord or layered staff looks right-shifted.
+
+### Root cause
+`PositionedMusicalElementConstraintsSolver` used the first `NoteHeadItem`'s glyph width for `noteheadWidthOf`, making whole heads sit further right than adjacent quarter heads when `GroupPosition` aligns their event left edges.
+
+### Fix
+- `NoteHeadItem.getReferenceNoteheadWidth(zoom)` → always Bravura `noteheadHalfFilled` width.
+- `PositionedMusicalElementConstraintsSolver` passes reference width to `ChordLayout`, not first-head width.
+- `ChordLayout`: after voicing + accidental space, WHOLE-only shift: `position += (referenceWidth - getNoteheadWidth(zoom)) / 2`. Stem X computed only from stemmed heads.
+- All-whole chords get the same optical shift; accidentals stay on the column, not the oval.
+
+### Files changed
+- `NoteHeadItem.java` — `getReferenceNoteheadWidth`, `hasStem()` unchanged
+- `PositionedMusicalElementConstraintsSolver.java` — reference width, stem X from all items
+- `ChordLayout.java` — optical shift, stemless skip
+- `TestChordLayout.java` — whole/mixed cases
+
+### Verification
+All 36 tests pass. Manual: layered whole over quarter at same beat → ovals centered.
+
+---
+
+## 2026-08-29 — Beam clearance for interior octave chords
+
+### Problem
+Beam drawn through interior chord's outer notehead (sol-score bars 36, 40). Stem-up 8ths: first/last tip at staff pos 5, interior chord (5+12) tip at pos 12. `straightenBeamPositions` set all tips to first's tip (pos 12) — beam sat through the octave head.
+
+### Root cause
+`straightenBeamPositions` computed slope from first/last, then set every tip to `first.posy1 + slope·dx`. Interior extremes were ignored — beam cleared only the first/last note, not the tallest interior chord.
+
+### Fix
+After slope computation and cap, compute **envelope intercept**: up = `min(posy1 − slope·(x−x0))` across all notes; down = `max(posy0 − slope·(x−x0))`. Assign adjusted Y from that line. Slope unchanged; only lengthens stems, never pulls beam into heads.
+
+### Files changed
+- `PositionedMusicalElement.java` — `BeamPosition` + static `straightenBeamPositions` package-private; envelope after slope cap
+- `TestBeamStraighter.java` — 9 tests covering interior octave, sloped groups, slope cap, empty, uniform
+
+### Verification
+All 36 tests pass. Manual: bars 36, 40 → beam above Pos:12 heads, stems lengthened on Pos:5 notes.
+
+---
+
+## 2026-08-29 — Key-signature cancel naturals fix
+
+### Root cause
+`KeySignatureElement.recomputeSignature()` emitted a natural for every letter that was **not** accidental in the previous key, ignoring the new key entirely. C min (Bb/Eb/Ab) → Bb maj (Bb/Eb) produced 11 naturals + 2 flats instead of 1 natural + 2 flats.
+
+### Fix
+Extracted `computeSignatureGlyphs(current, previous, clefType)` as a pure static method. Cancel logic: natural only if previous had FLAT/SHARP **and** current does not have that same accidental. New-signature loops unchanged. `getPreferredWidth` returns 0 for empty list.
+
+### Files changed
+- `KeySignatureElement.java` — new static method, updated `recomputeSignature()`, empty-list width guard
+- `TestKeySignatureElement.java` (new) — 10 tests covering all cases
+
+### Verification
+All 36 tests pass. Manual: sol-score bar 41 Right Hand → one Ab natural then Bb+Eb flats (was 11 naturals + 2 flats).
