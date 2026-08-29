@@ -27,6 +27,7 @@ import net.cadrian.macchiato.gui.editor.EditorUtils;
 import net.cadrian.macchiato.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiato.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiato.nwc.model.Accidental;
+import net.cadrian.macchiato.nwc.model.ClefType;
 import net.cadrian.macchiato.nwc.model.KeySignature;
 
 public class KeySignatureElement extends AbstractTimelessMusicalElement {
@@ -42,6 +43,16 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	private static final int[] SHARP_POS_BASS = { 6, 3, 7, 4, 1, 5, 2 };
 	private static final int[] SHARP_POS_ALTO = { 7, 4, 8, 5, 2, 6, 3 };
 	private static final int[] SHARP_POS_TENOR = { 2, 6, 3, 7, 4, 8, 5 };
+
+	static final class SignatureGlyph {
+		final Accidental accidental;
+		final int pos;
+
+		SignatureGlyph(final Accidental accidental, final int pos) {
+			this.accidental = accidental;
+			this.pos = pos;
+		}
+	}
 
 	private static final class PosGlyphs {
 		final String glyphs;
@@ -71,15 +82,15 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 		recomputeSignature();
 	}
 
-	private void recomputeSignature() {
-		// Given positions are for the treble key. To adapt
+	static List<SignatureGlyph> computeSignatureGlyphs(final KeySignature current, final KeySignature previous,
+			final ClefType clefType) {
 		final int[] posFlat;
 		final int[] posSharp;
-		if (clef == null) {
+		if (clefType == null) {
 			posFlat = FLAT_POS_TREBLE;
 			posSharp = SHARP_POS_TREBLE;
 		} else {
-			posSharp = switch (clef.getClef().getType()) {
+			posSharp = switch (clefType) {
 			case TREBLE, PERCUSSION -> {
 				posFlat = FLAT_POS_TREBLE;
 				yield SHARP_POS_TREBLE;
@@ -100,40 +111,60 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 			};
 		}
 
-		final Glyph natGlyph = musicFont.getGlyph("accidentalNatural");
-		final Glyph flatGlyph = musicFont.getGlyph("accidentalFlat");
-		final Glyph sharpGlyph = musicFont.getGlyph("accidentalSharp");
-
-		signatureGlyphs.clear();
+		final List<SignatureGlyph> result = new ArrayList<>();
 
 		if (previous != null) {
 			for (int i = 0; i < 7; i++) {
 				final char flat = FLAT_KEYS[i];
-				if (!previous.keySignature.get(flat).equals(Accidental.FLAT)) {
-					signatureGlyphs.add(new PosGlyphs(natGlyph, posFlat[i]));
+				if (previous.get(flat).equals(Accidental.FLAT) && !current.get(flat).equals(Accidental.FLAT)) {
+					result.add(new SignatureGlyph(Accidental.NATURAL, posFlat[i]));
 				}
 			}
 
 			for (int i = 0; i < 7; i++) {
 				final char sharp = SHARP_KEYS[i];
-				if (!previous.keySignature.get(sharp).equals(Accidental.SHARP)) {
-					signatureGlyphs.add(new PosGlyphs(natGlyph, posSharp[i]));
+				if (previous.get(sharp).equals(Accidental.SHARP) && !current.get(sharp).equals(Accidental.SHARP)) {
+					result.add(new SignatureGlyph(Accidental.NATURAL, posSharp[i]));
 				}
 			}
 		}
 
 		for (int i = 0; i < 7; i++) {
 			final char flat = FLAT_KEYS[i];
-			if (keySignature.get(flat).equals(Accidental.FLAT)) {
-				signatureGlyphs.add(new PosGlyphs(flatGlyph, posFlat[i]));
+			if (current.get(flat).equals(Accidental.FLAT)) {
+				result.add(new SignatureGlyph(Accidental.FLAT, posFlat[i]));
 			}
 		}
 
 		for (int i = 0; i < 7; i++) {
 			final char sharp = SHARP_KEYS[i];
-			if (keySignature.get(sharp).equals(Accidental.SHARP)) {
-				signatureGlyphs.add(new PosGlyphs(sharpGlyph, posSharp[i]));
+			if (current.get(sharp).equals(Accidental.SHARP)) {
+				result.add(new SignatureGlyph(Accidental.SHARP, posSharp[i]));
 			}
+		}
+
+		return result;
+	}
+
+	private void recomputeSignature() {
+		final ClefType clefType = clef == null ? null : clef.getClef().getType();
+		final KeySignature previousKey = previous == null ? null : previous.keySignature;
+
+		final List<SignatureGlyph> glyphs = computeSignatureGlyphs(keySignature, previousKey, clefType);
+
+		final Glyph natGlyph = musicFont.getGlyph("accidentalNatural");
+		final Glyph flatGlyph = musicFont.getGlyph("accidentalFlat");
+		final Glyph sharpGlyph = musicFont.getGlyph("accidentalSharp");
+
+		signatureGlyphs.clear();
+		for (final SignatureGlyph sg : glyphs) {
+			final Glyph glyph = switch (sg.accidental) {
+			case NATURAL -> natGlyph;
+			case FLAT -> flatGlyph;
+			case SHARP -> sharpGlyph;
+			default -> throw new IllegalStateException("unexpected accidental: " + sg.accidental);
+			};
+			signatureGlyphs.add(new PosGlyphs(glyph, sg.pos));
 		}
 	}
 
@@ -144,6 +175,9 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final double zoom) {
+		if (signatureGlyphs.isEmpty()) {
+			return 0;
+		}
 		double result = 0;
 		for (final PosGlyphs posGlyphs : signatureGlyphs) {
 			result += EditorUtils.getWidth(posGlyphs.glyphs, musicFont, zoom);
