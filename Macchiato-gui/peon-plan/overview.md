@@ -1,18 +1,42 @@
-# Optical-center whole noteheads (not bar-centering)
+# Beam clearance for interior octave chords (sol-score bars 36 & 40)
 
 ## 1. Context
 
-**Goal:** Whole noteheads (`noteheadWhole`) are wider than black/half heads in Bravura. `ChordLayout` left-aligns every head using a **single** `noteheadWidth` (first `NoteHeadItem`). A whole next to a quarter — in the **same chord** or on a **layered staff at the same TimeSlice** — looks right-shifted. Shift **only WHOLE** heads so ovals share an optical center with the black-head column.
+**Goal:** Beamed groups must not draw the beam through an interior chord’s outer notehead. In `sol-score.nwctxt` Right Hand **bar 36** and **bar 40**, the beam sits too low: the upper octave head (`Pos:12`) is painted **behind** the beam.
 
-**Why now:** Saved plan “Center Whole Notes on Chord” mixed two unrelated rules (fatal). User confirmed **A: optical notehead centering; no bar-center; no ScoreLayout/TimeSlice.**
+**Why now:** User report on a real score. Same geometry appears in nearby bars (33–35, 37); the fix is group-level and covers them without extra scope.
 
-**Background:**
-- Gould (already cited in `ChordLayout.java:28-30`): stemless heads follow **stemmed voicing**; seconds offset **as if stemmed**. Do **not** average note X positions. Do **not** “center the chord.”
-- SMuFL 3.8 (`aligning-noteheads-horizontally.md`): `noteheadOrigin` is for **breve/double-whole** LHS bearings only. Ordinary whole/half/black share **left-edge** registration. Whole is **wider**, so left-align looks right-shifted. Optical centering of the oval is a **glyph-width** fix, not a new origin, not bar-centering.
-- Traditional **bar-centering** (Gould/Ross/LilyPond): lone whole slightly left of bar center **only** if no other duration exists in any part; modern scores generally skip. **Out of scope.**
-- NWC `ExtraNoteSpacing` is already wired (`PositionedMusicalElement.refreshLayout:700-712`, solver ctor). `peon-plan/plan-request.md` is leftover extraNoteSpace work. **Ignore.**
+**Source of truth for the bars** (`/Macchiato-gui/tmp/sol-score.nwctxt`, Right Hand):
 
-**Not this task:** bar-centering, `ScoreLayout`, `TimeSlice`, `extraNoteSpace`, beams, breve/`noteheadOrigin`, the `MusicalEventsConstraintsSolver` TODO “align note stems.”
+Bar 36 (and bar 40 first half) — stem **up**, 8ths:
+
+```
+Note  Pos:5        Beam=First
+Chord Pos:5,12     Beam
+Note  Pos:5        Beam
+Note  Pos:5        Beam=End
+```
+
+NWC staff: Pos 0 = middle line; Pos:5 and Pos:12 are an octave.
+
+**Root cause (confirmed by code, not a guess):**
+
+`PositionedMusicalElement.draw()` computes each stem independently:
+
+- Up: tip = `maxY + stemLength` (`DEFAULT_STEM_LENGTH = 7` half-spaces, or NWC `StemLength`).
+- Chord `5,12`: tip ~ 7 past **12**. Single `Pos:5`: tip ~ 7 past **5** (= staff pos **12**).
+
+Then `straightenBeamPositions` (up, default stems, first/last both Pos:5) sets **slope = 0** from noteheads and:
+
+```
+adjustedY1 = first.posy1 + slope * dx
+```
+
+Every stem tip is overwritten to **the first note’s tip**. First tip **is** staff pos 12 — the interior octave’s upper head. `drawBeams` uses `posy1` as the beam. Noteheads are painted **before** stems/beams (`draw()`), so the head is behind the beam.
+
+Z-order is not the fix: a beam through a head still looks wrong with the head on top. Raise the beam.
+
+**Not this task:** optical-center wholes (previous plan, archived), bar-centering, `ScoreLayout`/`TimeSlice`, extraNoteSpace, secondary-beam extra clearance, beam-on-staff-line snapping, StemLength semantics.
 
 ---
 
@@ -20,49 +44,45 @@
 
 | Decision | Choice | Why |
 |---|---|---|
-| Product rule | Optical-center WHOLE ovals on the **black-head column** | User confirmed A. Fixes the visual “whole sits right of quarter.” |
-| Bar-centering | **Do not implement** | Different layer (bar / `TimeSlice`). LilyPond/modern: generally unused. |
-| Column unit | Always Bravura **`noteheadHalfFilled`** width at this zoom (`referenceWidth`) | All-whole layer vs quarter layer only matches if the whole chord still uses the black column, even when no black head is present. Gould seconds = “as if stemmed” → black width, not whole width. |
-| Who moves | **Only** `NoteDuration.WHOLE` heads | Half ≈ black in Bravura. Stems, accidentals, black/half heads stay. |
-| Formula | After voicing + `sideAccSpace`: `position += (referenceWidth - item.getNoteheadWidth(zoom)) / 2` | Negative when whole is wider. Oval center = column left + `referenceWidth/2` = black center. |
-| Voicing | Unchanged algorithm; keep using **one** `noteheadWidth` argument = `referenceWidth` | Seconds still alternate 0 / `referenceWidth`. All-whole seconds: slightly tighter than whole-width offset; correct per Gould. |
-| Accidentals | Compute from **unshifted** column position; do **not** add the optical delta to `accidentalOffset` | Accidental columns stay left of the **rhythmic column**, not glued to the wider oval. |
-| Stem X | Compute only from `item.hasStem()` heads; all-whole: keep current column-edge formula | Wholes have no stem (`NoteHeadItem:148-149`). Must not pull `stemX` to the shifted oval edge. |
-| Layered staves | **No** `GroupPosition` / `ScoreLayout` / `TimeSlice` change | Event left edge = column origin when `extraNoteSpace`/`sideAccSpace` match. Same event X + this shift ⇒ optical centers match. Pre-existing accidental-asymmetry across layers is the stem-align TODO — separate. |
-| Negative X | **Allowed** | Padding the event to avoid negative X would re-left-align wholes vs quarters (recreates the bug). Left overhang ≈ half(width delta); smaller than typical MinDistance gap. Document; do not pad. |
-| Averaging centers | **Forbidden** | Contradicts Gould voicing. |
-| extraNoteSpace | Untouched | Already plumbed. |
+| Product rule | Beam line must **clear every note’s required stem tip** (outer envelope). Interior extremes **push the beam out**, they do not change slope. | Matches Gould/NWC: slope from first/last (existing rules); interior notes only lengthen stems. Bar 36 must stay **flat and higher**, not a mountain over the octave. |
+| Slope | **Keep** current `straightenBeamPositions` slope (non-default first/last, middle non-default, opposite-sign flatten, **one-staff-space cap**). Run **envelope after** slope. | User did not report slope bugs. Comments at `PositionedMusicalElement.java:605-610` already encode NWC slope. |
+| Required tip | Each note’s **original** `posy1` (up) / `posy0` (down) **before** straighten. | Already includes default vs explicit `StemLength`, flag extra length, chord `minY`/`maxY`. Do not re-derive from positions. |
+| Intercept | Up: `intercept = min_i (required_i − slope·(x_i−x0))` (smaller pixel Y = higher). Down: `max_i`. Then `lineY_i = intercept + slope·(x_i−x0)`. | Parallel to chosen slope; only ever **lengthens** stems; never pulls the beam into heads. |
+| Down `beamWidth` | Keep `adjustedY0 = lineY − beamWidth`. Up: `adjustedY1 = lineY` (beam hangs down from tip). | Existing thickness convention; do not invent a new one. |
+| Notehead ends | Up: keep original `posy0` (lowest head). Down: keep original `posy1` (highest head). | Chord stem still runs through all heads. |
+| Per-note `StemLength` | Remains a **minimum** at that X (required tip). If first already clears the interior, intercept unchanged vs today. | NWC `StemLength` on a beamed note already drives slope when first/last; envelope must not ignore it. |
+| Secondary beams | **No change.** 8ths only in bars 36/40 (`maxBeams = 1`). Extra 16th clearance = later if reported. | YAGNI. |
+| Z-order | **Do not** reorder paint. | Clearance, not painter’s algorithm. |
+| Extraction | Package-private **static** `straightenBeamPositions(list, beamWidth, up, pixelsPerStaffSpace)` on `PositionedMusicalElement`; instance method delegates. `BeamPosition` package-private. | Tests in the same package (`gui.editor.element`) without Swing/font. No new production type unless the method grows. |
+| `tmp/sol-score.nwctxt` | Manual visual only. **No** e2e load of the 5-staff file. | Too heavy; geometry is unit-testable. |
 
-**Rejected:** “chord center = average of all note positions”; “only-whole-notes detector” for bar-center; `noteheadOrigin` on ordinary whole; changing `TimeSlice`/`ScoreLayout`.
+**Rejected:** averaging stem tips; slope from the interior octave; increasing `DEFAULT_STEM_LENGTH`; drawing noteheads after the beam; padding intercept by extra staff spaces beyond required tips.
 
 ---
 
 ## 3. Architecture
 
-**Data flow (unchanged except the optical step):**
+**Data flow (draw path, only the straighten step changes):**
 
 ```
-PositionedMusicalElement.refreshLayout
-  → PositionedMusicalElementConstraintsSolver
-       split up/down (WHOLE StemPosition null → auto/up, keep)
-       columnWidth = referenceWidth (black glyph), NOT first-head width
-       new ChordLayout(side, columnWidth, zoom, up/down)
-         voicing(seconds) using columnWidth
-         accidental columns
-         position = voicing + sideAccSpace
-         accidentalOffset from that position
-         WHOLE only: position += (columnWidth - getNoteheadWidth(zoom)) / 2
-         stemX from stemmed heads
-  → draw at x + solverExtraNoteSpace  (unchanged)
-MusicalEventsConstraintsSolver GroupPosition: still left-edge of events
+PositionedMusicalElement.draw
+  draw noteheads (itemsUp/Down)
+  per side: minY/maxY → drawStem
+    if beamGroup:
+      collect BeamPosition {posx, posy0, posy1, n, isDefaultStem}
+      when group complete:
+        straightenBeamPositions  ← slope (unchanged) THEN envelope intercept (NEW)
+        fill stem rectangles from adjusted tips to notehead ends
+        drawBeams (primary + secondary; uses adjusted tips)
 ```
 
 **Boundaries:**
-- `ChordLayout` — owns voicing, accidentals, **new** per-head optical shift.
-- `PositionedMusicalElementConstraintsSolver` — owns `columnWidth` selection (reference black, not first glyph).
-- `NoteHeadItem` — add reference-width helper; `hasStem()` / glyphs unchanged.
-- `MusicalEventsConstraintsSolver` — **no change** this story.
-- Layers: separate `StaffEditor`s, same Y, same TimeSlice. Optical match is a consequence of shared event X + shared `referenceWidth`, not a new solver.
+
+- `PositionedMusicalElement` — owns beam geometry. **Only file that changes** in main.
+- `NoteEditorBuider` / `analyzeBeamGroups` — stem **direction** only. Unchanged.
+- `ChordLayout` / `PositionedMusicalElementConstraintsSolver` — X voicing. Unchanged.
+- `MusicalEventsConstraintsSolver` / `ScoreLayout` / `TimeSlice` — **no change**.
+- Parser `StemLength` — already wired (`NwcModelBuilder` → `SoundingElement` → ctor). Unchanged.
 
 ---
 
@@ -72,133 +92,140 @@ MusicalEventsConstraintsSolver GroupPosition: still left-edge of events
 
 | File | What |
 |---|---|
-| `/Macchiato-gui/src/main/java/net/cadrian/macchiato/gui/editor/element/ChordLayout.java` | After assigning `position = voicing[i] + sideAccSpace` and accidentals, optical-shift WHOLE heads. Stem X: skip `!hasStem()`. Javadoc: Gould voicing + optical oval vs black column; **not** bar-center. |
-| `/Macchiato-gui/src/main/java/net/cadrian/macchiato/gui/editor/constraint/PositionedMusicalElementConstraintsSolver.java` | Replace `noteheadWidthOf` (first head) with **reference black width** from any `NoteHeadItem`. |
-| `/Macchiato-gui/src/main/java/net/cadrian/macchiato/gui/editor/element/NoteHeadItem.java` | Add `getReferenceNoteheadWidth(zoom)` → `noteheadHalfFilled` via existing `musicFont` + `EditorUtils.getWidth`. |
-| `/Macchiato-gui/src/test/java/net/cadrian/macchiato/gui/editor/element/TestChordLayout.java` | Keep all current QUARTER tests. Add WHOLE / mixed / accidental / stemX cases (names below). |
-| `/Macchiato-gui/design.md` | **After user validates** the implementation, add a dated section and send the file. Do **not** edit during coding. |
+| `/Macchiato-gui/src/main/java/net/cadrian/macchiato/gui/editor/element/PositionedMusicalElement.java` | `BeamPosition` → package-private. Extract static `straightenBeamPositions(...)`. After slope cap, compute intercept from all required tips; assign adjusted Y from the line. Keep down `− beamWidth`. Javadoc: envelope clears interior extremes; slope unchanged. |
+| `/Macchiato-gui/src/test/java/net/cadrian/macchiato/gui/editor/element/TestBeamStraighter.java` | **New.** Geometric tests (names in §6). Same package so it can see `BeamPosition` + static method. |
+| `/Macchiato-gui/design.md` | **After user validates** the implementation: dated section. Do **not** edit during coding. Then send the file (AGENTS.md). |
 
-**Unchanged (do not touch)**
+**Unchanged**
 
-- `ScoreLayout.java`, `TimeSlice.java`, `MusicalEventsConstraintsSolver.java`, `MusicalEventsConstraintGroupPosition.java`
-- `PositionedMusicalElement.java` (`extraNoteSpace`, `refreshLayout`, draw offset)
-- Beams, `plan-request.md`, parser / NWC model
-- `TestNoteHeadItem.java` (optional tiny test for `getReferenceNoteheadWidth` ≠ whole width — allowed, not required)
+- `NoteEditorBuider.java`, `ChordLayout.java`, `NoteHeadItem.java`, solvers, parser, `ScoreLayout`, `TimeSlice`
+- `TestChordLayout.java` / optical-center tests
+- `tmp/sol-score.nwctxt` (fixture for manual check only)
 
 ---
 
 ## 5. Rules & constraints
 
-- Design first already confirmed (user answered A). Implement this plan only; no extra features.
+- Design first already in this plan. Implement **only** after explicit user confirmation.
 - Java 21, existing style, import not FQCN, KISS/YAGNI.
-- `hasStem()` remains `duration != WHOLE`.
-- WHOLE still dumped onto auto/up side when `StemPosition` is null (`solver:75-91`).
-- `ChordLayout` stays one-shot / deterministic; `solve()` still returns false.
-- Do not introduce a second solver loop or raise iteration caps.
-- Do not change `GroupPosition` (still left edges). Do not align optical centers in the TimeSlice solver.
-- `getWidth` on a shifted whole: `position + glyphWidth` = right edge relative to column 0. Correct for `getPreferredWidth` / MinDistance to the **next** event. Left overhang is not in preferred width — accepted.
-- Security/NWC: none. Performance: O(heads) already; one extra duration check per head.
-- Preserve existing QUARTER `TestChordLayout` numbers (`NOTEHEAD_W = 10` fake width). Optical path is skipped for non-WHOLE, so fake width must not affect them.
-- AGENTS.md: after **validated** work, update `design.md` and send it immediately.
+- Do not change `DEFAULT_STEM_LENGTH`, flag extra `+ 2*(flagCount-1)`, or `drawStem` y0/y1 construction.
+- Do not change slope-cap (`pixelsPerStaffSpace / dx`) or non-default-stem slope branches.
+- Envelope must be **monotonic out**: up intercept only decreases pixel Y; down only increases. No oscillation, no solver loop.
+- Empty list → return as today. `dx == 0` → skip slope cap as today; envelope still well-defined (all x equal).
+- `hasStem()` / WHOLE notes: not in beam groups. Ignore.
+- Security: none. Cost: O(n) extra pass on a beam group (tiny).
+- Preserve paint order (ledgers, heads, then stems/beams).
+- AGENTS.md: after **validated** work, update `design.md` and send immediately.
 
 ---
 
 ## 6. BDD acceptance
 
-Measurable goal: for any WHOLE head,  
-`left + wholeWidth/2 == columnLeft + referenceWidth/2`  
-(equivalently `position == columnLeft + (referenceWidth - wholeWidth)/2`)  
-with `columnLeft = voicingSlot + sideAccSpace`. Stemmed heads and accidentals unchanged vs today.
+Measurable goal: after straighten, every adjusted stem tip lies on one line of the **existing** slope, and that line is on the outer side of **every** original tip.
 
-**Happy — mixed whole + quarter, same pitch, stem down, no accidental**  
-GIVEN a chord with QUARTER at staff pos 2 and WHOLE at staff pos 6 (not a second)  
-WHEN `ChordLayout(..., referenceWidth, zoom, false)`  
-THEN quarter `getPositionX() == 0`  
-AND whole `getPositionX() == (qW - wW) / 2`  
-AND `| (whole.x + wW/2) - (quarter.x + qW/2) | < 0.001`  
-Test: `testMixedWholeAndQuarter_opticalCentersAlign`
+For up: `adjustedY1(i) <= originalY1(i)` (equal at the binding note).  
+For down: `adjustedY0(i) + beamWidth >= originalY0(i)` (restore the current `− beamWidth` convention).
 
-**Happy — single whole**  
-GIVEN one WHOLE, no accidental  
-WHEN laid out  
-THEN `getPositionX() == (referenceWidth - wholeWidth) / 2` (typically **negative**)  
-AND not 0 (would mean still left-aligned)  
-Test: `testSingleWhole_offsetByHalfWidthDelta`
+Pixel Y: smaller = higher on the staff.
 
-**Happy — Gould seconds, two wholes, stem up**  
-GIVEN WHOLE at pos 2 and 3  
-WHEN stem-up layout with `noteheadWidth = referenceWidth`  
-THEN lower voicing slot 0, upper slot `referenceWidth`, **then** both get the same optical delta  
-AND `upper.x - lower.x == referenceWidth`  
-Test: `testWholeSecondStemUp_voicingThenSameOpticalShift`
+**Happy — bar 36/40 pattern (flat up, interior octave)**  
+GIVEN four up-stem 8ths, default stems, same `posy0`, same first/last `posy1 = T`, interior `posy1 = T - 7·k` (higher tip; k > 0)  
+WHEN `straightenBeamPositions(..., beamWidth, up=true, pps)`  
+THEN slope is 0  
+AND all `adjustedY1` equal **`min(original posy1)`** (the interior tip)  
+AND `adjustedY1 < T` (beam raised vs first-note tip)  
+AND each `adjustedY0` unchanged  
+Test: `testInteriorOctaveStemUp_flatBeamRaisesToExtremeTip`
 
-**Happy — layered implication (unit, no ScoreLayout)**  
-GIVEN two independent layouts at the same `noteheadWidth = referenceWidth`: (a) one QUARTER (b) one WHOLE  
-WHEN event origins are equal (what `GroupPosition` already does)  
-THEN optical centers match: `0 + qW/2 == whole.x + wW/2`  
-Test: `testWholeVersusQuarter_sameEventOrigin_centersAlign`  
-(Documents: no GroupPosition change required.)
+**Happy — mirror, stem down**  
+GIVEN four down-stems, first/last tip `T`, interior tip `T + 7·k` (lower)  
+WHEN straighten down  
+THEN all outer edges (`adjustedY0 + beamWidth`) equal `max(original posy0)`  
+AND beam lower than first-note tip  
+Test: `testInteriorOctaveStemDown_flatBeamLowersToExtremeTip`
 
-**Edge — mixed second: quarter + whole a second apart, stem up**  
-GIVEN QUARTER pos 2, WHOLE pos 3, stem up  
-WHEN layout  
-THEN quarter (lowest, opposite stem) at 0; whole slot at `referenceWidth` **then** optical delta  
-AND quarter position still 0  
-Test: `testMixedSecond_onlyWholeGetsOpticalShift`
+**Happy — first already clears (StemLength on first)**  
+GIVEN up, first original tip already `<=` every other original tip (longer first stem)  
+WHEN straighten  
+THEN intercept equals first tip (same as **today**)  
+Test: `testFirstStemLonger_interceptUnchanged`
 
-**Edge — accidental does not follow the oval**  
-GIVEN WHOLE with sharp + QUARTER no accidental, a fourth apart  
-WHEN layout  
-THEN both noteheads share `sideAccSpace` **before** optical; after, only whole moves by the delta  
-AND accidental offset equals the unshifted column (same as if whole were a quarter at that pitch)  
-Test: `testWholeAccidental_staysOnColumnNotOnShiftedOval`
+**Happy — last note is the octave (bar 37 shape)**  
+GIVEN up, first/last default or mixed, last `posy1` highest  
+WHEN straighten  
+THEN last tip binds; first stem lengthens to the line; no head-side of last tip  
+Test: `testLastNoteIsExtreme_bindsIntercept`
 
-**Edge — stemX ignores whole**  
-GIVEN stem-up mixed second (quarter lower at 0, whole upper shifted)  
-WHEN `getStemX()`  
-THEN stemX equals current stemmed formula (`referenceWidth` after alternate subtract) — **not** `whole.x + wholeWidth`  
-Test: `testStemX_ignoresStemlessWhole`
+**Edge — sloped first/last, interior still more extreme**  
+GIVEN up, first/last different `posy0` so noteheadSlope ≠ 0, interior required tip above that line  
+WHEN straighten (slope from current rules, then envelope)  
+THEN slope sign/cap unchanged vs a group **without** the interior note  
+AND interior `adjustedY1 == originalY1` (binding)  
+AND first `adjustedY1 < originalY1` (raised)  
+Test: `testSlopedGroup_interiorPushesParallelNotPivot`
 
-**Failure / dispatch**  
-GIVEN only WHOLE heads (`StemPosition` null)  
-WHEN solver constructs  
-THEN they still reach `ChordLayout` (up-side fallback); no skip / NPE  
-Test: `testSolver_wholeOnly_stillLaidOut` (solver ctor + assert positions finite)
+**Edge — slope cap still applied before envelope**  
+GIVEN extreme first/last interval whose raw slope exceeds `pps/dx`  
+WHEN straighten  
+THEN `|slope| == pps/dx` then envelope on the **capped** line  
+Test: `testSlopeCap_appliedBeforeEnvelope`
 
-**Regression**  
-GIVEN existing `TestChordLayout` QUARTER-only cases  
-WHEN run  
-THEN unchanged assertions (`testSingleNoteNoAccidental`, `testSecondIntervalStemUp/Down`, `testThirdIntervalNoVoicing`, `testAccidentalAlignment`, `testAccidentalStacking`, `testStemXFromAllItemsStemUp`)
+**Edge — empty**  
+GIVEN empty list  
+THEN returned empty (no NPE)  
+Test: `testEmpty_passthrough`
 
-**Out of scope (no test, must not appear)**  
-Bar-center (“just left of bar center”), `ScoreLayout`/`TimeSlice` edits, extraNoteSpace behavior change.
+**Regression — uniform group (today’s “good” beams)**  
+GIVEN all notes same original tips (no interior extreme), default stems  
+WHEN straighten  
+THEN adjusted tips equal originals (flat at first tip) — **identical to current output**  
+Test: `testUniformHeights_unchangedFromFirstTip`
+
+**Out of scope (no test)**  
+Secondary beamlets, staff-line snapping, loading `sol-score.nwctxt`, ChordLayout.
+
+**Manual (after tests green):** open `sol-score.nwctxt` (or `/home/clawd/sol-score.nwctxt`). Bars 36 and 40: beam **above** the Pos:12 heads, stems lengthened on the Pos:5 notes. Bars 33–35, 37: no new collisions.
 
 ---
 
 ## 7. Test strategy
 
-- **Keep** all tests in `TestChordLayout` (feature lives there). Add a duration-aware factory: `newItem(position, accidental, NoteDuration)`.
-- Real `ApplicationContext` already loads Bravura in these tests. New cases **must** read `getNoteheadWidth(zoom)` / `getReferenceNoteheadWidth(zoom)` rather than `NOTEHEAD_W = 10`. Assert `wW > qW` once so a font swap cannot silently no-op the optical tests.
-- Existing tests keep `NOTEHEAD_W = 10` and QUARTER — optical branch off.
-- Optional: `TestNoteHeadItem.testReferenceWidth_blackDiffersFromWhole`.
-- New: `TestPositionedMusicalElementConstraintsSolver` **only** if mixed WHOLE+QUARTER `noteheadWidthOf` cannot be proven via ChordLayout (solver is what used to pick first-head width). Prefer one solver test `testNoteheadWidth_usesReferenceNotFirstWhole` so a WHOLE-first mixed list still passes black width into `ChordLayout`.
-- No e2e / GUI / file-load test this story (NWC visual check is manual after).
-- Timeouts: none special; no retries/waits. Deterministic, no solver iteration.
-- Do **not** move tests into a new class unless the solver test needs its own file.
+- **New class** `TestBeamStraighter` — feature is straighten, not `ChordLayout`. Do not add these cases to `TestChordLayout`.
+- Construct `BeamPosition` with **fake pixel coordinates** (not Bravura). Example: `pps = 10`, `beamWidth = 2`, x = 0,10,20,30. For the octave case set interior `posy1` 35px above first (3.5 staff spaces). No `ApplicationContext`.
+- No timeouts/retries. Pure functions.
+- Package-private access: same package `net.cadrian.macchiato.gui.editor.element`.
+- Do **not** start Swing or load NWC in CI for this story.
+- Existing tests: none cover straighten today; no adjustments except the new file.
 
-**Manual (after tests green, for user validation):** layered NWC with a whole over a quarter at the same beat — ovals centered; a bar of only wholes — still at the **start** of the beat, **not** mid-bar.
+**Testability of the production method:** instance `straightenBeamPositions` must call the static with `EditorUtils.getPixelsPerStaffSpace(musicFont, zoom)` so tests never need a font.
 
 ---
 
 ## 8. Open questions
 
-None. User locked A. Implementer must **not** re-open bar-centering or GroupPosition stem-align.
+None. Envelope-after-existing-slope is locked by the visual (flat beam too low, not wrong slope). Implementer must **not** retune slope cap, `DEFAULT_STEM_LENGTH`, or secondary beams.
 
 **Implementer checklist (ordered):**
-1. `NoteHeadItem.getReferenceNoteheadWidth(zoom)`
-2. Solver `noteheadWidthOf` → reference width
-3. `ChordLayout` optical shift + stemX skip stemless
-4. Tests in `TestChordLayout` (+ one solver test if needed)
-5. Stop. Show user. **Then** dated `design.md` section + send file (AGENTS.md). Do not edit `design.md` before validation.
 
-**AGENTS.md docs-first:** this story is a code fix of an undocumented gap (optical center absent from `design.md`). Spec appendix is the post-validation `design.md` note, not a pre-code spec rewrite.
+1. `BeamPosition` + static `straightenBeamPositions` package-private; instance delegates.
+2. After slope cap: intercept envelope; write adjusted Y; keep down `− beamWidth`.
+3. `TestBeamStraighter` with names in §6.
+4. Stop. Show user. Manual bars 36 & 40.
+5. **Then** dated `design.md` section + send file. Do not edit `design.md` before validation.
+
+**AGENTS.md docs-first:** undocumented gap (beam intercept ignores interior extremes). Spec appendix is the post-validation `design.md` note, not a pre-code rewrite.
+
+**Formula to implement (up):**
+
+```
+x0 = first.posx
+# slope already computed and capped
+intercept = +∞
+for bp in group:
+  intercept = min(intercept, bp.posy1 - slope * (bp.posx - x0))
+for bp in group:
+  y1 = intercept + slope * (bp.posx - x0)
+  y0 = bp.posy0
+```
+
+Down: `max` on `bp.posy0`; `y0 = lineY - beamWidth`; `y1 = bp.posy1`.

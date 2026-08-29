@@ -376,8 +376,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 				// Start by straightening the beams to have something not too ugly (and close to
 				// what I observed NWC does)
+				final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 				final List<BeamPosition> straightenedBeamPositions = straightenBeamPositions(beamPositions, beamWidth,
-						up, zoom);
+						up, pps);
 
 				// Draw all stems
 				for (final BeamPosition bps : straightenedBeamPositions) {
@@ -587,8 +588,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return result;
 	}
 
-	private List<BeamPosition> straightenBeamPositions(final List<BeamPosition> beamPositions, final double beamWidth,
-			final boolean up, final double zoom) {
+	static List<BeamPosition> straightenBeamPositions(final List<BeamPosition> beamPositions, final double beamWidth,
+			final boolean up, final double pixelsPerStaffSpace) {
 		final List<BeamPosition> result;
 
 		if (beamPositions.isEmpty()) {
@@ -646,7 +647,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			// regardless of how big the underlying pitch interval is.
 			final double dx = last.posx - first.posx;
 			if (dx != 0) {
-				final double maxSlope = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom) / dx;
+				final double maxSlope = pixelsPerStaffSpace / dx;
 				if (slope > maxSlope) {
 					slope = maxSlope;
 				} else if (slope < -maxSlope) {
@@ -654,13 +655,35 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				}
 			}
 
-			// Update beam positions based on the calculated slope
-			result = new ArrayList<>(beamPositions.size());
-			for (final BeamPosition bp : beamPositions) {
-				final double adjustedY0 = up ? bp.posy0 : first.posy0 + slope * (bp.posx - first.posx) - beamWidth;
-				final double adjustedY1 = !up ? bp.posy1 : first.posy1 + slope * (bp.posx - first.posx);
-				result.add(
-						new BeamPosition(bp.posx, bp.xleft, bp.xright, adjustedY0, adjustedY1, bp.n, bp.isDefaultStem));
+			// Envelope: compute intercept that clears every note's required stem tip,
+			// then assign adjusted Y values along the chosen slope.
+			// For up: intercept = min(posy1 - slope*(posx-x0)) over all notes.
+			// For down: intercept = max(posy0 - slope*(posx-x0)) over all notes.
+			final double x0 = first.posx;
+			if (up) {
+				double intercept = Double.MAX_VALUE;
+				for (final BeamPosition bp : beamPositions) {
+					intercept = Math.min(intercept, bp.posy1 - slope * (bp.posx - x0));
+				}
+				result = new ArrayList<>(beamPositions.size());
+				for (final BeamPosition bp : beamPositions) {
+					final double adjustedY1 = intercept + slope * (bp.posx - x0);
+					final double adjustedY0 = bp.posy0;
+					result.add(new BeamPosition(bp.posx, bp.xleft, bp.xright, adjustedY0, adjustedY1, bp.n,
+							bp.isDefaultStem));
+				}
+			} else {
+				double intercept = -Double.MAX_VALUE;
+				for (final BeamPosition bp : beamPositions) {
+					intercept = Math.max(intercept, bp.posy0 - slope * (bp.posx - x0));
+				}
+				result = new ArrayList<>(beamPositions.size());
+				for (final BeamPosition bp : beamPositions) {
+					final double adjustedY0 = intercept + slope * (bp.posx - x0) - beamWidth;
+					final double adjustedY1 = bp.posy1;
+					result.add(new BeamPosition(bp.posx, bp.xleft, bp.xright, adjustedY0, adjustedY1, bp.n,
+							bp.isDefaultStem));
+				}
 			}
 		}
 
@@ -694,7 +717,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private void refreshLayout(final double zoom) {
 		if (mustRefreshLayout.getAndSet(false)) {
-			itemsUp.clear();
 			itemsDown.clear();
 			itemRest.set(null);
 			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
@@ -737,7 +759,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	}
 
-	private static class BeamPosition {
+	static class BeamPosition {
 		final double posx;
 		final double xleft;
 		final double xright;
