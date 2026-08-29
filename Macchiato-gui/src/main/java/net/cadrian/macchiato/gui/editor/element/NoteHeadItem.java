@@ -171,6 +171,15 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
+	/**
+	 * Black-head column width ({@code noteheadHalfFilled}) at this zoom. Seconds and
+	 * layered alignment use this even when the chord is all wholes.
+	 */
+	public double getReferenceNoteheadWidth(final double zoom) {
+		return EditorUtils.getWidth(Character.toString(musicFont.getGlyph("noteheadHalfFilled").getCharacter()),
+				musicFont, zoom);
+	}
+
 	public void setAccidentalOffset(final double accidentalOffset) {
 		this.accidentalOffset = accidentalOffset;
 	}

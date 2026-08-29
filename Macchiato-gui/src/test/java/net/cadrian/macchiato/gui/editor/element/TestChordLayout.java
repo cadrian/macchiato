@@ -22,6 +22,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiato.context.ApplicationContext;
+import net.cadrian.macchiato.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiato.nwc.model.Accidental;
 import net.cadrian.macchiato.nwc.model.Duration;
 import net.cadrian.macchiato.nwc.model.NoteDuration;
@@ -32,10 +33,18 @@ public class TestChordLayout {
 	private static final double ZOOM = 1.0;
 
 	private NoteHeadItem newItem(final int position, final Accidental accidental) {
+		return newItem(position, accidental, NoteDuration.QUARTER);
+	}
+
+	private NoteHeadItem newItem(final int position, final Accidental accidental, final NoteDuration noteDuration) {
+		return newItem(position, accidental, noteDuration, NoteHeadItem.StemPosition.LEFT);
+	}
+
+	private NoteHeadItem newItem(final int position, final Accidental accidental, final NoteDuration noteDuration,
+			final NoteHeadItem.StemPosition stemPosition) {
 		final Duration duration = new Duration();
-		duration.setDuration(NoteDuration.QUARTER);
-		return new NoteHeadItem(new ApplicationContext(), position, duration, accidental, false,
-				NoteHeadItem.StemPosition.LEFT, null);
+		duration.setDuration(noteDuration);
+		return new NoteHeadItem(new ApplicationContext(), position, duration, accidental, false, stemPosition, null);
 	}
 
 	@Test
@@ -125,5 +134,145 @@ public class TestChordLayout {
 		items.add(newItem(3, null));
 		final double stemX = new ChordLayout(items, NOTEHEAD_W, ZOOM, true).getStemX();
 		Assert.assertEquals(NOTEHEAD_W, stemX, 0.001);
+	}
+
+	@Test
+	public void testMixedWholeAndQuarter_opticalCentersAlign() {
+		final NoteHeadItem quarter = newItem(2, null, NoteDuration.QUARTER);
+		final NoteHeadItem whole = newItem(6, null, NoteDuration.WHOLE);
+		final double qW = quarter.getNoteheadWidth(ZOOM);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		Assert.assertTrue("whole must be wider than black or optical tests no-op", wW > qW);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(quarter);
+		items.add(whole);
+		new ChordLayout(items, referenceWidth, ZOOM, false);
+		Assert.assertEquals(0, quarter.getPositionX(), 0.001);
+		Assert.assertEquals((qW - wW) / 2, whole.getPositionX(), 0.001);
+		Assert.assertEquals(quarter.getPositionX() + qW / 2, whole.getPositionX() + wW / 2, 0.001);
+	}
+
+	@Test
+	public void testSingleWhole_offsetByHalfWidthDelta() {
+		final NoteHeadItem whole = newItem(2, null, NoteDuration.WHOLE);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = whole.getReferenceNoteheadWidth(ZOOM);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(whole);
+		new ChordLayout(items, referenceWidth, ZOOM, false);
+		Assert.assertEquals((referenceWidth - wW) / 2, whole.getPositionX(), 0.001);
+		Assert.assertNotEquals(0, whole.getPositionX(), 0.001);
+	}
+
+	@Test
+	public void testWholeSecondStemUp_voicingThenSameOpticalShift() {
+		final NoteHeadItem lower = newItem(2, null, NoteDuration.WHOLE);
+		final NoteHeadItem upper = newItem(3, null, NoteDuration.WHOLE);
+		final double wW = lower.getNoteheadWidth(ZOOM);
+		final double referenceWidth = lower.getReferenceNoteheadWidth(ZOOM);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(lower);
+		items.add(upper);
+		new ChordLayout(items, referenceWidth, ZOOM, true);
+		final double delta = (referenceWidth - wW) / 2;
+		Assert.assertEquals(delta, lower.getPositionX(), 0.001);
+		Assert.assertEquals(referenceWidth + delta, upper.getPositionX(), 0.001);
+		Assert.assertEquals(referenceWidth, upper.getPositionX() - lower.getPositionX(), 0.001);
+	}
+
+	@Test
+	public void testWholeVersusQuarter_sameEventOrigin_centersAlign() {
+		final NoteHeadItem quarter = newItem(2, null, NoteDuration.QUARTER);
+		final NoteHeadItem whole = newItem(2, null, NoteDuration.WHOLE);
+		final double qW = quarter.getNoteheadWidth(ZOOM);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		new ChordLayout(List.of(quarter), referenceWidth, ZOOM, false);
+		new ChordLayout(List.of(whole), referenceWidth, ZOOM, false);
+		Assert.assertEquals(0 + qW / 2, whole.getPositionX() + wW / 2, 0.001);
+	}
+
+	@Test
+	public void testMixedSecond_onlyWholeGetsOpticalShift() {
+		final NoteHeadItem quarter = newItem(2, null, NoteDuration.QUARTER);
+		final NoteHeadItem whole = newItem(3, null, NoteDuration.WHOLE);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(quarter);
+		items.add(whole);
+		new ChordLayout(items, referenceWidth, ZOOM, true);
+		Assert.assertEquals(0, quarter.getPositionX(), 0.001);
+		Assert.assertEquals(referenceWidth + (referenceWidth - wW) / 2, whole.getPositionX(), 0.001);
+	}
+
+	@Test
+	public void testWholeAccidental_staysOnColumnNotOnShiftedOval() {
+		final NoteHeadItem whole = newItem(2, Accidental.SHARP, NoteDuration.WHOLE);
+		final NoteHeadItem quarter = newItem(6, null, NoteDuration.QUARTER);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(whole);
+		items.add(quarter);
+		new ChordLayout(items, referenceWidth, ZOOM, true);
+		final double sideAccSpace = quarter.getPositionX();
+		Assert.assertEquals(sideAccSpace + (referenceWidth - wW) / 2, whole.getPositionX(), 0.001);
+
+		final NoteHeadItem controlAcc = newItem(2, Accidental.SHARP, NoteDuration.QUARTER);
+		final NoteHeadItem controlPlain = newItem(6, null, NoteDuration.QUARTER);
+		new ChordLayout(List.of(controlAcc, controlPlain), referenceWidth, ZOOM, true);
+		Assert.assertEquals(controlAcc.getAccidentalOffset(), whole.getAccidentalOffset(), 0.001);
+		Assert.assertEquals(controlPlain.getPositionX(), quarter.getPositionX(), 0.001);
+	}
+
+	@Test
+	public void testStemX_ignoresStemlessWhole() {
+		final NoteHeadItem quarter = newItem(2, null, NoteDuration.QUARTER);
+		final NoteHeadItem whole = newItem(3, null, NoteDuration.WHOLE);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		final List<NoteHeadItem> items = new ArrayList<>();
+		items.add(quarter);
+		items.add(whole);
+		final double stemX = new ChordLayout(items, referenceWidth, ZOOM, true).getStemX();
+		Assert.assertEquals(referenceWidth, stemX, 0.001);
+		Assert.assertNotEquals(whole.getPositionX() + wW, stemX, 0.001);
+	}
+
+	@Test
+	public void testSolver_wholeOnly_stillLaidOut() {
+		final NoteHeadItem whole = newItem(2, null, NoteDuration.WHOLE, null);
+		final List<PositionedMusicalItem> items = new ArrayList<>();
+		items.add(whole);
+		new PositionedMusicalElementConstraintsSolver(items, ZOOM, 0f, i -> {
+		}, d -> {
+		}, i -> {
+		}, d -> {
+		}, i -> {
+		}, d -> {
+		});
+		Assert.assertTrue(Double.isFinite(whole.getPositionX()));
+	}
+
+	@Test
+	public void testNoteheadWidth_usesReferenceNotFirstWhole() {
+		final NoteHeadItem whole = newItem(3, null, NoteDuration.WHOLE, NoteHeadItem.StemPosition.RIGHT);
+		final NoteHeadItem quarter = newItem(2, null, NoteDuration.QUARTER, NoteHeadItem.StemPosition.RIGHT);
+		final double wW = whole.getNoteheadWidth(ZOOM);
+		final double referenceWidth = quarter.getReferenceNoteheadWidth(ZOOM);
+		final List<PositionedMusicalItem> items = new ArrayList<>();
+		items.add(whole);
+		items.add(quarter);
+		new PositionedMusicalElementConstraintsSolver(items, ZOOM, 0f, i -> {
+		}, d -> {
+		}, i -> {
+		}, d -> {
+		}, i -> {
+		}, d -> {
+		});
+		Assert.assertEquals(0, quarter.getPositionX(), 0.001);
+		Assert.assertEquals(referenceWidth + (referenceWidth - wW) / 2, whole.getPositionX(), 0.001);
 	}
 }

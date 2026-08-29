@@ -104,7 +104,7 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 	private static double noteheadWidthOf(final List<PositionedMusicalItem> items, final double zoom) {
 		for (final PositionedMusicalItem item : items) {
 			if (item instanceof final NoteHeadItem nhi) {
-				return nhi.getNoteheadWidth(zoom);
+				return nhi.getReferenceNoteheadWidth(zoom);
 			}
 		}
 		return 0;

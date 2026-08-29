@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import net.cadrian.macchiato.nwc.model.NoteDuration;
+
 /**
  * Deterministic, one-shot layout of noteheads on one stem side of a chord (or
  * single note). Computes each notehead's absolute X offset
@@ -27,7 +29,11 @@ import java.util.List;
  * Replaces the former per-item iterative accidental constraint.
  *
  * <p>
- * Reference: standard engraving (Gould). Priority: usable over pixel-perfect.
+ * Reference: standard engraving (Gould). Stemless heads follow stemmed voicing;
+ * seconds offset as if stemmed. After voicing, WHOLE noteheads are shifted so
+ * their oval shares an optical center with the black-head column (SMuFL glyphs
+ * are left-edge registered; the whole is wider). This is not bar-centering.
+ * Priority: usable over pixel-perfect.
  */
 public final class ChordLayout {
 
@@ -49,7 +55,9 @@ public final class ChordLayout {
 	 *
 	 * @param items         noteheads on this side (unsorted; will be sorted by
 	 *                      pitch)
-	 * @param noteheadWidth width of a notehead glyph at this zoom
+	 * @param noteheadWidth black-head column width ({@code noteheadHalfFilled}) at
+	 *                      this zoom; voicing and stem X use this, not the first
+	 *                      head's glyph
 	 * @param zoom          current zoom
 	 * @param up            true if this is the stem-up side, false for stem-down
 	 * @return the stem-X for this side (rightmost right edge if up, leftmost left
@@ -94,7 +102,9 @@ public final class ChordLayout {
 		}
 		final double sideAccSpace = maxAccidentalWidth > 0 ? maxCol : 0;
 
-		// Step 4: assign positions and accidental offsets.
+		// Step 4: assign positions and accidental offsets from the unshifted column.
+		// Stem X uses that column (not the shifted oval). WHOLE heads then move so
+		// their oval shares the black-head optical center.
 		double stemX = up ? -Double.MAX_VALUE : Double.MAX_VALUE;
 		for (int i = sorted.size() - 1; i >= 0; i--) {
 			final NoteHeadItem item = sorted.get(i);
@@ -111,6 +121,9 @@ public final class ChordLayout {
 				stemX = Math.max(stemX, position + noteheadWidth);
 			} else {
 				stemX = Math.min(stemX, position);
+			}
+			if (item.getItemDuration().getDuration() == NoteDuration.WHOLE) {
+				item.setPosition(position + (noteheadWidth - item.getNoteheadWidth(zoom)) / 2);
 			}
 		}
 		this.stemX = alternate[0] ? stemX - noteheadWidth : stemX;
