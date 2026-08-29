@@ -1,0 +1,149 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.editor.constraint;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+
+class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
+
+	private final ConstraintNode<TimeSlice> current;
+	private final ConstraintNode<TimeSlice> next;
+	private final Map<StaffEditor, List<MusicalEvent>> currentElementsPerStaff = new HashMap<>();
+	private final Map<StaffEditor, List<MusicalEvent>> nextElementsPerStaff = new HashMap<>();
+	private final Set<StaffEditor> staves = new HashSet<>();
+
+	private final double zoom;
+
+	TimeSlicesConstraintLayout(final ConstraintNode<TimeSlice> current, final ConstraintNode<TimeSlice> next,
+			final double zoom) {
+		this.current = current;
+		this.next = next;
+		this.zoom = zoom;
+
+		fillElementsPerStaff(currentElementsPerStaff, current.getObject());
+		fillElementsPerStaff(nextElementsPerStaff, next.getObject());
+
+		staves.addAll(currentElementsPerStaff.keySet());
+		staves.addAll(nextElementsPerStaff.keySet());
+	}
+
+	private static void fillElementsPerStaff(final Map<StaffEditor, List<MusicalEvent>> elementsPerStaff,
+			final TimeSlice slice) {
+		final int ne = slice.getEventsCount();
+		for (int e = 0; e < ne; e++) {
+			final MusicalEvent event = slice.getEvent(e);
+			elementsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
+		}
+	}
+
+	@Override
+	public boolean solve() {
+		final boolean result;
+
+		final TimeSlice currentTimeSlice = current.getObject();
+		final double currentPositionDelta = current.getPosition() - currentTimeSlice.getPosition();
+		final TimeSlice nextTimeSlice = next.getObject();
+		final double nextPositionDelta = next.getPosition() - nextTimeSlice.getPosition();
+
+		double hardNextPosition = -1;
+		double softNextPosition = -1;
+
+		for (final StaffEditor staff1 : staves) {
+			final List<MusicalEvent> currentEvents1 = currentElementsPerStaff.get(staff1);
+			final List<MusicalEvent> nextEvents1 = nextElementsPerStaff.get(staff1);
+			if (currentEvents1 != null && nextEvents1 != null) {
+				double maxCurrentPosition1 = 0;
+				for (final MusicalEvent event : currentEvents1) {
+					maxCurrentPosition1 = Math.max(maxCurrentPosition1,
+							event.getPosition() + event.getPreferredWidth(zoom) - currentPositionDelta);
+				}
+				double minNextPosition1 = nextEvents1.get(0).getPosition();
+				for (final MusicalEvent event : nextEvents1) {
+					minNextPosition1 = Math.min(minNextPosition1, event.getPosition() - nextPositionDelta);
+				}
+
+				for (final StaffEditor staff2 : staves) {
+					if (staff1.equals(staff2)) {
+						// Same staff, hard constraint
+						if (minNextPosition1 < maxCurrentPosition1) {
+							hardNextPosition = Math.max(hardNextPosition, maxCurrentPosition1);
+						}
+					} else {
+						final List<MusicalEvent> currentEvents2 = currentElementsPerStaff.get(staff2);
+						final List<MusicalEvent> nextEvents2 = nextElementsPerStaff.get(staff2);
+						if (currentEvents2 != null && nextEvents2 != null) {
+							// Different staff, soft constraint
+							double maxCurrentPosition2 = 0;
+							for (final MusicalEvent event : currentEvents2) {
+								maxCurrentPosition2 = Math.max(maxCurrentPosition2,
+										event.getPosition() + event.getPreferredWidth(zoom) - currentPositionDelta);
+							}
+							double minNextPosition2 = nextEvents2.get(0).getPosition();
+							for (final MusicalEvent event : nextEvents2) {
+								minNextPosition2 = Math.min(minNextPosition2, event.getPosition() - nextPositionDelta);
+							}
+
+							if (minNextPosition2 < maxCurrentPosition2) {
+								softNextPosition = Math.max(softNextPosition, maxCurrentPosition2);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if (hardNextPosition < 0) {
+			if (softNextPosition < 0) {
+				result = false;
+			} else {
+				result = setNextSlicePosition(softNextPosition + nextPositionDelta);
+			}
+		} else if (softNextPosition < 0) {
+			result = setNextSlicePosition(hardNextPosition + nextPositionDelta);
+		} else if (hardNextPosition < softNextPosition) {
+			result = setNextSlicePosition(hardNextPosition + nextPositionDelta);
+		} else {
+			result = setNextSlicePosition(softNextPosition + nextPositionDelta);
+		}
+
+		return result;
+	}
+
+	private boolean setNextSlicePosition(final double nextPosition) {
+		// Avoid rounding problems, and never shrink a previously-computed
+		// position — only grow it, exactly like the hard constraint. The soft
+		// constraint used to be allowed to shrink (allowShrink=true), which let
+		// it fight with the hard constraint across iterations and oscillate
+		// forever on multi-staff scores with uneven content density (e.g. a
+		// grand staff where one staff is busy and another sparse at the same
+		// time slice) — see design.md.
+		if (nextPosition - next.getPosition() > 0.5) {
+			next.setPosition(nextPosition);
+			return true;
+		}
+		return false;
+	}
+
+}

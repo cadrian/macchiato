@@ -1,0 +1,157 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.nwc.model;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+public abstract class SoundingElement extends VisibleElement {
+
+	private Duration duration;
+	private final Set<Articulation> articulations = EnumSet.noneOf(Articulation.class);
+	private final List<Boolean> ties = new ArrayList<>();
+	private final List<Boolean> courtesyAccidentals = new ArrayList<>();
+	private final List<Accidental> accidentals = new ArrayList<>();
+	private StemDirection stemDirection = StemDirection.AUTO;
+	private BeamPosition beamPosition;
+	private Integer stemLength = null;
+	private SlurDirection slurDirection = SlurDirection.AUTO;
+	private TieDirection tieDirection = TieDirection.AUTO;
+	private float extraNoteSpace;
+	private boolean muted;
+
+	public Duration getDuration() {
+		return duration;
+	}
+
+	public void setDuration(final Duration duration) {
+		this.duration = duration;
+	}
+
+	public void addArticulation(final Articulation articulation) {
+		articulations.add(articulation);
+	}
+
+	public boolean isArticulation(final Articulation articulation) {
+		return articulations.contains(articulation);
+	}
+
+	public boolean isTie(final int index) {
+		return index < ties.size() ? ties.get(index) : false;
+	}
+
+	public void setTie(final int index, final boolean tie) {
+		if (index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		ties.add(index, tie);
+	}
+
+	public Accidental getAccidental(final int index) {
+		return index < accidentals.size() ? accidentals.get(index) : null;
+	}
+
+	public void setAccidental(final int index, final Accidental accidental) {
+		if (index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		while (accidentals.size() < index) {
+			accidentals.add(null);
+		}
+		accidentals.add(index, accidental);
+	}
+
+	public boolean isCourtesyAccidental(final int index) {
+		return index < courtesyAccidentals.size() ? courtesyAccidentals.get(index) : false;
+	}
+
+	public void setCourtesyAccidental(final int index, final boolean courtesyAccidental) {
+		if (index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		while (courtesyAccidentals.size() < index) {
+			courtesyAccidentals.add(false);
+		}
+		courtesyAccidentals.add(index, courtesyAccidental);
+	}
+
+	public StemDirection getStemDirection() {
+		return stemDirection;
+	}
+
+	public void setStemDirection(final StemDirection stemDirection) {
+		this.stemDirection = stemDirection;
+	}
+
+	public void setBeamPosition(final BeamPosition beamPosition) {
+		this.beamPosition = beamPosition;
+	}
+
+	public BeamPosition getBeamPosition() {
+		return beamPosition;
+	}
+
+	public void setMuted(final boolean muted) {
+		this.muted = muted;
+	}
+
+	public boolean isMuted() {
+		return muted;
+	}
+
+	public Integer getStemLength() {
+		return stemLength;
+	}
+
+	public void setStemLength(final int stemLength) {
+		this.stemLength = stemLength;
+	}
+
+	public SlurDirection getSlurDirection() {
+		return slurDirection;
+	}
+
+	public void setSlurDirection(final SlurDirection slurDirection) {
+		this.slurDirection = slurDirection;
+	}
+
+	public TieDirection getTieDirection() {
+		return tieDirection;
+	}
+
+	public void setTieDirection(final TieDirection tieDirection) {
+		this.tieDirection = tieDirection;
+	}
+
+	public float getExtraNoteSpace() {
+		return extraNoteSpace;
+	}
+
+	public void setExtraNoteSpace(final float extraNoteSpace) {
+		this.extraNoteSpace = extraNoteSpace;
+	}
+
+	@Override
+	public String toString() {
+		return "SoundingElement [duration=" + duration + ", articulations=" + articulations + ", ties=" + ties
+				+ ", courtesyAccidentals=" + courtesyAccidentals + ", accidentals=" + accidentals + ", stemDirection="
+				+ stemDirection + ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + ", slurDirection="
+				+ slurDirection + ", tieDirection=" + tieDirection + ", extraNoteSpace=" + extraNoteSpace + "]";
+	}
+
+}
