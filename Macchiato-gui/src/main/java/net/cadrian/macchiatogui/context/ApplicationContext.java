@@ -49,6 +49,7 @@ public class ApplicationContext {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationContext.class);
 
 	private final MusicFont musicFont = new MusicFont();
+	private final MidiDriver midiDriver = MidiDriverFactory.createDriver();
 
 	private final AtomicReference<ToolBarActions> toolBarActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
 	private final AtomicReference<FileActions> fileActions = new AtomicReference<>(NoopGuiActions.INSTANCE);
@@ -67,8 +68,7 @@ public class ApplicationContext {
 			new File(System.getProperty("user.home")));
 
 	public ApplicationContext() {
-		final MidiDriver md = MidiDriverFactory.createDriver();
-		for (final MidiPortInfo info : md.listOutputPorts()) {
+		for (final MidiPortInfo info : midiDriver.listOutputPorts()) {
 			LOGGER.info("Nom         : {}", info.rawInfo().getName());
 			LOGGER.info("Vendeur     : {}", info.rawInfo().getVendor());
 			LOGGER.info("Description : {}", info.rawInfo().getDescription());
@@ -87,6 +87,10 @@ public class ApplicationContext {
 		} catch (final IOException e) {
 			throw new RuntimeException("Failed to load application options", e);
 		}
+	}
+
+	public MidiDriver getMidiDriver() {
+		return midiDriver;
 	}
 
 	public ToolBarActions getToolBarActions() {

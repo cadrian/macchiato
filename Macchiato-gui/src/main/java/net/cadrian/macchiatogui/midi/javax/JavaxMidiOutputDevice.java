@@ -38,6 +38,11 @@ class JavaxMidiOutputDevice implements MidiOutputDevice, Closeable {
 	}
 
 	@Override
+	public String getName() {
+		return device.getDeviceInfo().getName();
+	}
+
+	@Override
 	public void close() throws IOException {
 		receiver.close();
 		if (device.isOpen()) {

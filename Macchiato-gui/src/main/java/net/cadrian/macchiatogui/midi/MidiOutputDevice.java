@@ -17,4 +17,6 @@ package net.cadrian.macchiatogui.midi;
 
 public interface MidiOutputDevice {
 
+	String getName();
+
 }

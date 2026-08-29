@@ -24,6 +24,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
@@ -86,6 +88,42 @@ public class ApplicationOptions {
 			properties.remove(key);
 		} else {
 			properties.setProperty(key, value);
+		}
+	}
+
+	public String[] getCollection(final String key) {
+		final String countStr = properties.getProperty(key + ".count");
+		if (countStr == null) {
+			return null;
+		}
+		final int count = Integer.parseInt(countStr);
+		final String[] result = new String[count];
+		for (int i = 0; i < count; i++) {
+			result[i] = properties.getProperty(key + "." + i);
+		}
+		return result;
+	}
+
+	public void setCollection(final String key, final String... values) {
+		setCollection(key, values == null ? null : Arrays.asList(values));
+	}
+
+	public void setCollection(final String key, final List<String> values) {
+		final String countStr = properties.getProperty(key + ".count");
+		if (countStr != null) {
+			final int count = Integer.parseInt(countStr);
+			for (int i = 0; i < count; i++) {
+				properties.remove(key + "." + i);
+			}
+		}
+		if (values == null) {
+			properties.remove(key + ".count");
+		} else {
+			final int count = values.size();
+			properties.setProperty(key + ".count", Integer.toString(count));
+			for (int i = 0; i < count; i++) {
+				properties.setProperty(key + "." + i, values.get(i));
+			}
 		}
 	}
 
