@@ -1,0 +1,216 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.midi.player;
+
+import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.ShortMessage;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
+import net.cadrian.macchiatogui.midi.MidiOutputDevice;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Clef;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
+import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
+
+/**
+ * Fill the messages with MIDI events
+ */
+final class ScorePlayerVisitor implements VisitableElementVisitor {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ScorePlayerVisitor.class);
+
+	private final MidiMessages messages;
+
+	private int channel;
+	private MidiOutputDevice device;
+
+	private Clef clef = new Clef();
+	private KeySignature keySignature = new KeySignature();
+	private long timestamp = 0;
+
+	// Bar accidentals. This is WRONG because accidentals depend on the exact note
+	// position, including its octave. OK for now though.
+	private KeySignature barKeySignature = new KeySignature();
+
+	private long barLength = 4 * getDuration(NoteDuration.QUARTER, 4, 4);
+
+	ScorePlayerVisitor(final MidiMessages messages) {
+		this.messages = messages;
+	}
+
+	public void setChannel(final int channel) {
+		this.channel = channel;
+	}
+
+	public void setDevice(final MidiOutputDevice device) {
+		this.device = device;
+	}
+
+	public void resetTimestamp() {
+		timestamp = 0;
+	}
+
+	@Override
+	public void visitClef(final Clef clef) {
+		this.clef = clef;
+	}
+
+	@Override
+	public void visitKeySignature(final KeySignature keySignature) {
+		this.keySignature = keySignature;
+		barKeySignature = new KeySignature(keySignature);
+	}
+
+	@Override
+	public void visitNote(final Note note) {
+		if (note.isMuted()) {
+			return;
+		}
+		final long duration = computeDuration(note.getDuration());
+		final long start = timestamp;
+		final long end = start + duration;
+
+		final int n = note.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
+					note.getAccidental(i));
+			addNoteOnOff(midiNote, start, end);
+		}
+
+		timestamp = end;
+	}
+
+	public void addNoteOnOff(final int midiNote, final long start, final long end) {
+		LOGGER.debug("Adding note {} {}-{}", midiNote, start, end);
+
+		try {
+			final ShortMessage noteOn = new ShortMessage();
+			noteOn.setMessage(ShortMessage.NOTE_ON, channel, midiNote, 64);
+			messages.add(device, start, noteOn);
+
+			final ShortMessage noteOff = new ShortMessage();
+			noteOff.setMessage(ShortMessage.NOTE_OFF, channel, midiNote, 0);
+			messages.add(device, end, noteOff);
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not play note", e);
+		}
+	}
+
+	@Override
+	public void visitRest(final Rest rest) {
+		timestamp += computeDuration(rest.getDuration());
+	}
+
+	public long computeDuration(final Duration itemDuration) {
+		final long num;
+		final long den;
+		switch (itemDuration.getDotted()) {
+		case 0:
+			den = itemDuration.getTupletDivisor();
+			if (den == 1) {
+				num = 1;
+			} else {
+				num = Long.highestOneBit(den - 1);
+			}
+			break;
+		case 1:
+			num = 3;
+			den = 2;
+			break;
+		case 2:
+			num = 7;
+			den = 4;
+			break;
+		default:
+			throw new IllegalStateException("unexpected dotted value");
+		}
+
+		return getDuration(itemDuration.getDuration(), num, den);
+	}
+
+	public long getDuration(final NoteDuration noteDuration, final long num, final long den) {
+		final long duration = switch (noteDuration) {
+		case WHOLE -> MusicalEvent.DURATION_WHOLE * num / den;
+		case HALF -> MusicalEvent.DURATION_HALF * num / den;
+		case QUARTER -> MusicalEvent.DURATION_QUARTER * num / den;
+		case EIGHTH -> MusicalEvent.DURATION_EIGHTH * num / den;
+		case SIXTEENTH -> MusicalEvent.DURATION_SIXTEENTH * num / den;
+		case THIRTY_SECOND -> MusicalEvent.DURATION_THIRTY_SECOND * num / den;
+		case SIXTY_FOURTH -> MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
+		default -> throw new IllegalStateException("unexpected duration");
+		};
+		return duration;
+	}
+
+	@Override
+	public void visitBar(final Bar standardBar) {
+		barKeySignature.copy(keySignature);
+	}
+
+	@Override
+	public void visitMultiRestBar(final MultiRestBar multiRestStartBar) {
+		timestamp += multiRestStartBar.getBarCount() * barLength;
+	}
+
+	@Override
+	public void visitTimeSignature(final TimeSignature timeSignature) {
+		barLength = timeSignature.getBeats() * getDuration(timeSignature.getBeatValue(), 1, 1);
+	}
+
+	@Override
+	public void visitChord(final Chord chord) {
+		if (chord.isMuted()) {
+			return;
+		}
+		final long duration = computeDuration(chord.getDuration());
+		final long start = timestamp;
+		final long end = start + duration - 1;
+
+		final int n = chord.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
+					chord.getAccidental(i));
+			addNoteOnOff(midiNote, start, end);
+		}
+
+		if (chord.getDuration2() == null) {
+			timestamp = end;
+		} else {
+			final long duration2 = computeDuration(chord.getDuration2());
+			final long end2 = start + duration2;
+
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
+						chord.getAccidental2(i));
+				addNoteOnOff(midiNote, start, end2);
+			}
+
+			timestamp = end < end2 ? end : end2;
+		}
+	}
+
+}

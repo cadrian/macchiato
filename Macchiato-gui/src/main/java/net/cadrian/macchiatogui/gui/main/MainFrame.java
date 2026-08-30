@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.main;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
@@ -34,6 +35,7 @@ import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.Box;
 import javax.swing.InputMap;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -63,6 +65,8 @@ import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.menu.ToolsActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
+import net.cadrian.macchiatogui.midi.player.Player;
+import net.cadrian.macchiatogui.midi.player.ScorePlayer;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -83,6 +87,8 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
 	private final ToggleIconButton layeringMode;
+	private final PlayPauseButton playPauseButton;
+	private final JButton stopButton;
 
 	private class FileActionsImpl implements FileActions {
 
@@ -263,6 +269,127 @@ public class MainFrame extends JFrame {
 		}
 	}
 
+	private static class PlayPauseButton extends JToggleButton {
+
+		private static final long serialVersionUID = 40034776509451848L;
+
+		private static final String SYMBOL_PLAY = "\u23F5"; // ⏵
+		private static final String SYMBOL_PAUSE = "\u23F8"; // ⏸
+		private static final String SYMBOL_STOP = "\u23F9"; // ⏹
+
+		public enum State {
+			STOPPED, PLAYING, PAUSED
+		}
+
+		private State currentState = State.STOPPED;
+		private final JButton stopButton;
+		private final ApplicationContext context;
+
+		private ScorePlayer scorePlayer;
+		private Player player;
+
+		public PlayPauseButton(final ApplicationContext context) {
+			super(SYMBOL_PLAY);
+
+			this.context = context;
+
+			stopButton = new JButton(SYMBOL_STOP);
+			stopButton.setEnabled(false);
+
+			setFont(new Font("Dialog", Font.PLAIN, 16));
+			stopButton.setFont(new Font("Dialog", Font.PLAIN, 16));
+
+			setFocusable(false);
+			setFocusPainted(false);
+			stopButton.setFocusable(false);
+
+			addActionListener(e -> {
+				switch (currentState) {
+				case STOPPED:
+				case PAUSED:
+					setState(State.PLAYING);
+					onPlay();
+					break;
+
+				case PLAYING:
+					setState(State.PAUSED);
+					onPause();
+					break;
+				}
+			});
+
+			stopButton.addActionListener(e -> {
+				if (currentState != State.STOPPED) {
+					setState(State.STOPPED);
+					onStop();
+				}
+			});
+		}
+
+		/**
+		 * Met à jour l'état UI (icône, sélection, état du bouton Stop).
+		 */
+		public void setState(final State newState) {
+			currentState = newState;
+
+			switch (newState) {
+			case PLAYING:
+				setSelected(true);
+				setText(SYMBOL_PAUSE);
+				setToolTipText("Pause");
+				stopButton.setEnabled(true);
+				break;
+
+			case PAUSED:
+				setSelected(true); // Says selected during pause
+				setText(SYMBOL_PLAY);
+				setToolTipText("Play");
+				stopButton.setEnabled(true);
+				break;
+
+			case STOPPED:
+				setSelected(false); // Unselected on stop
+				setText(SYMBOL_PLAY);
+				setToolTipText("Play");
+				stopButton.setEnabled(false);
+				break;
+			}
+		}
+
+		public JButton getStopButton() {
+			return stopButton;
+		}
+
+		private void onPlay() {
+			if (scorePlayer == null) {
+				return;
+			}
+			player = scorePlayer.getPlayer(context, stopButton::doClick);
+			player.play();
+		}
+
+		private void onPause() {
+			if (player != null) {
+				player.pause();
+			}
+		}
+
+		private void onStop() {
+			if (player != null) {
+				player.stop();
+				player = null;
+			}
+		}
+
+		public void setScore(final Score score) {
+			if (player != null) {
+				player.stop();
+				player = null;
+			}
+			scorePlayer = score == null ? null : new ScorePlayer(score);
+		}
+	}
+
 	/**
 	 * Akin to JSeparator
 	 */
@@ -338,6 +465,15 @@ public class MainFrame extends JFrame {
 		muteStaff.addActionListener(refreshEditorAction);
 		muteStaff.setFocusable(false);
 		tools.add(muteStaff);
+
+		tools.add(new ToolSeparator());
+
+		playPauseButton = new PlayPauseButton(context);
+		stopButton = playPauseButton.getStopButton();
+		playPauseButton.setEnabled(false);
+		tools.add(playPauseButton);
+		tools.add(stopButton);
+
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
 
@@ -351,6 +487,8 @@ public class MainFrame extends JFrame {
 				viewerMode.setEnabled(true);
 				layeringMode.setEnabled(true);
 				muteStaff.setEnabled(true);
+				playPauseButton.setEnabled(true);
+				playPauseButton.setScore(editor.getScore());
 				currentEditor.set(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
@@ -361,6 +499,11 @@ public class MainFrame extends JFrame {
 				layeringMode.setEnabled(false);
 				muteStaff.setSelected(false);
 				muteStaff.setEnabled(false);
+				playPauseButton.setSelected(false);
+				playPauseButton.setScore(null);
+				playPauseButton.setEnabled(false);
+				stopButton.setSelected(false);
+				stopButton.setEnabled(false);
 				currentEditor.set(null);
 			}
 		});
@@ -401,6 +544,8 @@ public class MainFrame extends JFrame {
 
 		// 4. Map the key string to an action key
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "toggleViewerMode");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "playPauseScore");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0), "stopScore");
 
 		// 5. Assign the logic to the action key
 		actionMap.put("toggleViewerMode", new AbstractAction() {
@@ -415,6 +560,22 @@ public class MainFrame extends JFrame {
 				}
 			}
 		});
+		actionMap.put("playPauseScore", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				if (playPauseButton.isEnabled()) {
+					playPauseButton.doClick();
+				}
+			}
+		});
+		actionMap.put("stopScore", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				if (stopButton.isEnabled()) {
+					stopButton.doClick();
+				}
+			}
+		});
 	}
 
 	private void closeApplication() {
@@ -425,7 +586,7 @@ public class MainFrame extends JFrame {
 	}
 
 	private ScoreEditor createEditor(final String title, final Score score) {
-		final ScoreEditor result = new ScoreEditor(title, context, menubar);
+		final ScoreEditor result = new ScoreEditor(title, score, context, menubar);
 
 		result.lockCompute();
 
@@ -433,10 +594,6 @@ public class MainFrame extends JFrame {
 		noteEditorPanel.setLayout(new BorderLayout());
 		final JScrollPane noteEditorScroll = new JScrollPane(result);
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
-
-		if (score != null) {
-			new NoteEditorBuider(context, result).fillEditor(score);
-		}
 
 		addTab(title, noteEditorPanel);
 

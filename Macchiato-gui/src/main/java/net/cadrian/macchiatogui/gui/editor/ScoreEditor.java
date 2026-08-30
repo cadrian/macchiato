@@ -44,12 +44,15 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.FileMenu;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.nwc.model.Score;
 
 public class ScoreEditor extends JComponent implements Scrollable {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreEditor.class);
 
 	private static final long serialVersionUID = 4176582520170180662L;
+
+	private final Score score;
 
 	private final StaffHeader staffHeader;
 	private final List<StaffEditor> staves = new ArrayList<>();
@@ -90,9 +93,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	}
 
-	public ScoreEditor(final String name, final ApplicationContext context, final MainMenuBar menubar) {
+	public ScoreEditor(final String name, final Score score, final ApplicationContext context,
+			final MainMenuBar menubar) {
 		this.context = context;
+		this.score = score;
 		keyActions = new KeyActionsImpl();
+
+		if (score != null) {
+			new NoteEditorBuider(context, this).fillEditor(score);
+		}
 
 		setName(name);
 		setLayout(null);
@@ -121,6 +130,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				fileMenu.getSaveAsItem().setEnabled(true);
 			}
 		});
+	}
+
+	public Score getScore() {
+		return score;
 	}
 
 	private void setFocusedStaff(final int index) {
