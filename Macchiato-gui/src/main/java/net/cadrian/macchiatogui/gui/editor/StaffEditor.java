@@ -20,7 +20,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Stroke;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -62,6 +64,7 @@ public class StaffEditor {
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
+	private final Set<MusicalElement> playingElements = new HashSet<>();
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
@@ -348,6 +351,23 @@ public class StaffEditor {
 
 	public void setIndex(final int index) {
 		this.index = index;
+	}
+
+	void playingAt(final long time) {
+		// TODO optimize: no need to look at elements before time
+		for (MusicalElement element : elements) {
+			if (element.playAt(time)) {
+				playingElements.add(element);
+			}else {
+				playingElements.remove(element);
+			}
+		}
+	}
+
+	void stopPlaying() {
+		for (MusicalElement element : playingElements) {
+			element.stopPlaying();
+		}
 	}
 
 }

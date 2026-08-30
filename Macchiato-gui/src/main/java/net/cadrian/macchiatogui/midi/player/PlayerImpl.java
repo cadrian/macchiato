@@ -32,6 +32,7 @@ import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.midi.MidiDriver;
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 import net.cadrian.macchiatogui.midi.MidiPortInfo;
+import net.cadrian.macchiatogui.midi.player.ScorePlayer.Listener;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
@@ -48,7 +49,7 @@ class PlayerImpl implements Player {
 
 	private final AtomicReference<State> state = new AtomicReference<>(State.STOPPED);
 
-	PlayerImpl(final ApplicationContext context, final Score score, final Runnable onFinished) {
+	PlayerImpl(final ApplicationContext context, final Score score, final Listener listener) {
 		midiDevices = openMidiOutputDevices(context);
 		if (midiDevices == null) {
 			messages = null;
@@ -83,7 +84,7 @@ class PlayerImpl implements Player {
 
 		// LOGGER.debug("Messages: {}", messages);
 
-		runner = new Thread(new PlayerLoop(state, messages, onFinished));
+		runner = new Thread(new PlayerLoop(state, messages, listener));
 		runner.setDaemon(true);
 		runner.start();
 	}

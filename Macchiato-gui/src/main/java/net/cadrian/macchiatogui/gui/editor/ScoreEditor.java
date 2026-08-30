@@ -317,4 +317,19 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return changed;
 	}
 
+	public void playingAt(final long time) {
+		for (final StaffEditor staff : staves) {
+			staff.playingAt(time);
+		}
+		// TODO make the playing notes visible in the scroll pane
+		SwingUtilities.invokeLater(this::repaint);
+	}
+
+	public void stopPlaying() {
+		for (final StaffEditor staff : staves) {
+			staff.stopPlaying();
+		}
+		SwingUtilities.invokeLater(this::repaint);
+	}
+
 }

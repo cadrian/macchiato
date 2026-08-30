@@ -34,6 +34,16 @@ abstract class AbstractTimelessMusicalElement extends AbstractMusicalElement {
 	}
 
 	@Override
+	public boolean playAt(final long time) {
+		return false;
+	}
+
+	@Override
+	public void stopPlaying() {
+		// nothing
+	}
+
+	@Override
 	public String toString() {
 		return "AbstractTimelessMusicalElement [toString()=" + super.toString() + "]";
 	}

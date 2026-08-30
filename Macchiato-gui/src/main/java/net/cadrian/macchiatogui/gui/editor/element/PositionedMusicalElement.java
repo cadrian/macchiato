@@ -40,6 +40,7 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
+import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
@@ -146,7 +147,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final ScoreDrawContext sdc) {
 		refreshLayout(zoom);
 
-		final Color color = getColor();
+		final Color color = isPlaying() ? ThemeColor.PLAY_HIGHLIGHT.getColor() : getColor();
 		if (color != null) {
 			// one of the highlight colors
 			g2.setColor(color);

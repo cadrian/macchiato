@@ -21,6 +21,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiatogui.midi.player.ScorePlayer.Listener;
+
 /**
  * The actual score player, running in a dedicated Thread. Final objects are
  * shared with {@link PlayerImpl}
@@ -33,7 +35,7 @@ class PlayerLoop implements Runnable {
 
 	private final AtomicReference<State> state;
 	private final MidiMessages messages;
-	private final Runnable onFinished;
+	private final Listener listener;
 
 	private Iterator<Long> timestamps;
 
@@ -42,10 +44,10 @@ class PlayerLoop implements Runnable {
 	private long pauseTime;
 	private long nextTimestamp;
 
-	PlayerLoop(final AtomicReference<State> state, final MidiMessages messages, final Runnable onFinished) {
+	PlayerLoop(final AtomicReference<State> state, final MidiMessages messages, final Listener listener) {
 		this.state = state;
 		this.messages = messages;
-		this.onFinished = onFinished;
+		this.listener = listener;
 	}
 
 	@Override
@@ -100,8 +102,8 @@ class PlayerLoop implements Runnable {
 						LOGGER.debug("Next events timestamp: {} -- next time: {}", nextTimestamp, nextTime);
 					} else {
 						LOGGER.debug("No more events");
-						if (onFinished != null) {
-							onFinished.run();
+						if (listener != null) {
+							listener.onFinished();
 						}
 						synchronized (this.state) {
 							this.state.set(State.STOPPED);
@@ -144,8 +146,12 @@ class PlayerLoop implements Runnable {
 						final long drift = System.currentTimeMillis() - nextTimestamp;
 						LOGGER.debug("drift={}", drift);
 
+						if (listener != null) {
+							listener.onEvent(next);
+						}
+
 						for (final DeviceMessage message : messages.getDeviceMessages(next)) {
-							LOGGER.debug("Sending message: {}", message);
+							// LOGGER.debug("Sending message: {}", message);
 							message.device().send(message.message());
 						}
 						// start += drift; // TODO see if it is a good idea or not

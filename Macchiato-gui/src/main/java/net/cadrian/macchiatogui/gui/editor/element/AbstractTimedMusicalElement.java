@@ -20,6 +20,7 @@ import net.cadrian.macchiatogui.nwc.model.Visibility;
 abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
 
 	private long duration;
+	private boolean playing;
 
 	protected AbstractTimedMusicalElement(final long startTime, final String color, final Visibility visibility) {
 		super(startTime, color, visibility);
@@ -32,6 +33,21 @@ abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
 
 	protected void setDuration(final long duration) {
 		this.duration = duration;
+	}
+
+	@Override
+	public boolean playAt(final long time) {
+		playing = time >= getStartTime() && time < getStartTime() + duration;
+		return playing;
+	}
+
+	@Override
+	public void stopPlaying() {
+		playing = false;
+	}
+
+	protected boolean isPlaying() {
+		return playing;
 	}
 
 	@Override

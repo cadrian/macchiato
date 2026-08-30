@@ -34,4 +34,8 @@ public interface MusicalElement extends MusicalEvent {
 
 	boolean isVisible();
 
+	boolean playAt(long time);
+
+	void stopPlaying();
+
 }

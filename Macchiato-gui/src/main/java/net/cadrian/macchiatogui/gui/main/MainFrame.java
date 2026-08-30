@@ -18,7 +18,6 @@ package net.cadrian.macchiatogui.gui.main;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
@@ -65,8 +64,6 @@ import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.menu.ToolsActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
-import net.cadrian.macchiatogui.midi.player.Player;
-import net.cadrian.macchiatogui.midi.player.ScorePlayer;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -269,127 +266,6 @@ public class MainFrame extends JFrame {
 		}
 	}
 
-	private static class PlayPauseButton extends JToggleButton {
-
-		private static final long serialVersionUID = 40034776509451848L;
-
-		private static final String SYMBOL_PLAY = "\u23F5"; // ⏵
-		private static final String SYMBOL_PAUSE = "\u23F8"; // ⏸
-		private static final String SYMBOL_STOP = "\u23F9"; // ⏹
-
-		public enum State {
-			STOPPED, PLAYING, PAUSED
-		}
-
-		private State currentState = State.STOPPED;
-		private final JButton stopButton;
-		private final ApplicationContext context;
-
-		private ScorePlayer scorePlayer;
-		private Player player;
-
-		public PlayPauseButton(final ApplicationContext context) {
-			super(SYMBOL_PLAY);
-
-			this.context = context;
-
-			stopButton = new JButton(SYMBOL_STOP);
-			stopButton.setEnabled(false);
-
-			setFont(new Font("Dialog", Font.PLAIN, 16));
-			stopButton.setFont(new Font("Dialog", Font.PLAIN, 16));
-
-			setFocusable(false);
-			setFocusPainted(false);
-			stopButton.setFocusable(false);
-
-			addActionListener(e -> {
-				switch (currentState) {
-				case STOPPED:
-				case PAUSED:
-					setState(State.PLAYING);
-					onPlay();
-					break;
-
-				case PLAYING:
-					setState(State.PAUSED);
-					onPause();
-					break;
-				}
-			});
-
-			stopButton.addActionListener(e -> {
-				if (currentState != State.STOPPED) {
-					setState(State.STOPPED);
-					onStop();
-				}
-			});
-		}
-
-		/**
-		 * Met à jour l'état UI (icône, sélection, état du bouton Stop).
-		 */
-		public void setState(final State newState) {
-			currentState = newState;
-
-			switch (newState) {
-			case PLAYING:
-				setSelected(true);
-				setText(SYMBOL_PAUSE);
-				setToolTipText("Pause");
-				stopButton.setEnabled(true);
-				break;
-
-			case PAUSED:
-				setSelected(true); // Says selected during pause
-				setText(SYMBOL_PLAY);
-				setToolTipText("Play");
-				stopButton.setEnabled(true);
-				break;
-
-			case STOPPED:
-				setSelected(false); // Unselected on stop
-				setText(SYMBOL_PLAY);
-				setToolTipText("Play");
-				stopButton.setEnabled(false);
-				break;
-			}
-		}
-
-		public JButton getStopButton() {
-			return stopButton;
-		}
-
-		private void onPlay() {
-			if (scorePlayer == null) {
-				return;
-			}
-			player = scorePlayer.getPlayer(context, stopButton::doClick);
-			player.play();
-		}
-
-		private void onPause() {
-			if (player != null) {
-				player.pause();
-			}
-		}
-
-		private void onStop() {
-			if (player != null) {
-				player.stop();
-				player = null;
-			}
-		}
-
-		public void setScore(final Score score) {
-			if (player != null) {
-				player.stop();
-				player = null;
-			}
-			scorePlayer = score == null ? null : new ScorePlayer(score);
-		}
-	}
-
 	/**
 	 * Akin to JSeparator
 	 */
@@ -488,7 +364,7 @@ public class MainFrame extends JFrame {
 				layeringMode.setEnabled(true);
 				muteStaff.setEnabled(true);
 				playPauseButton.setEnabled(true);
-				playPauseButton.setScore(editor.getScore());
+				playPauseButton.setScoreEditor(editor);
 				currentEditor.set(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
@@ -500,7 +376,7 @@ public class MainFrame extends JFrame {
 				muteStaff.setSelected(false);
 				muteStaff.setEnabled(false);
 				playPauseButton.setSelected(false);
-				playPauseButton.setScore(null);
+				playPauseButton.setScoreEditor(null);
 				playPauseButton.setEnabled(false);
 				stopButton.setSelected(false);
 				stopButton.setEnabled(false);

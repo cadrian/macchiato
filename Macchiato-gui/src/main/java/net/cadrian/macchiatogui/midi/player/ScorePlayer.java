@@ -23,14 +23,20 @@ import net.cadrian.macchiatogui.nwc.model.Score;
  */
 public class ScorePlayer {
 
+	public interface Listener {
+		void onEvent(long time);
+
+		void onFinished();
+	}
+
 	private final Score score;
 
 	public ScorePlayer(final Score score) {
 		this.score = score;
 	}
 
-	public Player getPlayer(final ApplicationContext context, final Runnable onFinished) {
-		return new PlayerImpl(context, score, onFinished);
+	public Player getPlayer(final ApplicationContext context, final Listener listener) {
+		return new PlayerImpl(context, score, listener);
 	}
 
 }
