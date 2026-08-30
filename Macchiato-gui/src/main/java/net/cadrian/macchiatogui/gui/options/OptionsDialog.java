@@ -51,6 +51,14 @@ public class OptionsDialog extends JDialog {
 		final MidiOptionsPanel midiOptionsPanel = new MidiOptionsPanel(context);
 		final RecordOptionsPanel recordOptionsPanel = new RecordOptionsPanel(context);
 
+		colorOptionsPanel.load();
+		editorOptionsPanel.load();
+		fileOptionsPanel.load();
+		foldersOptionsPanel.load();
+		importOptionsPanel.load();
+		midiOptionsPanel.load();
+		recordOptionsPanel.load();
+
 		final JTabbedPane tabs = new JTabbedPane();
 		tabs.addTab("Color", colorOptionsPanel);
 		tabs.addTab("Editor", editorOptionsPanel);

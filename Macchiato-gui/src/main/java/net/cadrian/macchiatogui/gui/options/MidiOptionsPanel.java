@@ -62,6 +62,12 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		}
 	}
 
+	private final Vector<MidiDeviceName> availableDevices = new Vector<>();
+	private final Vector<MidiDeviceName> usedDevices = new Vector<>();
+
+	private final JList<MidiDeviceName> availableList;
+	private final JList<MidiDeviceName> usedList;
+
 	MidiOptionsPanel(final ApplicationContext context) {
 		super(context);
 
@@ -71,19 +77,16 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 
 		setBorder(new EmptyBorder(12, 12, 12, 12)); // Generous outer padding
 
-		final Vector<MidiDeviceName> availableDevices = new Vector<>();
 		for (final MidiPortInfo info : context.getMidiDriver().listOutputPorts()) {
 			availableDevices.add(new MidiDeviceName(info));
 		}
 		Collections.sort(availableDevices);
 
-		final Vector<MidiDeviceName> usedDevices = new Vector<>();
-
 		final JPanel availablePanel = new JPanel(new BorderLayout());
 		final JLabel availableTitle = new JLabel("Available play devices:");
 		availablePanel.add(availableTitle, BorderLayout.NORTH);
 
-		final JList<MidiDeviceName> availableList = new JList<>(availableDevices);
+		availableList = new JList<>(availableDevices);
 		availableList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		final JScrollPane availableDevicesScrollPane = new JScrollPane(availableList,
 				ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -93,7 +96,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		final JLabel usedTitle = new JLabel("Devices used by play back:");
 		usedPanel.add(usedTitle, BorderLayout.NORTH);
 
-		final JList<MidiDeviceName> usedList = new JList<>(usedDevices);
+		usedList = new JList<>(usedDevices);
 		usedList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		final JScrollPane usedDevicesScrollPane = new JScrollPane(usedList,
 				ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -114,13 +117,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 			if (index != -1) {
 				final MidiDeviceName mdn = availableDevices.remove(index);
 				usedDevices.add(mdn);
-				Collections.sort(usedDevices);
-				availableList.setListData(availableDevices);
-				usedList.setListData(usedDevices);
-				availableList.revalidate();
-				usedList.revalidate();
-				availableList.repaint();
-				usedList.repaint();
+				refreshDeviceLists();
 
 				// Prepare save
 				addOptionSaver((final ApplicationOptions options) -> {
@@ -136,13 +133,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 			if (index != -1) {
 				final MidiDeviceName mdn = usedDevices.remove(index);
 				availableDevices.add(mdn);
-				Collections.sort(availableDevices);
-				availableList.setListData(availableDevices);
-				usedList.setListData(usedDevices);
-				availableList.revalidate();
-				usedList.revalidate();
-				availableList.repaint();
-				usedList.repaint();
+				refreshDeviceLists();
 
 				// Prepare save
 				addOptionSaver((final ApplicationOptions options) -> {
@@ -187,10 +178,35 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 
 	}
 
+	private void refreshDeviceLists() {
+		Collections.sort(availableDevices);
+		Collections.sort(usedDevices);
+
+		availableList.setListData(availableDevices);
+		usedList.setListData(usedDevices);
+		availableList.revalidate();
+		usedList.revalidate();
+		availableList.repaint();
+		usedList.repaint();
+	}
+
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
-		// TODO Auto-generated method stub
+		final String[] devices = options.getCollection(ApplicationOptions.USED_MIDI_DEVICES);
+		if (devices != null) {
+			for (final String device : devices) {
+				for (int i = 0; i < availableDevices.size(); i++) {
+					final MidiDeviceName d = availableDevices.get(i);
+					if (d.toString().equalsIgnoreCase(device)) {
+						availableDevices.remove(i);
+						usedDevices.add(d);
+						break;
+					}
+				}
+			}
 
+			refreshDeviceLists();
+		}
 	}
 
 }
