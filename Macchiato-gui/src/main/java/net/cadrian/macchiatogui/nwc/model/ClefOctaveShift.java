@@ -20,8 +20,9 @@ import java.util.Map;
 
 public enum ClefOctaveShift {
 
-	NONE("None"), OCTAVE_DOWN("Octave Down"), OCTAVE_UP("Octave Up");
+	NONE(0, "None"), OCTAVE_DOWN(-12, "Octave Down"), OCTAVE_UP(12, "Octave Up");
 
+	final int shift;
 	final String value;
 
 	private static final Map<String, ClefOctaveShift> MAP = new HashMap<>();
@@ -35,8 +36,13 @@ public enum ClefOctaveShift {
 		return MAP.get(value);
 	}
 
-	ClefOctaveShift(final String value) {
+	ClefOctaveShift(final int shift, final String value) {
+		this.shift = shift;
 		this.value = value;
+	}
+
+	public int getShift() {
+		return shift;
 	}
 
 }

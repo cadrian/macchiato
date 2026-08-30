@@ -15,8 +15,6 @@
  */
 package net.cadrian.macchiatogui.midi.javax;
 
-import java.io.Closeable;
-
 import javax.sound.midi.MidiDevice;
 import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Receiver;
@@ -24,7 +22,7 @@ import javax.sound.midi.Transmitter;
 
 import net.cadrian.macchiatogui.midi.MidiInputDevice;
 
-class JavaxMidiInputDevice implements MidiInputDevice, Closeable {
+class JavaxMidiInputDevice implements MidiInputDevice {
 
 	private final MidiDevice device;
 	private final Transmitter transmitter;

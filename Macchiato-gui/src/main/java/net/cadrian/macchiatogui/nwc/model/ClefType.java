@@ -20,8 +20,9 @@ import java.util.Map;
 
 public enum ClefType {
 
-	TREBLE("Treble"), BASS("Bass"), ALTO("Alto"), TENOR("Tenor"), PERCUSSION("Percussion");
+	TREBLE(71, "Treble"), BASS(22, "Bass"), ALTO(28, "Alto"), TENOR(26, "Tenor"), PERCUSSION(71, "Percussion");
 
+	final int positionZero;
 	final String value;
 
 	private static final Map<String, ClefType> MAP = new HashMap<>();
@@ -35,8 +36,13 @@ public enum ClefType {
 		return MAP.get(value);
 	}
 
-	ClefType(final String value) {
+	ClefType(int positionZero, final String value) {
+		this.positionZero = positionZero;
 		this.value = value;
+	}
+
+	public int getPositionZero() {
+		return positionZero;
 	}
 
 }

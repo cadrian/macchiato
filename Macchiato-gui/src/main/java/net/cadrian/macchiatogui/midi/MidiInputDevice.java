@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiatogui.midi;
 
-public interface MidiInputDevice {
+import java.io.Closeable;
+
+public interface MidiInputDevice extends Closeable {
 
 }

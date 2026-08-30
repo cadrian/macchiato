@@ -15,16 +15,16 @@
  */
 package net.cadrian.macchiatogui.midi.javax;
 
-import java.io.Closeable;
 import java.io.IOException;
 
 import javax.sound.midi.MidiDevice;
+import javax.sound.midi.MidiMessage;
 import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Receiver;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 
-class JavaxMidiOutputDevice implements MidiOutputDevice, Closeable {
+class JavaxMidiOutputDevice implements MidiOutputDevice {
 
 	private final MidiDevice device;
 	private final Receiver receiver;
@@ -35,6 +35,13 @@ class JavaxMidiOutputDevice implements MidiOutputDevice, Closeable {
 			device.open();
 		}
 		receiver = device.getReceiver();
+	}
+
+	@Override
+	public void send(final MidiMessage... messages) {
+		for (final MidiMessage message : messages) {
+			receiver.send(message, -1L);
+		}
 	}
 
 	@Override

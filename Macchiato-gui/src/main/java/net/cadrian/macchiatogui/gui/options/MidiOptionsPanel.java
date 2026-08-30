@@ -41,7 +41,7 @@ import net.cadrian.macchiatogui.midi.MidiPortInfo;
 class MidiOptionsPanel extends AbstractOptionsPanel {
 
 	private static final long serialVersionUID = -8652674287584258602L;
-	
+
 	private static final Logger LOGGER = LoggerFactory.getLogger(MidiOptionsPanel.class);
 
 	private static final class MidiDeviceName implements Comparable<MidiDeviceName> {
@@ -125,7 +125,8 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 				// Prepare save
 				addOptionSaver((final ApplicationOptions options) -> {
 					LOGGER.debug("Adding used device: {}", mdn.toString());
-					options.setCollection("UsedMidiDevices", usedDevices.stream().map(Object::toString).toList());
+					options.setCollection(ApplicationOptions.USED_MIDI_DEVICES,
+							usedDevices.stream().map(Object::toString).toList());
 				});
 			}
 		});
@@ -146,7 +147,8 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 				// Prepare save
 				addOptionSaver((final ApplicationOptions options) -> {
 					LOGGER.debug("Removing used device: {}", mdn.toString());
-					options.setCollection("UsedMidiDevices", usedDevices.stream().map(Object::toString).toList());
+					options.setCollection(ApplicationOptions.USED_MIDI_DEVICES,
+							usedDevices.stream().map(Object::toString).toList());
 				});
 			}
 		});

@@ -20,8 +20,9 @@ import java.util.Map;
 
 public enum Accidental {
 
-	NATURAL("n"), SHARP("#"), FLAT("b"), DOUBLE_SHARP("x"), DOUBLE_FLAT("v");
+	NATURAL(0, "n"), SHARP(1, "#"), FLAT(-1, "b"), DOUBLE_SHARP(2, "x"), DOUBLE_FLAT(-2, "v");
 
+	final int alteration;
 	final String value;
 
 	private static final Map<String, Accidental> MAP = new HashMap<>();
@@ -35,8 +36,13 @@ public enum Accidental {
 		return MAP.get(value);
 	}
 
-	Accidental(final String value) {
+	Accidental(final int alteration, final String value) {
+		this.alteration = alteration;
 		this.value = value;
+	}
+
+	public int getAlteration() {
+		return alteration;
 	}
 
 }

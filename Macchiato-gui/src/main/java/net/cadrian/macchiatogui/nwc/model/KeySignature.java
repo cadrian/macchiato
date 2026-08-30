@@ -29,6 +29,20 @@ public class KeySignature extends VisibleElement {
 	public KeySignature() {
 	}
 
+	public KeySignature(final KeySignature copy) {
+		copy(copy);
+	}
+
+	public void copy(final KeySignature copy) {
+		b = copy.b;
+		e = copy.e;
+		a = copy.a;
+		d = copy.d;
+		g = copy.g;
+		f = copy.f;
+		tonic = copy.tonic;
+	}
+
 	@Override
 	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitKeySignature(this);
@@ -45,6 +59,34 @@ public class KeySignature extends VisibleElement {
 		case 'F', 'f' -> f;
 		default -> throw new IllegalArgumentException("Invalid key: " + key);
 		};
+	}
+
+	public void set(final char key, final Accidental acc) {
+		switch (key) {
+		case 'B', 'b':
+			b = acc;
+			break;
+		case 'E', 'e':
+			e = acc;
+			break;
+		case 'A', 'a':
+			a = acc;
+			break;
+		case 'D', 'd':
+			d = acc;
+			break;
+		case 'G', 'g':
+			g = acc;
+			break;
+		case 'C', 'c':
+			c = acc;
+			break;
+		case 'F', 'f':
+			f = acc;
+			break;
+		default:
+			throw new IllegalArgumentException("Invalid key: " + key);
+		}
 	}
 
 	public Accidental getB() {

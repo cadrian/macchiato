@@ -15,8 +15,14 @@
  */
 package net.cadrian.macchiatogui.midi;
 
-public interface MidiOutputDevice {
+import java.io.Closeable;
+
+import javax.sound.midi.MidiMessage;
+
+public interface MidiOutputDevice extends Closeable {
 
 	String getName();
+
+	void send(final MidiMessage... messages);
 
 }

@@ -36,6 +36,9 @@ public class ApplicationOptions {
 	}
 
 	private static final Path configDirectory;
+
+	public static final String USED_MIDI_DEVICES = "UsedMidiDevices";
+
 	static {
 		final Path configRootDirectory;
 		final String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
