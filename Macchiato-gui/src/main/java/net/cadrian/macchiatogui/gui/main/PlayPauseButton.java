@@ -1,3 +1,18 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
 package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.Font;
@@ -5,14 +20,20 @@ import java.awt.Font;
 import javax.swing.JButton;
 import javax.swing.JToggleButton;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.midi.player.Player;
+import net.cadrian.macchiatogui.midi.player.PlayerException;
 import net.cadrian.macchiatogui.midi.player.ScorePlayer;
 
 class PlayPauseButton extends JToggleButton {
 
 	private static final long serialVersionUID = 40034776509451848L;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(PlayPauseButton.class);
 
 	private static final String SYMBOL_PLAY = "\u23F5"; // ⏵
 	private static final String SYMBOL_PAUSE = "\u23F8"; // ⏸
@@ -50,12 +71,24 @@ class PlayPauseButton extends JToggleButton {
 			case STOPPED:
 			case PAUSED:
 				setState(State.PLAYING);
-				onPlay();
+				try {
+					onPlay();
+				} catch (PlayerException e1) {
+					LOGGER.error("Player play error", e1);
+					// TODO error dialog
+					setState(State.STOPPED);
+				}
 				break;
 
 			case PLAYING:
 				setState(State.PAUSED);
-				onPause();
+				try {
+					onPause();
+				} catch (PlayerException e1) {
+					LOGGER.error("Player pause error", e1);
+					// TODO error dialog? I think it should not happen
+					setState(State.STOPPED);
+				}
 				break;
 			}
 		});
@@ -63,7 +96,11 @@ class PlayPauseButton extends JToggleButton {
 		stopButton.addActionListener(e -> {
 			if (currentState != State.STOPPED) {
 				setState(State.STOPPED);
-				onStop();
+				try {
+					onStop();
+				} catch (PlayerException e1) {
+					LOGGER.warn("Ignoring player stop error", e1);
+				}
 			}
 		});
 	}
@@ -102,7 +139,7 @@ class PlayPauseButton extends JToggleButton {
 		return stopButton;
 	}
 
-	private void onPlay() {
+	private void onPlay() throws PlayerException {
 		if (scorePlayer == null) {
 			return;
 		}
@@ -118,17 +155,18 @@ class PlayPauseButton extends JToggleButton {
 			public void onEvent(final long time) {
 				editor.playingAt(time);
 			}
+
 		});
 		player.play();
 	}
 
-	private void onPause() {
+	private void onPause() throws PlayerException {
 		if (player != null) {
 			player.pause();
 		}
 	}
 
-	private void onStop() {
+	private void onStop() throws PlayerException {
 		if (player != null) {
 			player.stop();
 			player = null;
@@ -137,7 +175,11 @@ class PlayPauseButton extends JToggleButton {
 
 	public void setScoreEditor(final ScoreEditor editor) {
 		if (player != null) {
-			player.stop();
+			try {
+				player.stop();
+			} catch (PlayerException e) {
+				LOGGER.warn("Ignoring previous player error", e);
+			}
 			player = null;
 		}
 		this.editor = editor;

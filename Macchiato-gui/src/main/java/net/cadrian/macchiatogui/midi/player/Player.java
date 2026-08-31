@@ -23,10 +23,10 @@ import java.io.Closeable;
  */
 public interface Player extends Closeable {
 
-	void play();
+	void play() throws PlayerException;
 
-	void pause();
+	void pause() throws PlayerException;
 
-	void stop();
+	void stop() throws PlayerException;
 
 }

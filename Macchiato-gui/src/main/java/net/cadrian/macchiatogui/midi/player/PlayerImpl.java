@@ -49,12 +49,10 @@ class PlayerImpl implements Player {
 
 	private final AtomicReference<State> state = new AtomicReference<>(State.STOPPED);
 
-	PlayerImpl(final ApplicationContext context, final Score score, final Listener listener) {
+	PlayerImpl(final ApplicationContext context, final Score score, final Listener listener) throws PlayerException {
 		midiDevices = openMidiOutputDevices(context);
 		if (midiDevices == null) {
-			messages = null;
-			runner = null;
-			return;
+			throw new PlayerException("No MIDI devices");
 		}
 
 		messages = new MidiMessages();
@@ -66,9 +64,8 @@ class PlayerImpl implements Player {
 			final StaffProperties staffProperties = staff.getProperties();
 			final int deviceIndex = staffProperties.getDevice();
 			if (deviceIndex < 0 || deviceIndex >= midiDevices.size()) {
-				LOGGER.info("No device {} for staff {}", deviceIndex, staffIndex);
-				runner = null;
-				return;
+				LOGGER.error("No device {} for staff {}", deviceIndex, staffIndex);
+				throw new PlayerException("Missing device " + deviceIndex + " for staff " + staffIndex);
 			}
 			player.setChannel(staffProperties.getChannel());
 			final MidiOutputDevice device = midiDevices.get(deviceIndex);
@@ -104,7 +101,7 @@ class PlayerImpl implements Player {
 	}
 
 	@Override
-	public void play() {
+	public void play() throws PlayerException {
 		switch (state.get()) {
 		case PAUSED:
 			setAndWaitState(State.RESUMING, State.PLAYING);
@@ -113,7 +110,7 @@ class PlayerImpl implements Player {
 			setAndWaitState(State.STARTING, State.PLAYING);
 			break;
 		default:
-			// wrong state
+			throw new PlayerException("Wrong state: " + state);
 		}
 	}
 
@@ -129,7 +126,7 @@ class PlayerImpl implements Player {
 	}
 
 	@Override
-	public void stop() {
+	public void stop() throws PlayerException {
 		switch (state.get()) {
 		case PLAYING:
 		case PAUSED:
@@ -141,7 +138,7 @@ class PlayerImpl implements Player {
 			}
 			break;
 		default:
-			// wrong state
+			throw new PlayerException("Wrong state: " + state);
 		}
 	}
 
@@ -153,7 +150,7 @@ class PlayerImpl implements Player {
 	}
 
 	private void sendProgramChange(final MidiMessages messages, final Staff staff,
-			final StaffProperties staffProperties, final MidiOutputDevice device) {
+			final StaffProperties staffProperties, final MidiOutputDevice device) throws PlayerException {
 		final int channel = staffProperties.getChannel();
 		final StaffInstrument staffInstrument = staff.getInstrument();
 		try {
@@ -172,15 +169,15 @@ class PlayerImpl implements Player {
 			msgPC.setMessage(ShortMessage.PROGRAM_CHANGE, channel, staffInstrument.getPatch(), 0);
 			messages.add(device, 0, msgPC);
 		} catch (final InvalidMidiDataException e) {
-			LOGGER.warn("Could not change patch", e);
+			throw new PlayerException("Could not change patch", e);
+
 		}
 	}
 
-	public List<MidiOutputDevice> openMidiOutputDevices(final ApplicationContext context) {
+	public List<MidiOutputDevice> openMidiOutputDevices(final ApplicationContext context) throws PlayerException {
 		final String[] usedDevices = context.getOptions().getCollection(ApplicationOptions.USED_MIDI_DEVICES);
 		if (usedDevices == null) {
-			LOGGER.info("No configured MIDI device");
-			return null;
+			throw new PlayerException("No configured MIDI device");
 		}
 		final List<MidiOutputDevice> midiDevices = new ArrayList<>(usedDevices.length);
 		final MidiDriver midiDriver = context.getMidiDriver();
@@ -191,8 +188,7 @@ class PlayerImpl implements Player {
 					try {
 						midiDevices.add(midiDriver.openOutput(info));
 					} catch (final MidiUnavailableException e) {
-						LOGGER.warn("Device unavailable", e);
-						return null;
+						throw new PlayerException("Device unavailable", e);
 					}
 					break;
 				}

@@ -35,7 +35,7 @@ public class ScorePlayer {
 		this.score = score;
 	}
 
-	public Player getPlayer(final ApplicationContext context, final Listener listener) {
+	public Player getPlayer(final ApplicationContext context, final Listener listener) throws PlayerException {
 		return new PlayerImpl(context, score, listener);
 	}
 
