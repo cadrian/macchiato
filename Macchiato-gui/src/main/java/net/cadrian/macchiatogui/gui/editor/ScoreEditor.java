@@ -199,6 +199,20 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	/**
+	 * Compute the maximum reminder strip width across all staves at the given viewX.
+	 */
+	int maxReminderWidth(final double viewX) {
+		int maxW = 0;
+		for (final StaffEditor staff : staves) {
+			final double w = staff.reminderWidthAt(viewX, zoom);
+			if (w > maxW) {
+				maxW = (int) Math.ceil(w);
+			}
+		}
+		return maxW;
+	}
+
 	@Override
 	protected void paintComponent(final Graphics g) {
 		final Graphics2D g2 = (Graphics2D) g.create();
@@ -257,6 +271,29 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				LOGGER.error("error drawing score", e);
 			}
 			gs.dispose();
+		}
+
+		final Rectangle visible = getVisibleRect();
+		if (visible != null) {
+			layered = false;
+			for (final StaffEditor staff : staves) {
+				final double sY = staff.getY();
+				final int sH = staff.getHeight();
+				if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
+					layered = staff.isLayeredWithNext();
+					continue;
+				}
+				if (!layered) {
+					final Graphics2D gs = (Graphics2D) g2.create();
+					try {
+						staff.drawReminderOverlay(gs, visible.x, zoom);
+					} catch (final RuntimeException e) {
+						LOGGER.error("error drawing score", e);
+					}
+					gs.dispose();
+				}
+				layered = staff.isLayeredWithNext();
+			}
 		}
 
 		g2.dispose();
@@ -435,13 +472,14 @@ public class ScoreEditor extends JComponent implements Scrollable {
 					union = PlayHighlight.union(union, dirty);
 				}
 			}
-			// Auto-scroll: if longest starter is in the jump zone (right third), scroll 2/3
+			// Auto-scroll with reminder strip inset
 			final PlayStart anchor = PlayHighlight.longest(started);
 			final Rectangle visible = getVisibleRect();
-			if (PlayHighlight.shouldJump(anchor, visible)) {
+			final int reminderW = maxReminderWidth(visible != null ? visible.x : 0);
+			if (PlayHighlight.shouldJump(anchor, visible, reminderW)) {
 				final int prefW = getPreferredSize().width;
 				final int visW = visible.width;
-				final int newViewX = PlayHighlight.advancedViewX(visible);
+				final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
 				final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
 				final java.awt.Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW, getPreferredSize().height,
 						visW, visible.height);

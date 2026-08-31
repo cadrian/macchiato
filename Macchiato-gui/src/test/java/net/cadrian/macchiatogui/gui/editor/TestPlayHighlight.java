@@ -24,6 +24,125 @@ import org.junit.Test;
 
 public class TestPlayHighlight {
 
+	// -- reminder strip width --
+
+	@Test
+	public void reminderStripWidthClefOnly() {
+		final double w = PlayHighlight.reminderStripWidth(10, 30, 0, 3);
+		Assert.assertEquals(43, w, 1e-9);
+	}
+
+	@Test
+	public void reminderStripWidthClefAndKey() {
+		final double w = PlayHighlight.reminderStripWidth(10, 30, 40, 3);
+		Assert.assertEquals(86, w, 1e-9);
+	}
+
+	@Test
+	public void reminderStripWidthNoClefNoKey() {
+		final double w = PlayHighlight.reminderStripWidth(10, 0, 0, 3);
+		Assert.assertEquals(13, w, 1e-9);
+	}
+
+	@Test
+	public void playableWidthSubtractsReminder() {
+		Assert.assertEquals(240, PlayHighlight.playableWidth(300, 60));
+	}
+
+	// -- reminder visibility --
+
+	@Test
+	public void straddlingGlyphIsStillVisible() {
+		Assert.assertFalse(PlayHighlight.glyphOffscreenLeft(10, 40, 20));
+	}
+
+	@Test
+	public void glyphFullyLeftOfViewIsOffscreen() {
+		Assert.assertTrue(PlayHighlight.glyphOffscreenLeft(10, 40, 51));
+	}
+
+	@Test
+	public void glyphRightEdgeAtViewXIsOffscreen() {
+		Assert.assertTrue(PlayHighlight.glyphOffscreenLeft(10, 40, 50));
+	}
+
+	@Test
+	public void glyphToTheRightOfViewIsVisible() {
+		Assert.assertFalse(PlayHighlight.glyphOffscreenLeft(60, 40, 50));
+	}
+
+	@Test
+	public void reminderIsShownWhenEitherGlyphIsOffscreen() {
+		Assert.assertFalse(PlayHighlight.shouldShowReminder(false, false));
+		Assert.assertTrue(PlayHighlight.shouldShowReminder(true, false));
+		Assert.assertTrue(PlayHighlight.shouldShowReminder(false, true));
+		Assert.assertTrue(PlayHighlight.shouldShowReminder(true, true));
+	}
+
+	@Test
+	public void playableWidthFloorZero() {
+		Assert.assertEquals(0, PlayHighlight.playableWidth(50, 100));
+	}
+
+	// -- jump zone with reminderW --
+
+	@Test
+	public void noJumpWhenStartInLeftPlayableTwoThirds() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertFalse(PlayHighlight.inJumpZone(100, visible, 60));
+	}
+
+	@Test
+	public void jumpUsesPlayableTwoThirds() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		// playable = 240, 2/3 = 160, reminderW = 60 → zone starts at 60+160 = 220
+		Assert.assertTrue(PlayHighlight.inJumpZone(220, visible, 60));
+		Assert.assertFalse(PlayHighlight.inJumpZone(219, visible, 60));
+	}
+
+	@Test
+	public void jumpLandsAtReminderEdge() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		final int reminderW = 60;
+		final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
+		// advancedViewX = 0 + (240*2)/3 = 160
+		Assert.assertEquals(160, newViewX);
+		// trigger note at 220 → screen x = 220 - 160 = 60 = reminderW
+		Assert.assertEquals(reminderW, 220 - newViewX);
+	}
+
+	@Test
+	public void insetAppliesEvenAtOrigin() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		final int reminderW = 60;
+		// playable = 240 even at origin
+		Assert.assertEquals(240, PlayHighlight.playableWidth(visible.width, reminderW));
+		// jump uses playable, not full width
+		final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
+		Assert.assertEquals(160, newViewX);
+	}
+
+	@Test
+	public void noJumpWhenPlayableWidthZero() {
+		final Rectangle visible = new Rectangle(0, 0, 50, 200);
+		Assert.assertFalse(PlayHighlight.inJumpZone(100, visible, 60));
+	}
+
+	@Test
+	public void shouldJumpWithReminder() {
+		final PlayHighlight.PlayStart s = new PlayHighlight.PlayStart(250, 16);
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertTrue(PlayHighlight.shouldJump(s, visible, 60));
+	}
+
+	@Test
+	public void shouldJumpFalseWhenNull() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertFalse(PlayHighlight.shouldJump(null, visible, 60));
+	}
+
+	// -- existing tests adapted (reminderW=0) --
+
 	@Test
 	public void noteOnDirtiesOnlyThatNote() {
 		final double x0 = 100, x1 = 130;
@@ -150,14 +269,14 @@ public class TestPlayHighlight {
 	@Test
 	public void noJumpWhenStartInLeftTwoThirds() {
 		final Rectangle visible = new Rectangle(0, 0, 300, 200);
-		Assert.assertFalse(PlayHighlight.inJumpZone(100, visible));
+		Assert.assertFalse(PlayHighlight.inJumpZone(100, visible, 0));
 	}
 
 	@Test
 	public void jumpTwoThirdsWhenStartInRightThird() {
 		final Rectangle visible = new Rectangle(0, 0, 300, 200);
-		Assert.assertTrue(PlayHighlight.inJumpZone(210, visible));
-		Assert.assertEquals(200, PlayHighlight.advancedViewX(visible));
+		Assert.assertTrue(PlayHighlight.inJumpZone(210, visible, 0));
+		Assert.assertEquals(200, PlayHighlight.advancedViewX(visible, 0));
 	}
 
 	@Test
@@ -185,19 +304,19 @@ public class TestPlayHighlight {
 		final PlayHighlight.PlayStart anchor = PlayHighlight.longest(empty);
 		Assert.assertNull(anchor);
 		final Rectangle visible = new Rectangle(0, 0, 300, 200);
-		Assert.assertFalse(PlayHighlight.shouldJump(anchor, visible));
+		Assert.assertFalse(PlayHighlight.shouldJump(anchor, visible, 0));
 	}
 
 	@Test
 	public void jumpWhenAlreadyPastRightEdge() {
 		final Rectangle visible = new Rectangle(0, 0, 300, 200);
-		Assert.assertTrue(PlayHighlight.inJumpZone(400, visible));
+		Assert.assertTrue(PlayHighlight.inJumpZone(400, visible, 0));
 	}
 
 	@Test
 	public void noScrollAtStartIfAlreadyVisible() {
 		final Rectangle visible = new Rectangle(0, 0, 300, 200);
-		Assert.assertFalse(PlayHighlight.inJumpZone(10, visible));
+		Assert.assertFalse(PlayHighlight.inJumpZone(10, visible, 0));
 	}
 
 	@Test
@@ -205,7 +324,7 @@ public class TestPlayHighlight {
 		final Rectangle visible = new Rectangle(800, 0, 300, 200);
 		final int prefW = 1000;
 		final int visW = visible.width;
-		final int newViewX = PlayHighlight.advancedViewX(visible);
+		final int newViewX = PlayHighlight.advancedViewX(visible, 0);
 		final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
 		Assert.assertEquals(700, clampedX);
 	}

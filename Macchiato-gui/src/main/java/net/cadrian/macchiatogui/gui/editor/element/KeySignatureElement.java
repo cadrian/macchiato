@@ -185,6 +185,60 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 		return result + (signatureGlyphs.size() - 1) * zoom / 10;
 	}
 
+	/**
+	 * Width of the reminder key signature (current accidentals only, no cancel naturals).
+	 */
+	public double getReminderWidth(final double zoom) {
+		final ClefType clefType = clef == null ? null : clef.getClef().getType();
+		final List<SignatureGlyph> glyphs = computeSignatureGlyphs(keySignature, null, clefType);
+		if (glyphs.isEmpty()) {
+			return 0;
+		}
+		final Glyph flatGlyph = musicFont.getGlyph("accidentalFlat");
+		final Glyph sharpGlyph = musicFont.getGlyph("accidentalSharp");
+		double result = 0;
+		for (final SignatureGlyph sg : glyphs) {
+			final Glyph glyph = switch (sg.accidental) {
+			case NATURAL -> musicFont.getGlyph("accidentalNatural");
+			case FLAT -> flatGlyph;
+			case SHARP -> sharpGlyph;
+			default -> throw new IllegalStateException("unexpected accidental: " + sg.accidental);
+			};
+			result += EditorUtils.getWidth(Character.toString(glyph.getCharacter()), musicFont, zoom);
+		}
+		return result + (glyphs.size() - 1) * zoom / 10;
+	}
+
+	/**
+	 * Draw the reminder key signature (current accidentals only, no cancel naturals).
+	 */
+	public void drawReminder(final Graphics2D g2, final double x, final double y, final double zoom) {
+		final ClefType clefType = clef == null ? null : clef.getClef().getType();
+		final List<SignatureGlyph> glyphs = computeSignatureGlyphs(keySignature, null, clefType);
+		if (glyphs.isEmpty()) {
+			return;
+		}
+		g2.setFont(musicFont.getFont(zoom));
+
+		final Glyph flatGlyph = musicFont.getGlyph("accidentalFlat");
+		final Glyph sharpGlyph = musicFont.getGlyph("accidentalSharp");
+
+		double x0 = x;
+		for (final SignatureGlyph sg : glyphs) {
+			final Glyph glyph = switch (sg.accidental) {
+			case NATURAL -> musicFont.getGlyph("accidentalNatural");
+			case FLAT -> flatGlyph;
+			case SHARP -> sharpGlyph;
+			default -> throw new IllegalStateException("unexpected accidental: " + sg.accidental);
+			};
+			final String glyphStr = Character.toString(glyph.getCharacter());
+			final int posx = (int) (x0 + .5);
+			final int posy = (int) (y + .5 - EditorUtils.getPosition(sg.pos, musicFont, zoom));
+			g2.drawString(glyphStr, posx, posy);
+			x0 += EditorUtils.getWidth(glyphStr, musicFont, zoom) + zoom / 10;
+		}
+	}
+
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
 			final ScoreDrawContext sdc) {

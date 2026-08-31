@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
@@ -34,6 +35,8 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
+import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
@@ -51,6 +54,11 @@ public class StaffEditor {
 	 * pixel-exact NWC parity.
 	 */
 	public static final double LEFT_MARGIN_FACTOR = 0.3;
+
+	/**
+	 * Alpha for the reminder overlay (semi-transparent clef/key).
+	 */
+	static final float REMINDER_ALPHA = 0.55f;
 
 	private final int id;
 	private final ApplicationContext context;
@@ -161,13 +169,48 @@ public class StaffEditor {
 		g2.dispose();
 	}
 
+	record CurrentClefKey(ClefElement clef, KeySignatureElement key) {
+	}
+
+	CurrentClefKey currentClefKeyAt(final double viewX) {
+		final double staffLocalViewX = viewX - x;
+		ClefElement lastClef = null;
+		KeySignatureElement lastKey = null;
+		for (final MusicalElement element : elements) {
+			for (final MusicalEvent event : element.getElementsToDraw()) {
+				if (event instanceof final ClefElement clef && clef.getPosition() <= staffLocalViewX) {
+					lastClef = clef;
+				} else if (event instanceof final KeySignatureElement key && key.getPosition() <= staffLocalViewX) {
+					lastKey = key;
+				}
+			}
+		}
+		return new CurrentClefKey(lastClef, lastKey);
+	}
+
+	/**
+	 * Compute the reminder strip width for this staff at the given viewX.
+	 *
+	 * @param viewX  viewport left (component space)
+	 * @param zoom   current zoom
+	 * @return total strip width (pixels) for this staff
+	 */
+	double reminderWidthAt(final double viewX, final double zoom) {
+		final CurrentClefKey current = currentClefKeyAt(viewX);
+		final double inset = LEFT_MARGIN_FACTOR * zoom;
+		final double gap = zoom / 10;
+		final double clefW = current.clef() != null ? current.clef().getFullSizeWidth(zoom) : 0;
+		final double keyW = current.key() != null ? current.key().getReminderWidth(zoom) : 0;
+		return PlayHighlight.reminderStripWidth(inset, clefW, keyW, gap);
+	}
+
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 		final boolean viewerMode = this.viewerMode.get();
 
-		final String color = properties != null ? properties.getColor() : null;
 		final Color g2Color;
+		final String color = properties != null ? properties.getColor() : null;
 		if (color != null && !"Default".equals(color)) {
 			g2Color = ThemeColor.get(properties.getColor()).getColor();
 		} else if (focused && !viewerMode) {
@@ -219,6 +262,49 @@ public class StaffEditor {
 		}
 
 		g2.dispose();
+	}
+
+	void drawReminderOverlay(final Graphics g, final double viewX, final double zoom) {
+		final CurrentClefKey current = currentClefKeyAt(viewX);
+		final ClefElement clef = current.clef();
+		final KeySignatureElement key = current.key();
+		final boolean clefOffscreen = clef != null
+				&& PlayHighlight.glyphOffscreenLeft(x + clef.getPosition(), clef.getPreferredWidth(zoom), viewX);
+		final boolean keyOffscreen = key != null
+				&& PlayHighlight.glyphOffscreenLeft(x + key.getPosition(), key.getPreferredWidth(zoom), viewX);
+		if (!PlayHighlight.shouldShowReminder(clefOffscreen, keyOffscreen)) {
+			return;
+		}
+
+		final Graphics2D g2 = (Graphics2D) g.create();
+		try {
+			final int boundaryTop = getBoundaryTop();
+			final int boundaryBottom = getBoundaryBottom();
+			final double ey = boundaryTop == 0 && boundaryBottom == 0
+					? y + height * 3 / 4
+					: y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+			final String color = properties != null ? properties.getColor() : null;
+			if (color != null && !"Default".equals(color)) {
+				g2.setColor(ThemeColor.get(color).getColor());
+			} else if (focused && !viewerMode.get()) {
+				g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
+			} else {
+				g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
+			}
+			g2.setComposite(AlphaComposite.SrcOver.derive(REMINDER_ALPHA));
+
+			final double gap = zoom / 10;
+			double dx = viewX + LEFT_MARGIN_FACTOR * zoom;
+			if (clefOffscreen) {
+				clef.drawReminder(g2, dx, ey, zoom);
+				dx += clef.getFullSizeWidth(zoom) + gap;
+			}
+			if (keyOffscreen) {
+				key.drawReminder(g2, dx, ey, zoom);
+			}
+		} finally {
+			g2.dispose();
+		}
 	}
 
 	private void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
@@ -407,8 +493,7 @@ public class StaffEditor {
 	}
 
 	/**
-	 * EDT-only: return dirty rect covering all currently playing elements, then
-	 * clear.
+	 * EDT-only: return dirty rect covering all currently playing elements, then clear.
 	 */
 	Rectangle stopPlaying() {
 		final double zoom = scoreEditor.getZoom();

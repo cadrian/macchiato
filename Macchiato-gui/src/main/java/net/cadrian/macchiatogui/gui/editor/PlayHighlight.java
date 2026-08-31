@@ -34,6 +34,100 @@ final class PlayHighlight {
 	}
 
 	/**
+	 * Compute the total reminder strip width from its components.
+	 *
+	 * @param inset   left margin (pixels)
+	 * @param clefW  full-size clef glyph width, or 0 if no clef
+	 * @param keyW   key signature glyph width, or 0 if no accidentals
+	 * @param gap    inter-element gap (pixels)
+	 * @return total strip width
+	 */
+	static double reminderStripWidth(final double inset, final double clefW, final double keyW, final double gap) {
+		double w = inset + clefW + keyW + gap;
+		if (clefW > 0 && keyW > 0) {
+			w += gap;
+		}
+		return w;
+	}
+
+	static boolean glyphOffscreenLeft(final double glyphX, final double glyphW, final double viewX) {
+		return glyphX + glyphW <= viewX;
+	}
+
+	static boolean shouldShowReminder(final boolean clefOffscreen, final boolean keyOffscreen) {
+		return clefOffscreen || keyOffscreen;
+	}
+
+	/**
+	 * Compute playable width (viewport minus reminder strip).
+	 */
+	static int playableWidth(final int visibleW, final int reminderW) {
+		return Math.max(0, visibleW - reminderW);
+	}
+
+	/**
+	 * Whether a note start is in the jump zone (right third of playable area or
+	 * beyond).
+	 * 
+	 * @param noteX    note start X (component space)
+	 * @param visible  current viewport visible rect, may be null
+	 * @param reminderW  reminder strip width (pixels)
+	 * @return true if noteX >= visible.x + reminderW + (playable * 2) / 3
+	 */
+	static boolean inJumpZone(final double noteX, final Rectangle visible, final int reminderW) {
+		if (visible == null || visible.width <= 0) {
+			return false;
+		}
+		final int playable = playableWidth(visible.width, reminderW);
+		if (playable <= 0) {
+			return false;
+		}
+		return noteX >= visible.x + reminderW + (playable * 2.0) / 3.0;
+	}
+
+	/**
+	 * Compute the new view X position for a jump (2/3 advance of playable area).
+	 * 
+	 * @param visible   current viewport visible rect
+	 * @param reminderW reminder strip width (pixels)
+	 * @return viewX + (playable * 2) / 3
+	 */
+	static int advancedViewX(final Rectangle visible, final int reminderW) {
+		final int playable = playableWidth(visible.width, reminderW);
+		return visible.x + (playable * 2) / 3;
+	}
+
+	/**
+	 * Determine if a jump should occur based on the longest starter.
+	 * 
+	 * @param s         the longest starter (may be null)
+	 * @param visible   current viewport visible rect (may be null)
+	 * @param reminderW reminder strip width (pixels)
+	 * @return true if s != null and in jump zone
+	 */
+	static boolean shouldJump(final PlayStart s, final Rectangle visible, final int reminderW) {
+		return s != null && inJumpZone(s.x, visible, reminderW);
+	}
+
+	/**
+	 * Clamp view position to valid range.
+	 * 
+	 * @param viewX    desired view X
+	 * @param viewY    desired view Y
+	 * @param prefW    preferred width
+	 * @param prefH    preferred height
+	 * @param visW     visible width
+	 * @param visH     visible height
+	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0, prefH-visH)]
+	 */
+	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH,
+			final int visW, final int visH) {
+		final int maxX = Math.max(0, prefW - visW);
+		final int maxY = Math.max(0, prefH - visH);
+		return new java.awt.Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
+	}
+
+	/**
 	 * Whether an element (or its beam/tuplet group) intersects the clip and must be
 	 * drawn.
 	 *
@@ -203,48 +297,6 @@ final class PlayHighlight {
 	}
 
 	/**
-	 * Whether a note start is in the jump zone (right third or beyond).
-	 * 
-	 * @param noteX    note start X (component space)
-	 * @param visible  current viewport visible rect, may be null
-	 * @return true if noteX >= visible.x + (visible.width * 2) / 3
-	 */
-	static boolean inJumpZone(final double noteX, final Rectangle visible) {
-		if (visible == null || visible.width <= 0) {
-			return false;
-		}
-		return noteX >= visible.x + (visible.width * 2.0) / 3.0;
-	}
-
-	/**
-	 * Compute the new view X position for a jump (2/3 advance).
-	 * 
-	 * @param visible  current viewport visible rect
-	 * @return viewX + (visible.width * 2) / 3
-	 */
-	static int advancedViewX(final Rectangle visible) {
-		return visible.x + (visible.width * 2) / 3;
-	}
-
-	/**
-	 * Clamp view position to valid range.
-	 * 
-	 * @param viewX    desired view X
-	 * @param viewY    desired view Y
-	 * @param prefW    preferred width
-	 * @param prefH    preferred height
-	 * @param visW     visible width
-	 * @param visH     visible height
-	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0, prefH-visH)]
-	 */
-	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH,
-			final int visW, final int visH) {
-		final int maxX = Math.max(0, prefW - visW);
-		final int maxY = Math.max(0, prefH - visH);
-		return new java.awt.Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
-	}
-
-	/**
 	 * Skip barX <= 0; first index with viewX <= barX < viewX+viewW; else NO_BAR.
 	 */
 	static int firstOnScreenBarIndex(final List<Double> bars, final int viewX, final int viewW) {
@@ -324,14 +376,13 @@ final class PlayHighlight {
 	 */
 	static int compareStarts(final long durA, final double xA, final long durB, final double xB) {
 		if (durA != durB) {
-			return Long.compare(durB, durA); // longer wins
+			return -Long.compare(durA, durB);
 		}
-		return Double.compare(xA, xB); // smaller X wins
+		return Double.compare(xA, xB);
 	}
 
 	/**
-	 * Holder for a playing element that starts at the current flush.
-	 * Captures X (component space) and duration for auto-scroll decision.
+	 * Data holder for a note/rest that started playing.
 	 */
 	static final class PlayStart {
 		final double x;
@@ -344,34 +395,19 @@ final class PlayHighlight {
 	}
 
 	/**
-	 * Find the longest starting element from a list.
-	 * 
-	 * @param started  list of starts (may be empty, may be null)
-	 * @return longest start or null if empty
+	 * Pick the longest start; equal duration → leftmost.
 	 */
-	static PlayStart longest(final List<PlayStart> started) {
-		if (started == null || started.isEmpty()) {
+	static PlayStart longest(final List<PlayStart> starts) {
+		if (starts == null || starts.isEmpty()) {
 			return null;
 		}
-		PlayStart result = started.get(0);
-		for (int i = 1; i < started.size(); i++) {
-			final PlayStart s = started.get(i);
-			if (compareStarts(result.duration, result.x, s.duration, s.x) > 0) {
-				result = s;
+		PlayStart best = null;
+		for (final PlayStart s : starts) {
+			if (best == null || compareStarts(s.duration, s.x, best.duration, best.x) < 0) {
+				best = s;
 			}
 		}
-		return result;
-	}
-
-	/**
-	 * Determine if a jump should occur based on the longest starter.
-	 * 
-	 * @param s        the longest starter (may be null)
-	 * @param visible  current viewport visible rect (may be null)
-	 * @return true if s != null and in jump zone
-	 */
-	static boolean shouldJump(final PlayStart s, final Rectangle visible) {
-		return s != null && inJumpZone(s.x, visible);
+		return best;
 	}
 
 }

@@ -42,6 +42,7 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	private final int pos;
 	private final MusicFont musicFont;
 	private final String glyphs;
+	private final Glyph fullSizeClefGlyph;
 	private final String ottavaGlyphs;
 
 	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef, final boolean small) {
@@ -64,6 +65,12 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "gClefChange" : "gClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
+			fullSizeClefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("gClef");
+			case OCTAVE_UP -> musicFont.getGlyph("gClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("gClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case BASS:
 			pos = 6;
@@ -71,6 +78,12 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			case NONE -> musicFont.getGlyph(small ? "fClefChange" : "fClef");
 			case OCTAVE_UP -> musicFont.getGlyph(small ? "fClefChange" : "fClef8va");
 			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "fClefChange" : "fClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
+			fullSizeClefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("fClef");
+			case OCTAVE_UP -> musicFont.getGlyph("fClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("fClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
@@ -82,6 +95,12 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "cClefChange" : "cClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
+			fullSizeClefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("cClef");
+			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
 			break;
 		case TENOR:
 			pos = 6;
@@ -89,6 +108,12 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			case NONE -> musicFont.getGlyph(small ? "cClefChange" : "cClef");
 			case OCTAVE_UP -> musicFont.getGlyph(small ? "cClefChange" : "cClef8va");
 			case OCTAVE_DOWN -> musicFont.getGlyph(small ? "cClefChange" : "cClef8vb");
+			default -> throw new IllegalStateException("unexpected octave shift");
+			};
+			fullSizeClefGlyph = switch (clef.getOctaveShift()) {
+			case NONE -> musicFont.getGlyph("cClef");
+			case OCTAVE_UP -> musicFont.getGlyph("cClef8va");
+			case OCTAVE_DOWN -> musicFont.getGlyph("cClef8vb");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
 			break;
@@ -100,6 +125,7 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			case OCTAVE_DOWN -> throw new IllegalStateException("percussion clef with octave down not supported");
 			default -> throw new IllegalStateException("unexpected octave shift");
 			};
+			fullSizeClefGlyph = musicFont.getGlyph("unpitchedPercussionClef1");
 			break;
 		default:
 			throw new IllegalStateException("unexpected clef");
@@ -132,6 +158,29 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	@Override
 	public double getPreferredWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+	}
+
+	/**
+	 * Width of the full-size version of this clef (for the reminder overlay).
+	 */
+	public double getFullSizeWidth(final double zoom) {
+		return EditorUtils.getWidth(Character.toString(fullSizeClefGlyph.getCharacter()), musicFont, zoom);
+	}
+
+	/**
+	 * Draw the full-size reminder version of this clef (no ottava annotation).
+	 */
+	public void drawReminder(final Graphics2D g2, final double x, final double y, final double zoom) {
+		final Font font = musicFont.getFont(zoom);
+		g2.setFont(font);
+
+		final int posx = (int) (x + .5);
+		final int posy = (int) (y + .5 - EditorUtils.getPosition(pos, musicFont, zoom));
+
+		final FontRenderContext frc = g2.getFontRenderContext();
+		final GlyphVector gv = font.createGlyphVector(frc, Character.toString(fullSizeClefGlyph.getCharacter()));
+		final Shape shape = gv.getOutline(posx, posy);
+		g2.fill(shape);
 	}
 
 	@Override
@@ -172,12 +221,6 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 			final Shape ottavaShape = ottavaGV.getOutline((float) ottavaX, (float) ottavaY);
 			g2.fill(ottavaShape);
 		}
-	}
-
-	@Override
-	public String toString() {
-		return "ClefElement [clef=" + clef + ", pos=" + pos + ", musicFont=" + musicFont + ", glyphs=" + glyphs
-				+ ", toString()=" + super.toString() + "]";
 	}
 
 }

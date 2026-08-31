@@ -44,6 +44,7 @@ import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
+import javax.swing.JViewport;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
@@ -469,6 +470,7 @@ public class MainFrame extends JFrame {
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());
 		final JScrollPane noteEditorScroll = new JScrollPane(result);
+		noteEditorScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		addTab(title, noteEditorPanel);
