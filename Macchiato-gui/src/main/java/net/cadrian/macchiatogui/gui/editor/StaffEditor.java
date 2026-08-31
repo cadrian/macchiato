@@ -19,6 +19,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -140,11 +141,6 @@ public class StaffEditor {
 
 	void drawBackground(final Graphics g, final boolean fill) {
 		final Graphics2D g2 = (Graphics2D) g.create();
-
-		// Fill (and outline) at least the content width, but extend further to
-		// cover the whole component width when it's wider (e.g. a wide window
-		// with a short score) — matches NWC, which doesn't bound the staff's
-		// row to its actual content on the right.
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
 		if (focused && !viewerMode.get()) {
@@ -166,6 +162,7 @@ public class StaffEditor {
 
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
+		final Rectangle clip = g2.getClipBounds();
 		final boolean viewerMode = this.viewerMode.get();
 
 		final String color = properties != null ? properties.getColor() : null;
@@ -183,13 +180,6 @@ public class StaffEditor {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		// The staff lines are drawn upwards; the first line (lowest) is at ey.
-		// BoundaryTop/BoundaryBottom are measured from the staff's center
-		// reference (position 0, the middle line) — matching how NWC uses them
-		// to space stacked staves — so the bottom line sits 4 half-line-units
-		// below that same reference point. Falls back to the old fixed-ratio
-		// placement only when no boundaries were declared at all (matching
-		// ScoreLayout.computeStaffHeight's fallback).
 		final double ey;
 		final int boundaryTop = getBoundaryTop();
 		final int boundaryBottom = getBoundaryBottom();
@@ -199,23 +189,27 @@ public class StaffEditor {
 			ey = y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
 		}
 		g2.setColor(g2Color);
-		drawStaff(g2, zoom, ey);
 
-		// Draw the elements
-		final double clipmax = x + width;
+		drawStaff(g2, zoom, ey, clip);
+
+		final double sx = x;
 		for (final MusicalElement element : elements) {
 			for (final MusicalEvent e : element.getElementsToDraw()) {
 				if (e instanceof final MusicalElement elt) {
-					final double ex = x + elt.getPosition();
-					final double elementWidth = elt.getPreferredWidth(zoom);
-					if (ex + elementWidth >= x) {
-						if (ex > clipmax) {
-							break; // Stop if the bar is outside the visible area
+					final double ex = sx + elt.getPosition();
+					final double spanX0 = ex;
+					final double spanX1 = ex + elt.getDrawMaxX(zoom) - elt.getPosition();
+					final double[] groupSpan = PlayHighlight.cullingGroupSpan(elt, zoom);
+
+					if (!PlayHighlight.elementNeeded(spanX0, spanX1, groupSpan[0], groupSpan[1], clip)) {
+						if (PlayHighlight.canBreak(spanX0, groupSpan[0], clip)) {
+							break;
 						}
-						if (!viewerMode || elt.isVisible()) {
-							g2.setColor(g2Color);
-							elt.draw(g2, ex, ey, zoom, sdc);
-						}
+						continue;
+					}
+					if (!viewerMode || elt.isVisible()) {
+						g2.setColor(g2Color);
+						elt.draw(g2, ex, ey, zoom, sdc);
 					}
 				} else {
 					// ignored
@@ -226,34 +220,36 @@ public class StaffEditor {
 		g2.dispose();
 	}
 
-	private void drawStaff(final Graphics2D g2, final double zoom, final double y) {
+	private void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
 		g2.setFont(musicFont.getFont(zoom));
 
 		final String glyph = Character.toString(staffGlyph.getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
-		// Staff lines must extend through the full width of the last element
-		// (typically the closing bar) — including multi-stroke glyphs like the
-		// double/final bar (thin+thick), not just up to their left edge/origin.
-		// The staff's own width is exactly the last element's right edge
-		// (see ScoreLayout.setSizes()'s pw calculation), so it's already the
-		// correct target here. Lines start after the reserved left margin (the
-		// system-start line occupies that space instead), matching where the
-		// clef actually begins.
 		final int ws = (int) (width - dx);
-		double x = LEFT_MARGIN_FACTOR * zoom;
-		while (x < ws) {
+		final double marginStart = LEFT_MARGIN_FACTOR * zoom;
+
+		final double clipLocalX;
+		final double clipLocalRight;
+		if (clip != null) {
+			clipLocalX = clip.x - x;
+			clipLocalRight = clip.x + clip.width - x;
+		} else {
+			clipLocalX = 0;
+			clipLocalRight = ws;
+		}
+
+		final double tileStart = PlayHighlight.staffLineTileStart(clipLocalX, dx, marginStart);
+		final double tileEnd = PlayHighlight.staffLineTileEnd(clipLocalRight, dx);
+
+		double x = tileStart;
+		while (x < tileEnd && x < ws) {
 			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
 			x += dx;
 		}
-		// Draw one final, precisely-placed tile so the lines reach exactly to
-		// width, with no gap and no hardcoded fudge factor. dx is (glyph width
-		// - 1), so the tile's right edge would land one pixel past width
-		// without this extra -1.
-		double lx = width - dx - 1;
-		while (lx >= x - dx) {
+		final double lx = width - dx - 1;
+		if (lx >= tileStart && lx < tileEnd && lx >= marginStart) {
 			g2.drawString(glyph, (int) (lx + .5), (int) (y + .5));
-			lx -= dx;
 		}
 	}
 
@@ -364,10 +360,54 @@ public class StaffEditor {
 		}
 	}
 
-	void stopPlaying() {
+	/**
+	 * EDT-only: apply playAt for one timestamp, return dirty rect or null.
+	 */
+	Rectangle applyPlayingAt(final long time) {
+		final double zoom = scoreEditor.getZoom();
+		final double pad = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		Rectangle result = null;
+
+		for (final MusicalElement element : elements) {
+			if (element.isTimeless()) {
+				continue;
+			}
+			final boolean was = playingElements.contains(element);
+			final boolean now = element.playAt(time);
+			if (was == now) {
+				continue;
+			}
+			if (now) {
+				playingElements.add(element);
+			} else {
+				playingElements.remove(element);
+			}
+
+			// Build dirty rect for this flipped element
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, zoom);
+			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
+			result = PlayHighlight.union(result, dirty);
+		}
+		return result;
+	}
+
+	/**
+	 * EDT-only: return dirty rect covering all currently playing elements, then
+	 * clear.
+	 */
+	Rectangle stopPlaying() {
+		final double zoom = scoreEditor.getZoom();
+		final double pad = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		Rectangle result = null;
+
 		for (final MusicalElement element : playingElements) {
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, zoom);
+			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
+			result = PlayHighlight.union(result, dirty);
 			element.stopPlaying();
 		}
+		playingElements.clear();
+		return result;
 	}
 
 }

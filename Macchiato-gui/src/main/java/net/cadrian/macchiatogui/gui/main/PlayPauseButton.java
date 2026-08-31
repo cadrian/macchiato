@@ -19,6 +19,7 @@ import java.awt.Font;
 
 import javax.swing.JButton;
 import javax.swing.JToggleButton;
+import javax.swing.SwingUtilities;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,6 +102,9 @@ class PlayPauseButton extends JToggleButton {
 				} catch (final PlayerException e1) {
 					LOGGER.warn("Ignoring player stop error", e1);
 				}
+				if (editor != null) {
+					editor.stopPlaying();
+				}
 			}
 		});
 	}
@@ -147,8 +151,12 @@ class PlayPauseButton extends JToggleButton {
 
 			@Override
 			public void onFinished() {
-				stopButton.doClick();
-				editor.stopPlaying();
+				SwingUtilities.invokeLater(() -> {
+					setState(State.STOPPED);
+					if (editor != null) {
+						editor.stopPlaying();
+					}
+				});
 			}
 
 			@Override

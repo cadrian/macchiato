@@ -19,6 +19,7 @@ import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.font.FontRenderContext;
 import java.awt.font.TextLayout;
@@ -145,6 +146,7 @@ public class StaffHeader {
 
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		final Graphics2D g2 = (Graphics2D) g.create();
+		final Rectangle clip = g2.getClipBounds();
 
 		g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
 
@@ -153,7 +155,7 @@ public class StaffHeader {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		final double clipmax = x + width;
+		final double clipRight = clip == null ? Double.MAX_VALUE : clip.x + clip.width;
 		final int size = barPositions.size();
 
 		// Draw bars
@@ -161,8 +163,8 @@ public class StaffHeader {
 		for (int barnum = 0; barnum < size; barnum++) {
 			final double position = barPositions.get(barnum);
 			if (position > 0 && position >= x) {
-				if (position > clipmax) {
-					break; // Stop if the bar is outside the visible area
+				if (position > clipRight) {
+					break;
 				}
 				g2.drawString(glyphs, (int) (position + 0.5), height);
 			}
@@ -175,12 +177,15 @@ public class StaffHeader {
 		for (int barnum = 0; barnum < size; barnum++) {
 			final double position = barPositions.get(barnum);
 			if (position > 0 && position >= x) {
-				if (position > clipmax) {
-					break; // Stop if the bar is outside the visible area
+				if (position > clipRight) {
+					break;
 				}
 				if (barnum < size - 1) {
-					// draw the bar number
 					final double nextPosition = barPositions.get(barnum + 1);
+					// Only draw number if the interval [position, nextPosition] intersects clip
+					if (clip != null && (nextPosition < clip.x || position > clipRight)) {
+						continue;
+					}
 					final String text = Integer.toString(barnum);
 
 					final TextLayout layout = new TextLayout(text, barnumFont, frc);

@@ -145,6 +145,11 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
+	public double getDrawMaxX(final double zoom) {
+		return endElement.getPosition() + endElement.getPreferredWidth(zoom);
+	}
+
+	@Override
 	public List<MusicalEvent> getElementsToDraw() {
 		// Show normal rests & bars instead of multi-bar count
 		// TODO The rests must be centered (if restGlyphs != null)

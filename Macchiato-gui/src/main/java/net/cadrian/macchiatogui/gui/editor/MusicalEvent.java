@@ -47,4 +47,12 @@ public interface MusicalEvent {
 		return Collections.singletonList(this);
 	}
 
+	/**
+	 * Rightmost X of this element's drawn content (position + preferredWidth).
+	 * Override for spanning glyphs like multi-bar rests.
+	 */
+	default double getDrawMaxX(final double zoom) {
+		return getPosition() + getPreferredWidth(zoom);
+	}
+
 }

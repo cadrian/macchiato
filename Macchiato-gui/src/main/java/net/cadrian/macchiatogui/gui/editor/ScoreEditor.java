@@ -27,6 +27,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
@@ -67,6 +68,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
+
+	private final AtomicBoolean playFlushScheduled = new AtomicBoolean();
+	private final ConcurrentLinkedQueue<Long> pendingPlayTimes = new ConcurrentLinkedQueue<>();
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private final double zoom = DEFAULT_ZOOM;
@@ -183,11 +187,27 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
 		g2.setColor(getBackground());
-		g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+		if (clip != null) {
+			g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+		} else {
+			g2.fillRect(0, 0, getWidth(), getHeight());
+		}
 
-		staffHeader.drawBackground(g2);
+		// Y-cull: skip header if its band misses clip
+		final double hY = staffHeader.getY();
+		final int hH = staffHeader.getHeight();
+		if (clip == null || (hY < clip.y + clip.height && hY + hH > clip.y)) {
+			staffHeader.drawBackground(g2);
+		}
+
 		boolean layered = false;
 		for (final StaffEditor staff : staves) {
+			final double sY = staff.getY();
+			final int sH = staff.getHeight();
+			if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
+				layered = staff.isLayeredWithNext();
+				continue;
+			}
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
 				staff.drawBackground(gs, !layered);
@@ -199,8 +219,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
-		staffHeader.drawContent(g2, sdc);
+		if (clip == null || (hY < clip.y + clip.height && hY + hH > clip.y)) {
+			staffHeader.drawContent(g2, sdc);
+		}
 		for (final StaffEditor staff : staves) {
+			final double sY = staff.getY();
+			final int sH = staff.getHeight();
+			if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
+				continue;
+			}
 			final Graphics2D gs = (Graphics2D) g2.create();
 			try {
 				staff.drawContent(gs, sdc);
@@ -318,18 +345,47 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void playingAt(final long time) {
-		for (final StaffEditor staff : staves) {
-			staff.playingAt(time);
+		pendingPlayTimes.add(time);
+		if (playFlushScheduled.compareAndSet(false, true)) {
+			SwingUtilities.invokeLater(this::flushPlaying);
 		}
-		// TODO make the playing notes visible in the scroll pane
-		SwingUtilities.invokeLater(this::repaint);
+	}
+
+	private void flushPlaying() {
+		try {
+			Rectangle union = null;
+			Long t;
+			while ((t = pendingPlayTimes.poll()) != null) {
+				for (final StaffEditor staff : staves) {
+					final Rectangle dirty = staff.applyPlayingAt(t);
+					union = PlayHighlight.union(union, dirty);
+				}
+			}
+			// TODO auto-scroll: after applyPlayingAt, if play cursor outside getVisibleRect(), scrollRectToVisible
+			if (union != null && union.width > 0 && union.height > 0) {
+				repaint(union);
+			}
+		} finally {
+			playFlushScheduled.set(false);
+			if (!pendingPlayTimes.isEmpty()) {
+				SwingUtilities.invokeLater(this::flushPlaying);
+			}
+		}
 	}
 
 	public void stopPlaying() {
-		for (final StaffEditor staff : staves) {
-			staff.stopPlaying();
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(this::stopPlaying);
+			return;
 		}
-		SwingUtilities.invokeLater(this::repaint);
+		Rectangle union = null;
+		for (final StaffEditor staff : staves) {
+			final Rectangle dirty = staff.stopPlaying();
+			union = PlayHighlight.union(union, dirty);
+		}
+		if (union != null && union.width > 0 && union.height > 0) {
+			repaint(union);
+		}
 	}
 
 }
