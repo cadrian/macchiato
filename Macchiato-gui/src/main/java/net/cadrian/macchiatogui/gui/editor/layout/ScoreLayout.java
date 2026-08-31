@@ -206,7 +206,6 @@ public class ScoreLayout {
 		}
 		staffHeader.setWidth(preferredWidth);
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
-		scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight);
 	}
 
 	public int reconcileLayeredStavesSize(final int preferredHeight, final List<StaffEditor> layeredStaves) {

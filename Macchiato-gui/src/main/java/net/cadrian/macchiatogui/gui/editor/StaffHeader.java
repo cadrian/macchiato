@@ -47,7 +47,7 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 public class StaffHeader {
 
 	private final ScoreEditor scoreEditor;
-	private List<Double> barPositions;
+	List<Double> barPositions;
 
 	private double x;
 	private double y;
@@ -235,6 +235,17 @@ public class StaffHeader {
 
 	public void setHeight(final int height) {
 		this.height = height;
+	}
+
+	int getBarCount() {
+		return barPositions != null ? barPositions.size() : 0;
+	}
+
+	double getBarPosition(final int index) {
+		if (barPositions == null || index < 0 || index >= barPositions.size()) {
+			return 0.0;
+		}
+		return barPositions.get(index);
 	}
 
 }

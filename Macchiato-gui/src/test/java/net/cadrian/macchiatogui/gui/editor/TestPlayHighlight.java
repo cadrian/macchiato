@@ -16,6 +16,8 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import java.awt.Rectangle;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -30,7 +32,6 @@ public class TestPlayHighlight {
 		Assert.assertEquals(50, dirty.y);
 		Assert.assertEquals(40, dirty.width);
 		Assert.assertEquals(40, dirty.height);
-		// B at x=200 should not be covered
 		final Rectangle b = PlayHighlight.dirtyRect(200, 230, 50, 40, 5);
 		Assert.assertFalse(dirty.intersects(b));
 	}
@@ -47,13 +48,11 @@ public class TestPlayHighlight {
 
 	@Test
 	public void tempoOrCcDoesNotDirty() {
-		// No flipped elements → null
 		Assert.assertNull(PlayHighlight.union(null, null));
 	}
 
 	@Test
 	public void beamGroupExpandsDirtyX() {
-		// Simulate a beam group spanning x=50..200
 		final double firstLeft = 50, lastRight = 200;
 		final Rectangle dirty = PlayHighlight.dirtyRect(firstLeft, lastRight, 50, 40, 5);
 		Assert.assertTrue(dirty.x <= 45);
@@ -66,7 +65,6 @@ public class TestPlayHighlight {
 		final Rectangle b = PlayHighlight.dirtyRect(200, 230, 50, 40, 5);
 		final Rectangle union = PlayHighlight.union(a, b);
 		Assert.assertEquals(95, union.x);
-		// a: [95,135], b: [195,235] → union [95,235] width=140
 		Assert.assertEquals(140, union.width);
 	}
 
@@ -87,7 +85,6 @@ public class TestPlayHighlight {
 	@Test
 	public void beamMemberLeftOfClipStillNeeded() {
 		final Rectangle clip = new Rectangle(100, 0, 50, 100);
-		// Element at x=10 but beam group spans to x=120
 		Assert.assertTrue(PlayHighlight.elementNeeded(10, 30, 10, 120, clip));
 	}
 
@@ -100,16 +97,13 @@ public class TestPlayHighlight {
 	@Test
 	public void spanningRestNeededWhenClipInMiddle() {
 		final Rectangle clip = new Rectangle(200, 0, 50, 100);
-		// getDrawMaxX = 500, so span is [10, 500]
 		Assert.assertTrue(PlayHighlight.elementNeeded(10, 500, Double.NaN, Double.NaN, clip));
 	}
 
 	@Test
 	public void staffLineTileRange() {
-		// clipLocalX = 50, tileWidth = 20, marginStart = 10
 		final double start = PlayHighlight.staffLineTileStart(50, 20, 10);
-		Assert.assertEquals(50, start, 1e-9); // 10 + 2*20 = 50
-
+		Assert.assertEquals(50, start, 1e-9);
 		final double end = PlayHighlight.staffLineTileEnd(90, 20);
 		Assert.assertEquals(110, end, 1e-9);
 	}
@@ -151,6 +145,137 @@ public class TestPlayHighlight {
 	@Test
 	public void clipNullCanBreakFalse() {
 		Assert.assertFalse(PlayHighlight.canBreak(200, Double.NaN, null));
+	}
+
+	@Test
+	public void noJumpWhenStartInLeftTwoThirds() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertFalse(PlayHighlight.inJumpZone(100, visible));
+	}
+
+	@Test
+	public void jumpTwoThirdsWhenStartInRightThird() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertTrue(PlayHighlight.inJumpZone(210, visible));
+		Assert.assertEquals(200, PlayHighlight.advancedViewX(visible));
+	}
+
+	@Test
+	public void longestStartingNoteIsAnchor() {
+		final PlayHighlight.PlayStart s1 = new PlayHighlight.PlayStart(250, 1);
+		final PlayHighlight.PlayStart s2 = new PlayHighlight.PlayStart(240, 16);
+		final List<PlayHighlight.PlayStart> list = List.of(s1, s2);
+		final PlayHighlight.PlayStart anchor = PlayHighlight.longest(list);
+		Assert.assertEquals(240, anchor.x, 1e-9);
+		Assert.assertEquals(16, anchor.duration);
+	}
+
+	@Test
+	public void equalDurationPicksLeftmost() {
+		final PlayHighlight.PlayStart s1 = new PlayHighlight.PlayStart(250, 16);
+		final PlayHighlight.PlayStart s2 = new PlayHighlight.PlayStart(210, 16);
+		final List<PlayHighlight.PlayStart> list = List.of(s1, s2);
+		final PlayHighlight.PlayStart anchor = PlayHighlight.longest(list);
+		Assert.assertEquals(210, anchor.x, 1e-9);
+	}
+
+	@Test
+	public void noScrollWhenNothingStarts() {
+		final List<PlayHighlight.PlayStart> empty = Collections.emptyList();
+		final PlayHighlight.PlayStart anchor = PlayHighlight.longest(empty);
+		Assert.assertNull(anchor);
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertFalse(PlayHighlight.shouldJump(anchor, visible));
+	}
+
+	@Test
+	public void jumpWhenAlreadyPastRightEdge() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertTrue(PlayHighlight.inJumpZone(400, visible));
+	}
+
+	@Test
+	public void noScrollAtStartIfAlreadyVisible() {
+		final Rectangle visible = new Rectangle(0, 0, 300, 200);
+		Assert.assertFalse(PlayHighlight.inJumpZone(10, visible));
+	}
+
+	@Test
+	public void jumpClampsAtScoreEnd() {
+		final Rectangle visible = new Rectangle(800, 0, 300, 200);
+		final int prefW = 1000;
+		final int visW = visible.width;
+		final int newViewX = PlayHighlight.advancedViewX(visible);
+		final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
+		Assert.assertEquals(700, clampedX);
+	}
+
+	@Test
+	public void restoreViewAfterLayeringYChange() {
+		final int yInStaff = 20;
+		final int newStaffY = 80;
+		final int restoredY = PlayHighlight.restoreViewY(yInStaff, newStaffY);
+		Assert.assertEquals(100, restoredY);
+	}
+
+	@Test
+	public void clampViewRespectsBounds() {
+		final java.awt.Point pt = PlayHighlight.clampView(1000, 500, 1000, 800, 300, 200);
+		Assert.assertEquals(700, pt.x);
+		Assert.assertEquals(500, pt.y);
+	}
+
+	@Test
+	public void firstOnScreenBarIsLeftmostVisibleBarline() {
+		final List<Double> bars = List.of(0.0, 100.0, 400.0, 800.0);
+		final int idx = PlayHighlight.firstOnScreenBarIndex(bars, 350, 300);
+		Assert.assertEquals(2, idx);
+	}
+
+	@Test
+	public void barlineExactlyAtLeftClipIsChosen() {
+		final List<Double> bars = List.of(0.0, 100.0, 400.0, 800.0);
+		final int idx = PlayHighlight.firstOnScreenBarIndex(bars, 400, 300);
+		Assert.assertEquals(2, idx);
+	}
+
+	@Test
+	public void offRightBarlineIsNotFirstVisible() {
+		final List<Double> bars = List.of(0.0, 100.0, 5000.0);
+		final int idx = PlayHighlight.firstOnScreenBarIndex(bars, 200, 300);
+		Assert.assertEquals(PlayHighlight.NO_BAR, idx);
+	}
+
+	@Test
+	public void noOnScreenBarFallsBackToOwningBar() {
+		final List<Double> bars = List.of(0.0, 100.0, 900.0);
+		final int idx = PlayHighlight.pickBarIndex(bars, 400, 200);
+		Assert.assertEquals(1, idx);
+	}
+
+	@Test
+	public void noBarsYieldsNoBarIndex() {
+		final List<Double> bars = List.of(0.0, 0.0);
+		final int idx = PlayHighlight.pickBarIndex(bars, 100, 300);
+		Assert.assertEquals(PlayHighlight.NO_BAR, idx);
+	}
+
+	@Test
+	public void restoreViewXKeepsBarAtSameScreenX() {
+		final int restored = PlayHighlight.restoreViewX(350, 400.0, 450.0);
+		Assert.assertEquals(400, restored);
+	}
+
+	@Test
+	public void restoreViewXIdentityWhenBarDidNotMove() {
+		final int restored = PlayHighlight.restoreViewX(800, 800.0, 800.0);
+		Assert.assertEquals(800, restored);
+	}
+
+	@Test
+	public void restoreViewXWhenBarWasAtClip() {
+		final int restored = PlayHighlight.restoreViewX(800, 800.0, 860.0);
+		Assert.assertEquals(860, restored);
 	}
 
 }

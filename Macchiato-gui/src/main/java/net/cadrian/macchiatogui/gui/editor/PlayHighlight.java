@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import java.awt.Rectangle;
+import java.util.List;
 
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
@@ -25,6 +26,8 @@ import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
  * No Swing, no font, no Graphics2D — unit-testable with primitives.
  */
 final class PlayHighlight {
+
+	static final int NO_BAR = -1;
 
 	private PlayHighlight() {
 		throw new IllegalStateException("no instance");
@@ -197,6 +200,178 @@ final class PlayHighlight {
 			return new double[] { x0, x1 };
 		}
 		return new double[] { Double.NaN, Double.NaN };
+	}
+
+	/**
+	 * Whether a note start is in the jump zone (right third or beyond).
+	 * 
+	 * @param noteX    note start X (component space)
+	 * @param visible  current viewport visible rect, may be null
+	 * @return true if noteX >= visible.x + (visible.width * 2) / 3
+	 */
+	static boolean inJumpZone(final double noteX, final Rectangle visible) {
+		if (visible == null || visible.width <= 0) {
+			return false;
+		}
+		return noteX >= visible.x + (visible.width * 2.0) / 3.0;
+	}
+
+	/**
+	 * Compute the new view X position for a jump (2/3 advance).
+	 * 
+	 * @param visible  current viewport visible rect
+	 * @return viewX + (visible.width * 2) / 3
+	 */
+	static int advancedViewX(final Rectangle visible) {
+		return visible.x + (visible.width * 2) / 3;
+	}
+
+	/**
+	 * Clamp view position to valid range.
+	 * 
+	 * @param viewX    desired view X
+	 * @param viewY    desired view Y
+	 * @param prefW    preferred width
+	 * @param prefH    preferred height
+	 * @param visW     visible width
+	 * @param visH     visible height
+	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0, prefH-visH)]
+	 */
+	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH,
+			final int visW, final int visH) {
+		final int maxX = Math.max(0, prefW - visW);
+		final int maxY = Math.max(0, prefH - visH);
+		return new java.awt.Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
+	}
+
+	/**
+	 * Skip barX <= 0; first index with viewX <= barX < viewX+viewW; else NO_BAR.
+	 */
+	static int firstOnScreenBarIndex(final List<Double> bars, final int viewX, final int viewW) {
+		if (bars == null || bars.isEmpty()) {
+			return NO_BAR;
+		}
+		final int limit = viewX + viewW;
+		for (int i = 0; i < bars.size(); i++) {
+			final double barX = bars.get(i);
+			if (barX > 0 && barX >= viewX && barX < limit) {
+				return i;
+			}
+		}
+		return NO_BAR;
+	}
+
+	/**
+	 * Skip barX <= 0; last index with barX <= viewX; else NO_BAR.
+	 */
+	static int owningBarIndex(final List<Double> bars, final int viewX) {
+		if (bars == null || bars.isEmpty()) {
+			return NO_BAR;
+		}
+		int result = NO_BAR;
+		for (int i = 0; i < bars.size(); i++) {
+			final double barX = bars.get(i);
+			if (barX > 0 && barX <= viewX) {
+				result = i;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Pick bar index: first on-screen, else owning, else NO_BAR.
+	 */
+	static int pickBarIndex(final List<Double> bars, final int viewX, final int viewW) {
+		int idx = firstOnScreenBarIndex(bars, viewX, viewW);
+		if (idx == NO_BAR) {
+			idx = owningBarIndex(bars, viewX);
+		}
+		return idx;
+	}
+
+	/**
+	 * Restore view X so the chosen bar stays at the same screen offset.
+	 * 
+	 * @param oldViewX  view X before relayout
+	 * @param oldBarX   bar X before relayout (meaningful if bar index was valid)
+	 * @param newBarX   bar X after relayout
+	 * @return new view X rounded to integer
+	 */
+	static int restoreViewX(final int oldViewX, final double oldBarX, final double newBarX) {
+		return (int) Math.round(newBarX - oldBarX + oldViewX);
+	}
+
+	/**
+	 * Compute restored Y position after staff Y changes.
+	 * 
+	 * @param yInStaff  pixel offset inside the focused staff before relayout
+	 * @param newStaffY new staff Y position after relayout
+	 * @return newStaffY + yInStaff
+	 */
+	static int restoreViewY(final int yInStaff, final int newStaffY) {
+		return newStaffY + yInStaff;
+	}
+
+	/**
+	 * Compare two starts to pick the anchor for auto-scroll.
+	 * Longer duration wins; equal duration → smaller X (leftmost).
+	 * 
+	 * @param durA  duration of start A
+	 * @param xA    X of start A
+	 * @param durB  duration of start B
+	 * @param xB    X of start B
+	 * @return negative if A wins, positive if B wins, 0 if equal
+	 */
+	static int compareStarts(final long durA, final double xA, final long durB, final double xB) {
+		if (durA != durB) {
+			return Long.compare(durB, durA); // longer wins
+		}
+		return Double.compare(xA, xB); // smaller X wins
+	}
+
+	/**
+	 * Holder for a playing element that starts at the current flush.
+	 * Captures X (component space) and duration for auto-scroll decision.
+	 */
+	static final class PlayStart {
+		final double x;
+		final long duration;
+
+		PlayStart(final double x, final long duration) {
+			this.x = x;
+			this.duration = duration;
+		}
+	}
+
+	/**
+	 * Find the longest starting element from a list.
+	 * 
+	 * @param started  list of starts (may be empty, may be null)
+	 * @return longest start or null if empty
+	 */
+	static PlayStart longest(final List<PlayStart> started) {
+		if (started == null || started.isEmpty()) {
+			return null;
+		}
+		PlayStart result = started.get(0);
+		for (int i = 1; i < started.size(); i++) {
+			final PlayStart s = started.get(i);
+			if (compareStarts(result.duration, result.x, s.duration, s.x) > 0) {
+				result = s;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Determine if a jump should occur based on the longest starter.
+	 * 
+	 * @param s        the longest starter (may be null)
+	 * @param visible  current viewport visible rect (may be null)
+	 * @return true if s != null and in jump zone
+	 */
+	static boolean shouldJump(final PlayStart s, final Rectangle visible) {
+		return s != null && inJumpZone(s.x, visible);
 	}
 
 }

@@ -2,6 +2,7 @@
 
 ## Critical Instructions (Never Overridable)
 
+- **Always read `/AIDD/AGENTS.md`** at the start of every discussion, and always obey its instructions
 - **Always read `design.md`** before starting any work on this project
 - **Immediately update `design.md`** with a dated section as soon as any implementation is finished and tests pass — do not wait for user validation or a reminder
 - **Always update this AGENTS.md** when adding new startup file reading instructions

@@ -33,6 +33,7 @@ import javax.swing.SwingUtilities;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
@@ -362,8 +363,9 @@ public class StaffEditor {
 
 	/**
 	 * EDT-only: apply playAt for one timestamp, return dirty rect or null.
+	 * Also collect starts into the provided list for auto-scroll decision.
 	 */
-	Rectangle applyPlayingAt(final long time) {
+	Rectangle applyPlayingAt(final long time, final List<PlayStart> started) {
 		final double zoom = scoreEditor.getZoom();
 		final double pad = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		Rectangle result = null;
@@ -387,8 +389,21 @@ public class StaffEditor {
 			final double[] span = PlayHighlight.elementOrGroupSpan(element, zoom);
 			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
 			result = PlayHighlight.union(result, dirty);
+
+			// Collect starts for auto-scroll
+			if (now && element.isVisible()) {
+				started.add(new PlayStart(x + element.getPosition(), element.getDuration()));
+			}
 		}
 		return result;
+	}
+
+	/**
+	 * EDT-only: apply playAt for one timestamp, return dirty rect or null.
+	 * Convenience overload for callers that don't need starts collection.
+	 */
+	Rectangle applyPlayingAt(final long time) {
+		return applyPlayingAt(time, null);
 	}
 
 	/**
