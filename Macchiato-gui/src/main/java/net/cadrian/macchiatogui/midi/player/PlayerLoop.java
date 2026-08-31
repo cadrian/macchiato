@@ -197,7 +197,6 @@ class PlayerLoop implements Runnable, PlayerMessageVisitor {
 	 * Compute the next time according to the current tempo.
 	 */
 	private long computeNextTime(final long next) {
-		// 60_000 ms = 60 secondes
 		return next * 60_000L / tempoMS;
 	}
 

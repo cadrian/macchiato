@@ -73,7 +73,7 @@ class PlayPauseButton extends JToggleButton {
 				setState(State.PLAYING);
 				try {
 					onPlay();
-				} catch (PlayerException e1) {
+				} catch (final PlayerException e1) {
 					LOGGER.error("Player play error", e1);
 					// TODO error dialog
 					setState(State.STOPPED);
@@ -84,7 +84,7 @@ class PlayPauseButton extends JToggleButton {
 				setState(State.PAUSED);
 				try {
 					onPause();
-				} catch (PlayerException e1) {
+				} catch (final PlayerException e1) {
 					LOGGER.error("Player pause error", e1);
 					// TODO error dialog? I think it should not happen
 					setState(State.STOPPED);
@@ -98,7 +98,7 @@ class PlayPauseButton extends JToggleButton {
 				setState(State.STOPPED);
 				try {
 					onStop();
-				} catch (PlayerException e1) {
+				} catch (final PlayerException e1) {
 					LOGGER.warn("Ignoring player stop error", e1);
 				}
 			}
@@ -177,7 +177,7 @@ class PlayPauseButton extends JToggleButton {
 		if (player != null) {
 			try {
 				player.stop();
-			} catch (PlayerException e) {
+			} catch (final PlayerException e) {
 				LOGGER.warn("Ignoring previous player error", e);
 			}
 			player = null;

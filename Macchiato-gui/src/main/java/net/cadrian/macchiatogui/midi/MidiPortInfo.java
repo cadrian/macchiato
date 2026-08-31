@@ -18,13 +18,9 @@ package net.cadrian.macchiatogui.midi;
 import javax.sound.midi.MidiDevice;
 
 //Un enregistrement immuable pour identifier le port
-public record MidiPortInfo(
- String id, 
- String name, 
- String vendor, 
- String description,
- PortType type,
- MidiDevice.Info rawInfo
-) {
- public enum PortType { INPUT, OUTPUT }
+public record MidiPortInfo(String id, String name, String vendor, String description, PortType type,
+		MidiDevice.Info rawInfo) {
+	public enum PortType {
+		INPUT, OUTPUT
+	}
 }

@@ -36,7 +36,7 @@ public enum ClefType {
 		return MAP.get(value);
 	}
 
-	ClefType(int positionZero, final String value) {
+	ClefType(final int positionZero, final String value) {
 		this.positionZero = positionZero;
 		this.value = value;
 	}

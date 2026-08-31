@@ -27,16 +27,16 @@ class JavaxMidiInputDevice implements MidiInputDevice {
 	private final MidiDevice device;
 	private final Transmitter transmitter;
 
-	public JavaxMidiInputDevice(MidiDevice device) throws MidiUnavailableException {
+	public JavaxMidiInputDevice(final MidiDevice device) throws MidiUnavailableException {
 		this.device = device;
 		if (!device.isOpen()) {
 			device.open();
 		}
-		this.transmitter = device.getTransmitter();
+		transmitter = device.getTransmitter();
 	}
 
-	public void setReceiver(Receiver receiver) {
-		this.transmitter.setReceiver(receiver);
+	public void setReceiver(final Receiver receiver) {
+		transmitter.setReceiver(receiver);
 	}
 
 	@Override
