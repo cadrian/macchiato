@@ -1,0 +1,55 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+node_modules
+.pnpm-store/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Claude Code session-local
+.claude/settings.local.json
+.claude/worktrees/
+
+# SpecStory captures (may contain transcripts / secrets)
+.specstory/
+
+# OS / temp
+Thumbs.db
+*.tmp
+
+# Playwright
+.playwright-mcp/
+# Impeccable tool cache
+.impeccable/
+
+# cli/ (mutation testing, local scratch)
+reports/
+.stryker-tmp/
+stryker.log
+*.local.md
+temp/
+tmp/
+setup-test/
+tmp-test/
