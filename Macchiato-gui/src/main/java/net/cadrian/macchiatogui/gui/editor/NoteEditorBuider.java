@@ -36,6 +36,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
+import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
@@ -50,6 +51,7 @@ import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -419,6 +421,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Time signature: {}", timeSignature);
 		currentTimeSignature = timeSignature;
 		staffEditor.addElement(new TimeSignatureElement(time, context, timeSignature));
+		bar = false;
+	}
+
+	@Override
+	public void visitTempo(final Tempo tempo) {
+		LOGGER.debug("    Tempo: {}", tempo);
+		staffEditor.addElement(new TempoElement(time, context, tempo));
 		bar = false;
 	}
 

@@ -30,6 +30,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 
@@ -165,6 +166,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitTimeSignatureElement(final TimeSignatureElement timeSignatureElement) {
 		getComparableEventsFor("Timesig").add(timeSignatureElement);
+	}
+
+	@Override
+	public void visitTempoElement(final TempoElement tempoElement) {
+		getComparableEventsFor("Tempo").add(tempoElement);
 	}
 
 	private List<MusicalEvent> getComparableEventsFor(final String key) {

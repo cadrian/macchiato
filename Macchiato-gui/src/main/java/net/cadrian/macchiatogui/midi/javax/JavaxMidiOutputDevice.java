@@ -57,4 +57,9 @@ class JavaxMidiOutputDevice implements MidiOutputDevice {
 		}
 	}
 
+	@Override
+	public String toString() {
+		return "JavaxMidiOutputDevice [device=" + device + ", receiver=" + receiver + "]";
+	}
+
 }

@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 
 public class TimeSlice {
 
@@ -106,7 +107,7 @@ public class TimeSlice {
 				result = Math.min(result, getPreferredEventWidth(event));
 			}
 			if (result == 0) {
-				LOGGER.warn("*** {}: min width = 0!!", time / MusicalEvent.DURATION_WHOLE);
+				LOGGER.warn("*** {}: min width = 0!!", time / NoteDuration.Tick.WHOLE);
 			}
 			cachedMinWidth = result;
 		}

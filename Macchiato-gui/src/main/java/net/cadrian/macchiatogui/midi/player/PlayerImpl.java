@@ -155,19 +155,13 @@ class PlayerImpl implements Player {
 		final StaffInstrument staffInstrument = staff.getInstrument();
 		try {
 			// 1. Control Change #0 : Bank Select MSB
-			final ShortMessage msgMSB = new ShortMessage();
-			msgMSB.setMessage(ShortMessage.CONTROL_CHANGE, channel, 0, staffInstrument.getBankMSB());
-			messages.add(device, 0, msgMSB);
+			messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 0, staffInstrument.getBankMSB());
 
 			// 2. Control Change #32 : Bank Select LSB
-			final ShortMessage msgLSB = new ShortMessage();
-			msgLSB.setMessage(ShortMessage.CONTROL_CHANGE, channel, 32, staffInstrument.getBankLSB());
-			messages.add(device, 0, msgLSB);
+			messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 32, staffInstrument.getBankLSB());
 
-			// 3. Program Change
-			final ShortMessage msgPC = new ShortMessage();
-			msgPC.setMessage(ShortMessage.PROGRAM_CHANGE, channel, staffInstrument.getPatch(), 0);
-			messages.add(device, 0, msgPC);
+			// 3. Program Change (must be last!)
+			messages.addShortMessage(device, 0, ShortMessage.PROGRAM_CHANGE, channel, staffInstrument.getPatch(), 0);
 		} catch (final InvalidMidiDataException e) {
 			throw new PlayerException("Could not change patch", e);
 

@@ -36,4 +36,6 @@ public interface VisitableElementVisitor {
 
 	void visitChord(Chord chord);
 
+	void visitTempo(Tempo tempo);
+
 }

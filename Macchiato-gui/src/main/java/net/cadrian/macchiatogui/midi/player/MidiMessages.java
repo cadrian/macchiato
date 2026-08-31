@@ -21,27 +21,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import javax.sound.midi.MidiMessage;
+import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.ShortMessage;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 
 final class MidiMessages {
 
-	private final Map<Long, List<DeviceMessage>> messages = new TreeMap<>();
+	private final Map<Long, List<PlayerMessage>> messages = new TreeMap<>();
 
 	MidiMessages() {
 		// empty
 	}
 
-	void add(final MidiOutputDevice device, final long timestamp, final MidiMessage message) {
-		messages.computeIfAbsent(timestamp, k -> new ArrayList<>()).add(new DeviceMessage(device, timestamp, message));
+	// shortcut for MIDI short messages
+	void addShortMessage(final MidiOutputDevice device, final long timestamp, final int command, final int channel,
+			final int data1, final int data2) throws InvalidMidiDataException {
+		final ShortMessage message = new ShortMessage();
+		message.setMessage(command, channel, data1, data2);
+		addMessage(new PlayerMidiMessage(device, message), timestamp);
+	}
+
+	void addMessage(final PlayerMessage message, final long timestamp) {
+		messages.computeIfAbsent(timestamp, k -> new ArrayList<>()).add(message);
 	}
 
 	public Iterable<Long> getTimestamps() {
 		return messages.keySet();
 	}
 
-	public List<DeviceMessage> getDeviceMessages(final long timestamp) {
+	public List<PlayerMessage> getDeviceMessages(final long timestamp) {
 		return Collections.unmodifiableList(messages.get(timestamp));
 	}
 

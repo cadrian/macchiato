@@ -22,8 +22,8 @@ import java.awt.font.GlyphVector;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
-import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 
 abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 
@@ -65,18 +65,23 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 		}
 
 		duration = switch (itemDuration.getDuration()) {
-		case WHOLE -> MusicalEvent.DURATION_WHOLE * num / den;
-		case HALF -> MusicalEvent.DURATION_HALF * num / den;
-		case QUARTER -> MusicalEvent.DURATION_QUARTER * num / den;
-		case EIGHTH -> MusicalEvent.DURATION_EIGHTH * num / den;
-		case SIXTEENTH -> MusicalEvent.DURATION_SIXTEENTH * num / den;
-		case THIRTY_SECOND -> MusicalEvent.DURATION_THIRTY_SECOND * num / den;
-		case SIXTY_FOURTH -> MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
+		case WHOLE -> NoteDuration.Tick.WHOLE * num / den;
+		case HALF -> NoteDuration.Tick.HALF * num / den;
+		case QUARTER -> NoteDuration.Tick.QUARTER * num / den;
+		case EIGHTH -> NoteDuration.Tick.EIGHTH * num / den;
+		case SIXTEENTH -> NoteDuration.Tick.SIXTEENTH * num / den;
+		case THIRTY_SECOND -> NoteDuration.Tick.THIRTY_SECOND * num / den;
+		case SIXTY_FOURTH -> NoteDuration.Tick.SIXTY_FOURTH * num / den;
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 
-		extraGlyphs = itemDuration.getDotted() == 0 ? null
-				: Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
+		extraGlyphs = switch (itemDuration.getDotted()) {
+		case 0 -> null;
+		case 1 -> Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
+		case 2 -> Character.toString(musicFont.getGlyph("augmentationDot").getCharacter())
+				+ Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
+		default -> throw new IllegalStateException("unexpected dot value");
+		};
 	}
 
 	@Override

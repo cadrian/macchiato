@@ -32,6 +32,7 @@ import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
@@ -61,21 +62,21 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final long barDuration;
 		switch (timeSignature.getSig()) {
 		case COMMON_TIME:
-			barDuration = 4 * MusicalEvent.DURATION_QUARTER;
+			barDuration = 4 * NoteDuration.Tick.QUARTER;
 			break;
 		case ALLA_BREVE:
-			barDuration = 2 * MusicalEvent.DURATION_HALF;
+			barDuration = 2 * NoteDuration.Tick.HALF;
 			break;
 		case STANDARD:
 			final long dur;
 			dur = switch (timeSignature.getBeatValue()) {
-			case WHOLE -> MusicalEvent.DURATION_WHOLE;
-			case HALF -> MusicalEvent.DURATION_HALF;
-			case QUARTER -> MusicalEvent.DURATION_QUARTER;
-			case EIGHTH -> MusicalEvent.DURATION_EIGHTH;
-			case SIXTEENTH -> MusicalEvent.DURATION_SIXTEENTH;
-			case THIRTY_SECOND -> MusicalEvent.DURATION_THIRTY_SECOND;
-			case SIXTY_FOURTH -> MusicalEvent.DURATION_SIXTY_FOURTH;
+			case WHOLE -> NoteDuration.Tick.WHOLE;
+			case HALF -> NoteDuration.Tick.HALF;
+			case QUARTER -> NoteDuration.Tick.QUARTER;
+			case EIGHTH -> NoteDuration.Tick.EIGHTH;
+			case SIXTEENTH -> NoteDuration.Tick.SIXTEENTH;
+			case THIRTY_SECOND -> NoteDuration.Tick.THIRTY_SECOND;
+			case SIXTY_FOURTH -> NoteDuration.Tick.SIXTY_FOURTH;
 			default -> throw new IllegalStateException("unexpected beat value");
 			};
 			barDuration = timeSignature.getBeats() * dur;

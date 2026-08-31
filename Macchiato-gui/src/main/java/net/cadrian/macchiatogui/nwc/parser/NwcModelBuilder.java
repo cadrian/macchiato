@@ -61,6 +61,7 @@ import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.StaffLabels;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -920,8 +921,32 @@ public class NwcModelBuilder {
 	}
 
 	private void parseTempo(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final Tempo tempo = new Tempo();
+		final NwcTextValue bpmValue = element.getValue("Tempo");
+		if (bpmValue != null) {
+			final int bpm = getInteger(bpmValue);
+			tempo.setTempo(bpm);
+		}
+		final NwcTextValue baseValue = element.getValue("Base");
+		if (baseValue != null) {
+			final List<NwcTextSpecial<?>> specials = getSpecials(baseValue, Type.DURATION);
+			if (specials.isEmpty()) {
+				throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			final Duration duration = parseDurationSpecials(specials, null);
+			if (duration == null) {
+				throw new ParserException(baseValue.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			tempo.setBase(duration);
+		}
+		final NwcTextValue wideValue = element.getValue("Wide");
+		if (wideValue != null) {
+			final String wide = getString(wideValue);
+			tempo.setWide(wide != null && wide.equalsIgnoreCase("Y"));
+		}
+		parsePosition(element, tempo, false);
+		parseVisibility(tempo, element);
+		staff.addElement(tempo);
 	}
 
 	private void parseTempoVariance(final Staff staff, final NwcTextElement element) {
@@ -966,7 +991,6 @@ public class NwcModelBuilder {
 
 	private Duration parseDuration(final NwcTextElement element, final SoundingElement soundingElement,
 			final boolean isDur2) {
-		final Duration duration = new Duration();
 		final NwcTextValue durValue = element.getValue(isDur2 ? "Dur2" : "Dur");
 		if (durValue == null) {
 			if (isDur2) {
@@ -978,15 +1002,21 @@ public class NwcModelBuilder {
 		if (specials.isEmpty()) {
 			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
 		}
-		if (!(specials.get(0) instanceof NwcTextString)) {
-			throw new ParserException(specials.get(0).getStartPosition().error(ERROR_INVALID_VALUE));
+		return parseDurationSpecials(specials, soundingElement);
+	}
+
+	public Duration parseDurationSpecials(final List<NwcTextSpecial<?>> durationSpecials,
+			final SoundingElement soundingElement) {
+		final Duration duration = new Duration();
+		if (!(durationSpecials.get(0) instanceof NwcTextString)) {
+			throw new ParserException(durationSpecials.get(0).getStartPosition().error(ERROR_INVALID_VALUE));
 		}
-		final NoteDuration dur = NoteDuration.of(((NwcTextString) specials.get(0)).getValue());
+		final NoteDuration dur = NoteDuration.of(((NwcTextString) durationSpecials.get(0)).getValue());
 		if (dur == null) {
-			throw new ParserException(durValue.getStartPosition().error(ERROR_INVALID_VALUE));
+			throw new ParserException(durationSpecials.get(0).getStartPosition().error(ERROR_INVALID_VALUE));
 		}
-		for (int i = 1; i < specials.size(); i++) {
-			final NwcTextSpecial<?> special = specials.get(i);
+		for (int i = 1; i < durationSpecials.size(); i++) {
+			final NwcTextSpecial<?> special = durationSpecials.get(i);
 			if (special instanceof final NwcTextString opt) {
 				switch (opt.getValue()) {
 				case "Dotted":

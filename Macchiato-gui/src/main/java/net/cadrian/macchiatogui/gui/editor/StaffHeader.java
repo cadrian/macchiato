@@ -38,6 +38,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -74,6 +75,10 @@ public class StaffHeader {
 
 			@Override
 			public void visitTimeSignatureElement(final TimeSignatureElement timeSignatureElement) {
+			}
+
+			@Override
+			public void visitTempoElement(final TempoElement tempoElement) {
 			}
 
 			@Override

@@ -15,9 +15,10 @@
  */
 package net.cadrian.macchiatogui.midi.player;
 
-import javax.sound.midi.MidiMessage;
+public interface PlayerMessageVisitor {
 
-import net.cadrian.macchiatogui.midi.MidiOutputDevice;
+	void visitPlayerMidiMessage(PlayerMidiMessage message);
 
-record DeviceMessage(MidiOutputDevice device, long timestamp, MidiMessage message) {
+	void visitPlayerTempoChangeMessage(PlayerTempoChangeMessage message);
+
 }

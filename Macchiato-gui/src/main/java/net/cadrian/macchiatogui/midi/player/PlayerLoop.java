@@ -22,12 +22,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.midi.player.ScorePlayer.Listener;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
 
 /**
  * The actual score player, running in a dedicated Thread. Final objects are
  * shared with {@link PlayerImpl}
  */
-class PlayerLoop implements Runnable {
+class PlayerLoop implements Runnable, PlayerMessageVisitor {
 
 	private static final long POLLING_PERIOD = 50L;
 
@@ -43,6 +45,8 @@ class PlayerLoop implements Runnable {
 	private Long next;
 	private long pauseTime;
 	private long nextTimestamp;
+
+	private long tempoMS = computeTicks(60, Tempo.DEFAULT_DURATION);
 
 	PlayerLoop(final AtomicReference<State> state, final MidiMessages messages, final Listener listener) {
 		this.state = state;
@@ -96,8 +100,7 @@ class PlayerLoop implements Runnable {
 					LOGGER.debug("Getting next events index");
 					if (timestamps.hasNext()) {
 						next = timestamps.next();
-						// TODO set right tempo, currently hard-coded to ~ 60 BPM
-						final long nextTime = next / 5L;
+						final long nextTime = computeNextTime(next);
 						nextTimestamp = start + nextTime;
 						LOGGER.debug("Next events timestamp: {} -- next time: {}", nextTimestamp, nextTime);
 					} else {
@@ -150,9 +153,9 @@ class PlayerLoop implements Runnable {
 							listener.onEvent(next);
 						}
 
-						for (final DeviceMessage message : messages.getDeviceMessages(next)) {
+						for (final PlayerMessage message : messages.getDeviceMessages(next)) {
 							// LOGGER.debug("Sending message: {}", message);
-							message.device().send(message.message());
+							message.accept(this);
 						}
 						// start += drift; // TODO see if it is a good idea or not
 
@@ -189,4 +192,36 @@ class PlayerLoop implements Runnable {
 
 		LOGGER.info("Finished playing.");
 	}
+
+	/**
+	 * Compute the next time according to the current tempo.
+	 */
+	private long computeNextTime(final long next) {
+		// 60_000 ms = 60 secondes
+		return next * 60_000L / tempoMS;
+	}
+
+	@Override
+	public void visitPlayerMidiMessage(final PlayerMidiMessage message) {
+		message.getDevice().send(message.getMessage());
+	}
+
+	@Override
+	public void visitPlayerTempoChangeMessage(final PlayerTempoChangeMessage message) {
+		final int tempoBPM = message.getTempo();
+		final Duration tempoBeat = message.getBeat();
+
+		tempoMS = computeTicks(tempoBPM, tempoBeat);
+	}
+
+	public long computeTicks(final int tempoBPM, final Duration tempoBeat) {
+		final long ticks = tempoBeat.getDuration().tick;
+		return tempoBPM * switch (tempoBeat.getDotted()) {
+		case 0 -> ticks;
+		case 1 -> ticks + ticks / 2;
+		case 2 -> ticks + ticks / 2 + ticks / 4;
+		default -> ticks;
+		};
+	}
+
 }

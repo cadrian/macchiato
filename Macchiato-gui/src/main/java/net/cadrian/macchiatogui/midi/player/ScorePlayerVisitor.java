@@ -21,7 +21,6 @@ import javax.sound.midi.ShortMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
@@ -32,6 +31,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
 
@@ -107,13 +107,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		LOGGER.debug("Adding note {} {}-{}", midiNote, start, end);
 
 		try {
-			final ShortMessage noteOn = new ShortMessage();
-			noteOn.setMessage(ShortMessage.NOTE_ON, channel, midiNote, 64);
-			messages.add(device, start, noteOn);
-
-			final ShortMessage noteOff = new ShortMessage();
-			noteOff.setMessage(ShortMessage.NOTE_OFF, channel, midiNote, 0);
-			messages.add(device, end, noteOff);
+			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, 64);
+			messages.addShortMessage(device, end, ShortMessage.NOTE_OFF, channel, midiNote, 0);
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
@@ -153,13 +148,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	public long getDuration(final NoteDuration noteDuration, final long num, final long den) {
 		final long duration = switch (noteDuration) {
-		case WHOLE -> MusicalEvent.DURATION_WHOLE * num / den;
-		case HALF -> MusicalEvent.DURATION_HALF * num / den;
-		case QUARTER -> MusicalEvent.DURATION_QUARTER * num / den;
-		case EIGHTH -> MusicalEvent.DURATION_EIGHTH * num / den;
-		case SIXTEENTH -> MusicalEvent.DURATION_SIXTEENTH * num / den;
-		case THIRTY_SECOND -> MusicalEvent.DURATION_THIRTY_SECOND * num / den;
-		case SIXTY_FOURTH -> MusicalEvent.DURATION_SIXTY_FOURTH * num / den;
+		case WHOLE -> NoteDuration.Tick.WHOLE * num / den;
+		case HALF -> NoteDuration.Tick.HALF * num / den;
+		case QUARTER -> NoteDuration.Tick.QUARTER * num / den;
+		case EIGHTH -> NoteDuration.Tick.EIGHTH * num / den;
+		case SIXTEENTH -> NoteDuration.Tick.SIXTEENTH * num / den;
+		case THIRTY_SECOND -> NoteDuration.Tick.THIRTY_SECOND * num / den;
+		case SIXTY_FOURTH -> NoteDuration.Tick.SIXTY_FOURTH * num / den;
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 		return duration;
@@ -211,6 +206,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 			timestamp = end < end2 ? end : end2;
 		}
+	}
+
+	@Override
+	public void visitTempo(final Tempo tempo) {
+		final int tempoBPM = tempo.getTempo();
+		final Duration tempoBeat = tempo.getBase();
+		messages.addMessage(new PlayerTempoChangeMessage(tempoBPM, tempoBeat), timestamp);
 	}
 
 }

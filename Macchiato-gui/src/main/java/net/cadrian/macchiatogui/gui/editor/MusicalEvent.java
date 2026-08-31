@@ -23,15 +23,6 @@ import java.util.List;
  */
 public interface MusicalEvent {
 
-	// give the values enough divisors to be useful in even rare n-uplets
-	long DURATION_SIXTY_FOURTH = 3 * 3 * 5 * 7;
-	long DURATION_THIRTY_SECOND = DURATION_SIXTY_FOURTH * 2;
-	long DURATION_SIXTEENTH = DURATION_THIRTY_SECOND * 2;
-	long DURATION_EIGHTH = DURATION_SIXTEENTH * 2;
-	long DURATION_QUARTER = DURATION_EIGHTH * 2;
-	long DURATION_HALF = DURATION_QUARTER * 2;
-	long DURATION_WHOLE = DURATION_HALF * 2;
-
 	long getStartTime();
 
 	long getDuration();

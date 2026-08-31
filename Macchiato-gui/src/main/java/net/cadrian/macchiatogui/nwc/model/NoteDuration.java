@@ -20,9 +20,22 @@ import java.util.TreeMap;
 
 public enum NoteDuration {
 
-	WHOLE(1, "Whole"), HALF(2, "Half"), QUARTER(4, "4th"), EIGHTH(8, "8th"), SIXTEENTH(16, "16th"),
-	THIRTY_SECOND(32, "32nd"), SIXTY_FOURTH(64, "64th");
+	WHOLE(Tick.WHOLE, 1, "Whole"), HALF(Tick.HALF, 2, "Half"), QUARTER(Tick.QUARTER, 4, "4th"),
+	EIGHTH(Tick.EIGHTH, 8, "8th"), SIXTEENTH(Tick.SIXTEENTH, 16, "16th"), THIRTY_SECOND(Tick.THIRTY_SECOND, 32, "32nd"),
+	SIXTY_FOURTH(Tick.SIXTY_FOURTH, 64, "64th");
 
+	public interface Tick {
+		// give the values enough divisors to be useful in even rare n-uplets
+		long SIXTY_FOURTH = 3 * 3 * 5 * 7;
+		long THIRTY_SECOND = SIXTY_FOURTH * 2;
+		long SIXTEENTH = THIRTY_SECOND * 2;
+		long EIGHTH = SIXTEENTH * 2;
+		long QUARTER = EIGHTH * 2;
+		long HALF = QUARTER * 2;
+		long WHOLE = HALF * 2;
+	}
+
+	public final long tick;
 	final int duration;
 	final String name;
 
@@ -43,7 +56,8 @@ public enum NoteDuration {
 		return NAME_MAP.get(name);
 	}
 
-	NoteDuration(final int duration, final String name) {
+	NoteDuration(final long tick, final int duration, final String name) {
+		this.tick = tick;
 		this.duration = duration;
 		this.name = name;
 	}

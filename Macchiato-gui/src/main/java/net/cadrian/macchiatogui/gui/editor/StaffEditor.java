@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Stroke;
@@ -168,12 +169,13 @@ public class StaffEditor {
 		final boolean viewerMode = this.viewerMode.get();
 
 		final String color = properties != null ? properties.getColor() : null;
+		final Color g2Color;
 		if (color != null && !"Default".equals(color)) {
-			g2.setColor(ThemeColor.get(properties.getColor()).getColor());
+			g2Color = ThemeColor.get(properties.getColor()).getColor();
 		} else if (focused && !viewerMode) {
-			g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
+			g2Color = ThemeColor.ACTIVE_STAFF.getColor();
 		} else {
-			g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
+			g2Color = ThemeColor.INACTIVE_STAFF.getColor();
 		}
 
 		final double zoom = scoreEditor.getZoom();
@@ -196,9 +198,8 @@ public class StaffEditor {
 		} else {
 			ey = y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
 		}
-		final Graphics2D g2s = (Graphics2D) g2.create();
-		drawStaff(g2s, zoom, ey);
-		g2s.dispose();
+		g2.setColor(g2Color);
+		drawStaff(g2, zoom, ey);
 
 		// Draw the elements
 		final double clipmax = x + width;
@@ -212,9 +213,8 @@ public class StaffEditor {
 							break; // Stop if the bar is outside the visible area
 						}
 						if (!viewerMode || elt.isVisible()) {
-							final Graphics2D g2e = (Graphics2D) g2.create();
-							elt.draw(g2e, ex, ey, zoom, sdc);
-							g2e.dispose();
+							g2.setColor(g2Color);
+							elt.draw(g2, ex, ey, zoom, sdc);
 						}
 					}
 				} else {
@@ -355,17 +355,17 @@ public class StaffEditor {
 
 	void playingAt(final long time) {
 		// TODO optimize: no need to look at elements before time
-		for (MusicalElement element : elements) {
+		for (final MusicalElement element : elements) {
 			if (element.playAt(time)) {
 				playingElements.add(element);
-			}else {
+			} else {
 				playingElements.remove(element);
 			}
 		}
 	}
 
 	void stopPlaying() {
-		for (MusicalElement element : playingElements) {
+		for (final MusicalElement element : playingElements) {
 			element.stopPlaying();
 		}
 	}
