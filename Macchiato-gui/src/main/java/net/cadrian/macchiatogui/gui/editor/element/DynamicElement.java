@@ -17,7 +17,9 @@ package net.cadrian.macchiatogui.gui.editor.element;
 
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
+import java.awt.geom.AffineTransform;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
@@ -28,14 +30,23 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 
 public class DynamicElement extends AbstractTimelessMusicalElement {
 
+	public static final boolean NWC_COMPAT;
+	static {
+		NWC_COMPAT = true;
+	}
+
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final float pos;
+	private final boolean defaultVelocity;
+	private final int velocity;
 
 	public DynamicElement(final long startTime, final ApplicationContext context, final Dynamic dynamic) {
 		super(startTime, dynamic.getColor(), dynamic.getVisibility(), dynamic.isWide());
 
 		musicFont = context.getMusicFont();
+		defaultVelocity = dynamic.isDefaultVelocity();
+		velocity = dynamic.getVelocity();
 
 		glyphs = switch (dynamic.getStyle()) {
 		case ppp -> "\uE52A";
@@ -68,6 +79,12 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 		final Font musicFont = this.musicFont.getFont(zoom);
 		final GlyphVector gv = musicFont.createGlyphVector(g2.getFontRenderContext(), glyphs);
 		g2.drawGlyphVector(gv, posx, posy);
+
+		if (!viewerMode && !defaultVelocity) {
+			g2.setColor(invisibleColor());
+			g2.setFont(getItalicTextFont(zoom / 2.0));
+			g2.drawString(" [" + velocity + "]", (int) (posx + gv.getLogicalBounds().getWidth() + .5), posy);
+		}
 	}
 
 	@Override
@@ -76,7 +93,26 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 			return 0;
 		}
 
-		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom);
+
+		if (NWC_COMPAT) {
+			// NWC never counts the text size in its width
+			return glyphSize;
+		}
+
+		// Don't know if it's a good idea, keeping the code for later reference
+		final double textSize;
+		if (!viewerMode && !defaultVelocity) {
+			final Font textFont = getItalicTextFont(zoom / 2.0);
+			final AffineTransform affinetransform = new AffineTransform();
+			final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
+
+			textSize = textFont.getStringBounds(" [" + velocity + "]", frc).getWidth();
+		} else {
+			textSize = 0;
+		}
+
+		return glyphSize + textSize;
 	}
 
 	@Override

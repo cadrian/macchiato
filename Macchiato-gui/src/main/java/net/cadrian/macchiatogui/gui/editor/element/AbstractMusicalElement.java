@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor.element;
 
 import java.awt.Color;
+import java.awt.Font;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +29,9 @@ import net.cadrian.macchiatogui.nwc.model.Visibility;
 abstract class AbstractMusicalElement implements MusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractMusicalElement.class);
+
+	private static final Font FONT_BOLD = new Font(Font.SERIF, Font.BOLD, 2);
+	private static final Font FONT_ITALIC = new Font(Font.SERIF, Font.BOLD & Font.ITALIC, 2);
 
 	private StaffEditor staff;
 
@@ -97,13 +101,21 @@ abstract class AbstractMusicalElement implements MusicalElement {
 		return isVisible() ? visibleColor() : invisibleColor();
 	}
 
-	private Color visibleColor() {
+	protected Color visibleColor() {
 		return color == null ? null : ThemeColor.highlight(color).getColor();
 	}
 
-	private Color invisibleColor() {
+	protected Color invisibleColor() {
 		return staff.isFocused() ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
 				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
+	}
+
+	protected final Font getBoldTextFont(final double zoom) {
+		return FONT_BOLD.deriveFont((float) zoom);
+	}
+
+	protected final Font getItalicTextFont(final double zoom) {
+		return FONT_ITALIC.deriveFont((float) zoom);
 	}
 
 	@Override

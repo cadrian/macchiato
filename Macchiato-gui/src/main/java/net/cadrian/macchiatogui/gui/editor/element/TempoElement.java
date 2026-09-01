@@ -84,7 +84,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 		g2.setColor(getColor());
 
-		final Font textFont = getTextFont(zoom / 3.0);
+		final Font textFont = getBoldTextFont(zoom / 3.0);
 
 		// Prepare note glyph
 		final Font musicFont = this.musicFont.getFont(zoom / 2.5);
@@ -119,7 +119,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom / 2.5);
 
-		final Font textFont = getTextFont(zoom / 3.0);
+		final Font textFont = getBoldTextFont(zoom / 3.0);
 		final AffineTransform affinetransform = new AffineTransform();
 		final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
 		final double textSize;
@@ -131,10 +131,6 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 		}
 
 		return glyphSize + textSize;
-	}
-
-	private Font getTextFont(final double zoom) {
-		return new Font(Font.SERIF, Font.BOLD, 2).deriveFont((float) zoom);
 	}
 
 	@Override

@@ -18,7 +18,7 @@ package net.cadrian.macchiatogui.nwc.model;
 public class Dynamic extends VisibleElement {
 
 	private DynamicStyle style;
-	private int velocity;
+	private Integer velocity;
 
 	public Dynamic() {
 	}
@@ -34,11 +34,15 @@ public class Dynamic extends VisibleElement {
 
 	public void setStyle(final DynamicStyle style) {
 		this.style = style;
-		velocity = style.velocity;
+		velocity = null;
+	}
+
+	public boolean isDefaultVelocity() {
+		return velocity == null;
 	}
 
 	public int getVelocity() {
-		return velocity;
+		return velocity == null ? style.velocity : velocity;
 	}
 
 	public void setVelocity(final int velocity) {
