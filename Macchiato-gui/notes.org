@@ -6,11 +6,11 @@
 |
 | Macchiato is distributed in the hope that it will be useful,
 | but WITHOUT ANY WARRANTY; without even the implied warranty of
-| MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+| MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.	See the
 | GNU General Public License for more details.
 |
 | You should have received a copy of the GNU General Public License
-| along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+| along with Macchiato.	 If not, see <http://www.gnu.org/licenses/>.
 
 * Main objective
 
@@ -37,6 +37,10 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - Native binary nwc retro-engineering
 - Lua plugins
 
+** WIP: next steps
+
+- Ties & Slurs
+
 * Improvement ideas
 
 ** UI
@@ -45,6 +49,7 @@ These should not impact NWC compatibility
 
 - Smoother scrolling on play
 - Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes)
+  => DONE
 - When inserting a new clef, Option to keep the true value of the notes that follow the intertion point (until the next clef, of course)
 - MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
 - Obviously native ability to use a Macchiato file for extra MIDI tuning
