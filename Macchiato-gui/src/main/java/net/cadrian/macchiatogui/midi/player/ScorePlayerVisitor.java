@@ -193,13 +193,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		}
 		final long duration = computeDuration(chord.getDuration());
 		final long start = timestamp;
-		final long end = start + duration - 1;
+		final long end = start + duration;
 
 		final int n = chord.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 					chord.getAccidental(i));
-			addNoteOnOff(midiNote, start, end);
+			addNoteOnOff(midiNote, start, end - 1);
 		}
 
 		if (chord.getDuration2() == null) {
@@ -212,7 +212,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				addNoteOnOff(midiNote, start, end2);
+				addNoteOnOff(midiNote, start, end2 - 1);
 			}
 
 			timestamp = end < end2 ? end : end2;

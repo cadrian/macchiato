@@ -22,6 +22,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
@@ -32,6 +33,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -464,12 +466,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 					union = PlayHighlight.union(union, dirty);
 				}
 			}
+
 			if (union != null && union.width > 0 && union.height > 0) {
-				// Auto-scroll with reminder strip inset
 				final PlayStart anchor = PlayHighlight.longest(started);
 				final Rectangle visible = getVisibleRect();
 				final int reminderW = maxReminderWidth(visible != null ? visible.x : 0);
-				if (PlayHighlight.shouldJump(anchor, visible, reminderW)) {
+
+				boolean didScroll = false;
+
+				final JScrollPane scrollPane = getEnclosingScrollPane();
+				final boolean isUserScrolling = scrollPane != null
+						&& scrollPane.getHorizontalScrollBar().getValueIsAdjusting();
+				if (!isUserScrolling && PlayHighlight.shouldJump(anchor, visible, reminderW)) {
 					final int prefW = getPreferredSize().width;
 					final int visW = visible.width;
 					final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
@@ -477,13 +485,25 @@ public class ScoreEditor extends JComponent implements Scrollable {
 					final Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW, getPreferredSize().height,
 							visW, visible.height);
 					if (getParent() instanceof final JViewport viewport) {
-						viewport.setViewPosition(pt);
+						final Point pt0 = viewport.getViewPosition();
+						if (!pt0.equals(pt)) {
+							viewport.setViewPosition(pt);
+							didScroll = true;
+						}
 					}
 				}
-				repaint(union);
+
+				// If not scrolled, repaint the dirty region.
+				// Otherwise, setViewPosition() already triggered a global repaint.
+				if (!didScroll) {
+					repaint(union);
+				}
 			}
 		} finally {
-			playFlushScheduled.set(false);
+			SwingUtilities.invokeLater(() -> {
+				Toolkit.getDefaultToolkit().sync();
+				playFlushScheduled.set(false);
+			});
 		}
 	}
 
@@ -500,6 +520,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (union != null && union.width > 0 && union.height > 0) {
 			repaint(union);
 		}
+	}
+
+	private JScrollPane getEnclosingScrollPane() {
+		if (getParent() instanceof final JViewport viewport) {
+			if (viewport.getParent() instanceof final JScrollPane scrollPane) {
+				return scrollPane;
+			}
+		}
+		// Alternative via SwingUtilities si la hiérarchie est plus complexe :
+		return (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, this);
 	}
 
 }
