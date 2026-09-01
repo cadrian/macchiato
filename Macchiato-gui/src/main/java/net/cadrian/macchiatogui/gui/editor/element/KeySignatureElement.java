@@ -174,8 +174,8 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
-		if (signatureGlyphs.isEmpty()) {
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		if (signatureGlyphs.isEmpty() || viewerMode && !isVisible()) {
 			return 0;
 		}
 		double result = 0;
@@ -186,7 +186,8 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	/**
-	 * Width of the reminder key signature (current accidentals only, no cancel naturals).
+	 * Width of the reminder key signature (current accidentals only, no cancel
+	 * naturals).
 	 */
 	public double getReminderWidth(final double zoom) {
 		final ClefType clefType = clef == null ? null : clef.getClef().getType();
@@ -210,7 +211,8 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	/**
-	 * Draw the reminder key signature (current accidentals only, no cancel naturals).
+	 * Draw the reminder key signature (current accidentals only, no cancel
+	 * naturals).
 	 */
 	public void drawReminder(final Graphics2D g2, final double x, final double y, final double zoom) {
 		final ClefType clefType = clef == null ? null : clef.getClef().getType();
@@ -240,8 +242,12 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
+		if (viewerMode && !isVisible()) {
+			return;
+		}
+
 		g2.setFont(musicFont.getFont(zoom));
 
 		final Color color = getColor();

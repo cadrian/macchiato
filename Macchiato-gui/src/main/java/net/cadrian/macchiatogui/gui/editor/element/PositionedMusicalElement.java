@@ -132,7 +132,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		if (viewerMode && !isVisible()) {
+			return 0;
+		}
+
 		refreshLayout(zoom);
 
 		double result = 0;
@@ -143,8 +147,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
+		if (viewerMode && !isVisible()) {
+			return;
+		}
+
 		refreshLayout(zoom);
 
 		final Color color = isPlaying() ? ThemeColor.PLAY_HIGHLIGHT.getColor() : getColor();

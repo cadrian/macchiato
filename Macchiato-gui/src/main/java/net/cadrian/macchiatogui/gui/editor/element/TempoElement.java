@@ -72,8 +72,12 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
+		if (viewerMode && !isVisible()) {
+			return;
+		}
+
 		final int posx = (int) (x + .5);
 		final double dy = EditorUtils.getPosition(pos, musicFont, zoom);
 		final int posy = (int) (y + .5 - dy);
@@ -108,8 +112,8 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
-		if (!isWide()) {
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		if (!isWide() || viewerMode && !isVisible()) {
 			return 0;
 		}
 

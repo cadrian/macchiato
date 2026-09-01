@@ -29,13 +29,15 @@ import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 class MusicalEventsConstraintBarMinDistance implements Constraint<MusicalEvent> {
 	private final ConstraintNode<MusicalEvent> left;
 	private final ConstraintNode<MusicalEvent> right;
+	private final boolean viewerMode;
 	private final double minDistance;
 
 	MusicalEventsConstraintBarMinDistance(final ConstraintNode<MusicalEvent> left,
-			final ConstraintNode<MusicalEvent> right, final double zoom) {
+			final ConstraintNode<MusicalEvent> right, final boolean viewerMode, final double zoom) {
 		this.left = left;
 		this.right = right;
-		minDistance = left.getObject().getPreferredWidth(zoom) + zoom;
+		this.viewerMode = viewerMode;
+		minDistance = left.getObject().getPreferredWidth(viewerMode, zoom) + zoom;
 	}
 
 	@Override
@@ -50,8 +52,8 @@ class MusicalEventsConstraintBarMinDistance implements Constraint<MusicalEvent> 
 
 	@Override
 	public String toString() {
-		return "ConstraintBarMinDistance [left=" + left.getObject() + ", right=" + right.getObject() + ", minDistance="
-				+ minDistance + "]";
+		return "ConstraintBarMinDistance [left=" + left.getObject() + ", right=" + right.getObject() + ", viewerMode="
+				+ viewerMode + ", minDistance=" + minDistance + "]";
 	}
 
 }

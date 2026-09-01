@@ -42,10 +42,8 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private final Map<String, List<MusicalEvent>> comparableEvents = new HashMap<>();
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
 
-	public MusicalEventsConstraintsSolver(final TimeSlice slice, final double zoom) {
+	public MusicalEventsConstraintsSolver(final TimeSlice slice, final boolean viewerMode, final double zoom) {
 		this.slice = slice;
-
-		// TODO: add a constraint to correctly align note stems
 
 		final Map<StaffEditor, List<MusicalEvent>> eventsPerStaff = new HashMap<>();
 
@@ -92,7 +90,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			final double[] groupMax = { Double.NEGATIVE_INFINITY };
 			for (final MusicalEvent event : representativePerStaff.values()) {
 				final ConstraintNode<MusicalEvent> node = nodes.get(event);
-				node.addConstraint(new MusicalEventsConstraintGroupPosition(node, groupMax));
+				node.addConstraint(new MusicalEventsConstraintGroupPosition(node, viewerMode, groupMax));
 			}
 		}
 
@@ -110,9 +108,9 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 						// Two consecutive bar-lines (e.g. a regular bar immediately
 						// followed by the staff's ending bar) need a more generous
 						// gap than the generic rule gives two thin bar glyphs.
-						constraint = new MusicalEventsConstraintBarMinDistance(n1, n2, zoom);
+						constraint = new MusicalEventsConstraintBarMinDistance(n1, n2, viewerMode, zoom);
 					} else {
-						constraint = new MusicalEventsConstraintMinDistance(n1, n2, zoom);
+						constraint = new MusicalEventsConstraintMinDistance(n1, n2, viewerMode, zoom);
 					}
 					n1.addConstraint(constraint);
 				}

@@ -29,7 +29,7 @@ public interface MusicalEvent {
 
 	double getPosition();
 
-	double getPreferredWidth(double zoom);
+	double getPreferredWidth(boolean viewerMode, double zoom);
 
 	void setPosition(double position);
 
@@ -51,8 +51,8 @@ public interface MusicalEvent {
 	 * Rightmost X of this element's drawn content (position + preferredWidth).
 	 * Override for spanning glyphs like multi-bar rests.
 	 */
-	default double getDrawMaxX(final double zoom) {
-		return getPosition() + getPreferredWidth(zoom);
+	default double getDrawMaxX(final boolean viewerMode, final double zoom) {
+		return getPosition() + getPreferredWidth(viewerMode, zoom);
 	}
 
 }

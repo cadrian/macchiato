@@ -34,12 +34,14 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 	private final Map<StaffEditor, List<MusicalEvent>> nextElementsPerStaff = new HashMap<>();
 	private final Set<StaffEditor> staves = new HashSet<>();
 
+	private final boolean viewerMode;
 	private final double zoom;
 
 	TimeSlicesConstraintLayout(final ConstraintNode<TimeSlice> current, final ConstraintNode<TimeSlice> next,
-			final double zoom) {
+			final boolean viewerMode, final double zoom) {
 		this.current = current;
 		this.next = next;
+		this.viewerMode = viewerMode;
 		this.zoom = zoom;
 
 		fillElementsPerStaff(currentElementsPerStaff, current.getObject());
@@ -77,7 +79,7 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 				double maxCurrentPosition1 = 0;
 				for (final MusicalEvent event : currentEvents1) {
 					maxCurrentPosition1 = Math.max(maxCurrentPosition1,
-							event.getPosition() + event.getPreferredWidth(zoom) - currentPositionDelta);
+							event.getPosition() + event.getPreferredWidth(viewerMode, zoom) - currentPositionDelta);
 				}
 				double minNextPosition1 = nextEvents1.get(0).getPosition();
 				for (final MusicalEvent event : nextEvents1) {
@@ -97,8 +99,8 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 							// Different staff, soft constraint
 							double maxCurrentPosition2 = 0;
 							for (final MusicalEvent event : currentEvents2) {
-								maxCurrentPosition2 = Math.max(maxCurrentPosition2,
-										event.getPosition() + event.getPreferredWidth(zoom) - currentPositionDelta);
+								maxCurrentPosition2 = Math.max(maxCurrentPosition2, event.getPosition()
+										+ event.getPreferredWidth(viewerMode, zoom) - currentPositionDelta);
 							}
 							double minNextPosition2 = nextEvents2.get(0).getPosition();
 							for (final MusicalEvent event : nextEvents2) {

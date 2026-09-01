@@ -294,8 +294,8 @@ public class StaffEditor {
 				if (e instanceof final MusicalElement elt) {
 					final double ex = sx + elt.getPosition();
 					final double spanX0 = ex;
-					final double spanX1 = ex + elt.getDrawMaxX(zoom) - elt.getPosition();
-					final double[] groupSpan = PlayHighlight.cullingGroupSpan(elt, zoom);
+					final double spanX1 = ex + elt.getDrawMaxX(viewerMode, zoom) - elt.getPosition();
+					final double[] groupSpan = PlayHighlight.cullingGroupSpan(elt, viewerMode, zoom);
 
 					if (!PlayHighlight.elementNeeded(spanX0, spanX1, groupSpan[0], groupSpan[1], clip)) {
 						if (PlayHighlight.canBreak(spanX0, groupSpan[0], clip)) {
@@ -303,10 +303,9 @@ public class StaffEditor {
 						}
 						continue;
 					}
-					if (!viewerMode || elt.isVisible()) {
-						g2.setColor(g2Color);
-						elt.draw(g2, ex, ey, zoom, sdc);
-					}
+
+					g2.setColor(g2Color);
+					elt.draw(g2, ex, ey, viewerMode, zoom, sdc);
 				} else {
 					// ignored
 				}
@@ -320,10 +319,10 @@ public class StaffEditor {
 		final CurrentClefKey current = currentClefKeyAt(viewX);
 		final ClefElement clef = current.clef();
 		final KeySignatureElement key = current.key();
-		final boolean clefOffscreen = clef != null
-				&& PlayHighlight.glyphOffscreenLeft(x + clef.getPosition(), clef.getPreferredWidth(zoom), viewX);
-		final boolean keyOffscreen = key != null
-				&& PlayHighlight.glyphOffscreenLeft(x + key.getPosition(), key.getPreferredWidth(zoom), viewX);
+		final boolean clefOffscreen = clef != null && PlayHighlight.glyphOffscreenLeft(x + clef.getPosition(),
+				clef.getPreferredWidth(viewerMode.get(), zoom), viewX);
+		final boolean keyOffscreen = key != null && PlayHighlight.glyphOffscreenLeft(x + key.getPosition(),
+				key.getPreferredWidth(viewerMode.get(), zoom), viewX);
 		if (!PlayHighlight.shouldShowReminder(clefOffscreen, keyOffscreen)) {
 			return;
 		}
@@ -523,7 +522,7 @@ public class StaffEditor {
 			}
 
 			// Build dirty rect for this flipped element
-			final double[] span = PlayHighlight.elementOrGroupSpan(element, zoom);
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, viewerMode.get(), zoom);
 			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
 			result = PlayHighlight.union(result, dirty);
 
@@ -553,7 +552,7 @@ public class StaffEditor {
 		Rectangle result = null;
 
 		for (final MusicalElement element : playingElements) {
-			final double[] span = PlayHighlight.elementOrGroupSpan(element, zoom);
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, viewerMode.get(), zoom);
 			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
 			result = PlayHighlight.union(result, dirty);
 			element.stopPlaying();

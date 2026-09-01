@@ -24,12 +24,13 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 
 	private final Map<TimeSlice, ConstraintNode<TimeSlice>> nodes = new HashMap<>();
 
-	public TimeSlicesConstraintsSolver(final TimeSlice timeSlice, final double zoom) {
+	public TimeSlicesConstraintsSolver(final TimeSlice timeSlice, final boolean viewerMode, final double zoom) {
 		final ConstraintNode<TimeSlice> node = addNode(timeSlice);
 
 		for (final TimeSlice slice : timeSlice.getNext()) {
 			final ConstraintNode<TimeSlice> nextNode = addNode(slice);
-			final TimeSlicesConstraintLayout constraint = new TimeSlicesConstraintLayout(node, nextNode, zoom);
+			final TimeSlicesConstraintLayout constraint = new TimeSlicesConstraintLayout(node, nextNode, viewerMode,
+					zoom);
 			node.addConstraint(constraint);
 		}
 	}

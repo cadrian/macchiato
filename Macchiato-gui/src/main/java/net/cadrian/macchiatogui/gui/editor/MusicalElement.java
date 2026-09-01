@@ -28,7 +28,7 @@ public interface MusicalElement extends MusicalEvent {
 	 *
 	 * Note: x, y and remainigWidth are already zoomed
 	 */
-	void draw(Graphics2D g2, double x, double y, double zoom, final ScoreDrawContext sdc);
+	void draw(Graphics2D g2, double x, double y, boolean viewerMode, double zoom, final ScoreDrawContext sdc);
 
 	void setStaff(StaffEditor staff);
 

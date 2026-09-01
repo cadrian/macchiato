@@ -33,11 +33,13 @@ public class TimeSlice {
 	private final long time;
 	private final List<MusicalEvent> simultaneousEvents = new ArrayList<>();
 	private double position = -1;
+	private final boolean viewerMode;
 	private final double zoom;
 	private final Set<TimeSlice> next = new TreeSet<>((s1, s2) -> Long.compare(s1.getTime(), s2.getTime()));
 
-	TimeSlice(final long time, final double zoom) {
+	TimeSlice(final long time, final boolean viewerMode, final double zoom) {
 		this.time = time;
+		this.viewerMode = viewerMode;
 		this.zoom = zoom;
 	}
 
@@ -115,12 +117,13 @@ public class TimeSlice {
 	}
 
 	private double getPreferredEventWidth(final MusicalEvent event) {
-		return event.getPosition() + event.getPreferredWidth(zoom) - position;
+		return event.getPosition() + event.getPreferredWidth(viewerMode, zoom) - position;
 	}
 
 	@Override
 	public String toString() {
-		return "TimeSlice [time=" + time + ", position=" + position + ", zoom=" + zoom + "]";
+		return "TimeSlice [time=" + time + ", position=" + position + ", viewerMode=" + viewerMode + ", zoom=" + zoom
+				+ "]";
 	}
 
 }

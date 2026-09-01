@@ -41,8 +41,8 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
-		return EditorUtils.getWidth(rightGlyphs, musicFont, zoom) + zoom / 10;
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(rightGlyphs, musicFont, zoom) + zoom / 10;
 	}
 
 	@Override
@@ -51,7 +51,7 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
 		// empty, handled by MultiBarRestStartElement
 	}

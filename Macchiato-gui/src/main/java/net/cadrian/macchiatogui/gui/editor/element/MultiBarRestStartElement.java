@@ -135,8 +135,8 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
-		return EditorUtils.getWidth(leftGlyphs, musicFont, zoom) + zoom / 10;
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(leftGlyphs, musicFont, zoom) + zoom / 10;
 	}
 
 	@Override
@@ -145,8 +145,8 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public double getDrawMaxX(final double zoom) {
-		return endElement.getPosition() + endElement.getPreferredWidth(zoom);
+	public double getDrawMaxX(final boolean viewerMode, final double zoom) {
+		return endElement.getPosition() + endElement.getPreferredWidth(viewerMode, zoom);
 	}
 
 	@Override
@@ -160,10 +160,10 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (context.getToolBarActions().isViewerMode()) {
-			throw new IllegalStateException("Drawing multiple rest in viewer mode");
+		if (viewerMode) {
+			return;
 		}
 
 		g2.setFont(musicFont.getFont(zoom));
@@ -181,7 +181,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final double mw = EditorUtils.getWidth(middleGlyphs, musicFont, zoom) - 1;
 		final double rw = EditorUtils.getWidth(endElement.rightGlyphs, musicFont, zoom);
 
-		final double width = endElement.getPosition() + endElement.getPreferredWidth(zoom) - getPosition();
+		final double width = endElement.getPosition() + endElement.getPreferredWidth(viewerMode, zoom) - getPosition();
 
 		final int xmin = posx + (int) (zoom / 10);
 		final int xmax = posx + (int) (width - zoom / 10 - rw);

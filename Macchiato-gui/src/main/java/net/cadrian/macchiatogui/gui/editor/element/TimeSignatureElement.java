@@ -92,7 +92,11 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public double getPreferredWidth(final double zoom) {
+	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		if (viewerMode && !isVisible()) {
+			return 0;
+		}
+
 		if (glyphs != null) {
 			return EditorUtils.getWidth(glyphs, musicFont, zoom);
 		}
@@ -102,8 +106,12 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom,
+	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
+		if (viewerMode && !isVisible()) {
+			return;
+		}
+
 		g2.setFont(musicFont.getFont(zoom));
 
 		final Color color = getColor();

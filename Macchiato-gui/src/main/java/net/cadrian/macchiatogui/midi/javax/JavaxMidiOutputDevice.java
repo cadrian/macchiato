@@ -62,10 +62,10 @@ class JavaxMidiOutputDevice implements MidiOutputDevice {
 
 	@Override
 	public Sequencer getSequencer() throws MidiUnavailableException {
-		Sequencer sequencer = MidiSystem.getSequencer(false);
+		final Sequencer sequencer = MidiSystem.getSequencer(false);
 		sequencer.open();
-		Transmitter transmitter = sequencer.getTransmitter();
-		transmitter.setReceiver(receiver); 
+		final Transmitter transmitter = sequencer.getTransmitter();
+		transmitter.setReceiver(receiver);
 		return sequencer;
 	}
 

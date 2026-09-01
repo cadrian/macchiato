@@ -35,10 +35,13 @@ import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
  */
 class MusicalEventsConstraintGroupPosition implements Constraint<MusicalEvent> {
 	private final ConstraintNode<MusicalEvent> node;
+	private final boolean viewerMode;
 	private final double[] groupMax;
 
-	MusicalEventsConstraintGroupPosition(final ConstraintNode<MusicalEvent> node, final double[] groupMax) {
+	MusicalEventsConstraintGroupPosition(final ConstraintNode<MusicalEvent> node, final boolean viewerMode,
+			final double[] groupMax) {
 		this.node = node;
+		this.viewerMode = viewerMode;
 		this.groupMax = groupMax;
 	}
 
@@ -58,7 +61,8 @@ class MusicalEventsConstraintGroupPosition implements Constraint<MusicalEvent> {
 
 	@Override
 	public String toString() {
-		return "ConstraintGroupPosition [node=" + node.getObject() + ", groupMax=" + groupMax[0] + "]";
+		return "ConstraintGroupPosition [node=" + node.getObject() + ", viewerMode=" + viewerMode + ", groupMax="
+				+ groupMax[0] + "]";
 	}
 
 }

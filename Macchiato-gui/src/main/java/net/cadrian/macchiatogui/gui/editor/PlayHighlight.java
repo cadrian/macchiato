@@ -36,10 +36,10 @@ final class PlayHighlight {
 	/**
 	 * Compute the total reminder strip width from its components.
 	 *
-	 * @param inset   left margin (pixels)
-	 * @param clefW  full-size clef glyph width, or 0 if no clef
-	 * @param keyW   key signature glyph width, or 0 if no accidentals
-	 * @param gap    inter-element gap (pixels)
+	 * @param inset left margin (pixels)
+	 * @param clefW full-size clef glyph width, or 0 if no clef
+	 * @param keyW  key signature glyph width, or 0 if no accidentals
+	 * @param gap   inter-element gap (pixels)
 	 * @return total strip width
 	 */
 	static double reminderStripWidth(final double inset, final double clefW, final double keyW, final double gap) {
@@ -68,10 +68,10 @@ final class PlayHighlight {
 	/**
 	 * Whether a note start is in the jump zone (right third of playable area or
 	 * beyond).
-	 * 
-	 * @param noteX    note start X (component space)
-	 * @param visible  current viewport visible rect, may be null
-	 * @param reminderW  reminder strip width (pixels)
+	 *
+	 * @param noteX     note start X (component space)
+	 * @param visible   current viewport visible rect, may be null
+	 * @param reminderW reminder strip width (pixels)
 	 * @return true if noteX >= visible.x + reminderW + (playable * 2) / 3
 	 */
 	static boolean inJumpZone(final double noteX, final Rectangle visible, final int reminderW) {
@@ -82,24 +82,24 @@ final class PlayHighlight {
 		if (playable <= 0) {
 			return false;
 		}
-		return noteX >= visible.x + reminderW + (playable * 2.0) / 3.0;
+		return noteX >= visible.x + reminderW + playable * 2.0 / 3.0;
 	}
 
 	/**
 	 * Compute the new view X position for a jump (2/3 advance of playable area).
-	 * 
+	 *
 	 * @param visible   current viewport visible rect
 	 * @param reminderW reminder strip width (pixels)
 	 * @return viewX + (playable * 2) / 3
 	 */
 	static int advancedViewX(final Rectangle visible, final int reminderW) {
 		final int playable = playableWidth(visible.width, reminderW);
-		return visible.x + (playable * 2) / 3;
+		return visible.x + playable * 2 / 3;
 	}
 
 	/**
 	 * Determine if a jump should occur based on the longest starter.
-	 * 
+	 *
 	 * @param s         the longest starter (may be null)
 	 * @param visible   current viewport visible rect (may be null)
 	 * @param reminderW reminder strip width (pixels)
@@ -111,17 +111,18 @@ final class PlayHighlight {
 
 	/**
 	 * Clamp view position to valid range.
-	 * 
-	 * @param viewX    desired view X
-	 * @param viewY    desired view Y
-	 * @param prefW    preferred width
-	 * @param prefH    preferred height
-	 * @param visW     visible width
-	 * @param visH     visible height
-	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0, prefH-visH)]
+	 *
+	 * @param viewX desired view X
+	 * @param viewY desired view Y
+	 * @param prefW preferred width
+	 * @param prefH preferred height
+	 * @param visW  visible width
+	 * @param visH  visible height
+	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0,
+	 *         prefH-visH)]
 	 */
-	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH,
-			final int visW, final int visH) {
+	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH, final int visW,
+			final int visH) {
 		final int maxX = Math.max(0, prefW - visW);
 		final int maxY = Math.max(0, prefH - visH);
 		return new java.awt.Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
@@ -131,14 +132,14 @@ final class PlayHighlight {
 	 * Whether an element (or its beam/tuplet group) intersects the clip and must be
 	 * drawn.
 	 *
-	 * @param spanX0       element left (component space)
-	 * @param spanX1       element right (component space)
-	 * @param groupSpanX0  group left, or NaN if no group
-	 * @param groupSpanX1  group right, or NaN if no group
-	 * @param clip         the current clip bounds (component space), may be null
+	 * @param spanX0      element left (component space)
+	 * @param spanX1      element right (component space)
+	 * @param groupSpanX0 group left, or NaN if no group
+	 * @param groupSpanX1 group right, or NaN if no group
+	 * @param clip        the current clip bounds (component space), may be null
 	 */
-	public static boolean elementNeeded(final double spanX0, final double spanX1,
-			final double groupSpanX0, final double groupSpanX1, final Rectangle clip) {
+	public static boolean elementNeeded(final double spanX0, final double spanX1, final double groupSpanX0,
+			final double groupSpanX1, final Rectangle clip) {
 		if (clip == null) {
 			return true;
 		}
@@ -162,9 +163,9 @@ final class PlayHighlight {
 	/**
 	 * Compute the first tile x position for staff-line tiling, given the clip.
 	 *
-	 * @param staffLocalClipX  clip.x - staff.sx (component → staff-local)
-	 * @param tileWidth        width of one glyph tile
-	 * @param marginStart      staff's left margin (pixels)
+	 * @param staffLocalClipX clip.x - staff.sx (component → staff-local)
+	 * @param tileWidth       width of one glyph tile
+	 * @param marginStart     staff's left margin (pixels)
 	 * @return first tile x (staff-local) to draw
 	 */
 	public static double staffLineTileStart(final double staffLocalClipX, final double tileWidth,
@@ -179,7 +180,7 @@ final class PlayHighlight {
 	/**
 	 * Compute the last tile x position for staff-line tiling.
 	 *
-	 * @param staffLocalClipRight  clip.x + clip.width - staff.sx
+	 * @param staffLocalClipRight clip.x + clip.width - staff.sx
 	 * @param tileWidth           width of one glyph tile
 	 * @return last tile x (staff-local) to draw
 	 */
@@ -190,14 +191,14 @@ final class PlayHighlight {
 	/**
 	 * Build a padded dirty rectangle from an element's span.
 	 *
-	 * @param x0       element left (component space)
-	 * @param x1       element right (component space)
-	 * @param staffY   staff top (component space)
-	 * @param staffH   staff height
-	 * @param pad      extra pixels on each side
+	 * @param x0     element left (component space)
+	 * @param x1     element right (component space)
+	 * @param staffY staff top (component space)
+	 * @param staffH staff height
+	 * @param pad    extra pixels on each side
 	 */
-	public static Rectangle dirtyRect(final double x0, final double x1,
-			final double staffY, final int staffH, final double pad) {
+	public static Rectangle dirtyRect(final double x0, final double x1, final double staffY, final int staffH,
+			final double pad) {
 		final int rx = (int) Math.floor(x0 - pad);
 		final int ry = (int) Math.floor(staffY);
 		final int rw = (int) Math.ceil(x1 + pad) - rx;
@@ -220,46 +221,44 @@ final class PlayHighlight {
 	/**
 	 * Compute the X-span of a beam or tuplet group.
 	 *
-	 * @param group  the group (may be null)
-	 * @param zoom  current zoom
+	 * @param group      the group (may be null)
+	 * @param viewerMode <code>true</code> if in viewer mode
+	 * @param zoom       current zoom
 	 * @return [left, right] or NaN if group is null/empty
 	 */
-	public static double[] groupSpan(final MusicalElementsGroup group, final double zoom) {
+	public static double[] groupSpan(final MusicalElementsGroup group, final boolean viewerMode, final double zoom) {
 		if (group == null || group.getGroupCount() == 0) {
 			return new double[] { Double.NaN, Double.NaN };
 		}
 		final PositionedMusicalElement first = group.getNote(0);
 		final PositionedMusicalElement last = group.getNote(group.getGroupCount() - 1);
-		return new double[] {
-				first.getPosition(),
-				last.getPosition() + last.getPreferredWidth(zoom)
-		};
+		return new double[] { first.getPosition(), last.getPosition() + last.getPreferredWidth(viewerMode, zoom) };
 	}
 
 	/**
 	 * Compute the union X-span of beam and tuplet groups for an element.
 	 *
-	 * @param elt  the element
-	 * @param zoom current zoom
+	 * @param elt        the element
+	 * @param viewerMode <code>true</code> if in viewer mode
+	 * @param zoom       current zoom
 	 * @return [left, right]; if no groups, returns the element's own span
 	 */
-	public static double[] elementOrGroupSpan(final MusicalEvent elt, final double zoom) {
+	public static double[] elementOrGroupSpan(final MusicalEvent elt, final boolean viewerMode, final double zoom) {
 		final double ownX0 = elt.getPosition();
-		final double ownX1 = elt instanceof MusicalElement
-				? ((MusicalElement) elt).getDrawMaxX(zoom)
-				: elt.getPosition() + elt.getPreferredWidth(zoom);
+		final double ownX1 = elt instanceof MusicalElement ? elt.getDrawMaxX(viewerMode, zoom)
+				: elt.getPosition() + elt.getPreferredWidth(viewerMode, zoom);
 
 		double x0 = ownX0;
 		double x1 = ownX1;
 
 		if (elt instanceof PositionedMusicalElement) {
 			final PositionedMusicalElement pme = (PositionedMusicalElement) elt;
-			final double[] beamSpan = groupSpan(pme.getBeamGroup(), zoom);
+			final double[] beamSpan = groupSpan(pme.getBeamGroup(), viewerMode, zoom);
 			if (!Double.isNaN(beamSpan[0])) {
 				x0 = Math.min(x0, beamSpan[0]);
 				x1 = Math.max(x1, beamSpan[1]);
 			}
-			final double[] tupletSpan = groupSpan(pme.getTupletGroup(), zoom);
+			final double[] tupletSpan = groupSpan(pme.getTupletGroup(), viewerMode, zoom);
 			if (!Double.isNaN(tupletSpan[0])) {
 				x0 = Math.min(x0, tupletSpan[0]);
 				x1 = Math.max(x1, tupletSpan[1]);
@@ -272,11 +271,11 @@ final class PlayHighlight {
 	/**
 	 * Compute the group span for clip culling (includes beam + tuplet).
 	 */
-	public static double[] cullingGroupSpan(final MusicalEvent elt, final double zoom) {
+	public static double[] cullingGroupSpan(final MusicalEvent elt, final boolean viewerMode, final double zoom) {
 		if (elt instanceof PositionedMusicalElement) {
 			final PositionedMusicalElement pme = (PositionedMusicalElement) elt;
-			final double[] beamSpan = groupSpan(pme.getBeamGroup(), zoom);
-			final double[] tupletSpan = groupSpan(pme.getTupletGroup(), zoom);
+			final double[] beamSpan = groupSpan(pme.getBeamGroup(), viewerMode, zoom);
+			final double[] tupletSpan = groupSpan(pme.getTupletGroup(), viewerMode, zoom);
 			final double x0;
 			final double x1;
 			if (!Double.isNaN(beamSpan[0]) && !Double.isNaN(tupletSpan[0])) {
@@ -343,10 +342,10 @@ final class PlayHighlight {
 
 	/**
 	 * Restore view X so the chosen bar stays at the same screen offset.
-	 * 
-	 * @param oldViewX  view X before relayout
-	 * @param oldBarX   bar X before relayout (meaningful if bar index was valid)
-	 * @param newBarX   bar X after relayout
+	 *
+	 * @param oldViewX view X before relayout
+	 * @param oldBarX  bar X before relayout (meaningful if bar index was valid)
+	 * @param newBarX  bar X after relayout
 	 * @return new view X rounded to integer
 	 */
 	static int restoreViewX(final int oldViewX, final double oldBarX, final double newBarX) {
@@ -355,7 +354,7 @@ final class PlayHighlight {
 
 	/**
 	 * Compute restored Y position after staff Y changes.
-	 * 
+	 *
 	 * @param yInStaff  pixel offset inside the focused staff before relayout
 	 * @param newStaffY new staff Y position after relayout
 	 * @return newStaffY + yInStaff
@@ -365,13 +364,13 @@ final class PlayHighlight {
 	}
 
 	/**
-	 * Compare two starts to pick the anchor for auto-scroll.
-	 * Longer duration wins; equal duration → smaller X (leftmost).
-	 * 
-	 * @param durA  duration of start A
-	 * @param xA    X of start A
-	 * @param durB  duration of start B
-	 * @param xB    X of start B
+	 * Compare two starts to pick the anchor for auto-scroll. Longer duration wins;
+	 * equal duration → smaller X (leftmost).
+	 *
+	 * @param durA duration of start A
+	 * @param xA   X of start A
+	 * @param durB duration of start B
+	 * @param xB   X of start B
 	 * @return negative if A wins, positive if B wins, 0 if equal
 	 */
 	static int compareStarts(final long durA, final double xA, final long durB, final double xB) {

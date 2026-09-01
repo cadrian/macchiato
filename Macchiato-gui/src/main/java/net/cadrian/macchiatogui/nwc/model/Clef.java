@@ -52,7 +52,7 @@ public class Clef extends VisibleElement {
 	public int calculateMidiNoteAndUpdateKeySignature(final float position, final KeySignature barKeySignature,
 			final Accidental accidental) {
 		// 1. Global diatonic degree (C0 = 0, D0 = 1, ..., C4 = 28, B4 = 41)
-		final int diatonicDegree = type.getPositionZero() + octaveShift.getShift() + (int)position;
+		final int diatonicDegree = type.getPositionZero() + octaveShift.getShift() + (int) position;
 
 		// 2. Note class (0=C, 1=D, 2=E, 3=F, 4=G, 5=A, 6=B) and octave (C4 = octave
 		// 4)

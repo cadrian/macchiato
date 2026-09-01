@@ -379,7 +379,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		SwingUtilities.invokeLater(() -> {
 			LOGGER.debug("computePreferredSize");
 			triggerComputePreferredSize.set(false);
-			final ScoreLayout layout = new ScoreLayout(this, staffHeader, staves, zoom);
+			final ScoreLayout layout = new ScoreLayout(this, staffHeader, staves, viewerMode.get(), zoom);
 			final ViewportAnchor anchor = snapshotViewportAnchor();
 			layout.solve(0, 0);
 			layout.setSizes(0, 0);
@@ -528,7 +528,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				return scrollPane;
 			}
 		}
-		// Alternative via SwingUtilities si la hiérarchie est plus complexe :
 		return (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, this);
 	}
 

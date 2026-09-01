@@ -39,16 +39,18 @@ public class ScoreLayout {
 	private final ScoreEditor scoreEditor;
 	private final StaffHeader staffHeader;
 	private final List<StaffEditor> staves;
+	private final boolean viewerMode;
 	private final double zoom;
 	private final Map<Long, TimeSlice> timeMap;
 
 	public ScoreLayout(final ScoreEditor scoreEditor, final StaffHeader staffHeader, final List<StaffEditor> staves,
-			final double zoom) {
+			final boolean viewerMode, final double zoom) {
 		this.scoreEditor = scoreEditor;
 		this.staffHeader = staffHeader;
 		this.staves = staves;
+		this.viewerMode = viewerMode;
 		this.zoom = zoom;
-		timeMap = buildTimeMap(staves, zoom);
+		timeMap = buildTimeMap(staves, viewerMode, zoom);
 	}
 
 	/**
@@ -81,7 +83,7 @@ public class ScoreLayout {
 				final double w0 = slice.computeMaxWidth();
 
 				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
-						zoom);
+						viewerMode, zoom);
 				int diagIteration = 0;
 				while (musicalEventsSolver.solve()) {
 					changed = true;
@@ -111,7 +113,8 @@ public class ScoreLayout {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(slice, zoom);
+				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(slice, viewerMode,
+						zoom);
 				int iteration = 0;
 				while (timeSlicesSolver.solve()) {
 					changed = true;
@@ -190,7 +193,7 @@ public class ScoreLayout {
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				for (final MusicalEvent event : staff.getElement(ne - 1).getElementsToDraw()) {
-					final int pw = (int) (event.getPosition() + event.getPreferredWidth(zoom) + .5);
+					final int pw = (int) (event.getPosition() + event.getPreferredWidth(viewerMode, zoom) + .5);
 					staff.setX(x);
 					staff.setWidth(pw);
 
@@ -235,13 +238,15 @@ public class ScoreLayout {
 		return preferredHeight + prefHeight;
 	}
 
-	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final double zoom) {
+	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final boolean viewerMode,
+			final double zoom) {
 		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				for (final MusicalEvent event : staff.getElement(e).getElementsToDraw()) {
-					result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, zoom)).addEvent(event);
+					result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, viewerMode, zoom))
+							.addEvent(event);
 				}
 			}
 			for (int e = 0; e < ne - 1; e++) {

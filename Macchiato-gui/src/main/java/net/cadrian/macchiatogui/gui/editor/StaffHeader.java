@@ -85,7 +85,7 @@ public class StaffHeader {
 			}
 
 			@Override
-			public void visitDynamicElement(DynamicElement dynamicElement) {
+			public void visitDynamicElement(final DynamicElement dynamicElement) {
 			}
 
 			@Override
@@ -107,9 +107,9 @@ public class StaffHeader {
 			@Override
 			public void visitClefElement(final ClefElement clefElement) {
 			}
-			
+
 			@Override
-			public void visitSustainPedalElement(SustainPedalElement sustainPedalElement) {
+			public void visitSustainPedalElement(final SustainPedalElement sustainPedalElement) {
 			}
 
 			@Override
