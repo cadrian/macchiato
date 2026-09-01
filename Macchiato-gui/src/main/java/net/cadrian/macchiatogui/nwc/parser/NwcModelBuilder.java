@@ -944,6 +944,10 @@ public class NwcModelBuilder {
 			final String wide = getString(wideValue);
 			tempo.setWide(wide != null && wide.equalsIgnoreCase("Y"));
 		}
+		final NwcTextValue textValue = element.getValue("Text");
+		if (textValue != null) {
+			tempo.setText(getString(textValue));
+		}
 		parsePosition(element, tempo, false);
 		parseVisibility(tempo, element);
 		staff.addElement(tempo);

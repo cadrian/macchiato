@@ -37,6 +37,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	private final String tempo;
 	private final boolean wide;
 	private final int pos;
+	private final String text;
 
 	public TempoElement(final long startTime, final ApplicationContext context, final Tempo tempo) {
 		super(startTime, tempo.getColor(), tempo.getVisibility());
@@ -44,6 +45,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 		musicFont = context.getMusicFont();
 		this.tempo = Integer.toString(tempo.getTempo());
 		wide = tempo.isWide();
+		text = tempo.getText();
 		pos = tempo.getPosition(0);
 
 		final StringBuilder glyphs = new StringBuilder();
@@ -78,27 +80,31 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 		final double dy = EditorUtils.getPosition(pos, musicFont, zoom);
 		final int posy = (int) (y + .5 - dy);
 
-		// ---- Note
+		final Font textFont = getTextFont(zoom / 3.0);
 
-		final Font musicFont = getMusicFont(zoom / 2.0);
-
+		// Prepare note glyph
+		final Font musicFont = getMusicFont(zoom / 2.5);
 		final GlyphVector gv = musicFont.createGlyphVector(g2.getFontRenderContext(), glyphs);
-		g2.drawGlyphVector(gv, posx, posy);
-
 		final Rectangle2D noteBounds = gv.getVisualBounds();
 		final int glyphWidth = (int) noteBounds.getWidth();
-
-		// ---- Text
-
-		final Font textFont = getTextFont(zoom / 3.0);
-		g2.setFont(textFont);
 
 		// Vertical alignment
 		final FontMetrics textMetrics = g2.getFontMetrics(textFont);
 		final double noteMidY = posy + noteBounds.getY() + noteBounds.getHeight() / 2.0;
-		final int textBaselineY = (int) (noteMidY + textMetrics.getAscent() * 2.0 / 3.0);
+		final int textBaselineY = (int) (noteMidY + textMetrics.getAscent() / 2.0);
 
-		g2.drawString(" = " + tempo, posx + glyphWidth, textBaselineY);
+		g2.setFont(textFont);
+
+		if (text != null) {
+			final String head = text + " (";
+			g2.drawString(head, posx, textBaselineY);
+			final Rectangle2D sb = textMetrics.getStringBounds(head, g2);
+			g2.drawGlyphVector(gv, (int) (posx + sb.getWidth() + .5), posy);
+			g2.drawString(" = " + tempo + ")", (int) (posx + sb.getWidth() + .5 + glyphWidth), textBaselineY);
+		} else {
+			g2.drawGlyphVector(gv, posx, posy);
+			g2.drawString(" = " + tempo, posx + glyphWidth, textBaselineY);
+		}
 	}
 
 	@Override
