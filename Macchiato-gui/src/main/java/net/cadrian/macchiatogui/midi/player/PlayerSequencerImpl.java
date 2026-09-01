@@ -37,6 +37,7 @@ class PlayerSequencerImpl implements Player {
 	static final int META_END_OF_TRACK = 0x2F;
 	static final int META_UI_TRIGGER = 0x7F;
 
+	private final Listener listener;
 	private final List<MidiOutputDevice> midiDevices;
 	private final MidiMessages messages;
 
@@ -46,6 +47,8 @@ class PlayerSequencerImpl implements Player {
 
 	PlayerSequencerImpl(final ApplicationContext context, final Score score, final Listener listener)
 			throws PlayerException {
+		this.listener = listener;
+
 		midiDevices = openMidiOutputDevices(context);
 		if (midiDevices == null) {
 			throw new PlayerException("No MIDI devices");
@@ -186,6 +189,7 @@ class PlayerSequencerImpl implements Player {
 	public void stop() throws PlayerException {
 		pause();
 		master.setTickPosition(0);
+		listener.onFinished();
 	}
 
 }

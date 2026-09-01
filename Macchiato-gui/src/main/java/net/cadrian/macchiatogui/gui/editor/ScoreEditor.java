@@ -19,6 +19,7 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
@@ -31,6 +32,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -142,8 +144,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	/**
-	 * Anchor for viewport restoration after relayout.
-	 * Captures focused staff index, Y offset within that staff, and bar-pinning data.
+	 * Anchor for viewport restoration after relayout. Captures focused staff index,
+	 * Y offset within that staff, and bar-pinning data.
 	 */
 	private static final class ViewportAnchor {
 		final int focusedStaffIndex;
@@ -200,7 +202,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	/**
-	 * Compute the maximum reminder strip width across all staves at the given viewX.
+	 * Compute the maximum reminder strip width across all staves at the given
+	 * viewX.
 	 */
 	int maxReminderWidth(final double viewX) {
 		int maxW = 0;
@@ -232,7 +235,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		// Y-cull: skip header if its band misses clip
 		final double hY = staffHeader.getY();
 		final int hH = staffHeader.getHeight();
-		if (clip == null || (hY < clip.y + clip.height && hY + hH > clip.y)) {
+		if (clip == null || hY < clip.y + clip.height && hY + hH > clip.y) {
 			staffHeader.drawBackground(g2);
 		}
 
@@ -240,37 +243,32 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
 			final int sH = staff.getHeight();
-			if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
-				layered = staff.isLayeredWithNext();
-				continue;
+			if (clip == null || sY < clip.y + clip.height && sY + sH > clip.y) {
+				final Graphics2D gs = (Graphics2D) g2.create();
+				try {
+					staff.drawBackground(gs, !layered);
+				} catch (final RuntimeException e) {
+					LOGGER.error("error drawing score", e);
+				}
+				gs.dispose();
 			}
-			final Graphics2D gs = (Graphics2D) g2.create();
-			try {
-				staff.drawBackground(gs, !layered);
-			} catch (final RuntimeException e) {
-				LOGGER.error("error drawing score", e);
-			}
-			gs.dispose();
 			layered = staff.isLayeredWithNext();
 		}
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
-		if (clip == null || (hY < clip.y + clip.height && hY + hH > clip.y)) {
+		if (clip == null || hY < clip.y + clip.height && hY + hH > clip.y) {
 			staffHeader.drawContent(g2, sdc);
 		}
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
 			final int sH = staff.getHeight();
-			if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
-				continue;
+			if (clip == null || sY < clip.y + clip.height && sY + sH > clip.y) {
+				try {
+					staff.drawContent(g2, sdc);
+				} catch (final RuntimeException e) {
+					LOGGER.error("error drawing score", e);
+				}
 			}
-			final Graphics2D gs = (Graphics2D) g2.create();
-			try {
-				staff.drawContent(gs, sdc);
-			} catch (final RuntimeException e) {
-				LOGGER.error("error drawing score", e);
-			}
-			gs.dispose();
 		}
 
 		final Rectangle visible = getVisibleRect();
@@ -279,18 +277,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			for (final StaffEditor staff : staves) {
 				final double sY = staff.getY();
 				final int sH = staff.getHeight();
-				if (clip != null && (sY >= clip.y + clip.height || sY + sH <= clip.y)) {
-					layered = staff.isLayeredWithNext();
-					continue;
-				}
-				if (!layered) {
-					final Graphics2D gs = (Graphics2D) g2.create();
+				if (!layered && (clip == null || sY < clip.y + clip.height && sY + sH > clip.y)) {
 					try {
-						staff.drawReminderOverlay(gs, visible.x, zoom);
+						staff.drawReminderOverlay(g2, visible.x, zoom);
 					} catch (final RuntimeException e) {
 						LOGGER.error("error drawing score", e);
 					}
-					gs.dispose();
 				}
 				layered = staff.isLayeredWithNext();
 			}
@@ -368,8 +360,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			newViewX = anchor.viewX;
 		}
 		final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
-		final int clampedY = Math.max(0, Math.min(PlayHighlight.restoreViewY(anchor.yInStaff, newStaffY),
-				Math.max(0, prefH - visH)));
+		final int clampedY = Math.max(0,
+				Math.min(PlayHighlight.restoreViewY(anchor.yInStaff, newStaffY), Math.max(0, prefH - visH)));
 		final java.awt.Point pt = PlayHighlight.clampView(clampedX, clampedY, prefW, prefH, visW, visH);
 		if (getParent() instanceof final javax.swing.JViewport viewport) {
 			viewport.setViewPosition(pt);
@@ -472,29 +464,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 					union = PlayHighlight.union(union, dirty);
 				}
 			}
-			// Auto-scroll with reminder strip inset
-			final PlayStart anchor = PlayHighlight.longest(started);
-			final Rectangle visible = getVisibleRect();
-			final int reminderW = maxReminderWidth(visible != null ? visible.x : 0);
-			if (PlayHighlight.shouldJump(anchor, visible, reminderW)) {
-				final int prefW = getPreferredSize().width;
-				final int visW = visible.width;
-				final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
-				final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
-				final java.awt.Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW, getPreferredSize().height,
-						visW, visible.height);
-				if (getParent() instanceof final javax.swing.JViewport viewport) {
-					viewport.setViewPosition(pt);
-				}
-			}
 			if (union != null && union.width > 0 && union.height > 0) {
+				// Auto-scroll with reminder strip inset
+				final PlayStart anchor = PlayHighlight.longest(started);
+				final Rectangle visible = getVisibleRect();
+				final int reminderW = maxReminderWidth(visible != null ? visible.x : 0);
+				if (PlayHighlight.shouldJump(anchor, visible, reminderW)) {
+					final int prefW = getPreferredSize().width;
+					final int visW = visible.width;
+					final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
+					final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
+					final Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW, getPreferredSize().height,
+							visW, visible.height);
+					if (getParent() instanceof final JViewport viewport) {
+						viewport.setViewPosition(pt);
+					}
+				}
 				repaint(union);
 			}
 		} finally {
 			playFlushScheduled.set(false);
-			if (!pendingPlayTimes.isEmpty()) {
-				SwingUtilities.invokeLater(this::flushPlaying);
-			}
 		}
 	}
 
