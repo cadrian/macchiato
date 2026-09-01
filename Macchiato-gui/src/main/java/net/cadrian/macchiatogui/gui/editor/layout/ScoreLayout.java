@@ -61,6 +61,7 @@ public class ScoreLayout {
 		final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 		final int nt = timeSlices.size();
 		if (nt == 0) {
+			invalidateClefKeyCaches();
 			return;
 		}
 
@@ -135,6 +136,13 @@ public class ScoreLayout {
 
 		// Now update the header with the bar lines positions
 		staffHeader.setTimeSlices(timeSlices);
+		invalidateClefKeyCaches();
+	}
+
+	private void invalidateClefKeyCaches() {
+		for (final StaffEditor staff : staves) {
+			staff.invalidateClefKeyCache();
+		}
 	}
 
 	/**

@@ -23,9 +23,11 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -76,6 +78,7 @@ public class StaffEditor {
 
 	private final List<MusicalElement> elements = new ArrayList<>();
 	private final Set<MusicalElement> playingElements = new HashSet<>();
+	private ClefKeyCache clefKeyCache = null;
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
@@ -105,12 +108,14 @@ public class StaffEditor {
 	public void addElement(final MusicalElement element) {
 		elements.add(element);
 		element.setStaff(this);
+		invalidateClefKeyCache();
 		refresh();
 	}
 
 	public void removeElement(final MusicalElement element) {
 		elements.remove(element);
 		element.setStaff(null);
+		invalidateClefKeyCache();
 		refresh();
 	}
 
@@ -172,27 +177,74 @@ public class StaffEditor {
 	record CurrentClefKey(ClefElement clef, KeySignatureElement key) {
 	}
 
-	CurrentClefKey currentClefKeyAt(final double viewX) {
-		final double staffLocalViewX = viewX - x;
+	static final class ClefKeyCache {
+		final double[] positions;
+		final CurrentClefKey[] states;
+
+		ClefKeyCache(final double[] positions, final CurrentClefKey[] states) {
+			this.positions = positions;
+			this.states = states;
+		}
+
+		CurrentClefKey lookupClefKey(final double staffLocalX) {
+			if (positions == null || positions.length == 0) {
+				return new CurrentClefKey(null, null);
+			}
+			final int i = Arrays.binarySearch(positions, staffLocalX);
+			if (i >= 0) {
+				return states[i];
+			}
+			final int insertion = -i - 1;
+			if (insertion == 0) {
+				return new CurrentClefKey(null, null);
+			}
+			return states[insertion - 1];
+		}
+
+	}
+
+	public void invalidateClefKeyCache() {
+		clefKeyCache = null;
+	}
+
+	static ClefKeyCache buildClefKeyCache(final List<MusicalElement> elements) {
+		final TreeMap<Double, CurrentClefKey> changes = new TreeMap<>();
 		ClefElement lastClef = null;
 		KeySignatureElement lastKey = null;
 		for (final MusicalElement element : elements) {
 			for (final MusicalEvent event : element.getElementsToDraw()) {
-				if (event instanceof final ClefElement clef && clef.getPosition() <= staffLocalViewX) {
+				if (event instanceof final ClefElement clef) {
 					lastClef = clef;
-				} else if (event instanceof final KeySignatureElement key && key.getPosition() <= staffLocalViewX) {
+					changes.put(clef.getPosition(), new CurrentClefKey(lastClef, lastKey));
+				} else if (event instanceof final KeySignatureElement key) {
 					lastKey = key;
+					changes.put(key.getPosition(), new CurrentClefKey(lastClef, lastKey));
 				}
 			}
 		}
-		return new CurrentClefKey(lastClef, lastKey);
+		final double[] positions = new double[changes.size()];
+		final CurrentClefKey[] states = new CurrentClefKey[changes.size()];
+		int i = 0;
+		for (final var entry : changes.entrySet()) {
+			positions[i] = entry.getKey();
+			states[i] = entry.getValue();
+			i++;
+		}
+		return new ClefKeyCache(positions, states);
+	}
+
+	CurrentClefKey currentClefKeyAt(final double viewX) {
+		if (clefKeyCache == null) {
+			clefKeyCache = buildClefKeyCache(elements);
+		}
+		return clefKeyCache.lookupClefKey(viewX - x);
 	}
 
 	/**
 	 * Compute the reminder strip width for this staff at the given viewX.
 	 *
-	 * @param viewX  viewport left (component space)
-	 * @param zoom   current zoom
+	 * @param viewX viewport left (component space)
+	 * @param zoom  current zoom
 	 * @return total strip width (pixels) for this staff
 	 */
 	double reminderWidthAt(final double viewX, final double zoom) {
@@ -280,8 +332,7 @@ public class StaffEditor {
 		try {
 			final int boundaryTop = getBoundaryTop();
 			final int boundaryBottom = getBoundaryBottom();
-			final double ey = boundaryTop == 0 && boundaryBottom == 0
-					? y + height * 3 / 4
+			final double ey = boundaryTop == 0 && boundaryBottom == 0 ? y + height * 3 / 4
 					: y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
 			final String color = properties != null ? properties.getColor() : null;
 			if (color != null && !"Default".equals(color)) {
@@ -448,8 +499,8 @@ public class StaffEditor {
 	}
 
 	/**
-	 * EDT-only: apply playAt for one timestamp, return dirty rect or null.
-	 * Also collect starts into the provided list for auto-scroll decision.
+	 * EDT-only: apply playAt for one timestamp, return dirty rect or null. Also
+	 * collect starts into the provided list for auto-scroll decision.
 	 */
 	Rectangle applyPlayingAt(final long time, final List<PlayStart> started) {
 		final double zoom = scoreEditor.getZoom();
@@ -493,7 +544,8 @@ public class StaffEditor {
 	}
 
 	/**
-	 * EDT-only: return dirty rect covering all currently playing elements, then clear.
+	 * EDT-only: return dirty rect covering all currently playing elements, then
+	 * clear.
 	 */
 	Rectangle stopPlaying() {
 		final double zoom = scoreEditor.getZoom();
