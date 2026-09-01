@@ -132,7 +132,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	}
 
 	private Font getTextFont(final double zoom) {
-		return new Font(Font.SANS_SERIF, Font.PLAIN, 2).deriveFont((float) zoom);
+		return new Font(Font.SERIF, Font.BOLD, 2).deriveFont((float) zoom);
 	}
 
 	@Override
