@@ -223,7 +223,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	public void visitTempo(final Tempo tempo) {
 		final int tempoBPM = tempo.getTempo();
 		final Duration tempoBeat = tempo.getBase();
-		messages.addMessage(new PlayerTempoChangeMessage(tempoBPM, tempoBeat), timestamp);
+		messages.addMessage(new PlayerTempoChangeMessage(tempoBPM, tempoBeat, timestamp), timestamp);
 	}
 
 	@Override

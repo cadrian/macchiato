@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.midi.player;
 
 interface PlayerMessage {
 
-	void accept(PlayerMessageVisitor visitor);
+	void accept(PlayerMessageVisitor visitor) throws PlayerException;
+
+	long getTimestamp();
 
 }

@@ -18,11 +18,15 @@ package net.cadrian.macchiatogui.midi;
 import java.io.Closeable;
 
 import javax.sound.midi.MidiMessage;
+import javax.sound.midi.MidiUnavailableException;
+import javax.sound.midi.Sequencer;
 
 public interface MidiOutputDevice extends Closeable {
 
 	String getName();
 
 	void send(final MidiMessage... messages);
+
+	Sequencer getSequencer() throws MidiUnavailableException;
 
 }

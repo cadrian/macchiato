@@ -6,10 +6,12 @@ public class PlayerTempoChangeMessage implements PlayerMessage {
 
 	private final int tempo;
 	private final Duration beat;
+	private final long timestamp;
 
-	public PlayerTempoChangeMessage(final int tempo, final Duration beat) {
+	public PlayerTempoChangeMessage(final int tempo, final Duration beat, final long timestamp) {
 		this.tempo = tempo;
 		this.beat = beat;
+		this.timestamp = timestamp;
 	}
 
 	public int getTempo() {
@@ -21,7 +23,12 @@ public class PlayerTempoChangeMessage implements PlayerMessage {
 	}
 
 	@Override
-	public void accept(final PlayerMessageVisitor visitor) {
+	public long getTimestamp() {
+		return timestamp;
+	}
+
+	@Override
+	public void accept(final PlayerMessageVisitor visitor) throws PlayerException {
 		visitor.visitPlayerTempoChangeMessage(this);
 	}
 

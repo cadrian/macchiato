@@ -23,10 +23,12 @@ class PlayerMidiMessage implements PlayerMessage {
 
 	private final MidiOutputDevice device;
 	private final MidiMessage message;
+	private final long timestamp;
 
-	PlayerMidiMessage(final MidiOutputDevice device, final MidiMessage message) {
+	PlayerMidiMessage(final MidiOutputDevice device, final MidiMessage message, final long timestamp) {
 		this.device = device;
 		this.message = message;
+		this.timestamp = timestamp;
 	}
 
 	public MidiOutputDevice getDevice() {
@@ -38,7 +40,12 @@ class PlayerMidiMessage implements PlayerMessage {
 	}
 
 	@Override
-	public void accept(final PlayerMessageVisitor visitor) {
+	public long getTimestamp() {
+		return timestamp;
+	}
+
+	@Override
+	public void accept(final PlayerMessageVisitor visitor) throws PlayerException {
 		visitor.visitPlayerMidiMessage(this);
 	}
 

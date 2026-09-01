@@ -36,7 +36,7 @@ public class ScorePlayer {
 	}
 
 	public Player getPlayer(final ApplicationContext context, final Listener listener) throws PlayerException {
-		return new PlayerImpl(context, score, listener);
+		return new PlayerSequencerImpl(context, score, listener);
 	}
 
 }

@@ -19,8 +19,11 @@ import java.io.IOException;
 
 import javax.sound.midi.MidiDevice;
 import javax.sound.midi.MidiMessage;
+import javax.sound.midi.MidiSystem;
 import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Receiver;
+import javax.sound.midi.Sequencer;
+import javax.sound.midi.Transmitter;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 
@@ -55,6 +58,15 @@ class JavaxMidiOutputDevice implements MidiOutputDevice {
 		if (device.isOpen()) {
 			device.close();
 		}
+	}
+
+	@Override
+	public Sequencer getSequencer() throws MidiUnavailableException {
+		Sequencer sequencer = MidiSystem.getSequencer(false);
+		sequencer.open();
+		Transmitter transmitter = sequencer.getTransmitter();
+		transmitter.setReceiver(receiver); 
+		return sequencer;
 	}
 
 	@Override

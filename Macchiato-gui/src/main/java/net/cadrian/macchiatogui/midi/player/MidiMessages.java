@@ -39,7 +39,7 @@ final class MidiMessages {
 			final int data1, final int data2) throws InvalidMidiDataException {
 		final ShortMessage message = new ShortMessage();
 		message.setMessage(command, channel, data1, data2);
-		addMessage(new PlayerMidiMessage(device, message), timestamp);
+		addMessage(new PlayerMidiMessage(device, message, timestamp), timestamp);
 	}
 
 	void addMessage(final PlayerMessage message, final long timestamp) {
@@ -52,6 +52,14 @@ final class MidiMessages {
 
 	public List<PlayerMessage> getDeviceMessages(final long timestamp) {
 		return Collections.unmodifiableList(messages.get(timestamp));
+	}
+
+	public void accept(final PlayerSequencerMessageVisitor v) throws PlayerException {
+		for (final List<PlayerMessage> messages : this.messages.values()) {
+			for (final PlayerMessage message : messages) {
+				message.accept(v);
+			}
+		}
 	}
 
 	@Override

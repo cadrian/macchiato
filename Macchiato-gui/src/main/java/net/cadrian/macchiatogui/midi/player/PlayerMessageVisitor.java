@@ -17,8 +17,8 @@ package net.cadrian.macchiatogui.midi.player;
 
 public interface PlayerMessageVisitor {
 
-	void visitPlayerMidiMessage(PlayerMidiMessage message);
+	void visitPlayerMidiMessage(PlayerMidiMessage message) throws PlayerException;
 
-	void visitPlayerTempoChangeMessage(PlayerTempoChangeMessage message);
+	void visitPlayerTempoChangeMessage(PlayerTempoChangeMessage message) throws PlayerException;
 
 }
