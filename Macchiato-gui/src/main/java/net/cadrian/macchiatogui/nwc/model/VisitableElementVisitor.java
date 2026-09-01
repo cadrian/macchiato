@@ -38,4 +38,6 @@ public interface VisitableElementVisitor {
 
 	void visitTempo(Tempo tempo);
 
+	void visitDynamic(Dynamic dynamic);
+
 }

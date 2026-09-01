@@ -30,7 +30,7 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	final String rightGlyphs;
 
 	public MultiBarRestEndElement(final long startTime, final ApplicationContext context, final Visibility visibility) {
-		super(startTime, null, visibility);
+		super(startTime, null, visibility, false);
 		musicFont = context.getMusicFont();
 		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
 	}

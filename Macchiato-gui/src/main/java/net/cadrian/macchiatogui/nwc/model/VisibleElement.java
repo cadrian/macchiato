@@ -22,7 +22,8 @@ public abstract class VisibleElement implements VisitableElement {
 
 	private Visibility visibility;
 	private String color;
-	private final List<Integer> positions = new ArrayList<>();
+	private final List<Float> positions = new ArrayList<>();
+	private boolean wide = false;
 
 	protected VisibleElement() {
 	}
@@ -35,6 +36,14 @@ public abstract class VisibleElement implements VisitableElement {
 		this.visibility = visibility;
 	}
 
+	public boolean isWide() {
+		return wide;
+	}
+
+	public void setWide(final boolean wide) {
+		this.wide = wide;
+	}
+
 	public String getColor() {
 		return color;
 	}
@@ -43,7 +52,7 @@ public abstract class VisibleElement implements VisitableElement {
 		this.color = color;
 	}
 
-	public int getPosition(final int index) {
+	public float getPosition(final int index) {
 		return index < positions.size() ? positions.get(index) : 0;
 	}
 
@@ -51,12 +60,12 @@ public abstract class VisibleElement implements VisitableElement {
 		return positions.size();
 	}
 
-	public void setPosition(final int index, final int position) {
+	public void setPosition(final int index, final float position) {
 		if (index >= maxPositionSize()) {
 			throw new IllegalStateException("too many positions");
 		}
 		while (positions.size() < index) {
-			positions.add(0);
+			positions.add(0.0f);
 		}
 		positions.add(index, position);
 	}
@@ -73,8 +82,8 @@ public abstract class VisibleElement implements VisitableElement {
 
 	@Override
 	public String toString() {
-		return "VisibleElement [visibility=" + visibility + ", color=" + color + ", positions=" + positions + ", "
-				+ super.toString() + "]";
+		return "VisibleElement [visibility=" + visibility + ", wide=" + wide + ", color=" + color + ", positions="
+				+ positions + ", " + super.toString() + "]";
 	}
 
 }

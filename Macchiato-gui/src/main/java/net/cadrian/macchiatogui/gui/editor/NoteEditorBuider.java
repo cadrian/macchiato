@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -43,6 +44,7 @@ import net.cadrian.macchiatogui.nwc.model.BeamPosition;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -175,11 +177,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	 * extreme of all its noteheads. Used to decide stem direction by the "furthest
 	 * note wins" convention.
 	 */
-	private static int furthestPosition(final SoundingElement sounding) {
-		int furthest = 0;
+	private static float furthestPosition(final SoundingElement sounding) {
+		float furthest = 0;
 		final int n = sounding.getPositionCount();
 		for (int p = 0; p < n; p++) {
-			final int position = sounding.getPosition(p);
+			final float position = sounding.getPosition(p);
 			if (Math.abs(position) > Math.abs(furthest)) {
 				furthest = position;
 			}
@@ -192,9 +194,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		if (group.size() < 2) {
 			return; // nothing to unify
 		}
-		int furthestPosition = 0;
+		float furthestPosition = 0;
 		for (final SoundingElement sounding : group) {
-			final int position = furthestPosition(sounding);
+			final float position = furthestPosition(sounding);
 			if (Math.abs(position) > Math.abs(furthestPosition)) {
 				furthestPosition = position;
 			}
@@ -239,7 +241,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
-				chord.getColor(), chord.getVisibility(), chord.getExtraNoteSpace());
+				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
 
 		final int np = chord.getPositionCount();
@@ -342,7 +344,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
-				note.getColor(), note.getVisibility(), note.getExtraNoteSpace());
+				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
@@ -386,7 +388,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
-				rest.getVisibility(), 0);
+				rest.getVisibility(), rest.isWide(), 0);
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);
@@ -428,6 +430,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitTempo(final Tempo tempo) {
 		LOGGER.debug("    Tempo: {}", tempo);
 		staffEditor.addElement(new TempoElement(time, context, tempo));
+		bar = false;
+	}
+
+	@Override
+	public void visitDynamic(Dynamic dynamic) {
+		LOGGER.debug("    Dynamic: {}", dynamic);
+		staffEditor.addElement(new DynamicElement(time, context, dynamic));
 		bar = false;
 	}
 

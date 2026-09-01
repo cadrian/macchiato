@@ -39,7 +39,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	private final String glyphs;
 
 	public BarElement(final long startTime, final ApplicationContext context, final Bar bar) {
-		super(startTime, bar.getColor(), bar.getVisibility());
+		super(startTime, bar.getColor(), bar.getVisibility(), bar.isWide());
 
 		musicFont = context.getMusicFont();
 

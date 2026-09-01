@@ -35,6 +35,7 @@ import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -80,6 +81,10 @@ public class StaffHeader {
 
 			@Override
 			public void visitTempoElement(final TempoElement tempoElement) {
+			}
+
+			@Override
+			public void visitDynamicElement(DynamicElement dynamicElement) {
 			}
 
 			@Override

@@ -34,7 +34,7 @@ public class RestItem extends AbstractPositionedMusicalItem {
 	private final StemDirection stemDirection;
 	private final String ledgerLineGlyphs;
 
-	public RestItem(final ApplicationContext context, final int restPosition, final Duration restDuration,
+	public RestItem(final ApplicationContext context, final float restPosition, final Duration restDuration,
 			final StemDirection stemDirection) {
 		super(context, restPosition, restDuration);
 

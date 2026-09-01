@@ -74,8 +74,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private String tupletGlyphs;
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
-			final String color, final Visibility visibility, final float extraNoteSpace) {
-		super(startTime, color, visibility);
+			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
+		super(startTime, color, visibility, wide);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
 		this.extraNoteSpace = extraNoteSpace;

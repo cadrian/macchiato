@@ -46,7 +46,7 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	private final String ottavaGlyphs;
 
 	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef, final boolean small) {
-		super(startTime, clef.getColor(), clef.getVisibility());
+		super(startTime, clef.getColor(), clef.getVisibility(), clef.isWide());
 
 		this.clef = clef;
 		musicFont = context.getMusicFont();

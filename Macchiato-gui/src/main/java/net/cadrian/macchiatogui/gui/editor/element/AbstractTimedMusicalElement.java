@@ -22,8 +22,9 @@ abstract class AbstractTimedMusicalElement extends AbstractMusicalElement {
 	private long duration;
 	private boolean playing;
 
-	protected AbstractTimedMusicalElement(final long startTime, final String color, final Visibility visibility) {
-		super(startTime, color, visibility);
+	protected AbstractTimedMusicalElement(final long startTime, final String color, final Visibility visibility,
+			final boolean wide) {
+		super(startTime, color, visibility, wide);
 	}
 
 	@Override

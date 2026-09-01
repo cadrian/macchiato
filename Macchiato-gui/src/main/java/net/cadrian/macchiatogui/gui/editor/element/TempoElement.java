@@ -35,16 +35,14 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final String tempo;
-	private final boolean wide;
-	private final int pos;
+	private final float pos;
 	private final String text;
 
 	public TempoElement(final long startTime, final ApplicationContext context, final Tempo tempo) {
-		super(startTime, tempo.getColor(), tempo.getVisibility());
+		super(startTime, tempo.getColor(), tempo.getVisibility(), tempo.isWide());
 
 		musicFont = context.getMusicFont();
 		this.tempo = Integer.toString(tempo.getTempo());
-		wide = tempo.isWide();
 		text = tempo.getText();
 		pos = tempo.getPosition(0);
 
@@ -80,10 +78,12 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 		final double dy = EditorUtils.getPosition(pos, musicFont, zoom);
 		final int posy = (int) (y + .5 - dy);
 
+		g2.setColor(getColor());
+
 		final Font textFont = getTextFont(zoom / 3.0);
 
 		// Prepare note glyph
-		final Font musicFont = getMusicFont(zoom / 2.5);
+		final Font musicFont = this.musicFont.getFont(zoom / 2.5);
 		final GlyphVector gv = musicFont.createGlyphVector(g2.getFontRenderContext(), glyphs);
 		final Rectangle2D noteBounds = gv.getVisualBounds();
 		final int glyphWidth = (int) noteBounds.getWidth();
@@ -109,26 +109,24 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final double zoom) {
-		if (!wide) {
+		if (!isWide()) {
 			return 0;
 		}
 
-		return getElementWidth(zoom);
-	}
-
-	public double getElementWidth(final double zoom) {
-		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom / 2.0);
+		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom / 2.5);
 
 		final Font textFont = getTextFont(zoom / 3.0);
 		final AffineTransform affinetransform = new AffineTransform();
 		final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
-		final double textSize = textFont.getStringBounds(" = " + tempo, frc).getWidth();
+		final double textSize;
+
+		if (text != null) {
+			textSize = textFont.getStringBounds(text + " ( = " + tempo + ")", frc).getWidth();
+		} else {
+			textSize = textFont.getStringBounds(" = " + tempo, frc).getWidth();
+		}
 
 		return glyphSize + textSize;
-	}
-
-	private Font getMusicFont(final double zoom) {
-		return musicFont.getFont(zoom);
 	}
 
 	private Font getTextFont(final double zoom) {
@@ -142,8 +140,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public String toString() {
-		return "TempoElement [glyphs=" + glyphs + ", tempo=" + tempo + ", wide=" + wide + ", toString()="
-				+ super.toString() + "]";
+		return "TempoElement [glyphs=" + glyphs + ", tempo=" + tempo + ", toString()=" + super.toString() + "]";
 	}
 
 }

@@ -25,7 +25,6 @@ public class Tempo extends VisibleElement {
 
 	private int tempo = 60;
 	private Duration base = DEFAULT_DURATION;
-	private boolean wide = false;
 	private String text;
 
 	public Tempo() {
@@ -52,20 +51,17 @@ public class Tempo extends VisibleElement {
 		this.base = base;
 	}
 
-	public boolean isWide() {
-		return wide;
-	}
-
-	public void setWide(final boolean wide) {
-		this.wide = wide;
-	}
-
 	public String getText() {
 		return text;
 	}
 
 	public void setText(final String text) {
 		this.text = text;
+	}
+
+	@Override
+	public String toString() {
+		return "Tempo [tempo=" + tempo + ", base=" + base + ", text=" + text + ", toString()=" + super.toString() + "]";
 	}
 
 }

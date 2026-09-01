@@ -21,7 +21,7 @@ import java.util.List;
 public class Chord extends SoundingElement {
 
 	private Duration duration2;
-	private final List<Integer> positions2 = new ArrayList<>();
+	private final List<Float> positions2 = new ArrayList<>();
 	private final List<Boolean> ties2 = new ArrayList<>();
 	private final List<Boolean> courtesyAccidentals2 = new ArrayList<>();
 	private final List<Accidental> accidentals2 = new ArrayList<>();
@@ -47,13 +47,13 @@ public class Chord extends SoundingElement {
 		return Integer.MAX_VALUE;
 	}
 
-	public int getPosition2(final int index) {
+	public float getPosition2(final int index) {
 		return index < positions2.size() ? positions2.get(index) : 0;
 	}
 
-	public void setPosition2(final int index, final int position) {
+	public void setPosition2(final int index, final float position) {
 		while (positions2.size() < index) {
-			positions2.add(0);
+			positions2.add(0.0f);
 		}
 		positions2.add(index, position);
 	}

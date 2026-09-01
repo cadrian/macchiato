@@ -19,8 +19,9 @@ import net.cadrian.macchiatogui.nwc.model.Visibility;
 
 abstract class AbstractTimelessMusicalElement extends AbstractMusicalElement {
 
-	protected AbstractTimelessMusicalElement(final long startTime, final String color, final Visibility visibility) {
-		super(startTime, color, visibility);
+	protected AbstractTimelessMusicalElement(final long startTime, final String color, final Visibility visibility,
+			final boolean wide) {
+		super(startTime, color, visibility, wide);
 	}
 
 	@Override

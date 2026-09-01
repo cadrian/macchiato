@@ -35,11 +35,14 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	private double position;
 	private final String color;
 	private final Visibility visibility;
+	private final boolean wide;
 
-	protected AbstractMusicalElement(final long startTime, final String color, final Visibility visibility) {
+	protected AbstractMusicalElement(final long startTime, final String color, final Visibility visibility,
+			final boolean wide) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
 		this.startTime = startTime;
 		this.color = color;
+		this.wide = wide;
 		this.visibility = visibility == null ? Visibility.DEFAULT : visibility;
 	}
 
@@ -66,6 +69,10 @@ abstract class AbstractMusicalElement implements MusicalElement {
 	@Override
 	public void setPosition(final double position) {
 		this.position = position;
+	}
+
+	public boolean isWide() {
+		return wide;
 	}
 
 	@Override

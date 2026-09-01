@@ -22,9 +22,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
@@ -37,6 +34,8 @@ import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.ClefOctaveShift;
 import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Editor;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
@@ -73,11 +72,9 @@ import net.cadrian.macchiatogui.nwc.parser.NwcTextValue.Type;
 
 public class NwcModelBuilder {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(NwcModelBuilder.class);
-
 	private static final Pattern STANDARD_TIME_SIGNATURE = Pattern.compile("(?<num>\\d+)/(?<den>2|4|8|16|32)");
 	private static final Pattern POSITION = Pattern
-			.compile("(?<accidental>[nb#xv])?(?<position>-?\\d+)(?<extra>[)^]*)");
+			.compile("(?<accidental>[nb#xv])?(?<position>-?\\d+(\\.\\d+)?)(?<extra>[)^]*)");
 
 	private static final String ERROR_INVALID_TYPE = "Invalid type";
 	private static final String ERROR_INVALID_VALUE = "Invalid value";
@@ -657,8 +654,40 @@ public class NwcModelBuilder {
 	}
 
 	private void parseDynamic(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
+		final Dynamic dynamic = new Dynamic();
+		final NwcTextValue styleValue = element.getValue("Style");
+		if (styleValue == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final DynamicStyle style = DynamicStyle.of(((NwcTextString) getSpecials(styleValue).get(0)).getValue());
+		if (style == null) {
+			throw new ParserException(styleValue.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		dynamic.setStyle(style);
 
+		final NwcTextValue opts = element.getValue("Opts");
+		if (opts != null) {
+			final List<NwcTextSpecial<?>> specials = getSpecials(opts);
+			if (specials != null) {
+				for (final NwcTextSpecial<?> special : specials) {
+					if (special instanceof final NwcTextProperty property) {
+						switch (property.getKey()) {
+						case "Velocity":
+							final int velocity = getInteger(property.getValue());
+							dynamic.setVelocity(velocity);
+							break;
+						default:
+							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
+						}
+					} else {
+						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_TYPE));
+					}
+				}
+			}
+		}
+
+		parseVisibility(dynamic, element);
+		staff.addElement(dynamic);
 	}
 
 	private void parseDynamicVariance(final Staff staff, final NwcTextElement element) {
@@ -778,11 +807,9 @@ public class NwcModelBuilder {
 		final Note note = new Note();
 		note.setDuration(parseDuration(element, note, false));
 
-		parsePosition(element, note, false);
-
 		parseNoteOptions(element, note);
 
-		parseVisibility(note, element, false);
+		parseVisibility(note, element);
 		staff.addElement(note);
 	}
 
@@ -845,6 +872,8 @@ public class NwcModelBuilder {
 						default:
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
 						}
+					} else {
+						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_TYPE));
 					}
 				}
 			}
@@ -939,16 +968,11 @@ public class NwcModelBuilder {
 			}
 			tempo.setBase(duration);
 		}
-		final NwcTextValue wideValue = element.getValue("Wide");
-		if (wideValue != null) {
-			final String wide = getString(wideValue);
-			tempo.setWide(wide != null && wide.equalsIgnoreCase("Y"));
-		}
 		final NwcTextValue textValue = element.getValue("Text");
 		if (textValue != null) {
 			tempo.setText(getString(textValue));
 		}
-		parsePosition(element, tempo, false);
+		parsePosition(element, tempo);
 		parseVisibility(tempo, element);
 		staff.addElement(tempo);
 	}
@@ -1070,6 +1094,10 @@ public class NwcModelBuilder {
 		return duration;
 	}
 
+	private void parsePosition(final NwcTextElement element, final VisibleElement visibleElement) {
+		parsePosition(element, visibleElement, false);
+	}
+
 	private void parsePosition(final NwcTextElement element, final VisibleElement visibleElement,
 			final boolean isPos2) {
 		final NwcTextValue posValue = element.getValue(isPos2 ? "Pos2" : "Pos");
@@ -1077,7 +1105,6 @@ public class NwcModelBuilder {
 			return;
 		}
 		final List<NwcTextSpecial<?>> specials = getSpecials(posValue, Type.POSITION);
-		LOGGER.debug("specials={}", specials);
 		int index = 0;
 		for (final NwcTextSpecial<?> special : specials) {
 			if (!(special instanceof final NwcTextString string)) {
@@ -1092,9 +1119,9 @@ public class NwcModelBuilder {
 				if (m.matches()) {
 					if (visibleElement instanceof final SoundingElement soundingElement) {
 						if (isPos2 && visibleElement instanceof final Chord chord) {
-							chord.setPosition2(index, Integer.valueOf(m.group("position")));
+							chord.setPosition2(index, Float.valueOf(m.group("position")));
 						} else {
-							soundingElement.setPosition(index, Integer.valueOf(m.group("position")));
+							soundingElement.setPosition(index, Float.valueOf(m.group("position")));
 						}
 						final String extra = m.group("extra");
 						if (extra != null) {
@@ -1122,7 +1149,7 @@ public class NwcModelBuilder {
 							}
 						}
 					} else {
-						visibleElement.setPosition(index, Integer.valueOf(m.group("position")));
+						visibleElement.setPosition(index, Float.valueOf(m.group("position")));
 					}
 				} else {
 					throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -1148,12 +1175,17 @@ public class NwcModelBuilder {
 			}
 			visibleElement.setVisibility(value);
 		}
+		final NwcTextValue wideValue = element.getValue("Wide");
+		if (wideValue != null) {
+			final String wide = getString(wideValue);
+			visibleElement.setWide(wide != null && wide.equalsIgnoreCase("Y"));
+		}
 		final NwcTextValue color = element.getValue("Color");
 		if (color != null) {
 			visibleElement.setColor(getBigDecimal(color).toString());
 		}
 		if (parsePosition) {
-			parsePosition(element, visibleElement, false);
+			parsePosition(element, visibleElement);
 		}
 	}
 

@@ -15,6 +15,9 @@
  */
 package net.cadrian.macchiatogui.midi.player;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.ShortMessage;
 
@@ -26,6 +29,7 @@ import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -50,6 +54,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private Clef clef = new Clef();
 	private KeySignature keySignature = new KeySignature();
 	private long timestamp = 0;
+
+	private final Map<MidiOutputDevice, int[]> velocities = new HashMap<>();
 
 	// Bar accidentals. This is WRONG because accidentals depend on the exact note
 	// position, including its octave. OK for now though.
@@ -107,11 +113,16 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		LOGGER.debug("Adding note {} {}-{}", midiNote, start, end);
 
 		try {
-			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, 64);
+			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, getVelocity());
 			messages.addShortMessage(device, end, ShortMessage.NOTE_OFF, channel, midiNote, 0);
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
+	}
+
+	private int getVelocity() {
+		final int[] vel = velocities.get(device);
+		return vel == null ? 64 : vel[channel];
 	}
 
 	@Override
@@ -213,6 +224,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final int tempoBPM = tempo.getTempo();
 		final Duration tempoBeat = tempo.getBase();
 		messages.addMessage(new PlayerTempoChangeMessage(tempoBPM, tempoBeat), timestamp);
+	}
+
+	@Override
+	public void visitDynamic(final Dynamic dynamic) {
+		final int velocity = dynamic.getVelocity();
+		velocities.computeIfAbsent(device,
+				d -> new int[] { 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 })[channel] = velocity;
 	}
 
 }

@@ -25,4 +25,9 @@ public class PlayerTempoChangeMessage implements PlayerMessage {
 		visitor.visitPlayerTempoChangeMessage(this);
 	}
 
+	@Override
+	public String toString() {
+		return "PlayerTempoChangeMessage [tempo=" + tempo + ", beat=" + beat + ", toString()=" + super.toString() + "]";
+	}
+
 }

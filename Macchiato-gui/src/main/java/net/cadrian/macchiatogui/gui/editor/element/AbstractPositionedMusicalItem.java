@@ -31,11 +31,11 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 	protected final MusicFont musicFont;
 	protected final String extraGlyphs; // dots
 	protected final Duration itemDuration;
-	protected final int itemPosition;
+	protected final float itemPosition;
 
 	protected double position;
 
-	protected AbstractPositionedMusicalItem(final ApplicationContext context, final int itemPosition,
+	protected AbstractPositionedMusicalItem(final ApplicationContext context, final float itemPosition,
 			final Duration itemDuration) {
 		musicFont = context.getMusicFont();
 		this.itemDuration = itemDuration;

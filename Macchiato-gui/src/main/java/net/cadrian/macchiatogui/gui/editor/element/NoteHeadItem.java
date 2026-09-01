@@ -40,7 +40,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	private double accidentalOffset;
 
-	public NoteHeadItem(final ApplicationContext context, final int notePosition, final Duration noteDuration,
+	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection) {
 		super(context, notePosition, noteDuration);
