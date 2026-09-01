@@ -37,6 +37,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -53,6 +54,7 @@ import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
@@ -434,9 +436,16 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	@Override
-	public void visitDynamic(Dynamic dynamic) {
+	public void visitDynamic(final Dynamic dynamic) {
 		LOGGER.debug("    Dynamic: {}", dynamic);
 		staffEditor.addElement(new DynamicElement(time, context, dynamic));
+		bar = false;
+	}
+
+	@Override
+	public void visitSustainPedal(final SustainPedal sustainPedal) {
+		LOGGER.debug("    SustainPedal: {}", sustainPedal);
+		staffEditor.addElement(new SustainPedalElement(time, context, sustainPedal));
 		bar = false;
 	}
 

@@ -40,4 +40,6 @@ public interface VisitableElementVisitor {
 
 	void visitDynamic(Dynamic dynamic);
 
+	void visitSustainPedal(SustainPedal sustainPedal);
+
 }

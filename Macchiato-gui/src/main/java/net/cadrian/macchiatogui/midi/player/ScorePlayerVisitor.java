@@ -35,6 +35,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
@@ -46,6 +47,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScorePlayerVisitor.class);
 
+	public static final int CC_SUSTAIN_PEDAL = 64;
+
 	private final MidiMessages messages;
 
 	private int channel;
@@ -56,6 +59,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private long timestamp = 0;
 
 	private final Map<MidiOutputDevice, int[]> velocities = new HashMap<>();
+	private final Map<MidiOutputDevice, long[]> sustainDownTimestamps = new HashMap<>();
 
 	// Bar accidentals. This is WRONG because accidentals depend on the exact note
 	// position, including its octave. OK for now though.
@@ -194,12 +198,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long duration = computeDuration(chord.getDuration());
 		final long start = timestamp;
 		final long end = start + duration;
+		final long noteEnd = duration > NoteDuration.Tick.SIXTEENTH ? end - NoteDuration.Tick.THIRTY_SECOND : end;
 
 		final int n = chord.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 					chord.getAccidental(i));
-			addNoteOnOff(midiNote, start, end - 1);
+			addNoteOnOff(midiNote, start, noteEnd);
 		}
 
 		if (chord.getDuration2() == null) {
@@ -207,12 +212,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		} else {
 			final long duration2 = computeDuration(chord.getDuration2());
 			final long end2 = start + duration2;
+			final long noteEnd2 = duration2 > NoteDuration.Tick.THIRTY_SECOND ? end - NoteDuration.Tick.THIRTY_SECOND
+					: end;
 
 			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				addNoteOnOff(midiNote, start, end2 - 1);
+				addNoteOnOff(midiNote, start, noteEnd2);
 			}
 
 			timestamp = end < end2 ? end : end2;
@@ -231,6 +238,37 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final int velocity = dynamic.getVelocity();
 		velocities.computeIfAbsent(device,
 				d -> new int[] { 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 })[channel] = velocity;
+	}
+
+	@Override
+	public void visitSustainPedal(final SustainPedal sustainPedal) {
+		final long[] timestamps = sustainDownTimestamps.computeIfAbsent(device,
+				d -> new long[] { -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L, -1L });
+		try {
+			switch (sustainPedal.getStatus()) {
+			case Down:
+				final long end = timestamps[channel];
+				final long downTimestamp = timestamp - end > NoteDuration.Tick.SIXTEENTH ? timestamp
+						: timestamp + NoteDuration.Tick.THIRTY_SECOND;
+				messages.addShortMessage(device, downTimestamp, ShortMessage.CONTROL_CHANGE, channel, CC_SUSTAIN_PEDAL,
+						127);
+				timestamps[channel] = downTimestamp;
+				break;
+			case Released:
+				final long start = timestamps[channel];
+				final long upTimestamp = timestamp - start > NoteDuration.Tick.SIXTEENTH
+						? timestamp - NoteDuration.Tick.THIRTY_SECOND
+						: timestamp;
+				messages.addShortMessage(device, upTimestamp, ShortMessage.CONTROL_CHANGE, channel, CC_SUSTAIN_PEDAL,
+						0);
+				timestamps[channel] = upTimestamp;
+				break;
+			default:
+				throw new RuntimeException("BUG");
+			}
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not play sustain pedal", e);
+		}
 	}
 
 }

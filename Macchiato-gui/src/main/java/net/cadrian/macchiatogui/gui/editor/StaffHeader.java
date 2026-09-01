@@ -40,6 +40,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -105,6 +106,10 @@ public class StaffHeader {
 
 			@Override
 			public void visitClefElement(final ClefElement clefElement) {
+			}
+			
+			@Override
+			public void visitSustainPedalElement(SustainPedalElement sustainPedalElement) {
 			}
 
 			@Override

@@ -22,6 +22,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 
@@ -47,5 +48,7 @@ public interface MusicalEventVisitor {
 	void visitTempoElement(TempoElement tempoElement);
 
 	void visitDynamicElement(DynamicElement dynamicElement);
+
+	void visitSustainPedalElement(SustainPedalElement sustainPedalElement);
 
 }

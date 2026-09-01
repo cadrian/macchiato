@@ -31,6 +31,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -175,8 +176,13 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	}
 
 	@Override
-	public void visitDynamicElement(DynamicElement dynamicElement) {
+	public void visitDynamicElement(final DynamicElement dynamicElement) {
 		getComparableEventsFor("Dynamic").add(dynamicElement);
+	}
+
+	@Override
+	public void visitSustainPedalElement(final SustainPedalElement sustainPedalElement) {
+		getComparableEventsFor("SustainPedal").add(sustainPedalElement);
 	}
 
 	private List<MusicalEvent> getComparableEventsFor(final String key) {

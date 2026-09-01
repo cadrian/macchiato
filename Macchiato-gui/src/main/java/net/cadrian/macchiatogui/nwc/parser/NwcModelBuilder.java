@@ -60,6 +60,7 @@ import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.StaffLabels;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSig;
@@ -945,8 +946,19 @@ public class NwcModelBuilder {
 	}
 
 	private void parseSustainPedal(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
+		final SustainPedal sustain = new SustainPedal();
+		final NwcTextValue statusValue = element.getValue("Status");
+		if (statusValue != null) {
+			final SustainPedal.Status status = SustainPedal.Status
+					.of(((NwcTextString) getSpecials(statusValue).get(0)).getValue());
+			if (status == null) {
+				throw new ParserException(statusValue.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			sustain.setStatus(status);
+		}
 
+		parseVisibility(sustain, element);
+		staff.addElement(sustain);
 	}
 
 	private void parseTempo(final Staff staff, final NwcTextElement element) {
@@ -1177,7 +1189,17 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue wideValue = element.getValue("Wide");
 		if (wideValue != null) {
-			final String wide = getString(wideValue);
+			final String wide;
+			switch (wideValue.getType()) {
+			case STRING:
+				wide = getString(wideValue);
+				break;
+			case SPECIAL:
+				wide = getSpecial(wideValue);
+				break;
+			default:
+				throw new ParserException(visibility.getStartPosition().error(ERROR_INVALID_TYPE));
+			}
 			visibleElement.setWide(wide != null && wide.equalsIgnoreCase("Y"));
 		}
 		final NwcTextValue color = element.getValue("Color");
