@@ -32,6 +32,8 @@ public abstract class SoundingElement extends VisibleElement {
 	private Integer stemLength = null;
 	private SlurDirection slurDirection = SlurDirection.AUTO;
 	private TieDirection tieDirection = TieDirection.AUTO;
+	private boolean slur;
+	private boolean tie;
 	private float extraNoteSpace;
 	private boolean muted;
 
@@ -138,6 +140,22 @@ public abstract class SoundingElement extends VisibleElement {
 		this.tieDirection = tieDirection;
 	}
 
+	public boolean isSlur() {
+		return slur;
+	}
+
+	public void setSlur(final boolean slur) {
+		this.slur = slur;
+	}
+
+	public boolean isTie() {
+		return tie;
+	}
+
+	public void setTie(final boolean tie) {
+		this.tie = tie;
+	}
+
 	public float getExtraNoteSpace() {
 		return extraNoteSpace;
 	}
@@ -150,8 +168,9 @@ public abstract class SoundingElement extends VisibleElement {
 	public String toString() {
 		return "SoundingElement [duration=" + duration + ", articulations=" + articulations + ", ties=" + ties
 				+ ", courtesyAccidentals=" + courtesyAccidentals + ", accidentals=" + accidentals + ", stemDirection="
-				+ stemDirection + ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + ", slurDirection="
-				+ slurDirection + ", tieDirection=" + tieDirection + ", extraNoteSpace=" + extraNoteSpace + "]";
+				+ stemDirection + ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + ", slur=" + slur
+				+ ", slurDirection=" + slurDirection + ", tie=" + tie + ", tieDirection=" + tieDirection
+				+ ", extraNoteSpace=" + extraNoteSpace + "]";
 	}
 
 }

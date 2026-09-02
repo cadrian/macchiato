@@ -93,6 +93,7 @@ class PlayerSequencerImpl implements Player {
 					final VisibleElement element = staff.getElement(elementIndex);
 					element.accept(player);
 				}
+				player.finalizeTies();
 			}
 
 			final PlayerSequencerMessageVisitor v = new PlayerSequencerMessageVisitor(masterSequence, sequences);

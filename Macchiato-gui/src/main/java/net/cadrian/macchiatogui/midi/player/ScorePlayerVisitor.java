@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.midi.player;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
 import javax.sound.midi.InvalidMidiDataException;
@@ -61,6 +62,18 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private final Map<MidiOutputDevice, int[]> velocities = new HashMap<>();
 	private final Map<MidiOutputDevice, long[]> sustainDownTimestamps = new HashMap<>();
 
+	// Ties: pitch -> pending tied chain (note-on emitted, note-off deferred until
+	// the tie chain ends)
+	private final Map<Integer, PendingTie> pendingTies = new HashMap<>();
+
+	private static class PendingTie {
+		long end;
+
+		PendingTie(final long end) {
+			this.end = end;
+		}
+	}
+
 	// Bar accidentals. This is WRONG because accidentals depend on the exact note
 	// position, including its octave. OK for now though.
 	private KeySignature barKeySignature = new KeySignature();
@@ -102,13 +115,20 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long duration = computeDuration(note.getDuration());
 		final long start = timestamp;
 		final long end = start + duration;
+		// NWC plays standard notes at about 3/4 of their value; slurred notes
+		// play at full value (the chain-ending note is not slurred, hence short)
+		final long soundingEnd = note.isSlur() ? end : start + duration * 3 / 4;
 
 		final int n = note.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
 					note.getAccidental(i));
-			addNoteOnOff(midiNote, start, end);
+			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i));
 		}
+
+		// a tie chain not extended by this element is broken: end it at its
+		// current extent
+		finalizeOrphanTies(start);
 
 		timestamp = end;
 	}
@@ -129,8 +149,82 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		return vel == null ? 64 : vel[channel];
 	}
 
+	/**
+	 * Emits the note-on/off pair for one pitch, merging ties: a tied note starts
+	 * a chain (on without off) or continues one (no new on, chain extended); the
+	 * note-off is only emitted when the chain ends.
+	 *
+	 * @param soundingEnd when the note stops sounding if it is a plain note
+	 *                    (NWC plays standard notes at 3/4 of their value,
+	 *                    slurred notes at full value)
+	 * @param chainEnd    full written end of this note, used as the tie chain
+	 *                    extent (a tied note plays its full value)
+	 */
+	private void playNote(final int midiNote, final long start, final long soundingEnd, final long chainEnd,
+			final boolean tie) {
+		final PendingTie pending = pendingTies.get(midiNote);
+		if (pending != null) {
+			// this note continues the tied chain started earlier
+			pending.end = chainEnd;
+			if (!tie) {
+				addNoteOff(midiNote, pending.end);
+				pendingTies.remove(midiNote);
+			}
+			return;
+		}
+		if (tie) {
+			addNoteOn(midiNote, start);
+			pendingTies.put(midiNote, new PendingTie(chainEnd));
+			return;
+		}
+		addNoteOnOff(midiNote, start, soundingEnd);
+	}
+
+	private void addNoteOn(final int midiNote, final long start) {
+		try {
+			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, getVelocity());
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not play note", e);
+		}
+	}
+
+	private void addNoteOff(final int midiNote, final long end) {
+		try {
+			messages.addShortMessage(device, end, ShortMessage.NOTE_OFF, channel, midiNote, 0);
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not play note", e);
+		}
+	}
+
+	/**
+	 * Finalizes tie chains that were not continued by the element starting at
+	 * the given time (broken tie: no same-pitch note followed).
+	 */
+	private void finalizeOrphanTies(final long elementStart) {
+		final Iterator<Map.Entry<Integer, PendingTie>> iterator = pendingTies.entrySet().iterator();
+		while (iterator.hasNext()) {
+			final Map.Entry<Integer, PendingTie> entry = iterator.next();
+			if (entry.getValue().end <= elementStart) {
+				addNoteOff(entry.getKey(), entry.getValue().end);
+				iterator.remove();
+			}
+		}
+	}
+
+	/**
+	 * Emits the pending note-offs for tie chains left open at the end of a
+	 * staff.
+	 */
+	void finalizeTies() {
+		for (final Map.Entry<Integer, PendingTie> entry : pendingTies.entrySet()) {
+			addNoteOff(entry.getKey(), entry.getValue().end);
+		}
+		pendingTies.clear();
+	}
+
 	@Override
 	public void visitRest(final Rest rest) {
+		finalizeOrphanTies(timestamp);
 		timestamp += computeDuration(rest.getDuration());
 	}
 
@@ -198,13 +292,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long duration = computeDuration(chord.getDuration());
 		final long start = timestamp;
 		final long end = start + duration;
-		final long noteEnd = duration > NoteDuration.Tick.SIXTEENTH ? end - NoteDuration.Tick.THIRTY_SECOND : end;
+		// same NWC 3/4 rule as notes (see visitNote)
+		final long soundingEnd = chord.isSlur() ? end : start + duration * 3 / 4;
 
 		final int n = chord.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 					chord.getAccidental(i));
-			addNoteOnOff(midiNote, start, noteEnd);
+			playNote(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i));
 		}
 
 		if (chord.getDuration2() == null) {
@@ -212,18 +307,18 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		} else {
 			final long duration2 = computeDuration(chord.getDuration2());
 			final long end2 = start + duration2;
-			final long noteEnd2 = duration2 > NoteDuration.Tick.THIRTY_SECOND ? end - NoteDuration.Tick.THIRTY_SECOND
-					: end;
+			final long soundingEnd2 = chord.isSlur() ? end2 : start + duration2 * 3 / 4;
 
 			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				addNoteOnOff(midiNote, start, noteEnd2);
+				playNote(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i));
 			}
 
 			timestamp = end < end2 ? end : end2;
 		}
+		finalizeOrphanTies(start);
 	}
 
 	@Override

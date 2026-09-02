@@ -38,6 +38,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -51,11 +52,13 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
+	import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -77,6 +80,10 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private long time;
 	private boolean bar;
 
+	private SoundingElement lastSounding;
+	private PositionedMusicalElement lastElement;
+	private Boolean lastStemUp;
+
 	private Map<SoundingElement, Boolean> beamGroupStemUp = new IdentityHashMap<>();
 	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -95,6 +102,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			time = 0;
 			lastClef = null;
 			lastKeySignature = null;
+			lastSounding = null;
+			lastElement = null;
+			lastStemUp = null;
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
@@ -179,7 +189,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	 * extreme of all its noteheads. Used to decide stem direction by the "furthest
 	 * note wins" convention.
 	 */
-	private static float furthestPosition(final SoundingElement sounding) {
+	static float furthestPosition(final SoundingElement sounding) {
 		float furthest = 0;
 		final int n = sounding.getPositionCount();
 		for (int p = 0; p < n; p++) {
@@ -209,6 +219,92 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				result.put(sounding, up);
 			}
 		}
+	}
+
+	/**
+	 * Links the previous sounding element to this one when it carries a slur or
+	 * tie (see {@link SlurTieArc} for the direction rules), then records this
+	 * element as the new potential source of the next slur/tie.
+	 *
+	 * @param stemUp effective stem direction of the new element (null if
+	 *               stemless, e.g. whole notes)
+	 */
+	private void linkSlurTie(final SoundingElement sounding, final PositionedMusicalElement newNote,
+			final Boolean stemUp) {
+		if (lastSounding != null && lastElement != null) {
+			if (lastSounding.isSlur()) {
+				addSlurTieArc(SlurTieArc.Type.SLUR, slurForcedAbove(lastSounding.getSlurDirection()), null, newNote);
+			}
+			final boolean perPitchTie = hasPerPitchTie(lastSounding);
+			if (lastSounding.isTie() || perPitchTie) {
+				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
+				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote);
+			}
+		}
+		lastSounding = sounding;
+		lastElement = newNote;
+		lastStemUp = stemUp;
+	}
+
+	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
+			final PositionedMusicalElement target) {
+		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding), tiePositions,
+				lastElement);
+		lastElement.addOutgoingSlurTie(arc);
+		target.addIncomingSlurTie(arc);
+	}
+
+	private static Boolean slurForcedAbove(final SlurDirection direction) {
+		return switch (direction) {
+		case UPWARD -> Boolean.TRUE;
+		case DOWNWARD -> Boolean.FALSE;
+		default -> null;
+		};
+	}
+
+	private static Boolean tieForcedAbove(final TieDirection direction) {
+		return switch (direction) {
+		case UPWARD -> Boolean.TRUE;
+		case DOWNWARD -> Boolean.FALSE;
+		default -> null;
+		};
+	}
+
+	private static boolean hasPerPitchTie(final SoundingElement sounding) {
+		final int n = sounding.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			if (sounding.isTie(i)) {
+				return true;
+			}
+		}
+		if (sounding instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				if (chord.isTie2(i)) {
+					return true;
+			}
+			}
+		}
+		return false;
+	}
+
+	private static List<Float> collectTiePositions(final SoundingElement sounding) {
+		final List<Float> result = new ArrayList<>();
+		final int n = sounding.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			if (sounding.isTie(i)) {
+				result.add(sounding.getPosition(i));
+			}
+		}
+		if (sounding instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				if (chord.isTie2(i)) {
+					result.add(chord.getPosition2(i));
+				}
+			}
+		}
+		return result;
 	}
 
 	@Override
@@ -245,6 +341,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
 				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
+		linkSlurTie(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
@@ -348,6 +445,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
 				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
+		linkSlurTie(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
 				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection());
@@ -389,6 +487,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
+		lastSounding = null;
+		lastElement = null;
+		lastStemUp = null;
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
 		staffEditor.addElement(newRest);
@@ -410,6 +511,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestBar) {
 		LOGGER.debug("    Multi-rest bar: {}", multiRestBar);
+		lastSounding = null;
+		lastElement = null;
+		lastStemUp = null;
 
 		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,
 				currentTimeSignature, multiRestBar, multiRestBar.getVisibility());

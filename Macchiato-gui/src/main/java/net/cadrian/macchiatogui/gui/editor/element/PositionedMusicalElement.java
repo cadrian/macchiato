@@ -67,6 +67,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final float extraNoteSpace;
 	private MusicalElementsGroup beamGroup;
 	private MusicalElementsGroup tupletGroup;
+	private final List<SlurTieArc> outgoingSlurTies = new ArrayList<>();
+	private final List<SlurTieArc> incomingSlurTies = new ArrayList<>();
 	private double solverStemUpX;
 	private double solverStemDownX;
 	private double solverExtraNoteSpace;
@@ -124,6 +126,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public MusicalElementsGroup getTupletGroup() {
 		return tupletGroup;
+	}
+
+	public void addOutgoingSlurTie(final SlurTieArc arc) {
+		outgoingSlurTies.add(arc);
+	}
+
+	public void addIncomingSlurTie(final SlurTieArc arc) {
+		incomingSlurTies.add(arc);
 	}
 
 	public void addItem(final PositionedMusicalItem item) {
@@ -246,6 +256,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			g2.drawString("x=" + ix, ix,
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
+
+		drawSlurTies(g2, x, y, zoom, sdc);
 	}
 
 	/**
@@ -713,6 +725,129 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		beam.closePath();
 
 		g2.fill(beam);
+	}
+
+	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
+		if (outgoingSlurTies.isEmpty() && incomingSlurTies.isEmpty()) {
+			return;
+		}
+		for (final SlurTieArc arc : outgoingSlurTies) {
+			sdc.set(arc, computeSlurTieAnchors(arc, x, y, zoom));
+		}
+		for (final SlurTieArc arc : incomingSlurTies) {
+			@SuppressWarnings("unchecked")
+			final List<SlurTieArc.Anchor> sourceAnchors = (List<SlurTieArc.Anchor>) sdc.get(arc);
+			if (sourceAnchors == null) {
+				// source not drawn in this pass (culling) — nothing to connect to
+				continue;
+			}
+			final List<SlurTieArc.Anchor> targetAnchors = computeSlurTieAnchors(arc, x, y, zoom);
+			if (targetAnchors.isEmpty()) {
+				continue;
+			}
+			if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
+				// all source noteheads tie to matching target noteheads: single arc
+				// between the outer noteheads
+				final boolean above = arc.isAbove();
+			final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
+				final SlurTieArc.Anchor targetOuter = outerAnchor(targetAnchors, above);
+				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom);
+			} else {
+				for (final SlurTieArc.Anchor sourceAnchor : sourceAnchors) {
+					for (final SlurTieArc.Anchor targetAnchor : targetAnchors) {
+						if (sourceAnchor.position == targetAnchor.position) {
+							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(),
+									arc.getType() == SlurTieArc.Type.TIE, zoom);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private SlurTieArc.Anchor outerAnchor(final List<SlurTieArc.Anchor> anchors, final boolean above) {
+		SlurTieArc.Anchor result = anchors.get(0);
+		for (final SlurTieArc.Anchor anchor : anchors) {
+			if (above ? anchor.position > result.position : anchor.position < result.position) {
+				result = anchor;
+			}
+		}
+		return result;
+	}
+
+	private List<SlurTieArc.Anchor> computeSlurTieAnchors(final SlurTieArc arc, final double x, final double y,
+			final double zoom) {
+		final List<SlurTieArc.Anchor> result = new ArrayList<>();
+		final List<NoteHeadItem> noteHeads = new ArrayList<>();
+		for (final PositionedMusicalItem item : itemsUp) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHeads.add(noteHead);
+			}
+		}
+		for (final PositionedMusicalItem item : itemsDown) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHeads.add(noteHead);
+			}
+		}
+		if (arc.getType() == SlurTieArc.Type.SLUR) {
+			// single anchor at the extreme notehead toward the arc side
+			final boolean above = arc.isAbove();
+			NoteHeadItem extreme = null;
+			for (final NoteHeadItem noteHead : noteHeads) {
+				if (extreme == null || (above ? noteHead.getPositionY() > extreme.getPositionY()
+					: noteHead.getPositionY() < extreme.getPositionY())) {
+					extreme = noteHead;
+			}
+			}
+			if (extreme != null) {
+				result.add(anchorOf(extreme, x, y, zoom));
+			}
+		} else {
+			final List<Float> positions = arc.getTiePositions();
+			for (final NoteHeadItem noteHead : noteHeads) {
+				if (positions == null || positions.contains((float) noteHead.getPositionY())) {
+					result.add(anchorOf(noteHead, x, y, zoom));
+				}
+			}
+		}
+		return result;
+	}
+
+	private SlurTieArc.Anchor anchorOf(final NoteHeadItem noteHead, final double x, final double y, final double zoom) {
+		final float position = (float) noteHead.getPositionY();
+		final double noteheadWidth = noteHead.getNoteheadWidth(zoom);
+		final double cx = x + solverExtraNoteSpace + noteHead.getPositionX() + noteheadWidth / 2;
+		final double cy = y - EditorUtils.getPosition(position + 4, musicFont, zoom);
+		return new SlurTieArc.Anchor(position, cx, cy, noteheadWidth);
+	}
+
+	private void drawArc(final Graphics2D g2, final SlurTieArc.Anchor source, final SlurTieArc.Anchor target,
+			final boolean above, final boolean isTie, final double zoom) {
+		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double clearance = 0.75 * pixelsPerStaffSpace;
+		final double curveHeight = (isTie ? 0.5 : 1.0) * pixelsPerStaffSpace;
+
+		final double inset = Math.min(source.noteheadWidth, target.noteheadWidth) / 4;
+		final double x1 = source.cx + inset;
+		final double x2 = target.cx - inset;
+		final double y1 = above ? source.cy - clearance : source.cy + clearance;
+		final double y2 = above ? target.cy - clearance : target.cy + clearance;
+
+		// Tapered arc (as engraved fonts do): filled shape between two quadratic
+		// curves sharing their endpoints, thickest at the middle, pinched at the
+		// ends. A quadratic control point must be offset twice the desired apex.
+		final double thickness = musicFont.getEngravingDefault("slurMidpointThickness", 0.22) * pixelsPerStaffSpace;
+		final double direction = above ? -1 : 1;
+		final double midX = (x1 + x2) / 2;
+		final double midY = (y1 + y2) / 2;
+
+		final Path2D arc = new Path2D.Double();
+		arc.moveTo(x1, y1);
+		arc.quadTo(midX, midY + direction * 2 * (curveHeight + thickness / 2), x2, y2);
+		arc.quadTo(midX, midY + direction * 2 * (curveHeight - thickness / 2), x1, y1);
+		arc.closePath();
+		g2.fill(arc);
 	}
 
 	private void refresh() {

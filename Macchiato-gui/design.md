@@ -1898,3 +1898,44 @@ All 60 tests pass (2 new test classes + 58 existing). Manual: `sol-score.nwctxt`
 
 ### Verification
 `grep -rn "net\.cadrian\.macchiato\b" --include="*.md"` across the repo shows only: the intentionally-historical files above, the Maven groupId lines, and the newly-authored root `macchiato/AGENTS.md` (which documents this exact history and correctly uses the bare `net.cadrian.macchiato` package only when referring to the separate `Macchiato/` MIDI-filter project or narrating the stale-doc history). No live Macchiato-gui doc left pointing at the wrong package.
+---
+
+## 2026-09-02 — Slurs and ties: rendering + MIDI playback
+
+### Problem
+Slurs and ties were fully parsed (`NwcModelBuilder.parseNoteOptions`: `Opts:Slur=...`/`Opts:Tie=...` → `SlurDirection`/`TieDirection`; per-pitch `^` markers → `SoundingElement.setTie(index, true)`, chords' second stem → `Chord.setTie2`) but were dead ends: the GUI builder never read them, nothing drew arcs, and the MIDI player played every note at full written duration.
+
+### Model
+- `SoundingElement`: new `boolean slur` / `boolean tie` presence flags (the existing `SlurDirection`/`TieDirection` fields could not distinguish "AUTO" from "absent"). Parser sets them in the `Opts` `Slur`/`Tie` cases.
+
+### Rendering
+- New `gui/editor/element/SlurTieArc.java`: one arc between a source element and the next sounding element. Holds type (SLUR/TIE), forced direction, the source's effective stem direction (null for whole notes), the source's furthest staff position, and the tied staff positions (null = all positions, for `Opts:Tie`).
+- `NoteEditorBuider` links arcs while visiting staves: a source note/chord carrying a slur or tie gets an outgoing arc, the next sounding element gets the matching incoming arc. Rests and multi-rest bars break the chain (no slur/tie across a rest). Non-sounding elements (bars, clefs) do not.
+- `PositionedMusicalElement.draw` now ends with `drawSlurTies`: the source element registers its notehead anchors in the `ScoreDrawContext` (same deferred-draw mechanism as beams), the target element retrieves them and draws the curves. If the source was culled from the current draw pass, the arc is skipped (same fragility as beams under clip culling — accepted for v1).
+- Direction rules (Gould, *Behind Bars*): forced direction always wins; otherwise the arc is on the side opposite the effective stem (beamed groups use the group stem direction, so the arc lands outside the beam); stemless notes (wholes) use the pitch rule — at/above the middle line → arc below, below → above. Logic lives in the testable `SlurTieArc.computeAbove`.
+- Geometry: quadratic Bézier (`QuadCurve2D`), stroked with `slurThickness` × pixels-per-staff-space. Ties are flatter (height 0.5 staff space) than slurs (1.0). Endpoints are inset a quarter notehead width from the notehead centers, offset 0.75 staff space toward the arc side. Slurs anchor at the extreme notehead toward the arc side; per-pitch ties pair noteheads of equal staff position; when every source notehead ties to a matching target notehead, a single arc spans the outer noteheads.
+
+### MIDI playback (`ScorePlayerVisitor`)
+- NWC semantics implemented (user-confirmed): standard notes play at **3/4 of their written value** (was: full duration for `|Note|`, a fixed thirty-secondth gap for `|Chord|` — both replaced by the 3/4 rule); notes carrying a slur play at **full value** (the chain-ending note is unslurred, hence shortened); the last note of a slur group therefore plays 3/4.
+- Ties merge: a tied pitch emits one note-on and one note-off at the merged chain end (no re-trigger). Per pitch, keyed by MIDI note, so chord partial ties work. Tie chains broken by an element that doesn't contain the pitch (rest, different pitch) end at the source's own end (`finalizeOrphanTies`, called after each sounding element with the element's start time). Chains still open at staff end are closed by `finalizeTies()`, called by `PlayerSequencerImpl` after each staff loop.
+
+### Files changed
+- `nwc/model/SoundingElement.java` (slur/tie flags)
+- `nwc/parser/NwcModelBuilder.java` (set the flags)
+- `gui/editor/element/SlurTieArc.java` (new)
+- `gui/editor/element/PositionedMusicalElement.java` (anchor computation + arc drawing)
+- `gui/editor/NoteEditorBuider.java` (arc linking, chain resets)
+- `midi/player/ScorePlayerVisitor.java` (3/4 rule, slur full value, tie merging)
+- `midi/player/PlayerSequencerImpl.java` (`finalizeTies` per staff)
+- Tests: `gui/editor/element/TestSlurTieArc.java` (direction rules), `midi/player/TestScorePlayerVisitor.java` (3/4 duration, slur full value, tie merge, broken tie)
+
+### Known limitations / future work
+- Arcs skipped when the source element is outside the paint clip (inherited from the beam deferred-draw mechanism).
+- No collision avoidance yet (articulations, dots, ledger lines); no cross-system tie stubs; slur curve is a single quadratic Bézier, not a cubic with thickness variation.
+- Muted notes still don't advance the timestamp in the player (pre-existing behavior, unchanged).
+
+### Verification
+`mvn -pl Macchiato-gui test`: 134 tests, 0 failures (4 new player tests, 3 new direction-rule tests).
+
+### Follow-up (same day): tapered arcs instead of stroked curves
+First version drew the arc as a `BasicStroke` of `slurThickness` (fallback 0.5 staff space) — uniformly far too thick. Fixed by reading the real Bravura metrics (`bravura_metadata.json`: `slurMidpointThickness` 0.22, `slurEndpointThickness` 0.1 staff spaces) and drawing a filled tapered shape: two quadratic curves sharing their endpoints (outer apex = height + thickness/2, inner apex = height − thickness/2), pinched at the ends, thickest at the middle — the way engraved fonts and LilyPond render slurs. Verified: `mvn -pl Macchiato-gui test` => 134 tests, 0 failures.
