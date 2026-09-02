@@ -52,7 +52,7 @@ Macchiato-gui/ARCHITECTURE.md (Architecture overview)
 ### 3. Code Structure
 
 Macchiato-gui/pom.xml
-Macchiato-gui/src/main/java/net/cadrian/macchiato/MacchiatoGui.java
+Macchiato-gui/src/main/java/net/cadrian/macchiatogui/MacchiatoGui.java
 
 **Purpose**: Understand the technical stack and entry point.
 
@@ -154,8 +154,8 @@ Therefore:
 | Architecture Overview | ARCHITECTURE.md |
 | Design Decisions | design.md |
 | Project Objectives | notes.org |
-| Source Code | src/main/java/net/cadrian/macchiato/ |
-| Tests | src/test/java/net/cadrian/macchiato/ |
+| Source Code | src/main/java/net/cadrian/macchiatogui/ |
+| Tests | src/test/java/net/cadrian/macchiatogui/ |
 | Main Entry | MacchiatoGui.java |
 | Layout Engine | gui/editor/layout/ and gui/editor/constraint/ |
 | Element Rendering | gui/editor/element/ |

@@ -54,7 +54,7 @@ Macchiato-gui is a Java-based graphical music notation editor designed to replac
 ## Package Structure
 
 ```
-Macchiato-gui/src/main/java/net/cadrian/macchiato/
+Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 ├── MacchiatoGui.java                    # Main entry point
 ├── context/                            # Application context and global state
 │   ├── ApplicationContext.java        # Central context holder
@@ -603,7 +603,7 @@ mvn clean install
 mvn -pl Macchiato-gui clean compile
 
 # Run
-mvn -pl Macchiato-gui exec:java -Dexec.mainClass="net.cadrian.macchiato.MacchiatoGui"
+mvn -pl Macchiato-gui exec:java -Dexec.mainClass="net.cadrian.macchiatogui.MacchiatoGui"
 ```
 
 ### Run Scripts
