@@ -25,9 +25,11 @@ import javax.sound.midi.ShortMessage;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 
 public class TestScorePlayerVisitor {
 
@@ -51,6 +53,20 @@ public class TestScorePlayerVisitor {
 		return rest;
 	}
 
+	private static void collect(final MidiMessages messages, final List<String> result) {
+		for (final Long timestamp : messages.getTimestamps()) {
+			for (final PlayerMessage message : messages.getDeviceMessages(timestamp)) {
+				if (message instanceof PlayerUiMessage) {
+					result.add("UI@" + message.getTimestamp());
+				} else {
+					final ShortMessage shortMessage = (ShortMessage) ((PlayerMidiMessage) message).getMessage();
+					result.add(shortMessage.getCommand() + ":" + shortMessage.getData1() + "@"
+							+ message.getTimestamp());
+				}
+			}
+		}
+	}
+
 	private static List<String> play(final Note... notes) {
 		final MidiMessages messages = new MidiMessages();
 		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
@@ -59,13 +75,7 @@ public class TestScorePlayerVisitor {
 		}
 		visitor.finalizeTies();
 		final List<String> result = new ArrayList<>();
-		for (final Long timestamp : messages.getTimestamps()) {
-			for (final PlayerMessage message : messages.getDeviceMessages(timestamp)) {
-				final ShortMessage shortMessage = (ShortMessage) ((PlayerMidiMessage) message).getMessage();
-				result.add(shortMessage.getCommand() + ":" + shortMessage.getData1() + "@"
-						+ message.getTimestamp());
-			}
-		}
+		collect(messages, result);
 		return result;
 	}
 
@@ -104,14 +114,37 @@ public class TestScorePlayerVisitor {
 		visitor.visitRest(quarterRest());
 		visitor.finalizeTies();
 		final List<String> result = new ArrayList<>();
-		for (final Long timestamp : messages.getTimestamps()) {
-			for (final PlayerMessage message : messages.getDeviceMessages(timestamp)) {
-				final ShortMessage shortMessage = (ShortMessage) ((PlayerMidiMessage) message).getMessage();
-				result.add(shortMessage.getCommand() + ":" + shortMessage.getData1() + "@" + message.getTimestamp());
-			}
-		}
-		// the rest cannot continue the tie: off at the source note end
-		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q), result);
+		collect(messages, result);
+		// the rest cannot continue the tie: off at the source note end;
+		// the rest emits UI triggers at both ends
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q, "UI@" + Q,
+				"UI@" + 2 * Q), result);
+	}
+
+	@Test
+	public void testRestEmitsUiTriggers() {
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitRest(quarterRest());
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of("UI@0", "UI@" + Q), result);
+	}
+
+	@Test
+	public void testMultiRestBarEmitsUiTriggerPerBar() {
+		final TimeSignature timeSignature = new TimeSignature();
+		timeSignature.setBeats(4);
+		timeSignature.setBeatValue(NoteDuration.QUARTER);
+		final MultiRestBar multiRest = new MultiRestBar();
+		multiRest.setBarCount(3);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitTimeSignature(timeSignature);
+		visitor.visitMultiRestBar(multiRest);
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of("UI@0", "UI@" + 4 * Q, "UI@" + 8 * Q, "UI@" + 12 * Q), result);
 	}
 
 }

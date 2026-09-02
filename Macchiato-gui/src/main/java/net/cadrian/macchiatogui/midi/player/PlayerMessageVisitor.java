@@ -21,4 +21,6 @@ public interface PlayerMessageVisitor {
 
 	void visitPlayerTempoChangeMessage(PlayerTempoChangeMessage message) throws PlayerException;
 
+	void visitPlayerUiMessage(PlayerUiMessage message) throws PlayerException;
+
 }

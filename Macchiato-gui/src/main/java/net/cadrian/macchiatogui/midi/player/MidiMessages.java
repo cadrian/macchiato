@@ -42,6 +42,11 @@ final class MidiMessages {
 		addMessage(new PlayerMidiMessage(device, message, timestamp), timestamp);
 	}
 
+	// UI-only message: triggers a highlight refresh even with no MIDI event
+	void addUiMessage(final long timestamp) {
+		addMessage(new PlayerUiMessage(timestamp), timestamp);
+	}
+
 	void addMessage(final PlayerMessage message, final long timestamp) {
 		messages.computeIfAbsent(timestamp, k -> new ArrayList<>()).add(message);
 	}

@@ -225,7 +225,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitRest(final Rest rest) {
 		finalizeOrphanTies(timestamp);
+		// UI triggers at both ends: the rest itself has no MIDI message to
+		// piggyback on
+		messages.addUiMessage(timestamp);
 		timestamp += computeDuration(rest.getDuration());
+		messages.addUiMessage(timestamp);
 	}
 
 	public long computeDuration(final Duration itemDuration) {
@@ -276,7 +280,12 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestStartBar) {
+		// one UI trigger per bar (viewer mode will restyle the display per bar)
+		for (int bar = 0; bar < multiRestStartBar.getBarCount(); bar++) {
+			messages.addUiMessage(timestamp + bar * barLength);
+		}
 		timestamp += multiRestStartBar.getBarCount() * barLength;
+		messages.addUiMessage(timestamp);
 	}
 
 	@Override

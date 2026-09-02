@@ -26,9 +26,19 @@ class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 
 	@Override
 	public void visitPlayerMidiMessage(final PlayerMidiMessage message) throws PlayerException {
-		final long timestamp = message.getTimestamp();
+		addUiTrigger(message.getTimestamp());
 
-		// Max one callback per timestamp, avoid Swing events multiplication
+		final MidiEvent event = new MidiEvent(message.getMessage(), message.getTimestamp());
+		sequences.get(message.getDevice()).getTracks()[0].add(event);
+	}
+
+	@Override
+	public void visitPlayerUiMessage(final PlayerUiMessage message) throws PlayerException {
+		addUiTrigger(message.getTimestamp());
+	}
+
+	// Max one UI trigger per timestamp, avoid Swing events multiplication
+	private void addUiTrigger(final long timestamp) {
 		if (timestamp > lastTimestamp) {
 			try {
 				final byte[] data = ByteBuffer.allocate(Long.BYTES).putLong(timestamp).array();
@@ -39,9 +49,6 @@ class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 				// Forget it, no callback
 			}
 		}
-
-		final MidiEvent event = new MidiEvent(message.getMessage(), timestamp);
-		sequences.get(message.getDevice()).getTracks()[0].add(event);
 	}
 
 	@Override
