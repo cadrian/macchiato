@@ -1079,7 +1079,13 @@ public class NwcModelBuilder {
 					if (articulation == null) {
 						throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
 					}
-					soundingElement.addArticulation(articulation);
+					if (articulation == Articulation.SLUR) {
+						// slur is not a played/drawn articulation, it drives the
+						// slur arc and playback duration
+						soundingElement.setSlur(true);
+					} else {
+						soundingElement.addArticulation(articulation);
+					}
 					break;
 				}
 			} else if (special instanceof final NwcTextProperty prop) {

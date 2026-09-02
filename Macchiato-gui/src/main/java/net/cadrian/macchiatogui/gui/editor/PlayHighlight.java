@@ -20,6 +20,7 @@ import java.util.List;
 
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 
 /**
  * Pure geometry and set-diff helpers for play-highlight dirty-rect computation.
@@ -263,21 +264,31 @@ final class PlayHighlight {
 				x0 = Math.min(x0, tupletSpan[0]);
 				x1 = Math.max(x1, tupletSpan[1]);
 			}
+			// the slur/tie arcs are drawn (and colored) by this element but
+			// extend back to their source: a playing-state flip must repaint
+			// the whole arc extent
+			for (final SlurTieArc arc : pme.getIncomingSlurTies()) {
+				x0 = Math.min(x0, arc.getSource().getPosition());
+			}
 		}
 
 		return new double[] { x0, x1 };
 	}
 
 	/**
-	 * Compute the group span for clip culling (includes beam + tuplet).
+	 * Compute the group span for clip culling (includes beam + tuplet). Slur
+	 * and tie arcs are drawn by their target element but extend back to their
+	 * source, so the span includes the source positions of incoming arcs: a
+	 * partially visible arc is still drawn (the Graphics clip does the actual
+	 * trimming).
 	 */
 	public static double[] cullingGroupSpan(final MusicalEvent elt, final boolean viewerMode, final double zoom) {
 		if (elt instanceof PositionedMusicalElement) {
 			final PositionedMusicalElement pme = (PositionedMusicalElement) elt;
 			final double[] beamSpan = groupSpan(pme.getBeamGroup(), viewerMode, zoom);
 			final double[] tupletSpan = groupSpan(pme.getTupletGroup(), viewerMode, zoom);
-			final double x0;
-			final double x1;
+			double x0;
+			double x1;
 			if (!Double.isNaN(beamSpan[0]) && !Double.isNaN(tupletSpan[0])) {
 				x0 = Math.min(beamSpan[0], tupletSpan[0]);
 				x1 = Math.max(beamSpan[1], tupletSpan[1]);
@@ -288,7 +299,17 @@ final class PlayHighlight {
 				x0 = tupletSpan[0];
 				x1 = tupletSpan[1];
 			} else {
-				return new double[] { Double.NaN, Double.NaN };
+				x0 = Double.NaN;
+				x1 = Double.NaN;
+			}
+			for (final SlurTieArc arc : pme.getIncomingSlurTies()) {
+				final double sourceX = arc.getSource().getPosition();
+				if (Double.isNaN(x0)) {
+					x0 = sourceX;
+					x1 = sourceX;
+				} else {
+					x0 = Math.min(x0, sourceX);
+				}
 			}
 			return new double[] { x0, x1 };
 		}

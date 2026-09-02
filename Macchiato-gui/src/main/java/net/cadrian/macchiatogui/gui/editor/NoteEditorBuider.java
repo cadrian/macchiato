@@ -84,6 +84,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private PositionedMusicalElement lastElement;
 	private Boolean lastStemUp;
 
+	// Consecutive slurred notes merge into a single arc, from the first
+	// slurred element of the chain to the first unslurred one
+	private PositionedMusicalElement slurChainStart;
+	private SoundingElement slurChainSounding;
+	private Boolean slurChainStemUp;
+	private final List<PositionedMusicalElement> slurChainElements = new ArrayList<>();
+
 	private Map<SoundingElement, Boolean> beamGroupStemUp = new IdentityHashMap<>();
 	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -105,6 +112,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			lastSounding = null;
 			lastElement = null;
 			lastStemUp = null;
+			resetSlurChain();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
@@ -221,6 +229,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
+	private void resetSlurChain() {
+		slurChainStart = null;
+		slurChainSounding = null;
+		slurChainStemUp = null;
+		slurChainElements.clear();
+	}
+
 	/**
 	 * Links the previous sounding element to this one when it carries a slur or
 	 * tie (see {@link SlurTieArc} for the direction rules), then records this
@@ -233,23 +248,40 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final Boolean stemUp) {
 		if (lastSounding != null && lastElement != null) {
 			if (lastSounding.isSlur()) {
-				addSlurTieArc(SlurTieArc.Type.SLUR, slurForcedAbove(lastSounding.getSlurDirection()), null, newNote);
+				if (slurChainStart == null) {
+					slurChainStart = lastElement;
+					slurChainSounding = lastSounding;
+					slurChainStemUp = lastStemUp;
+					slurChainElements.add(lastElement);
+			}
+				slurChainElements.add(newNote);
+				if (!sounding.isSlur()) {
+					// chain ends here: one arc from the first slurred element to the
+					// first unslurred one, spanning the whole chain
+					final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR,
+							slurForcedAbove(slurChainSounding.getSlurDirection()), slurChainStemUp,
+							furthestPosition(slurChainSounding), null, slurChainStart,
+							new ArrayList<>(slurChainElements));
+					slurChainStart.addOutgoingSlurTie(arc);
+					newNote.addIncomingSlurTie(arc);
+					resetSlurChain();
+				}
 			}
 			final boolean perPitchTie = hasPerPitchTie(lastSounding);
 			if (lastSounding.isTie() || perPitchTie) {
 				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
 				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote);
 			}
+			}
+			lastSounding = sounding;
+			lastElement = newNote;
+			lastStemUp = stemUp;
 		}
-		lastSounding = sounding;
-		lastElement = newNote;
-		lastStemUp = stemUp;
-	}
 
 	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
 			final PositionedMusicalElement target) {
 		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding), tiePositions,
-				lastElement);
+				lastElement, List.of(lastElement, target));
 		lastElement.addOutgoingSlurTie(arc);
 		target.addIncomingSlurTie(arc);
 	}
@@ -490,6 +522,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;
+		resetSlurChain();
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
 		staffEditor.addElement(newRest);
@@ -514,6 +547,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;
+		resetSlurChain();
 
 		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,
 				currentTimeSignature, multiRestBar, multiRestBar.getVisibility());

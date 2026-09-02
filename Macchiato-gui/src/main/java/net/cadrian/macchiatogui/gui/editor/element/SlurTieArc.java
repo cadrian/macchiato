@@ -62,16 +62,18 @@ public class SlurTieArc {
 	private final float sourceExtremePosition;
 	private final List<Float> tiePositions; // null for SLUR, null for TIE = all positions
 	private final PositionedMusicalElement source;
+	private final List<PositionedMusicalElement> chainElements;
 
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions,
-			final PositionedMusicalElement source) {
+			final PositionedMusicalElement source, final List<PositionedMusicalElement> chainElements) {
 		this.type = type;
 		this.forcedAbove = forcedAbove;
 		this.sourceStemUp = sourceStemUp;
 		this.sourceExtremePosition = sourceExtremePosition;
 		this.tiePositions = tiePositions;
 		this.source = source;
+		this.chainElements = chainElements;
 	}
 
 	public Type getType() {
@@ -107,6 +109,11 @@ public class SlurTieArc {
 	/** Staff positions concerned by this arc (null = every position). */
 	List<Float> getTiePositions() {
 		return tiePositions;
+	}
+
+	/** All elements spanned by the arc, layout-ordered (source first). */
+	List<PositionedMusicalElement> getChainElements() {
+		return chainElements;
 	}
 
 }

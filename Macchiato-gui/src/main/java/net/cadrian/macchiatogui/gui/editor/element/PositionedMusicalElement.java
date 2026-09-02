@@ -136,6 +136,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		incomingSlurTies.add(arc);
 	}
 
+	public List<SlurTieArc> getIncomingSlurTies() {
+		return incomingSlurTies;
+	}
+
+	public List<SlurTieArc> getOutgoingSlurTies() {
+		return outgoingSlurTies;
+	}
+
 	public void addItem(final PositionedMusicalItem item) {
 		items.add(item);
 		refresh();
@@ -257,7 +265,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
 
-		drawSlurTies(g2, x, y, zoom, sdc);
+		drawSlurTies(g2, x, y, zoom);
 	}
 
 	/**
@@ -727,43 +735,96 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		g2.fill(beam);
 	}
 
-	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom,
-			final ScoreDrawContext sdc) {
-		if (outgoingSlurTies.isEmpty() && incomingSlurTies.isEmpty()) {
+	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom) {
+		if (incomingSlurTies.isEmpty()) {
 			return;
 		}
-		for (final SlurTieArc arc : outgoingSlurTies) {
-			sdc.set(arc, computeSlurTieAnchors(arc, x, y, zoom));
-		}
+		// The staff layout origin: the arc source may be outside the paint clip
+		// (culling), so its position is recomputed from the layout instead of
+		// relying on it having been drawn in this pass.
+		final double originX = x - getPosition();
 		for (final SlurTieArc arc : incomingSlurTies) {
-			@SuppressWarnings("unchecked")
-			final List<SlurTieArc.Anchor> sourceAnchors = (List<SlurTieArc.Anchor>) sdc.get(arc);
-			if (sourceAnchors == null) {
-				// source not drawn in this pass (culling) — nothing to connect to
-				continue;
-			}
+			final PositionedMusicalElement source = arc.getSource();
+			source.refreshLayout(zoom);
+			final double sourceX = originX + source.getPosition();
+			final List<SlurTieArc.Anchor> sourceAnchors = source.computeSlurTieAnchors(arc, sourceX, y, zoom);
 			final List<SlurTieArc.Anchor> targetAnchors = computeSlurTieAnchors(arc, x, y, zoom);
-			if (targetAnchors.isEmpty()) {
+			LOGGER.debug("slur/tie draw: sourceX={} sourceAnchors={} targetAnchors={} above={}", sourceX,
+					sourceAnchors.size(), targetAnchors.size(), arc.isAbove());
+			if (sourceAnchors.isEmpty() || targetAnchors.isEmpty()) {
 				continue;
 			}
-			if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
+			if (arc.getType() == SlurTieArc.Type.SLUR) {
+			// slur: one arc between the extreme noteheads (pitches may differ);
+			// the curve is lifted so that it clears every notehead of the chain,
+			// including accidentals (a sharp stands about one staff space above
+			// its notehead center)
+			final boolean above = arc.isAbove();
+			final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
+			drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
+					constraints);
+		} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
 				final boolean above = arc.isAbove();
-			final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
+				final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
 				final SlurTieArc.Anchor targetOuter = outerAnchor(targetAnchors, above);
-				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom);
+				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom, null);
 			} else {
 				for (final SlurTieArc.Anchor sourceAnchor : sourceAnchors) {
 					for (final SlurTieArc.Anchor targetAnchor : targetAnchors) {
 						if (sourceAnchor.position == targetAnchor.position) {
 							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(),
-									arc.getType() == SlurTieArc.Type.TIE, zoom);
+								arc.getType() == SlurTieArc.Type.TIE, zoom, null);
 						}
 					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * Per-element clearance constraints for the arc: each entry is
+	 * {@code (x, limitY)} — at that x, the arc must not reach below limitY
+	 * (above) / above limitY (below). The allowance per notehead is measured
+	 * from the notehead center: half a notehead plus a margin, extended when
+	 * the notehead carries an accidental (a sharp stands about one staff space
+	 * above its notehead center).
+	 */
+	private List<double[]> computeChainConstraints(final SlurTieArc arc, final double originX, final double y,
+			final double zoom, final boolean above) {
+		final List<double[]> result = new ArrayList<>();
+		final List<PositionedMusicalElement> chainElements = arc.getChainElements();
+		if (chainElements == null) {
+			return result;
+		}
+		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double margin = 0.25 * pixelsPerStaffSpace;
+		for (final PositionedMusicalElement element : chainElements) {
+			element.refreshLayout(zoom);
+			final double elementX = originX + element.getPosition();
+			for (final NoteHeadItem noteHead : noteHeads(element)) {
+				final double cy = y - EditorUtils.getPosition((float) noteHead.getPositionY() + 4, musicFont, zoom);
+				final double allowance = (noteHead.hasAccidental() ? 1.75 : 0.75) * pixelsPerStaffSpace + margin;
+				result.add(new double[] { elementX, above ? cy - allowance : cy + allowance });
+			}
+		}
+		return result;
+	}
+
+	private List<NoteHeadItem> noteHeads(final PositionedMusicalElement element) {
+		final List<NoteHeadItem> noteHeads = new ArrayList<>();
+		for (final PositionedMusicalItem item : element.itemsUp) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHeads.add(noteHead);
+			}
+		}
+		for (final PositionedMusicalItem item : element.itemsDown) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHeads.add(noteHead);
+			}
+		}
+		return noteHeads;
 	}
 
 	private SlurTieArc.Anchor outerAnchor(final List<SlurTieArc.Anchor> anchors, final boolean above) {
@@ -779,17 +840,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private List<SlurTieArc.Anchor> computeSlurTieAnchors(final SlurTieArc arc, final double x, final double y,
 			final double zoom) {
 		final List<SlurTieArc.Anchor> result = new ArrayList<>();
-		final List<NoteHeadItem> noteHeads = new ArrayList<>();
-		for (final PositionedMusicalItem item : itemsUp) {
-			if (item instanceof final NoteHeadItem noteHead) {
-				noteHeads.add(noteHead);
-			}
-		}
-		for (final PositionedMusicalItem item : itemsDown) {
-			if (item instanceof final NoteHeadItem noteHead) {
-				noteHeads.add(noteHead);
-			}
-		}
+		final List<NoteHeadItem> noteHeads = noteHeads(this);
 		if (arc.getType() == SlurTieArc.Type.SLUR) {
 			// single anchor at the extreme notehead toward the arc side
 			final boolean above = arc.isAbove();
@@ -823,7 +874,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawArc(final Graphics2D g2, final SlurTieArc.Anchor source, final SlurTieArc.Anchor target,
-			final boolean above, final boolean isTie, final double zoom) {
+			final boolean above, final boolean isTie, final double zoom, final List<double[]> constraints) {
 		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		final double clearance = 0.75 * pixelsPerStaffSpace;
 		final double curveHeight = (isTie ? 0.5 : 1.0) * pixelsPerStaffSpace;
@@ -842,10 +893,30 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final double midX = (x1 + x2) / 2;
 		final double midY = (y1 + y2) / 2;
 
+		// control point of the inner curve (the arc boundary closest to the
+		// notes): geometric default, lifted so the arc body clears every chain
+		// constraint. For a quadratic curve y(t) = (1-t)^2 y1 + 2t(1-t) ctrl
+		// + t^2 y2, each constraint (x, limit) with t = (x - x1) / (x2 - x1)
+		// yields an upper (below: lower) bound on ctrl.
+		double ctrlInner = midY + direction * 2 * curveHeight;
+		if (constraints != null && x2 > x1) {
+			for (final double[] constraint : constraints) {
+				final double t = (constraint[0] - x1) / (x2 - x1);
+				// near the endpoints the arc is pinched to its noteheads, which
+				// already carry the endpoint clearance; the constraint formula
+				// degenerates there (2t(1-t) -> 0)
+				if (t > 0.1 && t < 0.9) {
+					final double bound = (constraint[1] - ((1 - t) * (1 - t) * y1 + t * t * y2)) / (2 * t * (1 - t));
+					ctrlInner = above ? Math.min(ctrlInner, bound) : Math.max(ctrlInner, bound);
+				}
+			}
+		}
+		final double ctrlOuter = ctrlInner + direction * 2 * thickness;
+
 		final Path2D arc = new Path2D.Double();
 		arc.moveTo(x1, y1);
-		arc.quadTo(midX, midY + direction * 2 * (curveHeight + thickness / 2), x2, y2);
-		arc.quadTo(midX, midY + direction * 2 * (curveHeight - thickness / 2), x1, y1);
+		arc.quadTo(midX, ctrlOuter, x2, y2);
+		arc.quadTo(midX, ctrlInner, x1, y1);
 		arc.closePath();
 		g2.fill(arc);
 	}
