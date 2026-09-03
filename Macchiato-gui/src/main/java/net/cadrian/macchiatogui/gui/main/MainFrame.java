@@ -423,6 +423,7 @@ public class MainFrame extends JFrame {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "toggleViewerMode");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "playPauseScore");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0), "stopScore");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "stopScore");
 
 		// 5. Assign the logic to the action key
 		actionMap.put("toggleViewerMode", new AbstractAction() {
@@ -472,7 +473,7 @@ public class MainFrame extends JFrame {
 		final JScrollPane noteEditorScroll = new JScrollPane(result);
 		noteEditorScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 		noteEditorScroll.setColumnHeaderView(result.getBarsHeader());
-		// TODO staves row header: noteEditorScroll.setRowHeaderView(result.getStavesHeader());
+		noteEditorScroll.setRowHeaderView(result.getStavesHeader());
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		addTab(title, noteEditorPanel);

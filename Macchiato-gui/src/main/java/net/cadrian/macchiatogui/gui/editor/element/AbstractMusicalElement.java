@@ -26,7 +26,7 @@ import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
-abstract class AbstractMusicalElement implements MusicalElement {
+public abstract class AbstractMusicalElement implements MusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractMusicalElement.class);
 
@@ -110,11 +110,11 @@ abstract class AbstractMusicalElement implements MusicalElement {
 				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
 	}
 
-	protected final Font getBoldTextFont(final double zoom) {
+	public static final Font getBoldTextFont(final double zoom) {
 		return FONT_BOLD.deriveFont((float) zoom);
 	}
 
-	protected final Font getItalicTextFont(final double zoom) {
+	public static final Font getItalicTextFont(final double zoom) {
 		return FONT_ITALIC.deriveFont((float) zoom);
 	}
 

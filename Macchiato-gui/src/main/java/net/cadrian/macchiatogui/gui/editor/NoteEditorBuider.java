@@ -37,8 +37,8 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
-import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -52,7 +52,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
-	import net.cadrian.macchiatogui.nwc.model.SlurDirection;
+import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
@@ -128,6 +128,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setName(staff.getName());
+			staffEditor.setLabel(staff.getLabel());
+			staffEditor.setLabelAddr(staff.getLabelAbbr());
 			staffEditor.setProperties(staff.getProperties());
 			beamGroupStemUp = new IdentityHashMap<>();
 			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -283,8 +285,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Links the pending grace slur chain to its target element as one arc.
-	 * Only called when the target does not extend the chain (see
+	 * Links the pending grace slur chain to its target element as one arc. Only
+	 * called when the target does not extend the chain (see
 	 * {@code #flushGraceSlurs(PositionedMusicalElement, boolean)}).
 	 */
 	private void flushGraceSlurs(final PositionedMusicalElement target) {
@@ -301,10 +303,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Emits the pending grace slur chain to the target element, unless the
-	 * target is itself a slurred grace extending the chain (then nothing is
-	 * drawn: the chain keeps growing until a non-slurred-grace element ends
-	 * it).
+	 * Emits the pending grace slur chain to the target element, unless the target
+	 * is itself a slurred grace extending the chain (then nothing is drawn: the
+	 * chain keeps growing until a non-slurred-grace element ends it).
 	 */
 	private void flushGraceSlurs(final PositionedMusicalElement target, final boolean targetExtendsChain) {
 		if (!targetExtendsChain) {
@@ -322,12 +323,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Links the previous sounding element to this one when it carries a slur or
-	 * tie (see {@link SlurTieArc} for the direction rules), then records this
-	 * element as the new potential source of the next slur/tie.
+	 * Links the previous sounding element to this one when it carries a slur or tie
+	 * (see {@link SlurTieArc} for the direction rules), then records this element
+	 * as the new potential source of the next slur/tie.
 	 *
-	 * @param stemUp effective stem direction of the new element (null if
-	 *               stemless, e.g. whole notes)
+	 * @param stemUp effective stem direction of the new element (null if stemless,
+	 *               e.g. whole notes)
 	 */
 	private void linkSlurTie(final SoundingElement sounding, final PositionedMusicalElement newNote,
 			final Boolean stemUp) {
@@ -338,7 +339,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 					slurChainSounding = lastSounding;
 					slurChainStemUp = lastStemUp;
 					slurChainElements.add(lastElement);
-			}
+				}
 				slurChainElements.add(newNote);
 				if (!sounding.isSlur()) {
 					// chain ends here: one arc from the first slurred element to the
@@ -355,18 +356,19 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final boolean perPitchTie = hasPerPitchTie(lastSounding);
 			if (lastSounding.isTie() || perPitchTie) {
 				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
-				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote);
+				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions,
+						newNote);
 			}
-			}
-			lastSounding = sounding;
-			lastElement = newNote;
-			lastStemUp = stemUp;
 		}
+		lastSounding = sounding;
+		lastElement = newNote;
+		lastStemUp = stemUp;
+	}
 
 	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
 			final PositionedMusicalElement target) {
-		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding), tiePositions,
-				lastElement, List.of(lastElement, target));
+		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding),
+				tiePositions, lastElement, List.of(lastElement, target));
 		lastElement.addOutgoingSlurTie(arc);
 		target.addIncomingSlurTie(arc);
 	}
@@ -399,7 +401,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			for (int i = 0; i < n2; i++) {
 				if (chord.isTie2(i)) {
 					return true;
-			}
+				}
 			}
 		}
 		return false;
@@ -476,7 +478,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
 			final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(p), chord.getDuration(),
-					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(), grace);
+					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(),
+					grace);
 			newNote.addItem(noteHeadItem);
 		}
 
@@ -484,7 +487,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int secondaryCount = chord.getPosition2Count();
 		for (int i = 0; i < secondaryCount; i++) {
 			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(context, chord.getPosition2(i), duration2,
-					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(), grace);
+					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(),
+					grace);
 			newNote.addItem(noteHeadItem2);
 		}
 

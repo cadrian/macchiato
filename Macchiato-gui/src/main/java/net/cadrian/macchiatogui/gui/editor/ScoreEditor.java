@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -80,6 +81,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final double zoom = DEFAULT_ZOOM;
 
 	private final ScoreEditorBarsHeader barsHeader;
+	private final ScoreEditorStavesHeader stavesHeader;
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -108,6 +110,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		this.context = context;
 		this.score = score;
 		keyActions = new KeyActionsImpl();
+		barsHeader = new ScoreEditorBarsHeader(context, this);
+		stavesHeader = new ScoreEditorStavesHeader(context, this);
 
 		if (score != null) {
 			new NoteEditorBuider(context, this).fillEditor(score);
@@ -120,8 +124,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		setOpaque(true);
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));
-
-		barsHeader = new ScoreEditorBarsHeader(context, this);
 
 		addKeyListener(new KeyAdapter() {
 			@Override
@@ -152,6 +154,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return barsHeader;
 	}
 
+	public Component getStavesHeader() {
+		return stavesHeader;
+	}
+
 	/**
 	 * Anchor for viewport restoration after relayout. Captures focused staff index,
 	 * Y offset within that staff, and bar-pinning data.
@@ -180,6 +186,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		focusedStaff = index;
 		staves.get(index).setFocused(true);
 		repaint();
+	}
+
+	@Override
+	public void repaint() {
+		super.repaint();
+		stavesHeader.repaint();
 	}
 
 	public void setFocusedStaff(final StaffEditor staffEditor) {
@@ -376,7 +388,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		SwingUtilities.invokeLater(() -> {
 			LOGGER.debug("computePreferredSize");
 			triggerComputePreferredSize.set(false);
-			final ScoreLayout layout = new ScoreLayout(this, barsHeader, staves, viewerMode.get(), zoom);
+			final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, viewerMode.get(), zoom);
 			final ViewportAnchor anchor = snapshotViewportAnchor();
 			layout.solve(0, 0);
 			layout.setSizes(0, 0);

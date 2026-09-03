@@ -72,6 +72,8 @@ public class StaffEditor {
 	private int width;
 	private int height;
 	private String name;
+	private String label;
+	private String labelAbbr;
 	private StaffProperties properties;
 	private int index;
 	private boolean focused;
@@ -261,15 +263,7 @@ public class StaffEditor {
 		final Rectangle clip = g2.getClipBounds();
 		final boolean viewerMode = this.viewerMode.get();
 
-		final Color g2Color;
-		final String color = properties != null ? properties.getColor() : null;
-		if (color != null && !"Default".equals(color)) {
-			g2Color = ThemeColor.get(properties.getColor()).getColor();
-		} else if (focused && !viewerMode) {
-			g2Color = ThemeColor.ACTIVE_STAFF.getColor();
-		} else {
-			g2Color = ThemeColor.INACTIVE_STAFF.getColor();
-		}
+		final Color g2Color = getColor();
 
 		final double zoom = scoreEditor.getZoom();
 		final float strokeWidth = (float) (zoom / 33.0);
@@ -333,14 +327,7 @@ public class StaffEditor {
 			final int boundaryBottom = getBoundaryBottom();
 			final double ey = boundaryTop == 0 && boundaryBottom == 0 ? y + height * 3 / 4
 					: y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
-			final String color = properties != null ? properties.getColor() : null;
-			if (color != null && !"Default".equals(color)) {
-				g2.setColor(ThemeColor.get(color).getColor());
-			} else if (focused && !viewerMode.get()) {
-				g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
-			} else {
-				g2.setColor(ThemeColor.INACTIVE_STAFF.getColor());
-			}
+			g2.setColor(getColor());
 			g2.setComposite(AlphaComposite.SrcOver.derive(REMINDER_ALPHA));
 
 			final double gap = zoom / 10;
@@ -355,6 +342,19 @@ public class StaffEditor {
 		} finally {
 			g2.dispose();
 		}
+	}
+
+	public Color getColor() {
+		final Color result;
+		final String colorName = properties != null ? properties.getColor() : null;
+		if (colorName != null && !"Default".equals(colorName)) {
+			result = ThemeColor.get(colorName).getColor();
+		} else if (focused && !viewerMode.get()) {
+			result = ThemeColor.ACTIVE_STAFF.getColor();
+		} else {
+			result = ThemeColor.INACTIVE_STAFF.getColor();
+		}
+		return result;
 	}
 
 	private void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
@@ -428,6 +428,22 @@ public class StaffEditor {
 
 	public void setName(final String name) {
 		this.name = name;
+	}
+
+	public String getLabel() {
+		return label;
+	}
+
+	public void setLabel(final String label) {
+		this.label = label;
+	}
+
+	public String getLabelAbbr() {
+		return labelAbbr;
+	}
+
+	public void setLabelAddr(final String labelAbbr) {
+		this.labelAbbr = labelAbbr;
 	}
 
 	public int getBoundaryTop() {
@@ -559,6 +575,11 @@ public class StaffEditor {
 		}
 		playingElements.clear();
 		return result;
+	}
+
+	public double getLabelY() {
+		// TODO correctly center on the 5-line staff + beware of groupings
+		return getY() + getHeight() / 2.0;
 	}
 
 }

@@ -27,8 +27,9 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
-import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditorBarsHeader;
+import net.cadrian.macchiatogui.gui.editor.ScoreEditorStavesHeader;
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.constraint.MusicalEventsConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
@@ -38,15 +39,18 @@ public class ScoreLayout {
 
 	private final ScoreEditor scoreEditor;
 	private final ScoreEditorBarsHeader barsHeader;
+	private final ScoreEditorStavesHeader stavesHeader;
 	private final List<StaffEditor> staves;
 	private final boolean viewerMode;
 	private final double zoom;
 	private final Map<Long, TimeSlice> timeMap;
 
-	public ScoreLayout(final ScoreEditor scoreEditor, final ScoreEditorBarsHeader barsHeader, final List<StaffEditor> staves,
-			final boolean viewerMode, final double zoom) {
+	public ScoreLayout(final ScoreEditor scoreEditor, final ScoreEditorBarsHeader barsHeader,
+			final ScoreEditorStavesHeader stavesHeader, final List<StaffEditor> staves, final boolean viewerMode,
+			final double zoom) {
 		this.scoreEditor = scoreEditor;
 		this.barsHeader = barsHeader;
+		this.stavesHeader = stavesHeader;
 		this.staves = staves;
 		this.viewerMode = viewerMode;
 		this.zoom = zoom;
@@ -181,14 +185,13 @@ public class ScoreLayout {
 
 		int preferredWidth = 0;
 		int preferredHeight = 0;
+		double staffHeaderWidth = 0;
 		final int x = 0;
 
-		barsHeader.setX(x);
-		barsHeader.setY(preferredHeight);
-		barsHeader.setHeight((int) zoom);
-
 		final List<StaffEditor> layeredStaves = new ArrayList<>();
-		for (final StaffEditor staff : staves) {
+		final int n = staves.size();
+		for (int i = 0; i < n; i++) {
+			final StaffEditor staff = staves.get(i);
 			final int ne = staff.getElementsCount();
 			if (ne > 0) {
 				for (final MusicalEvent event : staff.getElement(ne - 1).getElementsToDraw()) {
@@ -210,12 +213,17 @@ public class ScoreLayout {
 					}
 				}
 			}
+			final double headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
+			if (headerWidth > staffHeaderWidth) {
+				staffHeaderWidth = headerWidth;
+			}
 		}
 		if (!layeredStaves.isEmpty()) {
 			preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
 		}
-		barsHeader.setWidth(preferredWidth);
-		scoreEditor.getBarsHeader().setPreferredSize(new Dimension(preferredWidth, barsHeader.getHeight()));
+
+		barsHeader.setPreferredSize(new Dimension(preferredWidth, (int) zoom));
+		stavesHeader.setPreferredSize(new Dimension((int) staffHeaderWidth, preferredHeight));
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 	}
 
