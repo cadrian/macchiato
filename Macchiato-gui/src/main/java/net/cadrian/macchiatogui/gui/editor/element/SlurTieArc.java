@@ -58,6 +58,7 @@ public class SlurTieArc {
 
 	private final Type type;
 	private final Boolean forcedAbove;
+	private final boolean grace;
 	private final Boolean sourceStemUp; // null if stemless
 	private final float sourceExtremePosition;
 	private final List<Float> tiePositions; // null for SLUR, null for TIE = all positions
@@ -67,8 +68,16 @@ public class SlurTieArc {
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions,
 			final PositionedMusicalElement source, final List<PositionedMusicalElement> chainElements) {
+		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, false);
+	}
+
+	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
+			final float sourceExtremePosition, final List<Float> tiePositions,
+			final PositionedMusicalElement source, final List<PositionedMusicalElement> chainElements,
+			final boolean grace) {
 		this.type = type;
 		this.forcedAbove = forcedAbove;
+		this.grace = grace;
 		this.sourceStemUp = sourceStemUp;
 		this.sourceExtremePosition = sourceExtremePosition;
 		this.tiePositions = tiePositions;
@@ -99,7 +108,28 @@ public class SlurTieArc {
 	}
 
 	boolean isAbove() {
+		if (grace) {
+			// NWC draws the grace slur beyond the grace beam: above it if the
+			// beam goes up, below it if it goes down; forced direction wins,
+			// stemless graces default to below
+			if (forcedAbove != null) {
+				return forcedAbove;
+			}
+			if (sourceStemUp != null) {
+				return sourceStemUp;
+			}
+			return false;
+		}
 		return computeAbove(forcedAbove, sourceStemUp, sourceExtremePosition);
+	}
+
+	boolean isGrace() {
+		return grace;
+	}
+
+	/** Geometry scale of the arc (grace slurs are drawn smaller). */
+	double getScale() {
+		return grace ? NoteHeadItem.GRACE_SCALE : 1;
 	}
 
 	boolean isAllPositions() {

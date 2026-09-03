@@ -38,9 +38,13 @@ public class TestScorePlayerVisitor {
 	private static final long Q = NoteDuration.Tick.QUARTER;
 
 	private static Note quarter(final float position) {
+		return note(NoteDuration.QUARTER, position);
+	}
+
+	private static Note note(final NoteDuration noteDuration, final float position) {
 		final Note note = new Note();
 		final Duration duration = new Duration();
-		duration.setDuration(NoteDuration.QUARTER);
+		duration.setDuration(noteDuration);
 		note.setDuration(duration);
 		note.setPosition(0, position);
 		return note;
@@ -220,6 +224,61 @@ public class TestScorePlayerVisitor {
 		visitor.finalizeTies();
 		// default velocity 64, marcato: 64 * 3/2 = 96
 		assertEquals(List.of("ON:71@0 vel 96", "OFF:71@" + Q * 3 / 4 + " vel 0"), collectWithVelocity(messages));
+	}
+
+	@Test
+	public void testGraceStealsTimeFromFollowingNote() {
+		final Note grace = note(NoteDuration.EIGHTH, 0);
+		grace.addArticulation(Articulation.GRACE);
+		grace.setSlur(true);
+		final Note main = note(NoteDuration.HALF, 0);
+		final Note next = quarter(0);
+		final List<String> messages = play(grace, main, next);
+		// grace: written 8th (Q/2) played at 1/4 of it, slurred so full value;
+		// it takes no written time, so the main half is delayed by the grace
+		// length but its written end (and everything after) is unshifted
+		final long g = Q / 2 / 4;
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + g,
+				ShortMessage.NOTE_ON + ":71@" + g,
+				ShortMessage.NOTE_OFF + ":71@" + (g + 2 * Q * 3 / 4),
+				ShortMessage.NOTE_ON + ":71@" + 2 * Q,
+				ShortMessage.NOTE_OFF + ":71@" + (2 * Q + Q * 3 / 4)), messages);
+	}
+
+	@Test
+	public void testGraceChainSplitsStolenWindow() {
+		final Note grace1 = note(NoteDuration.EIGHTH, 1);
+		grace1.addArticulation(Articulation.GRACE);
+		grace1.setSlur(true);
+		final Note grace2 = note(NoteDuration.EIGHTH, 0);
+		grace2.addArticulation(Articulation.GRACE);
+		grace2.setSlur(true);
+		final Note main = quarter(0);
+		final List<String> messages = play(grace1, grace2, main);
+		final long g = Q / 2 / 4;
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":72@0", ShortMessage.NOTE_OFF + ":72@" + g,
+				ShortMessage.NOTE_ON + ":71@" + g, ShortMessage.NOTE_OFF + ":71@" + 2 * g,
+				ShortMessage.NOTE_ON + ":71@" + 2 * g, ShortMessage.NOTE_OFF + ":71@" + (2 * g + Q * 3 / 4)),
+				messages);
+	}
+
+	@Test
+	public void testGraceTakesNoWrittenTime() {
+		final Note grace = note(NoteDuration.EIGHTH, 1);
+		grace.addArticulation(Articulation.GRACE);
+		grace.setSlur(true);
+		final Note main = quarter(0);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(grace);
+		visitor.visitNote(main);
+		// the main note's written end is exactly one quarter after the grace's
+		// written position: the grace stole time from the head, not from the
+		// timeline (staff durations stay in sync across staves)
+		final long g = Q / 2 / 4;
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(ShortMessage.NOTE_OFF + ":71@" + (g + Q * 3 / 4), result.get(result.size() - 1));
 	}
 
 	private static List<String> collectWithVelocity(final MidiMessages messages) {

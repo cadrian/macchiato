@@ -75,6 +75,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private ClefElement lastClef;
 	private KeySignatureElement lastKeySignature;
 	private MusicalElementsGroup currentBeamGroup;
+	// grace notes beam with their own group, never mixed with main notes
+	private MusicalElementsGroup currentGraceBeamGroup;
 	private MusicalElementsGroup currentTupletGroup;
 
 	private long time;
@@ -90,6 +92,16 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private SoundingElement slurChainSounding;
 	private Boolean slurChainStemUp;
 	private final List<PositionedMusicalElement> slurChainElements = new ArrayList<>();
+
+	// Grace-note slurs are separate from the main slur chains: consecutive
+	// slurred graces plus the element they precede share a single small arc
+	// (NWC draws it beyond the grace beam: above it if the beam goes up,
+	// below it if it goes down — forced direction still wins)
+	private record GraceSlur(PositionedMusicalElement source, Boolean forcedAbove, Boolean stemUp,
+			float extremePosition) {
+	}
+
+	private final List<GraceSlur> pendingGraceSlurs = new ArrayList<>();
 
 	private Map<SoundingElement, Boolean> beamGroupStemUp = new IdentityHashMap<>();
 	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -229,11 +241,84 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
+	/** Attaches the element to a beam group; graces use their own group state. */
+	private void attachBeamGroup(final BeamPosition beam, final PositionedMusicalElement newNote, final boolean grace) {
+		switch (beam) {
+		case FIRST -> setCurrentBeamGroup(newNote.createBeamGroup(), grace);
+		case MIDDLE -> {
+			if (getCurrentBeamGroup(grace) == null) {
+				setCurrentBeamGroup(newNote.createBeamGroup(), grace);
+			}
+			newNote.addToBeamGroup(getCurrentBeamGroup(grace));
+		}
+		case END -> {
+			if (getCurrentBeamGroup(grace) != null) {
+				newNote.addToBeamGroup(getCurrentBeamGroup(grace));
+			}
+			setCurrentBeamGroup(null, grace);
+		}
+		default -> {
+		}
+		}
+	}
+
+	private MusicalElementsGroup getCurrentBeamGroup(final boolean grace) {
+		return grace ? currentGraceBeamGroup : currentBeamGroup;
+	}
+
+	private void setCurrentBeamGroup(final MusicalElementsGroup group, final boolean grace) {
+		if (grace) {
+			currentGraceBeamGroup = group;
+		} else {
+			currentBeamGroup = group;
+		}
+	}
+
 	private void resetSlurChain() {
 		slurChainStart = null;
 		slurChainSounding = null;
 		slurChainStemUp = null;
 		slurChainElements.clear();
+		pendingGraceSlurs.clear();
+	}
+
+	/**
+	 * Links the pending grace slur chain to its target element as one arc.
+	 * Only called when the target does not extend the chain (see
+	 * {@code #flushGraceSlurs(PositionedMusicalElement, boolean)}).
+	 */
+	private void flushGraceSlurs(final PositionedMusicalElement target) {
+		if (pendingGraceSlurs.isEmpty()) {
+			return;
+		}
+		final GraceSlur first = pendingGraceSlurs.get(0);
+		final List<PositionedMusicalElement> chain = new ArrayList<>();
+		for (final GraceSlur graceSlur : pendingGraceSlurs) {
+			chain.add(graceSlur.source());
+		}
+		chain.add(target);
+		emitGraceSlurArc(first, target, chain);
+	}
+
+	/**
+	 * Emits the pending grace slur chain to the target element, unless the
+	 * target is itself a slurred grace extending the chain (then nothing is
+	 * drawn: the chain keeps growing until a non-slurred-grace element ends
+	 * it).
+	 */
+	private void flushGraceSlurs(final PositionedMusicalElement target, final boolean targetExtendsChain) {
+		if (!targetExtendsChain) {
+			flushGraceSlurs(target);
+		}
+	}
+
+	private void emitGraceSlurArc(final GraceSlur first, final PositionedMusicalElement target,
+			final List<PositionedMusicalElement> chain) {
+		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, first.forcedAbove(), first.stemUp(),
+				first.extremePosition(), null, first.source(), chain, true);
+		first.source().addOutgoingSlurTie(arc);
+		target.addIncomingSlurTie(arc);
+		pendingGraceSlurs.clear();
 	}
 
 	/**
@@ -372,14 +457,26 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
 				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace());
+		final boolean grace = chord.isGrace();
+		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
 		newNote.setArticulations(chord.getArticulations());
-		linkSlurTie(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
+		final boolean graceSlur = grace && chord.isSlur();
+		flushGraceSlurs(newNote, graceSlur);
+		if (grace) {
+			// grace chords do not participate in the main slur/tie chains
+			if (chord.isSlur()) {
+				pendingGraceSlurs.add(new GraceSlur(newNote, slurForcedAbove(chord.getSlurDirection()),
+						stemPosition == null ? null : stemPosition == StemPosition.RIGHT, furthestPosition(chord)));
+			}
+		} else {
+			linkSlurTie(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
+		}
 
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
 			final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(p), chord.getDuration(),
-					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection());
+					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(), grace);
 			newNote.addItem(noteHeadItem);
 		}
 
@@ -387,29 +484,17 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int secondaryCount = chord.getPosition2Count();
 		for (int i = 0; i < secondaryCount; i++) {
 			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(context, chord.getPosition2(i), duration2,
-					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection());
+					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(), grace);
 			newNote.addItem(noteHeadItem2);
 		}
 
 		final BeamPosition beam = chord.getBeamPosition();
 		if (beam != null && !invalidBeamMembers.contains(chord)) {
-			switch (beam) {
-			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
-			case MIDDLE -> {
-				if (currentBeamGroup == null) {
-					currentBeamGroup = newNote.createBeamGroup();
-				}
-				newNote.addToBeamGroup(currentBeamGroup);
-			}
-			case END -> {
-				newNote.addToBeamGroup(currentBeamGroup);
-				currentBeamGroup = null;
-			}
-			}
+			attachBeamGroup(beam, newNote, grace);
 		}
 
 		final TupletPosition tupletPosition = chord.getDuration().getTupletPosition();
-		if (tupletPosition != null) {
+		if (tupletPosition != null && !grace) {
 			switch (tupletPosition) {
 			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
 			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
@@ -420,7 +505,10 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		time += newNote.getDuration();
+		// a grace chord takes no written time (see visitNote)
+		if (!grace) {
+			time += newNote.getDuration();
+		}
 		bar = false;
 	}
 
@@ -477,33 +565,33 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
 				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace());
+		final boolean grace = note.isGrace();
+		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
 		newNote.setArticulations(note.getArticulations());
-		linkSlurTie(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
+		final boolean graceSlur = grace && note.isSlur();
+		flushGraceSlurs(newNote, graceSlur);
+		if (grace) {
+			// grace notes do not participate in the main slur/tie chains
+			if (note.isSlur()) {
+				pendingGraceSlurs.add(new GraceSlur(newNote, slurForcedAbove(note.getSlurDirection()),
+						stemPosition == null ? null : stemPosition == StemPosition.RIGHT, furthestPosition(note)));
+			}
+		} else {
+			linkSlurTie(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
+		}
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
-				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection());
+				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace);
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = note.getBeamPosition();
 		if (beam != null && !invalidBeamMembers.contains(note)) {
-			switch (beam) {
-			case FIRST -> currentBeamGroup = newNote.createBeamGroup();
-			case MIDDLE -> {
-				if (currentBeamGroup == null) {
-					currentBeamGroup = newNote.createBeamGroup();
-				}
-				newNote.addToBeamGroup(currentBeamGroup);
-			}
-			case END -> {
-				newNote.addToBeamGroup(currentBeamGroup);
-				currentBeamGroup = null;
-			}
-			}
+			attachBeamGroup(beam, newNote, grace);
 		}
 
 		final TupletPosition tupletPosition = note.getDuration().getTupletPosition();
-		if (tupletPosition != null) {
+		if (tupletPosition != null && !grace) {
 			switch (tupletPosition) {
 			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
 			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
@@ -514,7 +602,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		time += newNote.getDuration();
+		// a grace note takes no written time: it steals from the note that
+		// follows it, so staff durations stay in sync across staves
+		if (!grace) {
+			time += newNote.getDuration();
+		}
 		bar = false;
 	}
 

@@ -61,6 +61,10 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private KeySignature keySignature = new KeySignature();
 	private long timestamp = 0;
 
+	// Time stolen from the head of the next note by pending grace notes (they
+	// take no written time — see visitNote)
+	private long graceDelay = 0;
+
 	private final Map<MidiOutputDevice, int[]> velocities = new HashMap<>();
 	private final Map<MidiOutputDevice, long[]> sustainDownTimestamps = new HashMap<>();
 
@@ -96,6 +100,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	public void resetTimestamp() {
 		timestamp = 0;
+		graceDelay = 0;
 	}
 
 	@Override
@@ -114,9 +119,27 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		if (note.isMuted()) {
 			return;
 		}
+		if (note.isGrace()) {
+			// NWC (measured on its MIDI export): a grace takes no written time; it
+			// sounds for 1/4 of its written value in the window stolen from the
+			// head of the note that follows it
+			final long written = computeDuration(note.getDuration());
+			final long length = soundingLength(note, Math.max(1, written / 4));
+			final long start = timestamp + graceDelay;
+			final int n = note.getPositionCount();
+			for (int i = 0; i < n; i++) {
+				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
+						note.getAccidental(i));
+				playNote(midiNote, start, start + length, start + length, note.isTie() || note.isTie(i),
+						velocityFactor(note));
+			}
+			graceDelay += length;
+			return;
+		}
 		final long duration = computeDuration(note.getDuration());
-		final long start = timestamp;
-		final long end = start + duration;
+		final long start = timestamp + graceDelay;
+		graceDelay = 0;
+		final long end = timestamp + duration;
 		final long soundingEnd = start + soundingLength(note, duration);
 
 		final int n = note.getPositionCount();
@@ -256,6 +279,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitRest(final Rest rest) {
+		graceDelay = 0;
 		finalizeOrphanTies(timestamp);
 		// UI triggers at both ends: the rest itself has no MIDI message to
 		// piggyback on
@@ -330,9 +354,32 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		if (chord.isMuted()) {
 			return;
 		}
+		if (chord.isGrace()) {
+			// same grace rule as notes (see visitNote)
+			final long written = computeDuration(chord.getDuration());
+			final long length = soundingLength(chord, Math.max(1, written / 4));
+			final long start = timestamp + graceDelay;
+			final int n = chord.getPositionCount();
+			for (int i = 0; i < n; i++) {
+				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
+						chord.getAccidental(i));
+				playNote(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie(i),
+						velocityFactor(chord));
+			}
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
+						chord.getAccidental2(i));
+				playNote(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie2(i),
+						velocityFactor(chord));
+			}
+			graceDelay += length;
+			return;
+		}
 		final long duration = computeDuration(chord.getDuration());
-		final long start = timestamp;
-		final long end = start + duration;
+		final long start = timestamp + graceDelay;
+		graceDelay = 0;
+		final long end = timestamp + duration;
 		final long soundingEnd = start + soundingLength(chord, duration);
 		final int velocityFactor = velocityFactor(chord);
 
@@ -347,7 +394,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			timestamp = end;
 		} else {
 			final long duration2 = computeDuration(chord.getDuration2());
-			final long end2 = start + duration2;
+			final long end2 = timestamp + duration2;
 			final long soundingEnd2 = start + soundingLength(chord, duration2);
 
 			final int n2 = chord.getPosition2Count();

@@ -53,4 +53,20 @@ public class TestNoteHeadItem {
 		Assert.assertEquals(accW + zoom / 10, item.getPositionX(), 0.001);
 		Assert.assertEquals(0, item.getAccidentalOffset(), 0.001);
 	}
+
+	@Test
+	public void testGraceNoteheadScaledDown() {
+		final ApplicationContext context = new ApplicationContext();
+		final Duration duration = new Duration();
+		duration.setDuration(NoteDuration.QUARTER);
+		final NoteHeadItem normal = new NoteHeadItem(context, 2, duration, null, false,
+				NoteHeadItem.StemPosition.LEFT, null);
+		final NoteHeadItem grace = new NoteHeadItem(context, 2, duration, null, false,
+				NoteHeadItem.StemPosition.LEFT, null, true);
+		final double zoom = 1.0;
+		Assert.assertTrue(grace.isGrace());
+		Assert.assertTrue(grace.getNoteheadWidth(zoom) < normal.getNoteheadWidth(zoom));
+		Assert.assertEquals(normal.getNoteheadWidth(zoom) * NoteHeadItem.GRACE_SCALE, grace.getNoteheadWidth(zoom),
+				0.001);
+	}
 }

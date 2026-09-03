@@ -77,6 +77,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
 	private List<Articulation> articulations = List.of();
+	private boolean grace;
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
@@ -149,6 +150,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public void setArticulations(final Collection<Articulation> articulations) {
 		this.articulations = ArticulationItem.drawable(articulations);
+	}
+
+	public boolean isGrace() {
+		return grace;
+	}
+
+	public void setGrace(final boolean grace) {
+		this.grace = grace;
 	}
 
 	public void addItem(final PositionedMusicalItem item) {
@@ -239,8 +248,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			case SIXTY_FOURTH -> 4;
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
-			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
-					: this.stemLength;
+			final int stemLength = effectiveStemLength(flagCount);
 			drawStem(g2, x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom, true, sdc,
 					this.stemLength == null, flagCount);
 		}
@@ -253,8 +261,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			case SIXTY_FOURTH -> 4;
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
-			final int stemLength = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1)
-					: this.stemLength;
+			final int stemLength = effectiveStemLength(flagCount);
 			drawStem(g2, x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom, false, sdc,
 					this.stemLength == null, flagCount);
 		}
@@ -418,13 +425,54 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return extreme.getPositionX() + extreme.getNoteheadWidth(zoom) / 2;
 	}
 
+	/** True if this grace has a stem on the given side (beam side). */
+	boolean hasGraceStemOnSide(final boolean above) {
+		if (!grace) {
+			return false;
+		}
+		if (above) {
+			for (final PositionedMusicalItem item : itemsUp) {
+				if (item.hasStem()) {
+					return true;
+				}
+			}
+		} else {
+			for (final PositionedMusicalItem item : itemsDown) {
+				if (item.hasStem()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Clearance in staff spaces from the extreme notehead to just beyond this grace's beam. */
+	double graceBeamClearanceSpaces() {
+		final NoteDuration duration = durationUp.get() != null ? durationUp.get() : durationDown.get();
+		final int flagCount = switch (duration == null ? NoteDuration.WHOLE : duration) {
+		case EIGHTH -> 1;
+		case SIXTEENTH -> 2;
+		case THIRTY_SECOND -> 3;
+		case SIXTY_FOURTH -> 4;
+		default -> 0;
+		};
+		// stem length in half-space units → staff spaces, plus the beam and a margin
+		return effectiveStemLength(flagCount) * 0.5 + 0.16 * NoteHeadItem.GRACE_SCALE + 0.35;
+	}
+
+	private int effectiveStemLength(final int flagCount) {
+		final int length = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1) : this.stemLength;
+		return grace ? (int) Math.round(length * NoteHeadItem.GRACE_SCALE) : length;
+	}
+
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
 			final double zoom, final boolean up, final ScoreDrawContext sdc, final boolean isDefaultStem,
 			final int flagCount) {
 		assert y1 > y0;
 
 		final double stemThickness = musicFont.getEngravingDefault("stemThickness", 0.16);
-		final double stemWidth = stemThickness * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double graceScale = grace ? NoteHeadItem.GRACE_SCALE : 1;
+		final double stemWidth = stemThickness * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom) * graceScale;
 
 		final String dir;
 		final double posx;
@@ -474,7 +522,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				// OK now we have all the positions, let's draw the beams and stems
 
 				final double beamWidth = musicFont.getEngravingDefault("beamThickness", 0.16)
-						* EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+						* EditorUtils.getPixelsPerStaffSpace(musicFont, zoom) * graceScale;
 
 				// Start by straightening the beams to have something not too ugly (and close to
 				// what I observed NWC does)
@@ -546,7 +594,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			if (flagGlyph != null) {
 				final String flag = Character.toString(flagGlyph.getCharacter());
 				final double stemY = up ? posy1 : posy0;
-				final GlyphVector gv = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), flag);
+				final GlyphVector gv = musicFont.getFont(zoom * graceScale).createGlyphVector(g2.getFontRenderContext(),
+						flag);
 				final Shape flagShape = gv.getOutline((float) posx, (float) stemY);
 				g2.fill(flagShape);
 			}
@@ -834,21 +883,21 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			// its notehead center)
 			final boolean above = arc.isAbove();
 			final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
-			drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
-					constraints);
+				drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
+					arc.getScale(), constraints);
 		} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
 				final boolean above = arc.isAbove();
 				final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
 				final SlurTieArc.Anchor targetOuter = outerAnchor(targetAnchors, above);
-				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom, null);
+				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom, 1, null);
 			} else {
 				for (final SlurTieArc.Anchor sourceAnchor : sourceAnchors) {
 					for (final SlurTieArc.Anchor targetAnchor : targetAnchors) {
 						if (sourceAnchor.position == targetAnchor.position) {
 							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(),
-								arc.getType() == SlurTieArc.Type.TIE, zoom, null);
+								arc.getType() == SlurTieArc.Type.TIE, zoom, 1, null);
 						}
 					}
 				}
@@ -878,7 +927,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final double elementX = originX + element.getPosition();
 			for (final NoteHeadItem noteHead : noteHeads(element)) {
 				final double cy = y - EditorUtils.getPosition((float) noteHead.getPositionY() + 4, musicFont, zoom);
-				final double allowance = (noteHead.hasAccidental() ? 1.75 : 0.75) * pixelsPerStaffSpace + margin;
+				final double allowance;
+				if (element.hasGraceStemOnSide(above)) {
+					// the grace slur is drawn beyond the beam: it must clear the
+					// whole stem+beam, not just the notehead
+					allowance = element.graceBeamClearanceSpaces() * pixelsPerStaffSpace + margin;
+				} else {
+					allowance = (noteHead.hasAccidental() ? 1.75 : 0.75) * pixelsPerStaffSpace + margin;
+				}
 				result.add(new double[] { elementX, above ? cy - allowance : cy + allowance });
 			}
 		}
@@ -915,19 +971,25 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final List<SlurTieArc.Anchor> result = new ArrayList<>();
 		final List<NoteHeadItem> noteHeads = noteHeads(this);
 		if (arc.getType() == SlurTieArc.Type.SLUR) {
-			// single anchor at the extreme notehead toward the arc side
-			final boolean above = arc.isAbove();
-			NoteHeadItem extreme = null;
-			for (final NoteHeadItem noteHead : noteHeads) {
-				if (extreme == null || (above ? noteHead.getPositionY() > extreme.getPositionY()
-					: noteHead.getPositionY() < extreme.getPositionY())) {
-					extreme = noteHead;
-			}
-			}
-			if (extreme != null) {
-				result.add(anchorOf(extreme, x, y, zoom));
-			}
-		} else {
+				// single anchor at the extreme notehead toward the arc side
+				final boolean above = arc.isAbove();
+				if (arc.isGrace() && grace && beamGroup != null && hasGraceStemOnSide(above)) {
+					// beamed grace: the slur starts at the beam (the stem's other
+				// extremity), not at the notehead
+					result.add(graceBeamAnchor(above, x, y, zoom));
+					return result;
+				}
+				NoteHeadItem extreme = null;
+				for (final NoteHeadItem noteHead : noteHeads) {
+					if (extreme == null || (above ? noteHead.getPositionY() > extreme.getPositionY()
+						: noteHead.getPositionY() < extreme.getPositionY())) {
+						extreme = noteHead;
+					}
+				}
+				if (extreme != null) {
+					result.add(anchorOf(extreme, x, y, zoom));
+				}
+			} else {
 			final List<Float> positions = arc.getTiePositions();
 			for (final NoteHeadItem noteHead : noteHeads) {
 				if (positions == null || positions.contains((float) noteHead.getPositionY())) {
@@ -938,8 +1000,46 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return result;
 	}
 
-	private SlurTieArc.Anchor anchorOf(final NoteHeadItem noteHead, final double x, final double y, final double zoom) {
-		final float position = (float) noteHead.getPositionY();
+	/**
+	 * Anchor at the stem tip (the beam end) of this beamed grace, mirroring
+	 * drawStem's tip geometry. Zero notehead width so the slur starts exactly
+	 * at the stem.
+	 */
+	private SlurTieArc.Anchor graceBeamAnchor(final boolean above, final double x, final double y, final double zoom) {
+		final double extremePosition;
+		final NoteDuration duration;
+		if (above) {
+			double maxY = -1000;
+			for (final PositionedMusicalItem item : itemsUp) {
+				maxY = Math.max(maxY, item.getPositionY());
+			}
+			extremePosition = maxY;
+			duration = durationUp.get();
+		} else {
+			double minY = 1000;
+			for (final PositionedMusicalItem item : itemsDown) {
+				minY = Math.min(minY, item.getPositionY());
+			}
+			extremePosition = minY;
+			duration = durationDown.get();
+		}
+		final int flagCount = switch (duration == null ? NoteDuration.WHOLE : duration) {
+		case EIGHTH -> 1;
+		case SIXTEENTH -> 2;
+		case THIRTY_SECOND -> 3;
+		case SIXTY_FOURTH -> 4;
+		default -> 0;
+		};
+		final int delta = flagCount == 0 ? 2 : 0;
+		final int stemLength = effectiveStemLength(flagCount);
+		final float tip = (float) (above ? extremePosition + stemLength + delta
+				: extremePosition - stemLength - delta);
+		final double cx = x + solverExtraNoteSpace + (above ? solverStemUpX : solverStemDownX);
+		final double cy = y - EditorUtils.getPosition(tip + 4, musicFont, zoom);
+		return new SlurTieArc.Anchor(tip, cx, cy, 0);
+	}
+
+	private SlurTieArc.Anchor anchorOf(final NoteHeadItem noteHead, final double x, final double y, final double zoom) {		final float position = (float) noteHead.getPositionY();
 		final double noteheadWidth = noteHead.getNoteheadWidth(zoom);
 		final double cx = x + solverExtraNoteSpace + noteHead.getPositionX() + noteheadWidth / 2;
 		final double cy = y - EditorUtils.getPosition(position + 4, musicFont, zoom);
@@ -947,10 +1047,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawArc(final Graphics2D g2, final SlurTieArc.Anchor source, final SlurTieArc.Anchor target,
-			final boolean above, final boolean isTie, final double zoom, final List<double[]> constraints) {
+			final boolean above, final boolean isTie, final double zoom, final double scale,
+			final List<double[]> constraints) {
 		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
-		final double clearance = 0.75 * pixelsPerStaffSpace;
-		final double curveHeight = (isTie ? 0.5 : 1.0) * pixelsPerStaffSpace;
+		final double clearance = 0.75 * scale * pixelsPerStaffSpace;
+		final double curveHeight = (isTie ? 0.5 : 1.0) * scale * pixelsPerStaffSpace;
 
 		final double inset = Math.min(source.noteheadWidth, target.noteheadWidth) / 4;
 		final double x1 = source.cx + inset;
@@ -961,7 +1062,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		// Tapered arc (as engraved fonts do): filled shape between two quadratic
 		// curves sharing their endpoints, thickest at the middle, pinched at the
 		// ends. A quadratic control point must be offset twice the desired apex.
-		final double thickness = musicFont.getEngravingDefault("slurMidpointThickness", 0.22) * pixelsPerStaffSpace;
+		final double thickness = musicFont.getEngravingDefault("slurMidpointThickness", 0.22) * scale
+				* pixelsPerStaffSpace;
 		final double direction = above ? -1 : 1;
 		final double midX = (x1 + x2) / 2;
 		final double midY = (y1 + y2) / 2;

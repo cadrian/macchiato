@@ -58,6 +58,10 @@ public abstract class SoundingElement extends VisibleElement {
 		return Collections.unmodifiableSet(articulations);
 	}
 
+	public boolean isGrace() {
+		return articulations.contains(Articulation.GRACE);
+	}
+
 	public boolean isTie(final int index) {
 		return index < ties.size() ? ties.get(index) : false;
 	}

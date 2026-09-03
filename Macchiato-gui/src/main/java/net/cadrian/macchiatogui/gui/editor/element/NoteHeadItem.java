@@ -33,20 +33,31 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		LEFT, RIGHT;
 	}
 
+	/** Glyph scale for grace notes (NWC draws them as small notes). */
+	public static final double GRACE_SCALE = 0.65;
+
 	private final String glyphs;
 	private final String accidentalGlyphs;
 	private final StemDirection stemDirection;
 	private final StemPosition stemPosition;
+	private final boolean grace;
 
 	private double accidentalOffset;
 
 	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection) {
+		this(context, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, false);
+	}
+
+	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
+			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
+			final StemDirection stemDirection, final boolean grace) {
 		super(context, notePosition, noteDuration);
 
 		this.stemDirection = stemDirection;
 		this.stemPosition = stemPosition;
+		this.grace = grace;
 
 		final Glyph noteGlyph;
 
@@ -96,7 +107,8 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
-		g2.setFont(musicFont.getFont(zoom));
+		final double glyphZoom = glyphZoom(zoom);
+		g2.setFont(musicFont.getFont(glyphZoom));
 
 		// TODO get rid of int, use double always
 
@@ -104,17 +116,26 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		final double posy = y - EditorUtils.getPosition(itemPosition + 4, musicFont, zoom);
 
 		if (accidentalGlyphs != null) {
-			final GlyphVector gvAccidental = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+			final GlyphVector gvAccidental = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
 					accidentalGlyphs);
 			final Shape accidentalShape = gvAccidental.getOutline((float) (posx + accidentalOffset), (float) posy);
 			g2.fill(accidentalShape);
 		}
 
-		final GlyphVector gvNotehead = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
 		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
 		g2.fill(noteHeadShape);
 
-		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, zoom), y, 0, zoom);
+		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, glyphZoom), y, 0, glyphZoom);
+	}
+
+	public boolean isGrace() {
+		return grace;
+	}
+
+	/** Zoom for the glyph rendering/width computations: grace notes are scaled down. */
+	private double glyphZoom(final double zoom) {
+		return grace ? zoom * GRACE_SCALE : zoom;
 	}
 
 	@Override
@@ -128,15 +149,17 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	@Override
 	public double getWidth(final double zoom) {
-		return position + EditorUtils.getWidth(glyphs, musicFont, zoom)
+		final double glyphZoom = glyphZoom(zoom);
+		return position + EditorUtils.getWidth(glyphs, musicFont, glyphZoom)
 				+ (extraGlyphs == null ? 0
-						: itemDuration.getDotted() * (EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10))
-				+ EditorUtils.getDurationWidth(duration, zoom);
+						: itemDuration.getDotted()
+								* (EditorUtils.getWidth(extraGlyphs, musicFont, glyphZoom) + glyphZoom / 10))
+				+ EditorUtils.getDurationWidth(duration, glyphZoom);
 	}
 
 	@Override
 	public double getStemPositionX(final double zoom) {
-		return position + EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return position + EditorUtils.getWidth(glyphs, musicFont, glyphZoom(zoom));
 	}
 
 	@Override
@@ -163,12 +186,12 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	}
 
 	public double getAccidentalWidth(final double zoom) {
-		return EditorUtils.getWidth(accidentalGlyphs, musicFont, zoom);
+		return EditorUtils.getWidth(accidentalGlyphs, musicFont, glyphZoom(zoom));
 	}
 
 	/** Width of the notehead glyph alone (no accidental, no dots), at this zoom. */
 	public double getNoteheadWidth(final double zoom) {
-		return EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return EditorUtils.getWidth(glyphs, musicFont, glyphZoom(zoom));
 	}
 
 	/**
@@ -177,7 +200,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	 */
 	public double getReferenceNoteheadWidth(final double zoom) {
 		return EditorUtils.getWidth(Character.toString(musicFont.getGlyph("noteheadHalfFilled").getCharacter()),
-				musicFont, zoom);
+				musicFont, glyphZoom(zoom));
 	}
 
 	public void setAccidentalOffset(final double accidentalOffset) {
