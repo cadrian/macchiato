@@ -62,7 +62,9 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		}
 	}
 
+	// Sorted by device name
 	private final Vector<MidiDeviceName> availableDevices = new Vector<>();
+	// NEVER sorted, as the insertion index is meaningful for playback
 	private final Vector<MidiDeviceName> usedDevices = new Vector<>();
 
 	private final JList<MidiDeviceName> availableList;
@@ -180,7 +182,6 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 
 	private void refreshDeviceLists() {
 		Collections.sort(availableDevices);
-		Collections.sort(usedDevices);
 
 		availableList.setListData(availableDevices);
 		usedList.setListData(usedDevices);
