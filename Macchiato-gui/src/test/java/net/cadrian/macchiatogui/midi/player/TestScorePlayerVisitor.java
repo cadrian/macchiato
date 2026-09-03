@@ -24,7 +24,9 @@ import javax.sound.midi.ShortMessage;
 
 import org.junit.Test;
 
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -145,6 +147,96 @@ public class TestScorePlayerVisitor {
 		final List<String> result = new ArrayList<>();
 		collect(messages, result);
 		assertEquals(List.of("UI@0", "UI@" + 4 * Q, "UI@" + 8 * Q, "UI@" + 12 * Q), result);
+	}
+
+	@Test
+	public void testStaccatoPlaysHalfValue() {
+		final Note staccato = quarter(0);
+		staccato.addArticulation(Articulation.STACCATO);
+		final List<String> messages = play(staccato);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q / 2), messages);
+	}
+
+	@Test
+	public void testStaccatissimoPlaysQuarterValue() {
+		final Note staccatissimo = quarter(0);
+		staccatissimo.addArticulation(Articulation.STACCATISSIMO);
+		final List<String> messages = play(staccatissimo);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q / 4), messages);
+	}
+
+	@Test
+	public void testTenutoPlaysFullValue() {
+		final Note tenuto = quarter(0);
+		tenuto.addArticulation(Articulation.TENUTO);
+		final List<String> messages = play(tenuto);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q), messages);
+	}
+
+	@Test
+	public void testSlurWinsOverStaccato() {
+		final Note slurredStaccato = quarter(0);
+		slurredStaccato.setSlur(true);
+		slurredStaccato.addArticulation(Articulation.STACCATO);
+		final List<String> messages = play(slurredStaccato, quarter(0));
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q,
+				ShortMessage.NOTE_ON + ":71@" + Q, ShortMessage.NOTE_OFF + ":71@" + (Q + Q * 3 / 4)), messages);
+	}
+
+	@Test
+	public void testAccentBoostsVelocity() {
+		final Note accented = quarter(0);
+		accented.addArticulation(Articulation.ACCENT);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(accented);
+		visitor.finalizeTies();
+		// default velocity 64, accent: 64 * 5/4 = 80
+		assertEquals(List.of("ON:71@0 vel 80", "OFF:71@" + Q * 3 / 4 + " vel 0"), collectWithVelocity(messages));
+	}
+
+	@Test
+	public void testAccentVelocityCapped() {
+		final Dynamic loud = new Dynamic();
+		loud.setVelocity(120);
+		final Note accented = quarter(0);
+		accented.addArticulation(Articulation.ACCENT);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitDynamic(loud);
+		visitor.visitNote(accented);
+		visitor.finalizeTies();
+		// 120 * 5/4 = 150, capped at 127
+		assertEquals(List.of("ON:71@0 vel 127", "OFF:71@" + Q * 3 / 4 + " vel 0"), collectWithVelocity(messages));
+	}
+
+	@Test
+	public void testMarcatoBoostsVelocity() {
+		final Note marcato = quarter(0);
+		marcato.addArticulation(Articulation.MARCATO);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(marcato);
+		visitor.finalizeTies();
+		// default velocity 64, marcato: 64 * 3/2 = 96
+		assertEquals(List.of("ON:71@0 vel 96", "OFF:71@" + Q * 3 / 4 + " vel 0"), collectWithVelocity(messages));
+	}
+
+	private static List<String> collectWithVelocity(final MidiMessages messages) {
+		final List<String> result = new ArrayList<>();
+		for (final Long timestamp : messages.getTimestamps()) {
+			for (final PlayerMessage message : messages.getDeviceMessages(timestamp)) {
+				if (message instanceof PlayerUiMessage) {
+					result.add("UI@" + message.getTimestamp());
+				} else {
+					final ShortMessage shortMessage = (ShortMessage) ((PlayerMidiMessage) message).getMessage();
+					final String command = shortMessage.getCommand() == ShortMessage.NOTE_ON ? "ON" : "OFF";
+					result.add(command + ":" + shortMessage.getData1() + "@" + message.getTimestamp() + " vel "
+							+ shortMessage.getData2());
+				}
+			}
+		}
+		return result;
 	}
 
 }

@@ -21,7 +21,7 @@ import java.util.Map;
 public enum Articulation {
 
 	ACCENT("Accent"), STACCATO("Staccato"), TENUTO("Tenuto"), STACCATISSIMO("Staccatissimo"), SLUR("Slur"),
-	GRACE("Grace");
+	GRACE("Grace"), MARCATO("Marcato");
 
 	final String value;
 

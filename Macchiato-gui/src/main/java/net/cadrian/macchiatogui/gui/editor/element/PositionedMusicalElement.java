@@ -26,6 +26,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,6 +42,7 @@ import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
@@ -74,6 +76,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private double solverExtraNoteSpace;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private String tupletGlyphs;
+	private List<Articulation> articulations = List.of();
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
@@ -142,6 +145,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public List<SlurTieArc> getOutgoingSlurTies() {
 		return outgoingSlurTies;
+	}
+
+	public void setArticulations(final Collection<Articulation> articulations) {
+		this.articulations = ArticulationItem.drawable(articulations);
 	}
 
 	public void addItem(final PositionedMusicalItem item) {
@@ -252,6 +259,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					this.stemLength == null, flagCount);
 		}
 
+		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, hasStemUp, hasStemDown);
+
 		if (DEBUG_POSITION) {
 			final Font defaultFont = Font.decode(null);
 			g2.setFont(defaultFont);
@@ -343,6 +352,70 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final Rectangle2D ledger = new Rectangle2D.Double(x0, posLedgery - halfThickness, x1 - x0, thickness);
 			g2.fill(ledger);
 		}
+	}
+
+	/**
+	 * Draws the element's articulations as Bravura glyphs, on the side opposite
+	 * the stem (stemless whole notes use the pitch rule, see
+	 * ArticulationItem.isAbove). The glyphs are anchored at the extreme
+	 * notehead toward that side, centered on it, about a staff space away —
+	 * near the note head, not the stem tip. Multiple articulations stack
+	 * outward in Gould order, half a staff space apart. No collision avoidance
+	 * yet (slurs, dots, ledger lines).
+	 */
+	private void drawArticulations(final Graphics2D g2, final double x, final double y, final double zoom,
+			final boolean hasStemUp, final boolean hasStemDown) {
+		if (articulations.isEmpty()) {
+			return;
+		}
+
+		double maxPosition = -1000;
+		double minPosition = 1000;
+		for (final PositionedMusicalItem item : items) {
+			maxPosition = Math.max(maxPosition, item.getPositionY());
+			minPosition = Math.min(minPosition, item.getPositionY());
+		}
+		final boolean above = ArticulationItem.isAbove(hasStemUp, hasStemDown, (int) maxPosition);
+
+		final double anchor;
+		if (above) {
+			anchor = maxPosition + 3;
+		} else {
+			anchor = minPosition - 3;
+		}
+		final double xCenter = x + extremeNoteheadCenterX(above, zoom);
+
+		g2.setFont(musicFont.getFont(zoom));
+		double position = anchor;
+		for (final Articulation articulation : articulations) {
+			final String glyphText = String
+					.valueOf(musicFont.getGlyph(ArticulationItem.glyphName(articulation, above)).getCharacter());
+			final double width = EditorUtils.getWidth(glyphText, musicFont, zoom);
+			final GlyphVector glyphVector = musicFont.getFont(zoom)
+					.createGlyphVector(g2.getFontRenderContext(), glyphText);
+			final Shape shape = glyphVector.getOutline((float) (xCenter - width / 2),
+					(float) (y - EditorUtils.getPosition((int) (position + 4), musicFont, zoom)));
+			g2.fill(shape);
+			position += above ? 1 : -1;
+		}
+	}
+
+	private double extremeNoteheadCenterX(final boolean above, final double zoom) {
+		NoteHeadItem extreme = null;
+		double extremePosition = above ? -1000 : 1000;
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHeadItem) {
+				final double itemPosition = item.getPositionY();
+				if (above ? itemPosition > extremePosition : itemPosition < extremePosition) {
+					extremePosition = itemPosition;
+				extreme = noteHeadItem;
+				}
+			}
+		}
+		if (extreme == null) {
+			return 0;
+		}
+		return extreme.getPositionX() + extreme.getNoteheadWidth(zoom) / 2;
 	}
 
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,

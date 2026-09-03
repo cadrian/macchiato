@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.nwc.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,10 @@ public abstract class SoundingElement extends VisibleElement {
 
 	public boolean isArticulation(final Articulation articulation) {
 		return articulations.contains(articulation);
+	}
+
+	public Set<Articulation> getArticulations() {
+		return Collections.unmodifiableSet(articulations);
 	}
 
 	public boolean isTie(final int index) {

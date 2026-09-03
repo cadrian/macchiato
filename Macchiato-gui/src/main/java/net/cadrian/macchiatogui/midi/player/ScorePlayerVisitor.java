@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
@@ -36,6 +37,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -115,15 +117,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long duration = computeDuration(note.getDuration());
 		final long start = timestamp;
 		final long end = start + duration;
-		// NWC plays standard notes at about 3/4 of their value; slurred notes
-		// play at full value (the chain-ending note is not slurred, hence short)
-		final long soundingEnd = note.isSlur() ? end : start + duration * 3 / 4;
+		final long soundingEnd = start + soundingLength(note, duration);
 
 		final int n = note.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
 					note.getAccidental(i));
-			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i));
+			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i),
+					velocityFactor(note));
 		}
 
 		// a tie chain not extended by this element is broken: end it at its
@@ -133,20 +134,22 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		timestamp = end;
 	}
 
-	public void addNoteOnOff(final int midiNote, final long start, final long end) {
+	public void addNoteOnOff(final int midiNote, final long start, final long end, final int velocityFactor) {
 		LOGGER.debug("Adding note {} {}-{}", midiNote, start, end);
 
 		try {
-			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, getVelocity());
+			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote,
+					getVelocity(velocityFactor));
 			messages.addShortMessage(device, end, ShortMessage.NOTE_OFF, channel, midiNote, 0);
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
 	}
 
-	private int getVelocity() {
+	private int getVelocity(final int velocityFactor) {
 		final int[] vel = velocities.get(device);
-		return vel == null ? 64 : vel[channel];
+		final int velocity = vel == null ? 64 : vel[channel];
+		return Math.min(127, velocity * velocityFactor / 100);
 	}
 
 	/**
@@ -161,7 +164,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	 *                    extent (a tied note plays its full value)
 	 */
 	private void playNote(final int midiNote, final long start, final long soundingEnd, final long chainEnd,
-			final boolean tie) {
+			final boolean tie, final int velocityFactor) {
 		final PendingTie pending = pendingTies.get(midiNote);
 		if (pending != null) {
 			// this note continues the tied chain started earlier
@@ -173,16 +176,45 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			return;
 		}
 		if (tie) {
-			addNoteOn(midiNote, start);
+			addNoteOn(midiNote, start, velocityFactor);
 			pendingTies.put(midiNote, new PendingTie(chainEnd));
 			return;
 		}
-		addNoteOnOff(midiNote, start, soundingEnd);
+		addNoteOnOff(midiNote, start, soundingEnd, velocityFactor);
 	}
 
-	private void addNoteOn(final int midiNote, final long start) {
+	/**
+	 * NWC plays standard notes at about 3/4 of their written value. On top of
+	 * that rule: slurred and tenuto notes play at full value, staccato at half
+	 * value, staccatissimo at a quarter. Slur wins over tenuto, staccatissimo
+	 * wins over staccato.
+	 */
+	private static long soundingLength(final SoundingElement element, final long duration) {
+		if (element.isSlur() || element.isArticulation(Articulation.TENUTO)) {
+			return duration;
+		}
+		if (element.isArticulation(Articulation.STACCATISSIMO)) {
+			return Math.max(1, duration / 4);
+		}
+		if (element.isArticulation(Articulation.STACCATO)) {
+			return Math.max(1, duration / 2);
+		}
+		return duration * 3 / 4;
+	}
+
+	/**
+	 * Accent plays at 5/4 velocity; marcato (the stronger NWC articulation)
+	 * at 3/2, which wins if both are present.
+	 */
+	private static int velocityFactor(final SoundingElement element) {
+		return element.isArticulation(Articulation.MARCATO) ? 150
+				: element.isArticulation(Articulation.ACCENT) ? 125 : 100;
+	}
+
+	private void addNoteOn(final int midiNote, final long start, final int velocityFactor) {
 		try {
-			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote, getVelocity());
+			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote,
+					getVelocity(velocityFactor));
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
@@ -301,14 +333,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long duration = computeDuration(chord.getDuration());
 		final long start = timestamp;
 		final long end = start + duration;
-		// same NWC 3/4 rule as notes (see visitNote)
-		final long soundingEnd = chord.isSlur() ? end : start + duration * 3 / 4;
+		final long soundingEnd = start + soundingLength(chord, duration);
+		final int velocityFactor = velocityFactor(chord);
 
 		final int n = chord.getPositionCount();
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 					chord.getAccidental(i));
-			playNote(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i));
+			playNote(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i), velocityFactor);
 		}
 
 		if (chord.getDuration2() == null) {
@@ -316,13 +348,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		} else {
 			final long duration2 = computeDuration(chord.getDuration2());
 			final long end2 = start + duration2;
-			final long soundingEnd2 = chord.isSlur() ? end2 : start + duration2 * 3 / 4;
+			final long soundingEnd2 = start + soundingLength(chord, duration2);
 
 			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				playNote(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i));
+				playNote(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i), velocityFactor);
 			}
 
 			timestamp = end < end2 ? end : end2;

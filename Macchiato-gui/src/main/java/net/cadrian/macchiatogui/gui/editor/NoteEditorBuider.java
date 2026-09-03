@@ -373,6 +373,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
 				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
+		newNote.setArticulations(chord.getArticulations());
 		linkSlurTie(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final int np = chord.getPositionCount();
@@ -477,6 +478,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
 				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace());
 		staffEditor.addElement(newNote);
+		newNote.setArticulations(note.getArticulations());
 		linkSlurTie(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
