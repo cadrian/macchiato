@@ -39,7 +39,22 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 ** WIP: next steps
 
-- Ties & Slurs
+- [X] Used devices: should not be ordered -- because the device index is used for playback
+- [-] Staff groupings and labels
+  - [ ] Staff name
+  - [ ] Staff abbrev.
+  - [ ] Staff group
+  - [-] System connections to Next Staff
+    - [ ] Orchestral Bracket
+    - [ ] Grand Staff Brace
+    - [ ] Bars Connected
+    - [X] Layer with Next Staff (=> already done)
+  - [ ] Layered Lower Voice Dot Placement (what is that??)
+- [ ] MPC
+- [ ] Staff lines (currently hard-coded to 5)
+- [ ] Headers
+  - [ ] Top header (measure numbers) should always be visible (never scrolled out)
+  - [ ] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
 
 * Improvement ideas
 
