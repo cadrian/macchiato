@@ -20,6 +20,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.font.FontRenderContext;
 import java.awt.font.TextLayout;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javax.swing.JComponent;
 import javax.swing.UIManager;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
@@ -46,20 +48,22 @@ import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 
-public class StaffHeader {
+public class ScoreEditorBarsHeader extends JComponent {
+
+	private static final long serialVersionUID = 4414357164913940682L;
 
 	private final ScoreEditor scoreEditor;
 	List<Double> barPositions;
 
-	private double x;
-	private double y;
+	private int x;
+	private int y;
 	private int width;
 	private int height;
 
 	private final MusicFont musicFont;
 	private final String glyphs;
 
-	StaffHeader(final ApplicationContext context, final ScoreEditor scoreEditor) {
+	ScoreEditorBarsHeader(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.scoreEditor = scoreEditor;
 
 		final StringBuilder glyphs = new StringBuilder();
@@ -139,6 +143,31 @@ public class StaffHeader {
 		}
 	}
 
+	@Override
+	protected void paintComponent(final Graphics g) {
+		final Graphics2D g2 = (Graphics2D) g.create();
+		final Rectangle clip = g2.getClipBounds();
+
+		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+
+		g2.setColor(getBackground());
+		if (clip != null) {
+			g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+		} else {
+			g2.fillRect(0, 0, getWidth(), getHeight());
+		}
+
+		// Y-cull: skip header if its band misses clip
+		final double hY = getY();
+		final int hH = getHeight();
+		if (clip == null || hY < clip.y + clip.height && hY + hH > clip.y) {
+			drawBackground(g2);
+			drawContent(g2);
+		}
+	}
+
 	void drawBackground(final Graphics g) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 
@@ -154,7 +183,7 @@ public class StaffHeader {
 		g2.dispose();
 	}
 
-	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
+	void drawContent(final Graphics g) {
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 
@@ -215,36 +244,24 @@ public class StaffHeader {
 		g2.dispose();
 	}
 
-	public double getX() {
-		return x;
-	}
-
-	public void setX(final double x) {
+	public void setX(final int x) {
 		this.x = x;
+		super.setBounds(x, y, width, height);
 	}
 
-	public double getY() {
-		return y;
-	}
-
-	public void setY(final double y) {
+	public void setY(final int y) {
 		this.y = y;
-	}
-
-	public int getWidth() {
-		return width;
+		super.setBounds(x, y, width, height);
 	}
 
 	public void setWidth(final int width) {
 		this.width = width;
-	}
-
-	public int getHeight() {
-		return height;
+		super.setBounds(x, y, width, height);
 	}
 
 	public void setHeight(final int height) {
 		this.height = height;
+		super.setBounds(x, y, width, height);
 	}
 
 	int getBarCount() {

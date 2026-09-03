@@ -471,6 +471,8 @@ public class MainFrame extends JFrame {
 		noteEditorPanel.setLayout(new BorderLayout());
 		final JScrollPane noteEditorScroll = new JScrollPane(result);
 		noteEditorScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+		noteEditorScroll.setColumnHeaderView(result.getBarsHeader());
+		// TODO staves row header: noteEditorScroll.setRowHeaderView(result.getStavesHeader());
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
 		addTab(title, noteEditorPanel);

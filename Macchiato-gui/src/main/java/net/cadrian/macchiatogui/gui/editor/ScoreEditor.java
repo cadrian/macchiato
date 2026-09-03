@@ -60,7 +60,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final Score score;
 
-	private final StaffHeader staffHeader;
 	private final List<StaffEditor> staves = new ArrayList<>();
 	private int focusedStaff;
 
@@ -79,6 +78,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private final double zoom = DEFAULT_ZOOM;
+
+	private final ScoreEditorBarsHeader barsHeader;
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -120,7 +121,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));
 
-		staffHeader = new StaffHeader(context, this);
+		barsHeader = new ScoreEditorBarsHeader(context, this);
 
 		addKeyListener(new KeyAdapter() {
 			@Override
@@ -139,10 +140,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				fileMenu.getSaveAsItem().setEnabled(true);
 			}
 		});
+
+		computePreferredSize();
 	}
 
 	public Score getScore() {
 		return score;
+	}
+
+	public JComponent getBarsHeader() {
+		return barsHeader;
 	}
 
 	/**
@@ -234,13 +241,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			g2.fillRect(0, 0, getWidth(), getHeight());
 		}
 
-		// Y-cull: skip header if its band misses clip
-		final double hY = staffHeader.getY();
-		final int hH = staffHeader.getHeight();
-		if (clip == null || hY < clip.y + clip.height && hY + hH > clip.y) {
-			staffHeader.drawBackground(g2);
-		}
-
 		boolean layered = false;
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
@@ -258,9 +258,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
-		if (clip == null || hY < clip.y + clip.height && hY + hH > clip.y) {
-			staffHeader.drawContent(g2, sdc);
-		}
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
 			final int sH = staff.getHeight();
@@ -336,7 +333,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final StaffEditor staff = staves.get(focusedStaffIndex);
 			yInStaff = Math.max(0, visible.y - (int) staff.getY());
 		}
-		final List<Double> bars = staffHeader.barPositions;
+		final List<Double> bars = barsHeader.barPositions;
 		final int barIndex = PlayHighlight.pickBarIndex(bars, visible.x, visible.width);
 		double oldBarX = 0.0;
 		if (barIndex >= 0 && barIndex < (bars != null ? bars.size() : 0)) {
@@ -356,7 +353,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final int visH = getVisibleRect().height;
 		final int newViewX;
 		if (anchor.barIndex >= 0) {
-			final double newBarX = staffHeader.getBarPosition(anchor.barIndex);
+			final double newBarX = barsHeader.getBarPosition(anchor.barIndex);
 			newViewX = PlayHighlight.restoreViewX(anchor.viewX, anchor.oldBarX, newBarX);
 		} else {
 			newViewX = anchor.viewX;
@@ -379,7 +376,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		SwingUtilities.invokeLater(() -> {
 			LOGGER.debug("computePreferredSize");
 			triggerComputePreferredSize.set(false);
-			final ScoreLayout layout = new ScoreLayout(this, staffHeader, staves, viewerMode.get(), zoom);
+			final ScoreLayout layout = new ScoreLayout(this, barsHeader, staves, viewerMode.get(), zoom);
 			final ViewportAnchor anchor = snapshotViewportAnchor();
 			layout.solve(0, 0);
 			layout.setSizes(0, 0);

@@ -28,7 +28,7 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
-import net.cadrian.macchiatogui.gui.editor.StaffHeader;
+import net.cadrian.macchiatogui.gui.editor.ScoreEditorBarsHeader;
 import net.cadrian.macchiatogui.gui.editor.constraint.MusicalEventsConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
@@ -37,16 +37,16 @@ public class ScoreLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	private final ScoreEditor scoreEditor;
-	private final StaffHeader staffHeader;
+	private final ScoreEditorBarsHeader barsHeader;
 	private final List<StaffEditor> staves;
 	private final boolean viewerMode;
 	private final double zoom;
 	private final Map<Long, TimeSlice> timeMap;
 
-	public ScoreLayout(final ScoreEditor scoreEditor, final StaffHeader staffHeader, final List<StaffEditor> staves,
+	public ScoreLayout(final ScoreEditor scoreEditor, final ScoreEditorBarsHeader barsHeader, final List<StaffEditor> staves,
 			final boolean viewerMode, final double zoom) {
 		this.scoreEditor = scoreEditor;
-		this.staffHeader = staffHeader;
+		this.barsHeader = barsHeader;
 		this.staves = staves;
 		this.viewerMode = viewerMode;
 		this.zoom = zoom;
@@ -138,7 +138,7 @@ public class ScoreLayout {
 		} while (changedIndex < nt);
 
 		// Now update the header with the bar lines positions
-		staffHeader.setTimeSlices(timeSlices);
+		barsHeader.setTimeSlices(timeSlices);
 		invalidateClefKeyCaches();
 	}
 
@@ -183,10 +183,9 @@ public class ScoreLayout {
 		int preferredHeight = 0;
 		final int x = 0;
 
-		staffHeader.setX(x);
-		staffHeader.setY(preferredHeight);
-		staffHeader.setHeight((int) zoom);
-		preferredHeight += staffHeader.getHeight();
+		barsHeader.setX(x);
+		barsHeader.setY(preferredHeight);
+		barsHeader.setHeight((int) zoom);
 
 		final List<StaffEditor> layeredStaves = new ArrayList<>();
 		for (final StaffEditor staff : staves) {
@@ -215,7 +214,8 @@ public class ScoreLayout {
 		if (!layeredStaves.isEmpty()) {
 			preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
 		}
-		staffHeader.setWidth(preferredWidth);
+		barsHeader.setWidth(preferredWidth);
+		scoreEditor.getBarsHeader().setPreferredSize(new Dimension(preferredWidth, barsHeader.getHeight()));
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 	}
 
