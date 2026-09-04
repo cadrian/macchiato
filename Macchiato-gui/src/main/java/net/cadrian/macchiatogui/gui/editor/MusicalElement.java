@@ -38,4 +38,8 @@ public interface MusicalElement extends MusicalEvent {
 
 	void stopPlaying();
 
+	void setStartTime(long startTime);
+
+	double getWidth();
+
 }

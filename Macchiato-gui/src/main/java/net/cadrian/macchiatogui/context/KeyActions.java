@@ -25,4 +25,8 @@ public interface KeyActions {
 
 	void cursorDown();
 
+	void cursorLeft();
+
+	void cursorRight();
+
 }

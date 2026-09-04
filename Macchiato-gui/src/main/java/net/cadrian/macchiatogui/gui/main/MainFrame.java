@@ -476,6 +476,8 @@ public class MainFrame extends JFrame {
 		noteEditorScroll.setRowHeaderView(result.getStavesHeader());
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
 
+		disableScrollPaneKeyboardNavigation(noteEditorScroll);
+
 		addTab(title, noteEditorPanel);
 
 		// Ensure tool bar is in sync with editor
@@ -485,6 +487,21 @@ public class MainFrame extends JFrame {
 
 		result.unlockCompute();
 		return result;
+	}
+
+	private static void disableScrollPaneKeyboardNavigation(final JScrollPane scrollPane) {
+		final InputMap inputMap = scrollPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "none");
+
+		// Optional: disable PageUp / PageDown / Home / End scrolling as well
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_HOME, 0), "none");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_END, 0), "none");
 	}
 
 	private void addTab(final String title, final JPanel noteEditorPanel) {

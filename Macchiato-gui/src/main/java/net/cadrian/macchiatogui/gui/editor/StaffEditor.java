@@ -24,8 +24,11 @@ import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -63,6 +66,9 @@ public class StaffEditor {
 	 */
 	static final float REMINDER_ALPHA = 0.55f;
 
+	private static final Comparator<MusicalElement> ELEMENT_POSITION_COMPARATOR = (o1, o2) -> Double
+			.compare(o1.getPosition(), o2.getPosition());
+
 	private final int id;
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
@@ -81,6 +87,7 @@ public class StaffEditor {
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
+	private final NavigableMap<Long, List<MusicalElement>> timedElements = new TreeMap<>();
 	private final Set<MusicalElement> playingElements = new HashSet<>();
 	private ClefKeyCache clefKeyCache = null;
 
@@ -118,6 +125,7 @@ public class StaffEditor {
 
 	public void addElement(final MusicalElement element) {
 		elements.add(element);
+		timedElements.computeIfAbsent(element.getStartTime(), s -> new ArrayList<>()).add(element);
 		element.setStaff(this);
 		invalidateClefKeyCache();
 		refresh();
@@ -125,6 +133,7 @@ public class StaffEditor {
 
 	public void removeElement(final MusicalElement element) {
 		elements.remove(element);
+		timedElements.get(element.getStartTime()).remove(element);
 		element.setStaff(null);
 		invalidateClefKeyCache();
 		refresh();
@@ -536,6 +545,126 @@ public class StaffEditor {
 
 	public MusicFont getMusicFont() {
 		return musicFont;
+	}
+
+	public double getClosestPosition(final double position) {
+		final double result;
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (index >= 0) {
+			result = position;
+		} else {
+			final int insertIndex = -index - 1;
+			if (insertIndex == 0) {
+				final double p2 = elements.get(insertIndex).getPosition();
+				if (position <= p2 - position) {
+					result = 0;
+				} else {
+					result = p2;
+				}
+			} else {
+				final double p1 = elements.get(insertIndex - 1).getPosition();
+				final double p2 = insertIndex < elements.size() ? elements.get(insertIndex).getPosition()
+						: p1 + elements.get(insertIndex - 1).getWidth();
+				if (position - p1 <= p2 - position) {
+					result = p1;
+				} else {
+					result = p2;
+				}
+			}
+		}
+		return result;
+	}
+
+	public double getNextPosition(final double position) {
+		final double result;
+		final double closestPosition = getClosestPosition(position);
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, closestPosition);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (index < 0) {
+			final int insertIndex = -index - 1;
+			if (insertIndex == 0) {
+				result = elements.get(0).getPosition();
+			} else {
+				assert insertIndex == elements.size();
+				result = closestPosition;
+			}
+		} else if (index < elements.size() - 1) {
+			result = elements.get(index + 1).getPosition();
+		} else {
+			assert index == elements.size() - 1;
+			assert closestPosition == elements.get(index).getPosition();
+			result = closestPosition + elements.get(index).getWidth();
+		}
+		return result;
+	}
+
+	public double getPreviousPosition(final double position) {
+		final double result;
+		final double closestPosition = getClosestPosition(position);
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, closestPosition);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (index < 0) {
+			final int insertIndex = -index - 1;
+			if (insertIndex == 0) {
+				result = 0;
+			} else {
+				assert insertIndex == elements.size();
+				result = elements.get(insertIndex - 1).getPosition();
+			}
+		} else if (index > 0) {
+			result = elements.get(index - 1).getPosition();
+		} else {
+			result = 0;
+		}
+		return result;
+	}
+
+	long getClosestTick(final long tick) {
+		final long result;
+
+		if (timedElements.isEmpty()) {
+			result = 0;
+		} else {
+			// Note: here the map is not empty so at least one of `floor` and `ceiling` is
+			// not null
+
+			final Long floor = timedElements.floorKey(tick);
+
+			if (floor != null && floor == tick) {
+				// exact tick found
+				result = tick;
+			} else {
+				final Long ceiling = timedElements.ceilingKey(tick);
+
+				if (floor == null) {
+					final long distCeiling = ceiling - tick;
+					result = tick <= distCeiling ? 0 : ceiling;
+				} else if (ceiling == null) {
+					final List<MusicalElement> elements = timedElements.get(floor);
+					long maxDuration = 0;
+					for (final MusicalElement element : elements) {
+						final long duration = element.getDuration();
+						if (duration > maxDuration) {
+							maxDuration = duration;
+						}
+					}
+
+					final long endFloor = floor + maxDuration;
+					final long distFloor = tick - floor;
+					final long distEndFloor = Math.abs(tick - endFloor);
+
+					result = distFloor <= distEndFloor ? floor : endFloor;
+				} else {
+					final long distFloor = tick - floor;
+					final long distCeiling = ceiling - tick;
+
+					result = distFloor <= distCeiling ? floor : ceiling;
+				}
+			}
+		}
+
+		return result;
 	}
 
 	@Override

@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.context;
 
-import java.awt.event.InputEvent;
+import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +24,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.sound.midi.MidiDevice;
 import javax.sound.midi.MidiSystem;
 import javax.sound.midi.MidiUnavailableException;
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
+import javax.swing.InputMap;
+import javax.swing.KeyStroke;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -178,31 +182,59 @@ public class ApplicationContext {
 		return musicFont;
 	}
 
-	public void onKeyPressed(final int keyCode, final int modifiersEx) {
-		switch (keyCode) {
-		case KeyEvent.VK_PAGE_UP:
-			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+	public void installKeyboardActions(final InputMap inputMap, final ActionMap actionMap) {
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, 0), "previousStaff");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, 0), "nextStaff");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "cursorLeft");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "cursorRight");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "cursorUp");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "cursorDown");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_LEFT, 0), "cursorLeft");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_RIGHT, 0), "cursorRight");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_UP, 0), "cursorUp");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_DOWN, 0), "cursorDown");
+
+		actionMap.put("previousStaff", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().previousStaff();
 			}
-			break;
-		case KeyEvent.VK_PAGE_DOWN:
-			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+		});
+
+		actionMap.put("nextStaff", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().nextStaff();
 			}
-			break;
-		case KeyEvent.VK_UP, KeyEvent.VK_KP_UP:
-			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+		});
+
+		actionMap.put("cursorLeft", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorLeft();
+			}
+		});
+
+		actionMap.put("cursorRight", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorRight();
+			}
+		});
+
+		actionMap.put("cursorUp", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().cursorUp();
 			}
-			break;
-		case KeyEvent.VK_DOWN, KeyEvent.VK_KP_DOWN:
-			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+		});
+
+		actionMap.put("cursorDown", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().cursorDown();
 			}
-			break;
-		default:
-			System.out.println("Unhandled key pressed: " + keyCode);
-		}
+		});
 	}
 
 	public File getCurrentDirectory() {

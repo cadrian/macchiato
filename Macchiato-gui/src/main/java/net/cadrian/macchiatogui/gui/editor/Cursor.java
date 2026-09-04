@@ -25,11 +25,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 
 class Cursor {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(Cursor.class);
 
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
@@ -38,12 +43,9 @@ class Cursor {
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private boolean visible = true;
+	private volatile StaffEditor staff = null;
+	private volatile double position = 0;
 	private volatile int pos = 0;
-
-	// Last known rendering coordinates
-	private double lastX = 0;
-	private double lastY = 0;
-	private double lastZoom = 1.0;
 
 	private final Rectangle currentBounds = new Rectangle();
 
@@ -63,28 +65,52 @@ class Cursor {
 		repaintCurrentBounds();
 	}
 
-	public void setPos(final int pos) {
+	public int getPos() {
+		return pos;
+	}
+
+	void setPos(final int pos, final double zoom) {
 		if (!SwingUtilities.isEventDispatchThread()) {
-			SwingUtilities.invokeLater(() -> setPos(pos));
+			SwingUtilities.invokeLater(() -> setPos(pos, zoom));
 			return;
 		}
 
 		if (this.pos != pos) {
-			final Rectangle oldBounds = new Rectangle(currentBounds);
 			this.pos = pos;
-			// Compute the new rectangle
-			final Rectangle newBounds = computeBounds(lastX, lastY, this.pos, lastZoom);
-
-			// Invalidation of both old and new zones for accurate repaint
-			if (!oldBounds.isEmpty() && !newBounds.isEmpty()) {
-				scoreEditor.repaint(oldBounds.union(newBounds));
-			} else {
-				scoreEditor.repaint();
-			}
-
-			visible = true;
-			blinkTimer.restart();
+			repaintVisible(zoom);
 		}
+	}
+
+	public double getPosition() {
+		return position;
+	}
+
+	void setPosition(final StaffEditor staff, final double position, final double zoom) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> setPosition(staff, position, zoom));
+			return;
+		}
+
+		if (this.staff != staff || this.position != position) {
+			this.staff = staff;
+			this.position = staff.getClosestPosition(position);
+			repaintVisible(zoom);
+		}
+	}
+
+	public void repaintVisible(final double zoom) {
+		// Invalidation of both old and new zones for accurate repaint
+		final Rectangle newBounds = computeBounds(zoom);
+		final Rectangle bounds = newBounds.union(currentBounds);
+		if (!bounds.isEmpty()) {
+			scoreEditor.repaint(bounds);
+		} else {
+			scoreEditor.repaint();
+		}
+
+		visible = true;
+		blinkTimer.restart();
+		scoreEditor.scrollRectToVisible(newBounds);
 	}
 
 	private void toggleVisibility(final ActionEvent e) {
@@ -100,9 +126,13 @@ class Cursor {
 		}
 	}
 
-	private Rectangle computeBounds(final double x, final double y, final int targetPos, final double zoom) {
-		final int posx = (int) (x + .5);
-		final int posy = (int) (y - .5 - EditorUtils.getPosition(targetPos + 4, musicFont, zoom));
+	private Rectangle computeBounds(final double zoom) {
+		final double cursorX = staff == null ? 0 : staff.getClosestPosition(position);
+		final double cursorY = staff == null ? 0 : staff.getStaffBottomY();
+		LOGGER.debug("cursorY={}", cursorY);
+
+		final int posx = (int) (cursorX + .5);
+		final int posy = (int) (cursorY - .5 - EditorUtils.getPosition(pos + 4, musicFont, zoom));
 
 		final Font font = musicFont.getFont(zoom);
 		final double staffSpace = font.getSize2D() / 4.0;
@@ -112,16 +142,13 @@ class Cursor {
 		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
 	}
 
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
-		lastX = x;
-		lastY = y;
-		lastZoom = zoom;
+	public void draw(final Graphics2D g2, final double zoom) {
 
 		if (viewerMode.get() || !visible) {
 			return;
 		}
 
-		currentBounds.setBounds(computeBounds(x, y, pos, zoom));
+		currentBounds.setBounds(computeBounds(zoom));
 
 		final Graphics2D gs = (Graphics2D) g2.create();
 
@@ -144,11 +171,19 @@ class Cursor {
 		return changed;
 	}
 
-	public void up() {
-		setPos(pos + 1);
+	public void up(final double zoom) {
+		setPos(pos + 1, zoom);
 	}
 
-	public void down() {
-		setPos(pos - 1);
+	public void down(final double zoom) {
+		setPos(pos - 1, zoom);
+	}
+
+	public void left(final double zoom) {
+		setPosition(staff, staff.getPreviousPosition(position), zoom);
+	}
+
+	public void right(final double zoom) {
+		setPosition(staff, staff.getNextPosition(position), zoom);
 	}
 }

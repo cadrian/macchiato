@@ -35,8 +35,9 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 
 	private StaffEditor staff;
 
-	private final long startTime;
-	private double position;
+	private volatile long startTime;
+	private volatile double position;
+	private volatile double width;
 	private final String color;
 	private final Visibility visibility;
 	private final boolean wide;
@@ -66,6 +67,11 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	@Override
+	public void setStartTime(final long startTime) {
+		this.startTime = startTime;
+	}
+
+	@Override
 	public double getPosition() {
 		return position;
 	}
@@ -73,6 +79,15 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	@Override
 	public void setPosition(final double position) {
 		this.position = position;
+	}
+
+	@Override
+	public double getWidth() {
+		return width;
+	}
+
+	public void setWidth(final double width) {
+		this.width = width;
 	}
 
 	public boolean isWide() {

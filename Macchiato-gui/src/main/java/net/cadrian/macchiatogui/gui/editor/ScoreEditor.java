@@ -29,8 +29,8 @@ import java.awt.Stroke;
 import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
@@ -87,7 +87,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final ConcurrentLinkedQueue<Long> pendingPlayTimes = new ConcurrentLinkedQueue<>();
 
 	public static final double DEFAULT_ZOOM = 35.0;
-	private final double zoom = DEFAULT_ZOOM;
+	private volatile double zoom = DEFAULT_ZOOM;
 
 	private final ScoreEditorBarsHeader barsHeader;
 	private final ScoreEditorStavesHeader stavesHeader;
@@ -103,7 +103,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			} else {
 				setFocusedStaff(staves.size() - 1);
 			}
-			cursor.setPos(0);
 		}
 
 		@Override
@@ -113,17 +112,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			} else {
 				setFocusedStaff(0);
 			}
-			cursor.setPos(0);
 		}
 
 		@Override
 		public void cursorUp() {
-			cursor.up();
+			cursor.up(zoom);
 		}
 
 		@Override
 		public void cursorDown() {
-			cursor.down();
+			cursor.down(zoom);
+		}
+
+		@Override
+		public void cursorLeft() {
+			cursor.left(zoom);
+		}
+
+		@Override
+		public void cursorRight() {
+			cursor.right(zoom);
 		}
 
 	}
@@ -149,10 +157,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		setFocusable(true);
 		setPreferredSize(new Dimension(0, 0));
 
-		addKeyListener(new KeyAdapter() {
+		context.installKeyboardActions(getInputMap(JComponent.WHEN_FOCUSED), getActionMap());
+
+		addMouseListener(new MouseAdapter() {
 			@Override
-			public void keyPressed(final KeyEvent e) {
-				context.onKeyPressed(e.getKeyCode(), e.getModifiersEx());
+			public void mousePressed(final MouseEvent e) {
+				requestFocusInWindow();
 			}
 		});
 
@@ -169,6 +179,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 		computePreferredSize();
 
+		cursor.setPos(0, zoom);
+		cursor.setPosition(staves.get(focusedStaff), 0, zoom);
 		cursor.start();
 	}
 
@@ -214,7 +226,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			staves.get(focusedStaff).setFocused(false);
 		}
 		focusedStaff = index;
-		staves.get(index).setFocused(true);
+		final StaffEditor staff = staves.get(index);
+		staff.setFocused(true);
+		cursor.setPos(0, zoom);
+		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
 		repaint();
 	}
 
@@ -332,11 +347,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 		}
 
-		if (focusedStaff >= 0) {
-			// TODO if clip...
-			final double cursorY = staves.get(focusedStaff).getStaffBottomY();
-			cursor.draw(g2, 200, cursorY, zoom);
-		}
+		// TODO if clip...
+		cursor.draw(g2, zoom);
 
 		g2.dispose();
 	}
