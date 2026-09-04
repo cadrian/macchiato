@@ -91,26 +91,45 @@ class Cursor {
 			return;
 		}
 
-		if (this.staff != staff || this.position != position) {
+		final double newPosition = staff == null ? 0 : staff.getClosestPosition(position);
+		if (this.staff != staff || this.position != newPosition) {
 			this.staff = staff;
-			this.position = staff.getClosestPosition(position);
+			this.position = newPosition;
 			repaintVisible(zoom);
 		}
 	}
 
 	public void repaintVisible(final double zoom) {
-		// Invalidation of both old and new zones for accurate repaint
+		visible = true;
+		blinkTimer.restart();
+
+		final Rectangle oldBounds = new Rectangle(currentBounds);
 		final Rectangle newBounds = computeBounds(zoom);
-		final Rectangle bounds = newBounds.union(currentBounds);
-		if (!bounds.isEmpty()) {
-			scoreEditor.repaint(bounds);
+
+		// Immediately track new bounds so rapid key repeats hold valid coordinates
+		currentBounds.setBounds(newBounds);
+
+		// 1. Ensure viewport is adjusted BEFORE issuing repaint requests
+		scoreEditor.scrollRectToVisible(newBounds);
+
+		// 2. Combine bounds safely ignoring empty initial rectangles
+		final Rectangle repaintBounds = combineBounds(oldBounds, newBounds);
+
+		if (!repaintBounds.isEmpty()) {
+			scoreEditor.repaint(repaintBounds);
 		} else {
 			scoreEditor.repaint();
 		}
+	}
 
-		visible = true;
-		blinkTimer.restart();
-		scoreEditor.scrollRectToVisible(newBounds);
+	private Rectangle combineBounds(final Rectangle r1, final Rectangle r2) {
+		if (r1 == null || r1.isEmpty()) {
+			return r2 != null ? r2 : new Rectangle();
+		}
+		if (r2 == null || r2.isEmpty()) {
+			return r1;
+		}
+		return r1.union(r2);
 	}
 
 	private void toggleVisibility(final ActionEvent e) {
@@ -129,7 +148,6 @@ class Cursor {
 	private Rectangle computeBounds(final double zoom) {
 		final double cursorX = staff == null ? 0 : staff.getClosestPosition(position);
 		final double cursorY = staff == null ? 0 : staff.getStaffBottomY();
-		LOGGER.debug("cursorY={}", cursorY);
 
 		final int posx = (int) (cursorX + .5);
 		final int posy = (int) (cursorY - .5 - EditorUtils.getPosition(pos + 4, musicFont, zoom));
@@ -143,7 +161,6 @@ class Cursor {
 	}
 
 	public void draw(final Graphics2D g2, final double zoom) {
-
 		if (viewerMode.get() || !visible) {
 			return;
 		}
