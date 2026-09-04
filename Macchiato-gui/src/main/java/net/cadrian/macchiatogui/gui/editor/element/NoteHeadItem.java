@@ -122,7 +122,8 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			g2.fill(accidentalShape);
 		}
 
-		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(), glyphs);
+		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
+				glyphs);
 		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
 		g2.fill(noteHeadShape);
 
@@ -133,7 +134,9 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		return grace;
 	}
 
-	/** Zoom for the glyph rendering/width computations: grace notes are scaled down. */
+	/**
+	 * Zoom for the glyph rendering/width computations: grace notes are scaled down.
+	 */
 	private double glyphZoom(final double zoom) {
 		return grace ? zoom * GRACE_SCALE : zoom;
 	}

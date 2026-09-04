@@ -66,8 +66,8 @@ public class TestScorePlayerVisitor {
 					result.add("UI@" + message.getTimestamp());
 				} else {
 					final ShortMessage shortMessage = (ShortMessage) ((PlayerMidiMessage) message).getMessage();
-					result.add(shortMessage.getCommand() + ":" + shortMessage.getData1() + "@"
-							+ message.getTimestamp());
+					result.add(
+							shortMessage.getCommand() + ":" + shortMessage.getData1() + "@" + message.getTimestamp());
 				}
 			}
 		}
@@ -123,8 +123,9 @@ public class TestScorePlayerVisitor {
 		collect(messages, result);
 		// the rest cannot continue the tie: off at the source note end;
 		// the rest emits UI triggers at both ends
-		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q, "UI@" + Q,
-				"UI@" + 2 * Q), result);
+		assertEquals(
+				List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q, "UI@" + Q, "UI@" + 2 * Q),
+				result);
 	}
 
 	@Test
@@ -238,11 +239,11 @@ public class TestScorePlayerVisitor {
 		// it takes no written time, so the main half is delayed by the grace
 		// length but its written end (and everything after) is unshifted
 		final long g = Q / 2 / 4;
-		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + g,
-				ShortMessage.NOTE_ON + ":71@" + g,
-				ShortMessage.NOTE_OFF + ":71@" + (g + 2 * Q * 3 / 4),
-				ShortMessage.NOTE_ON + ":71@" + 2 * Q,
-				ShortMessage.NOTE_OFF + ":71@" + (2 * Q + Q * 3 / 4)), messages);
+		assertEquals(
+				List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + g,
+						ShortMessage.NOTE_ON + ":71@" + g, ShortMessage.NOTE_OFF + ":71@" + (g + 2 * Q * 3 / 4),
+						ShortMessage.NOTE_ON + ":71@" + 2 * Q, ShortMessage.NOTE_OFF + ":71@" + (2 * Q + Q * 3 / 4)),
+				messages);
 	}
 
 	@Test
@@ -256,9 +257,10 @@ public class TestScorePlayerVisitor {
 		final Note main = quarter(0);
 		final List<String> messages = play(grace1, grace2, main);
 		final long g = Q / 2 / 4;
-		assertEquals(List.of(ShortMessage.NOTE_ON + ":72@0", ShortMessage.NOTE_OFF + ":72@" + g,
-				ShortMessage.NOTE_ON + ":71@" + g, ShortMessage.NOTE_OFF + ":71@" + 2 * g,
-				ShortMessage.NOTE_ON + ":71@" + 2 * g, ShortMessage.NOTE_OFF + ":71@" + (2 * g + Q * 3 / 4)),
+		assertEquals(
+				List.of(ShortMessage.NOTE_ON + ":72@0", ShortMessage.NOTE_OFF + ":72@" + g,
+						ShortMessage.NOTE_ON + ":71@" + g, ShortMessage.NOTE_OFF + ":71@" + 2 * g,
+						ShortMessage.NOTE_ON + ":71@" + 2 * g, ShortMessage.NOTE_OFF + ":71@" + (2 * g + Q * 3 / 4)),
 				messages);
 	}
 

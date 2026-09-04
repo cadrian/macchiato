@@ -29,12 +29,12 @@ import java.util.List;
  *
  * <p>
  * Groups are also described in terms of "bands" (a band is a maximal run of
- * staves layered on the same vertical area; in edit mode every staff is its
- * own band). Column assignment (the horizontal slot in which each brace or
- * bracket symbol is drawn, column 1 being closest to the staves) uses band
- * ranges so that nested <em>and interleaved</em> groups never collide:
- * overlapping groups get distinct columns. Braces are assigned first so that
- * they always end up innermost (closest to the staves), brackets outermost.
+ * staves layered on the same vertical area; in edit mode every staff is its own
+ * band). Column assignment (the horizontal slot in which each brace or bracket
+ * symbol is drawn, column 1 being closest to the staves) uses band ranges so
+ * that nested <em>and interleaved</em> groups never collide: overlapping groups
+ * get distinct columns. Braces are assigned first so that they always end up
+ * innermost (closest to the staves), brackets outermost.
  */
 public class StaffGrouping {
 

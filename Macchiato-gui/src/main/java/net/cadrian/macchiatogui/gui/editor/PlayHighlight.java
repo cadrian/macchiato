@@ -276,11 +276,10 @@ final class PlayHighlight {
 	}
 
 	/**
-	 * Compute the group span for clip culling (includes beam + tuplet). Slur
-	 * and tie arcs are drawn by their target element but extend back to their
-	 * source, so the span includes the source positions of incoming arcs: a
-	 * partially visible arc is still drawn (the Graphics clip does the actual
-	 * trimming).
+	 * Compute the group span for clip culling (includes beam + tuplet). Slur and
+	 * tie arcs are drawn by their target element but extend back to their source,
+	 * so the span includes the source positions of incoming arcs: a partially
+	 * visible arc is still drawn (the Graphics clip does the actual trimming).
 	 */
 	public static double[] cullingGroupSpan(final MusicalEvent elt, final boolean viewerMode, final double zoom) {
 		if (elt instanceof PositionedMusicalElement) {

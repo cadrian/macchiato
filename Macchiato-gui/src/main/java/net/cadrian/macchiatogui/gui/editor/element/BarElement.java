@@ -89,21 +89,20 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 	/**
 	 * Whether this barline has no full-height vertical stroke (dashed/dotted
-	 * "broken" bars): its ConnectBars continuation is drawn as repeated
-	 * glyph tiles instead of a stretched glyph.
+	 * "broken" bars): its ConnectBars continuation is drawn as repeated glyph tiles
+	 * instead of a stretched glyph.
 	 */
 	public boolean isBrokenBarline(final double zoom) {
 		return detectVerticalStrokes(zoom).broken();
 	}
 
 	/**
-	 * X extents (pixels, relative to the glyph drawing origin) of the
-	 * full-height vertical strokes of this barline — the parts a ConnectBars
-	 * connector must prolong. Detected by rasterizing the glyph (with the
-	 * same rendering hints as the live editor, so the extents match its
-	 * antialiasing) and scanning for columns whose ink covers (nearly) the
-	 * whole staff height, so repeat dots and gaps between thin/thick lines
-	 * are excluded.
+	 * X extents (pixels, relative to the glyph drawing origin) of the full-height
+	 * vertical strokes of this barline — the parts a ConnectBars connector must
+	 * prolong. Detected by rasterizing the glyph (with the same rendering hints as
+	 * the live editor, so the extents match its antialiasing) and scanning for
+	 * columns whose ink covers (nearly) the whole staff height, so repeat dots and
+	 * gaps between thin/thick lines are excluded.
 	 */
 	public List<double[]> getVerticalStrokes(final double zoom) {
 		final List<double[]> strokes = detectVerticalStrokes(zoom).strokes();
@@ -117,8 +116,8 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	}
 
 	private StrokeDetection detectVerticalStrokes(final double zoom) {
-		return VERTICAL_STROKES.computeIfAbsent(musicFont, f -> new ConcurrentHashMap<>()).computeIfAbsent(
-				zoom + ":" + glyphs, g -> {
+		return VERTICAL_STROKES.computeIfAbsent(musicFont, f -> new ConcurrentHashMap<>())
+				.computeIfAbsent(zoom + ":" + glyphs, g -> {
 					final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 					final int w = (int) (EditorUtils.getWidth(glyphs, musicFont, zoom) + .5) + 2;
 					final int h = (int) (4 * pps + .5) + 2;
@@ -129,11 +128,11 @@ public class BarElement extends AbstractTimelessMusicalElement {
 					final Graphics2D g2 = image.createGraphics();
 					// same rendering hints as ScoreEditor.paintComponent
 					g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
-								java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+							java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
 					g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
-								java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+							java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 					g2.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING,
-								java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+							java.awt.RenderingHints.VALUE_RENDER_QUALITY);
 					g2.setFont(musicFont.getFont(zoom));
 					g2.drawString(glyphs, 1, (int) (1 + 4 * pps));
 					g2.dispose();
@@ -154,7 +153,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 						int run = 0;
 						int bestRun = 0;
 						for (int y = staffTop; y <= staffBottom; y++) {
-							if ((image.getRGB(x, y) >>> 24) != 0) {
+							if (image.getRGB(x, y) >>> 24 != 0) {
 								run++;
 								bestRun = Math.max(bestRun, run);
 							} else {

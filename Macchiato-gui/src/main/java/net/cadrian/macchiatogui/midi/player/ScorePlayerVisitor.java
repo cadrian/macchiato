@@ -146,8 +146,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
 					note.getAccidental(i));
-			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i),
-					velocityFactor(note));
+			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i), velocityFactor(note));
 		}
 
 		// a tie chain not extended by this element is broken: end it at its
@@ -176,13 +175,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Emits the note-on/off pair for one pitch, merging ties: a tied note starts
-	 * a chain (on without off) or continues one (no new on, chain extended); the
+	 * Emits the note-on/off pair for one pitch, merging ties: a tied note starts a
+	 * chain (on without off) or continues one (no new on, chain extended); the
 	 * note-off is only emitted when the chain ends.
 	 *
-	 * @param soundingEnd when the note stops sounding if it is a plain note
-	 *                    (NWC plays standard notes at 3/4 of their value,
-	 *                    slurred notes at full value)
+	 * @param soundingEnd when the note stops sounding if it is a plain note (NWC
+	 *                    plays standard notes at 3/4 of their value, slurred notes
+	 *                    at full value)
 	 * @param chainEnd    full written end of this note, used as the tie chain
 	 *                    extent (a tied note plays its full value)
 	 */
@@ -207,10 +206,10 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	/**
-	 * NWC plays standard notes at about 3/4 of their written value. On top of
-	 * that rule: slurred and tenuto notes play at full value, staccato at half
-	 * value, staccatissimo at a quarter. Slur wins over tenuto, staccatissimo
-	 * wins over staccato.
+	 * NWC plays standard notes at about 3/4 of their written value. On top of that
+	 * rule: slurred and tenuto notes play at full value, staccato at half value,
+	 * staccatissimo at a quarter. Slur wins over tenuto, staccatissimo wins over
+	 * staccato.
 	 */
 	private static long soundingLength(final SoundingElement element, final long duration) {
 		if (element.isSlur() || element.isArticulation(Articulation.TENUTO)) {
@@ -226,8 +225,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Accent plays at 5/4 velocity; marcato (the stronger NWC articulation)
-	 * at 3/2, which wins if both are present.
+	 * Accent plays at 5/4 velocity; marcato (the stronger NWC articulation) at 3/2,
+	 * which wins if both are present.
 	 */
 	private static int velocityFactor(final SoundingElement element) {
 		return element.isArticulation(Articulation.MARCATO) ? 150
@@ -252,8 +251,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Finalizes tie chains that were not continued by the element starting at
-	 * the given time (broken tie: no same-pitch note followed).
+	 * Finalizes tie chains that were not continued by the element starting at the
+	 * given time (broken tie: no same-pitch note followed).
 	 */
 	private void finalizeOrphanTies(final long elementStart) {
 		final Iterator<Map.Entry<Integer, PendingTie>> iterator = pendingTies.entrySet().iterator();
@@ -267,8 +266,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	/**
-	 * Emits the pending note-offs for tie chains left open at the end of a
-	 * staff.
+	 * Emits the pending note-offs for tie chains left open at the end of a staff.
 	 */
 	void finalizeTies() {
 		for (final Map.Entry<Integer, PendingTie> entry : pendingTies.entrySet()) {

@@ -44,17 +44,17 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
   - [X] Staff name
   - [X] Staff abbrev.
   - [X] Staff group => useful only to show/hide staves (later)
-  - [-] System connections to Next Staff
-    - [ ] Orchestral Bracket
-    - [ ] Grand Staff Brace
-    - [ ] Bars Connected
+  - [X] System connections to Next Staff
+    - [X] Orchestral Bracket
+    - [X] Grand Staff Brace
+    - [X] Bars Connected
     - [X] Layer with Next Staff (=> already done)
   - [ ] Layered Lower Voice Dot Placement (what is that??)
 - [ ] MPC
 - [ ] Staff lines (currently hard-coded to 5)
-- [ ] Headers
-  - [ ] Top header (measure numbers) should always be visible (never scrolled out)
-  - [ ] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
+- [X] Headers
+  - [X] Top header (measure numbers) should always be visible (never scrolled out)
+  - [X] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
 
 * Improvement ideas
 

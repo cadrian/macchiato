@@ -362,13 +362,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	/**
-	 * Draws the element's articulations as Bravura glyphs, on the side opposite
-	 * the stem (stemless whole notes use the pitch rule, see
-	 * ArticulationItem.isAbove). The glyphs are anchored at the extreme
-	 * notehead toward that side, centered on it, about a staff space away —
-	 * near the note head, not the stem tip. Multiple articulations stack
-	 * outward in Gould order, half a staff space apart. No collision avoidance
-	 * yet (slurs, dots, ledger lines).
+	 * Draws the element's articulations as Bravura glyphs, on the side opposite the
+	 * stem (stemless whole notes use the pitch rule, see ArticulationItem.isAbove).
+	 * The glyphs are anchored at the extreme notehead toward that side, centered on
+	 * it, about a staff space away — near the note head, not the stem tip. Multiple
+	 * articulations stack outward in Gould order, half a staff space apart. No
+	 * collision avoidance yet (slurs, dots, ledger lines).
 	 */
 	private void drawArticulations(final Graphics2D g2, final double x, final double y, final double zoom,
 			final boolean hasStemUp, final boolean hasStemDown) {
@@ -398,8 +397,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final String glyphText = String
 					.valueOf(musicFont.getGlyph(ArticulationItem.glyphName(articulation, above)).getCharacter());
 			final double width = EditorUtils.getWidth(glyphText, musicFont, zoom);
-			final GlyphVector glyphVector = musicFont.getFont(zoom)
-					.createGlyphVector(g2.getFontRenderContext(), glyphText);
+			final GlyphVector glyphVector = musicFont.getFont(zoom).createGlyphVector(g2.getFontRenderContext(),
+					glyphText);
 			final Shape shape = glyphVector.getOutline((float) (xCenter - width / 2),
 					(float) (y - EditorUtils.getPosition((int) (position + 4), musicFont, zoom)));
 			g2.fill(shape);
@@ -415,7 +414,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				final double itemPosition = item.getPositionY();
 				if (above ? itemPosition > extremePosition : itemPosition < extremePosition) {
 					extremePosition = itemPosition;
-				extreme = noteHeadItem;
+					extreme = noteHeadItem;
 				}
 			}
 		}
@@ -446,7 +445,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return false;
 	}
 
-	/** Clearance in staff spaces from the extreme notehead to just beyond this grace's beam. */
+	/**
+	 * Clearance in staff spaces from the extreme notehead to just beyond this
+	 * grace's beam.
+	 */
 	double graceBeamClearanceSpaces() {
 		final NoteDuration duration = durationUp.get() != null ? durationUp.get() : durationDown.get();
 		final int flagCount = switch (duration == null ? NoteDuration.WHOLE : duration) {
@@ -461,7 +463,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private int effectiveStemLength(final int flagCount) {
-		final int length = this.stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1) : this.stemLength;
+		final int length = stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1) : stemLength;
 		return grace ? (int) Math.round(length * NoteHeadItem.GRACE_SCALE) : length;
 	}
 
@@ -877,15 +879,15 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				continue;
 			}
 			if (arc.getType() == SlurTieArc.Type.SLUR) {
-			// slur: one arc between the extreme noteheads (pitches may differ);
-			// the curve is lifted so that it clears every notehead of the chain,
-			// including accidentals (a sharp stands about one staff space above
-			// its notehead center)
-			final boolean above = arc.isAbove();
-			final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
+				// slur: one arc between the extreme noteheads (pitches may differ);
+				// the curve is lifted so that it clears every notehead of the chain,
+				// including accidentals (a sharp stands about one staff space above
+				// its notehead center)
+				final boolean above = arc.isAbove();
+				final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
 				drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
-					arc.getScale(), constraints);
-		} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
+						arc.getScale(), constraints);
+			} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
 				final boolean above = arc.isAbove();
@@ -896,8 +898,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				for (final SlurTieArc.Anchor sourceAnchor : sourceAnchors) {
 					for (final SlurTieArc.Anchor targetAnchor : targetAnchors) {
 						if (sourceAnchor.position == targetAnchor.position) {
-							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(),
-								arc.getType() == SlurTieArc.Type.TIE, zoom, 1, null);
+							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(), arc.getType() == SlurTieArc.Type.TIE,
+									zoom, 1, null);
 						}
 					}
 				}
@@ -907,11 +909,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	/**
 	 * Per-element clearance constraints for the arc: each entry is
-	 * {@code (x, limitY)} — at that x, the arc must not reach below limitY
-	 * (above) / above limitY (below). The allowance per notehead is measured
-	 * from the notehead center: half a notehead plus a margin, extended when
-	 * the notehead carries an accidental (a sharp stands about one staff space
-	 * above its notehead center).
+	 * {@code (x, limitY)} — at that x, the arc must not reach below limitY (above)
+	 * / above limitY (below). The allowance per notehead is measured from the
+	 * notehead center: half a notehead plus a margin, extended when the notehead
+	 * carries an accidental (a sharp stands about one staff space above its
+	 * notehead center).
 	 */
 	private List<double[]> computeChainConstraints(final SlurTieArc arc, final double originX, final double y,
 			final double zoom, final boolean above) {
@@ -971,25 +973,25 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final List<SlurTieArc.Anchor> result = new ArrayList<>();
 		final List<NoteHeadItem> noteHeads = noteHeads(this);
 		if (arc.getType() == SlurTieArc.Type.SLUR) {
-				// single anchor at the extreme notehead toward the arc side
-				final boolean above = arc.isAbove();
-				if (arc.isGrace() && grace && beamGroup != null && hasGraceStemOnSide(above)) {
-					// beamed grace: the slur starts at the beam (the stem's other
+			// single anchor at the extreme notehead toward the arc side
+			final boolean above = arc.isAbove();
+			if (arc.isGrace() && grace && beamGroup != null && hasGraceStemOnSide(above)) {
+				// beamed grace: the slur starts at the beam (the stem's other
 				// extremity), not at the notehead
-					result.add(graceBeamAnchor(above, x, y, zoom));
-					return result;
-				}
-				NoteHeadItem extreme = null;
-				for (final NoteHeadItem noteHead : noteHeads) {
-					if (extreme == null || (above ? noteHead.getPositionY() > extreme.getPositionY()
+				result.add(graceBeamAnchor(above, x, y, zoom));
+				return result;
+			}
+			NoteHeadItem extreme = null;
+			for (final NoteHeadItem noteHead : noteHeads) {
+				if (extreme == null || (above ? noteHead.getPositionY() > extreme.getPositionY()
 						: noteHead.getPositionY() < extreme.getPositionY())) {
-						extreme = noteHead;
-					}
+					extreme = noteHead;
 				}
-				if (extreme != null) {
-					result.add(anchorOf(extreme, x, y, zoom));
-				}
-			} else {
+			}
+			if (extreme != null) {
+				result.add(anchorOf(extreme, x, y, zoom));
+			}
+		} else {
 			final List<Float> positions = arc.getTiePositions();
 			for (final NoteHeadItem noteHead : noteHeads) {
 				if (positions == null || positions.contains((float) noteHead.getPositionY())) {
@@ -1002,8 +1004,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	/**
 	 * Anchor at the stem tip (the beam end) of this beamed grace, mirroring
-	 * drawStem's tip geometry. Zero notehead width so the slur starts exactly
-	 * at the stem.
+	 * drawStem's tip geometry. Zero notehead width so the slur starts exactly at
+	 * the stem.
 	 */
 	private SlurTieArc.Anchor graceBeamAnchor(final boolean above, final double x, final double y, final double zoom) {
 		final double extremePosition;
@@ -1032,14 +1034,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		};
 		final int delta = flagCount == 0 ? 2 : 0;
 		final int stemLength = effectiveStemLength(flagCount);
-		final float tip = (float) (above ? extremePosition + stemLength + delta
-				: extremePosition - stemLength - delta);
+		final float tip = (float) (above ? extremePosition + stemLength + delta : extremePosition - stemLength - delta);
 		final double cx = x + solverExtraNoteSpace + (above ? solverStemUpX : solverStemDownX);
 		final double cy = y - EditorUtils.getPosition(tip + 4, musicFont, zoom);
 		return new SlurTieArc.Anchor(tip, cx, cy, 0);
 	}
 
-	private SlurTieArc.Anchor anchorOf(final NoteHeadItem noteHead, final double x, final double y, final double zoom) {		final float position = (float) noteHead.getPositionY();
+	private SlurTieArc.Anchor anchorOf(final NoteHeadItem noteHead, final double x, final double y, final double zoom) {
+		final float position = (float) noteHead.getPositionY();
 		final double noteheadWidth = noteHead.getNoteheadWidth(zoom);
 		final double cx = x + solverExtraNoteSpace + noteHead.getPositionX() + noteheadWidth / 2;
 		final double cy = y - EditorUtils.getPosition(position + 4, musicFont, zoom);

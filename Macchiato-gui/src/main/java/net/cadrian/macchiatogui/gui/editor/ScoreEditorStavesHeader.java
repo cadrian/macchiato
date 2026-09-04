@@ -24,9 +24,6 @@ import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.AbstractMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -34,8 +31,6 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 
 	private static final long serialVersionUID = 2255088320514036427L;
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreEditorStavesHeader.class);
 
 	private final static class Label {
 		final StaffEditor staff;
@@ -61,7 +56,8 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 		labels.set(index, null);
 	}
 
-	public double setLabel(final int index, final StaffEditor staff, final int y, final double zoom) {		this.zoom = zoom;
+	public double setLabel(final int index, final StaffEditor staff, final int y, final double zoom) {
+		this.zoom = zoom;
 		while (labels.size() <= index) {
 			labels.add(null);
 		}
@@ -156,8 +152,8 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 		final LineMetrics metrics = textFont.getLineMetrics(label.label, frc);
 		// center the glyphs on the label Y (the text block spans
 		// [baseline - ascent, baseline + descent])
-		g2.drawString(label.label, 0, (int) (label.staff.getLabelY()
-				+ (metrics.getAscent() - metrics.getDescent()) / 2.0 + .5));
+		g2.drawString(label.label, 0,
+				(int) (label.staff.getLabelY() + (metrics.getAscent() - metrics.getDescent()) / 2.0 + .5));
 	}
 
 }

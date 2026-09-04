@@ -59,10 +59,10 @@ public class TestNoteHeadItem {
 		final ApplicationContext context = new ApplicationContext();
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.QUARTER);
-		final NoteHeadItem normal = new NoteHeadItem(context, 2, duration, null, false,
-				NoteHeadItem.StemPosition.LEFT, null);
-		final NoteHeadItem grace = new NoteHeadItem(context, 2, duration, null, false,
-				NoteHeadItem.StemPosition.LEFT, null, true);
+		final NoteHeadItem normal = new NoteHeadItem(context, 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
+				null);
+		final NoteHeadItem grace = new NoteHeadItem(context, 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
+				null, true);
 		final double zoom = 1.0;
 		Assert.assertTrue(grace.isGrace());
 		Assert.assertTrue(grace.getNoteheadWidth(zoom) < normal.getNoteheadWidth(zoom));

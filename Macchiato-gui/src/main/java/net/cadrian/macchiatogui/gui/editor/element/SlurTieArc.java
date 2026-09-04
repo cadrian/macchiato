@@ -37,8 +37,8 @@ public class SlurTieArc {
 	}
 
 	/**
-	 * Notehead anchor: staff position (pitch relative to the middle line) and
-	 * the drawn notehead center (x offset within the element, absolute y).
+	 * Notehead anchor: staff position (pitch relative to the middle line) and the
+	 * drawn notehead center (x offset within the element, absolute y).
 	 */
 	static class Anchor {
 
@@ -66,15 +66,14 @@ public class SlurTieArc {
 	private final List<PositionedMusicalElement> chainElements;
 
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
-			final float sourceExtremePosition, final List<Float> tiePositions,
-			final PositionedMusicalElement source, final List<PositionedMusicalElement> chainElements) {
+			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
+			final List<PositionedMusicalElement> chainElements) {
 		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, false);
 	}
 
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
-			final float sourceExtremePosition, final List<Float> tiePositions,
-			final PositionedMusicalElement source, final List<PositionedMusicalElement> chainElements,
-			final boolean grace) {
+			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
+			final List<PositionedMusicalElement> chainElements, final boolean grace) {
 		this.type = type;
 		this.forcedAbove = forcedAbove;
 		this.grace = grace;
@@ -94,8 +93,8 @@ public class SlurTieArc {
 	}
 
 	/**
-	 * Automatic direction: opposite the stem when the source has a stem;
-	 * otherwise pitch-based (at or above the middle line → below).
+	 * Automatic direction: opposite the stem when the source has a stem; otherwise
+	 * pitch-based (at or above the middle line → below).
 	 */
 	static boolean computeAbove(final Boolean forcedAbove, final Boolean stemUp, final float extremePosition) {
 		if (forcedAbove != null) {

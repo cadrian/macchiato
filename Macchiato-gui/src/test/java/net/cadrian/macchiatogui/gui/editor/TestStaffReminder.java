@@ -151,7 +151,7 @@ public class TestStaffReminder {
 
 	@Test
 	public void clefKeyCacheEmptyIsNullNull() {
-		assertState(StaffEditor.buildClefKeyCache(List.of()).lookupClefKey((double) 10), null, null);
+		assertState(StaffEditor.buildClefKeyCache(List.of()).lookupClefKey(10), null, null);
 	}
 
 	@Test
@@ -159,8 +159,8 @@ public class TestStaffReminder {
 		final ClefElement clef = clefAt(10);
 		final StaffEditor.ClefKeyCache cache = cacheOf(clef);
 
-		assertState(cache.lookupClefKey((double) 10), clef, null);
-		assertState(cache.lookupClefKey((double) 50), clef, null);
+		assertState(cache.lookupClefKey(10), clef, null);
+		assertState(cache.lookupClefKey(50), clef, null);
 	}
 
 	@Test
@@ -169,8 +169,8 @@ public class TestStaffReminder {
 		final KeySignatureElement key = keyAt(20);
 		final StaffEditor.ClefKeyCache cache = cacheOf(clef, key);
 
-		assertState(cache.lookupClefKey((double) 15), clef, null);
-		assertState(cache.lookupClefKey((double) 20), clef, key);
+		assertState(cache.lookupClefKey(15), clef, null);
+		assertState(cache.lookupClefKey(20), clef, key);
 	}
 
 	@Test
@@ -180,15 +180,15 @@ public class TestStaffReminder {
 		final ClefElement secondClef = clefAt(100);
 		final StaffEditor.ClefKeyCache cache = cacheOf(firstClef, key, secondClef);
 
-		assertState(cache.lookupClefKey((double) 50), firstClef, key);
-		assertState(cache.lookupClefKey((double) 100), secondClef, key);
+		assertState(cache.lookupClefKey(50), firstClef, key);
+		assertState(cache.lookupClefKey(100), secondClef, key);
 	}
 
 	@Test
 	public void clefKeyCacheExactPositionHitsSnapshot() {
 		final ClefElement clef = clefAt(42);
 
-		assertState(cacheOf(clef).lookupClefKey((double) 42), clef, null);
+		assertState(cacheOf(clef).lookupClefKey(42), clef, null);
 	}
 
 	@Test
@@ -196,7 +196,7 @@ public class TestStaffReminder {
 		final ClefElement clef = clefAt(10);
 		final KeySignatureElement key = keyAt(30);
 
-		assertState(cacheOf(clef, key).lookupClefKey((double) 20), clef, null);
+		assertState(cacheOf(clef, key).lookupClefKey(20), clef, null);
 	}
 
 	@Test
@@ -211,7 +211,7 @@ public class TestStaffReminder {
 		final ClefElement clef = clefAt(10);
 		final KeySignatureElement key = keyAt(10);
 
-		assertState(cacheOf(clef, key).lookupClefKey((double) 10), clef, key);
+		assertState(cacheOf(clef, key).lookupClefKey(10), clef, key);
 	}
 
 	@Test
@@ -225,7 +225,7 @@ public class TestStaffReminder {
 	public void clefKeyCacheKeyOnly() {
 		final KeySignatureElement key = keyAt(5);
 
-		assertState(cacheOf(key).lookupClefKey((double) 5), null, key);
+		assertState(cacheOf(key).lookupClefKey(5), null, key);
 	}
 
 	@Test
@@ -233,7 +233,7 @@ public class TestStaffReminder {
 		final KeySignatureElement firstKey = keyAt(10);
 		final KeySignatureElement secondKey = keyAt(40);
 
-		assertState(cacheOf(firstKey, secondKey).lookupClefKey((double) 40), null, secondKey);
+		assertState(cacheOf(firstKey, secondKey).lookupClefKey(40), null, secondKey);
 	}
 
 	@Test
@@ -243,9 +243,9 @@ public class TestStaffReminder {
 		clef.setPosition(80);
 		final StaffEditor.ClefKeyCache rebuiltCache = cacheOf(clef);
 
-		assertState(initialCache.lookupClefKey((double) 10), clef, null);
-		assertState(rebuiltCache.lookupClefKey((double) 10), null, null);
-		assertState(rebuiltCache.lookupClefKey((double) 80), clef, null);
+		assertState(initialCache.lookupClefKey(10), clef, null);
+		assertState(rebuiltCache.lookupClefKey(10), null, null);
+		assertState(rebuiltCache.lookupClefKey(80), clef, null);
 	}
 
 	@Test
@@ -286,7 +286,8 @@ public class TestStaffReminder {
 			for (final MusicalEvent event : element.getElementsToDraw()) {
 				if (event instanceof final ClefElement candidate && candidate.getPosition() <= position) {
 					clef = candidate;
-				} else if (event instanceof final KeySignatureElement candidate && candidate.getPosition() <= position) {
+				} else if (event instanceof final KeySignatureElement candidate
+						&& candidate.getPosition() <= position) {
 					key = candidate;
 				}
 			}
@@ -299,6 +300,5 @@ public class TestStaffReminder {
 		Assert.assertSame(clef, actual.clef());
 		Assert.assertSame(key, actual.key());
 	}
-
 
 }

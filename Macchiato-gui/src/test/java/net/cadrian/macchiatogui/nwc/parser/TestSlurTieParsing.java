@@ -59,8 +59,8 @@ public class TestSlurTieParsing {
 
 	@Test
 	public void testDurSlur() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:8th,Slur|Pos:0", "|Note|Dur:8th|Pos:0");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:8th,Slur|Pos:0",
+				"|Note|Dur:8th|Pos:0");
 		final Note slurred = (Note) element(score, 0);
 		assertTrue(slurred.isSlur());
 		assertFalse(element(score, 1).isSlur());
@@ -68,15 +68,15 @@ public class TestSlurTieParsing {
 
 	@Test
 	public void testOptsSlur() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:8th|Pos:0|Opts:Slur=Auto", "|Note|Dur:8th|Pos:0");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:8th|Pos:0|Opts:Slur=Auto",
+				"|Note|Dur:8th|Pos:0");
 		assertTrue(element(score, 0).isSlur());
 	}
 
 	@Test
 	public void testPerPitchTie() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:8th|Pos:0^", "|Note|Dur:8th|Pos:0");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:8th|Pos:0^",
+				"|Note|Dur:8th|Pos:0");
 		assertTrue(element(score, 0).isTie(0));
 		assertFalse(element(score, 1).isTie(0));
 	}

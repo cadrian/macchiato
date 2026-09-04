@@ -130,8 +130,7 @@ public class TestStaffGrouping {
 		// staff 0 (band 0), staves 1,2 layered (band 1); brace on staff 0
 		// links band 0 to band 1, and since staff 1 is layered with 2 the
 		// brace extends over the whole chain
-		final StaffGrouping grouping = StaffGrouping.compute(flags(3, 0), new boolean[3], new boolean[3],
-				flags(3, 1));
+		final StaffGrouping grouping = StaffGrouping.compute(flags(3, 0), new boolean[3], new boolean[3], flags(3, 1));
 		final Group group = grouping.getBraceGroups().get(0);
 		assertEquals(0, group.firstStaff());
 		assertEquals(2, group.lastStaff());

@@ -847,7 +847,7 @@ public class NwcModelBuilder {
 										.error(ERROR_INVALID_VALUE + ": " + getSpecial(property.getValue())));
 							}
 							soundingElement.setSlurDirection(slurDirection);
-						soundingElement.setSlur(true);
+							soundingElement.setSlur(true);
 							break;
 						case "Tie":
 							final TieDirection tieDirection = TieDirection.of(getSpecial(property.getValue()));
@@ -856,7 +856,7 @@ public class NwcModelBuilder {
 										.error(ERROR_INVALID_VALUE + ": " + getSpecial(property.getValue())));
 							}
 							soundingElement.setTieDirection(tieDirection);
-						soundingElement.setTie(true);
+							soundingElement.setTie(true);
 							break;
 						case "XNoteSpace":
 							soundingElement.setExtraNoteSpace(getFloat(property.getValue()));

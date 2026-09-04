@@ -46,8 +46,8 @@ public class ArticulationItem {
 
 	/**
 	 * Drawable articulations in stacking order. GRACE is excluded (grace-note
-	 * rendering is a separate feature), SLUR never lands in the articulation
-	 * set (the parser diverts it to the slur flag).
+	 * rendering is a separate feature), SLUR never lands in the articulation set
+	 * (the parser diverts it to the slur flag).
 	 */
 	public static List<Articulation> drawable(final Collection<Articulation> articulations) {
 		final List<Articulation> result = new ArrayList<>();
@@ -65,11 +65,11 @@ public class ArticulationItem {
 	}
 
 	/**
-	 * Side of the articulation, near the note head: opposite the stem (stem
-	 * up → below the note head, stem down → above). Stemless (whole notes):
-	 * the pitch rule — a note at or above the middle line gets the articulation
-	 * below, a note below the middle line gets it above (same rule as
-	 * SlurTieArc.computeAbove for stemless notes).
+	 * Side of the articulation, near the note head: opposite the stem (stem up →
+	 * below the note head, stem down → above). Stemless (whole notes): the pitch
+	 * rule — a note at or above the middle line gets the articulation below, a note
+	 * below the middle line gets it above (same rule as SlurTieArc.computeAbove for
+	 * stemless notes).
 	 */
 	public static boolean isAbove(final boolean stemUp, final boolean stemDown, final int furthestPosition) {
 		if (stemDown) {

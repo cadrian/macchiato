@@ -59,8 +59,7 @@ public class TestArticulationParsing {
 
 	@Test
 	public void testDurStaccatoAccent() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:8th,Staccato,Accent|Pos:0");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:8th,Staccato,Accent|Pos:0");
 		final SoundingElement note = element(score, 0);
 		assertTrue(note.isArticulation(Articulation.STACCATO));
 		assertTrue(note.isArticulation(Articulation.ACCENT));
@@ -69,16 +68,15 @@ public class TestArticulationParsing {
 
 	@Test
 	public void testDurTenutoStaccatissimo() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:4th,Tenuto|Pos:0", "|Note|Dur:4th,Staccatissimo|Pos:1");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:4th,Tenuto|Pos:0",
+				"|Note|Dur:4th,Staccatissimo|Pos:1");
 		assertTrue(element(score, 0).isArticulation(Articulation.TENUTO));
 		assertTrue(element(score, 1).isArticulation(Articulation.STACCATISSIMO));
 	}
 
 	@Test
 	public void testDurMarcato() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Note|Dur:16th,Slur,Marcato|Pos:4");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Note|Dur:16th,Slur,Marcato|Pos:4");
 		final SoundingElement note = element(score, 0);
 		assertTrue(note.isArticulation(Articulation.MARCATO));
 		assertTrue(note.isSlur());
@@ -86,8 +84,7 @@ public class TestArticulationParsing {
 
 	@Test
 	public void testChordDurArticulations() throws IOException {
-		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
-				"|Chord|Dur:4th,Staccato|Pos:0,2");
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble", "|Chord|Dur:4th,Staccato|Pos:0,2");
 		final SoundingElement chord = element(score, 0);
 		assertTrue(chord.isArticulation(Articulation.STACCATO));
 		assertFalse(chord.isArticulation(Articulation.ACCENT));

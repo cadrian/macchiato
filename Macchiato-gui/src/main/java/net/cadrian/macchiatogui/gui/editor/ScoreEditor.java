@@ -321,7 +321,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	// -- Staff groupings (brace, bracket, connected bars) --
 
 	private static final double BRACE_OUTER_GAP = 0.15; // staff spaces between the staff start and the innermost brace
-	private static final double BRACE_MAX_WIDTH_SCALE = 2.0; // normal width for a 2-staff system; vertical-only stretch beyond
+	private static final double BRACE_MAX_WIDTH_SCALE = 2.0; // normal width for a 2-staff system; vertical-only stretch
+																// beyond
 	private static final double BRACKET_INNER_GAP = 0.15; // staff spaces between a column edge and the bracket stem
 	private static final double BRACKET_TERMINAL_HEIGHT = 1.18; // staff spaces, bracketTop/bracketBottom bbox height
 	private static final double GROUP_SYMBOL_LINE_WIDTH = 0.16; // staff spaces
