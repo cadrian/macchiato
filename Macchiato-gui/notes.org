@@ -55,6 +55,13 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - [X] Headers
   - [X] Top header (measure numbers) should always be visible (never scrolled out)
   - [X] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
+- [ ] Edit mode
+  - [ ] Cursor movements
+  - [ ] Add/remove staff
+  - [ ] Add/remove note/chord
+  - [ ] Save
+  - [ ] Select notes
+
 
 * Improvement ideas
 

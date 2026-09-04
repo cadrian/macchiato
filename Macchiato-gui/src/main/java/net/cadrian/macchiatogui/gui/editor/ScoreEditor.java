@@ -92,6 +92,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final ScoreEditorBarsHeader barsHeader;
 	private final ScoreEditorStavesHeader stavesHeader;
 
+	private final Cursor cursor;
+
 	private final class KeyActionsImpl implements KeyActions {
 
 		@Override
@@ -121,6 +123,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		keyActions = new KeyActionsImpl();
 		barsHeader = new ScoreEditorBarsHeader(context, this);
 		stavesHeader = new ScoreEditorStavesHeader(context, this);
+		cursor = new Cursor(context, this);
 
 		if (score != null) {
 			new NoteEditorBuider(context, this).fillEditor(score);
@@ -153,6 +156,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		});
 
 		computePreferredSize();
+
+		cursor.start();
 	}
 
 	public Score getScore() {
@@ -313,6 +318,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				}
 				layered = staff.isLayeredWithNext();
 			}
+		}
+
+		if (focusedStaff >= 0) {
+			// TODO if clip...
+			final double cursorY = staves.get(focusedStaff).getStaffBottomY();
+			cursor.draw(g2, 200, cursorY, zoom);
 		}
 
 		g2.dispose();
@@ -634,6 +645,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final boolean c = staff.refreshFromToolBar();
 			changed |= c;
 		}
+		final boolean cc = cursor.refreshFromToolBar();
+		changed |= cc;
 		if (changed) {
 			SwingUtilities.invokeLater(this::computePreferredSize);
 		}
