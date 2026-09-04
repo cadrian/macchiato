@@ -37,6 +37,7 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -86,6 +87,11 @@ public class StaffEditor {
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 	private final AtomicBoolean mute = new AtomicBoolean();
+
+	/** Extra left margin (pixels) reserved for brace/bracket symbols. */
+	private double groupIndent;
+	/** Vertical override (pixels) for the staff label, centered on a brace group. */
+	private Double labelYOverride;
 
 	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		id = ID_COUNT.incrementAndGet();
@@ -148,6 +154,69 @@ public class StaffEditor {
 			result = properties.getWithNextStaff().isLayer();
 		} else {
 			result = false;
+		}
+		return result;
+	}
+
+	public boolean isBracketWithNext() {
+		return properties.getWithNextStaff().isBracket();
+	}
+
+	public boolean isBraceWithNext() {
+		return properties.getWithNextStaff().isBrace();
+	}
+
+	public boolean isConnectBarsWithNext() {
+		return properties.getWithNextStaff().isConnectBars();
+	}
+
+	public boolean isLayerWithNext() {
+		return properties.getWithNextStaff().isLayer();
+	}
+
+	public void setGroupIndent(final double groupIndent) {
+		this.groupIndent = groupIndent;
+	}
+
+	public double getLeftMarginStart(final double zoom) {
+		return LEFT_MARGIN_FACTOR * zoom + groupIndent;
+	}
+
+	/**
+	 * Y of the bottom staff line (the baseline used to draw the staff glyphs).
+	 */
+	public double getStaffBottomY() {
+		return getStaffBaselineY();
+	}
+
+	/**
+	 * Y of the top staff line.
+	 */
+	public double getStaffTopY() {
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
+		return getStaffBaselineY() - 4 * pps;
+	}
+
+	private double getStaffBaselineY() {
+		final int boundaryTop = getBoundaryTop();
+		final int boundaryBottom = getBoundaryBottom();
+		if (boundaryTop == 0 && boundaryBottom == 0) {
+			return y + height * 3 / 4;
+		}
+		return y + EditorUtils.getPosition(boundaryTop + 4, musicFont, scoreEditor.getZoom());
+	}
+
+	/**
+	 * This staff's barlines, in drawing order.
+	 */
+	public List<BarElement> getBars() {
+		final List<BarElement> result = new ArrayList<>();
+		for (final MusicalElement element : elements) {
+			for (final MusicalEvent e : element.getElementsToDraw()) {
+				if (e instanceof final BarElement bar) {
+					result.add(bar);
+				}
+			}
 		}
 		return result;
 	}
@@ -365,7 +434,7 @@ public class StaffEditor {
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
 		final int ws = (int) (width - dx);
-		final double marginStart = LEFT_MARGIN_FACTOR * zoom;
+		final double marginStart = getLeftMarginStart(zoom);
 
 		final double clipLocalX;
 		final double clipLocalRight;
@@ -587,8 +656,15 @@ public class StaffEditor {
 	}
 
 	public double getLabelY() {
-		// TODO correctly center on the 5-line staff + beware of groupings
+		if (labelYOverride != null) {
+			return labelYOverride;
+		}
 		return getY() + getHeight() / 2.0;
 	}
+
+	public void setLabelYOverride(final Double labelYOverride) {
+		this.labelYOverride = labelYOverride;
+	}
+
 
 }

@@ -17,9 +17,13 @@ package net.cadrian.macchiatogui.nwc.model;
 
 public class WithNextStaff {
 
+	/** Orchestral Bracket */
 	private boolean bracket;
+	/** Grand Staff Brace */
 	private boolean brace;
+	/** Connect bars to next staff */
 	private boolean connectBars;
+	/** Layer staff with next staff */
 	private boolean layer;
 
 	WithNextStaff() {

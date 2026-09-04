@@ -54,8 +54,14 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 		super(context, scoreEditor);
 	}
 
-	public double setLabel(final int index, final StaffEditor staff, final int y, final double zoom) {
-		this.zoom = zoom;
+	public void clearLabel(final int index) {
+		while (labels.size() <= index) {
+			labels.add(null);
+		}
+		labels.set(index, null);
+	}
+
+	public double setLabel(final int index, final StaffEditor staff, final int y, final double zoom) {		this.zoom = zoom;
 		while (labels.size() <= index) {
 			labels.add(null);
 		}
@@ -148,7 +154,10 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 	public void drawLabel(final Graphics2D g2, final Label label, final Font textFont, final FontRenderContext frc) {
 		g2.setColor(label.staff.getColor());
 		final LineMetrics metrics = textFont.getLineMetrics(label.label, frc);
-		g2.drawString(label.label, 0, (int) (label.staff.getLabelY() + metrics.getAscent() + .5));
+		// center the glyphs on the label Y (the text block spans
+		// [baseline - ascent, baseline + descent])
+		g2.drawString(label.label, 0, (int) (label.staff.getLabelY()
+				+ (metrics.getAscent() - metrics.getDescent()) / 2.0 + .5));
 	}
 
 }

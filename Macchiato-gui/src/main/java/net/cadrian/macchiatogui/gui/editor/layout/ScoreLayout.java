@@ -30,12 +30,15 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditorBarsHeader;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditorStavesHeader;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.StaffGrouping;
 import net.cadrian.macchiatogui.gui.editor.constraint.MusicalEventsConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
+
+	public static final double GROUP_COLUMN_WIDTH = 2.3; // staff spaces per symbol column
 
 	private final ScoreEditor scoreEditor;
 	private final ScoreEditorBarsHeader barsHeader;
@@ -44,6 +47,7 @@ public class ScoreLayout {
 	private final boolean viewerMode;
 	private final double zoom;
 	private final Map<Long, TimeSlice> timeMap;
+	private final StaffGrouping grouping;
 
 	public ScoreLayout(final ScoreEditor scoreEditor, final ScoreEditorBarsHeader barsHeader,
 			final ScoreEditorStavesHeader stavesHeader, final List<StaffEditor> staves, final boolean viewerMode,
@@ -55,6 +59,22 @@ public class ScoreLayout {
 		this.viewerMode = viewerMode;
 		this.zoom = zoom;
 		timeMap = buildTimeMap(staves, viewerMode, zoom);
+		grouping = StaffGrouping.compute(staves);
+	}
+
+	/**
+	 * Left indent (pixels) reserved for the brace/bracket symbol columns.
+	 */
+	public double getGroupIndent() {
+		if (staves.isEmpty()) {
+			return 0;
+		}
+		final double pps = EditorUtils.getPixelsPerStaffSpace(staves.get(0).getMusicFont(), zoom);
+		return grouping.getMaxColumn() * GROUP_COLUMN_WIDTH * pps;
+	}
+
+	public StaffGrouping getGrouping() {
+		return grouping;
 	}
 
 	/**
@@ -172,7 +192,7 @@ public class ScoreLayout {
 	}
 
 	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
-		double x = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom;
+		double x = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom + getGroupIndent();
 		for (final TimeSlice slice : timeSlices) {
 			slice.setPosition(x);
 			x += slice.computeMinWidth();
@@ -187,6 +207,12 @@ public class ScoreLayout {
 		int preferredHeight = 0;
 		double staffHeaderWidth = 0;
 		final int x = 0;
+
+		final double groupIndent = getGroupIndent();
+		for (final StaffEditor staff : staves) {
+			staff.setGroupIndent(groupIndent);
+			staff.setLabelYOverride(null);
+		}
 
 		final List<StaffEditor> layeredStaves = new ArrayList<>();
 		final int n = staves.size();
@@ -213,18 +239,52 @@ public class ScoreLayout {
 					}
 				}
 			}
-			final double headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
+		}
+
+		// Label pass: for staves linked by a brace, only the first staff having
+		// a label keeps it, vertically centered on the brace; the other labels
+		// of the group are suppressed.
+		for (int i = 0; i < n; i++) {
+			final StaffEditor staff = staves.get(i);
+			final StaffGrouping.Group braceGroup = grouping.braceGroupOf(i);
+			final double headerWidth;
+			if (braceGroup == null) {
+				headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
+			} else {
+				int firstLabeled = -1;
+				for (int k = braceGroup.firstStaff(); k <= braceGroup.lastStaff(); k++) {
+					if (staves.get(k).getLabel() != null || staves.get(k).getLabelAbbr() != null) {
+						firstLabeled = k;
+						break;
+					}
+				}
+				if (i == firstLabeled) {
+					staff.setLabelYOverride(braceCenter(braceGroup));
+					headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
+				} else {
+					stavesHeader.clearLabel(i);
+					headerWidth = 0;
+				}
+			}
 			if (headerWidth > staffHeaderWidth) {
 				staffHeaderWidth = headerWidth;
 			}
-		}
-		if (!layeredStaves.isEmpty()) {
-			preferredHeight = reconcileLayeredStavesSize(preferredHeight, layeredStaves);
 		}
 
 		barsHeader.setPreferredSize(new Dimension(preferredWidth, (int) zoom));
 		stavesHeader.setPreferredSize(new Dimension((int) staffHeaderWidth, preferredHeight));
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
+	}
+
+	private double braceCenter(final StaffGrouping.Group group) {
+		double topY = Double.MAX_VALUE;
+		double bottomY = Double.NEGATIVE_INFINITY;
+		for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
+			final StaffEditor staff = staves.get(k);
+			topY = Math.min(topY, staff.getStaffTopY());
+			bottomY = Math.max(bottomY, staff.getStaffBottomY());
+		}
+		return (topY + bottomY) / 2.0;
 	}
 
 	public int reconcileLayeredStavesSize(final int preferredHeight, final List<StaffEditor> layeredStaves) {

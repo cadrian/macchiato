@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -23,11 +25,15 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Line2D;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -44,8 +50,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.KeyActions;
+import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.FileMenu;
@@ -148,6 +157,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public Score getScore() {
 		return score;
+	}
+
+	public List<StaffEditor> getStaves() {
+		return staves;
 	}
 
 	public JComponent getBarsHeader() {
@@ -269,6 +282,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			layered = staff.isLayeredWithNext();
 		}
 
+		final StaffGrouping grouping = StaffGrouping.compute(staves);
+		drawStaffGroupings(g2, grouping, clip);
+
 		final ScoreDrawContext sdc = new ScoreDrawContext();
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
@@ -302,7 +318,173 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.dispose();
 	}
 
-	// -- Scrollable --
+	// -- Staff groupings (brace, bracket, connected bars) --
+
+	private static final double BRACE_OUTER_GAP = 0.15; // staff spaces between the staff start and the innermost brace
+	private static final double BRACE_MAX_WIDTH_SCALE = 2.0; // normal width for a 2-staff system; vertical-only stretch beyond
+	private static final double BRACKET_INNER_GAP = 0.15; // staff spaces between a column edge and the bracket stem
+	private static final double BRACKET_TERMINAL_HEIGHT = 1.18; // staff spaces, bracketTop/bracketBottom bbox height
+	private static final double GROUP_SYMBOL_LINE_WIDTH = 0.16; // staff spaces
+
+	private void drawStaffGroupings(final Graphics2D g2, final StaffGrouping grouping, final Rectangle clip) {
+		if (staves.isEmpty() || grouping.isEmpty()) {
+			return;
+		}
+		final MusicFont musicFont = staves.get(0).getMusicFont();
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double contentStart = staves.get(0).getLeftMarginStart(zoom);
+		final double columnWidth = ScoreLayout.GROUP_COLUMN_WIDTH * pps;
+
+		g2.setFont(musicFont.getFont(zoom));
+		g2.setColor(getForeground());
+
+		for (final StaffGrouping.Group group : grouping.getBraceGroups()) {
+			drawBrace(g2, musicFont, group, contentStart, columnWidth, pps, clip);
+		}
+		for (final StaffGrouping.Group group : grouping.getBracketGroups()) {
+			drawBracket(g2, musicFont, group, contentStart, columnWidth, pps, clip);
+		}
+		drawConnectBars(g2, grouping, pps, clip);
+	}
+
+	private double groupTopY(final StaffGrouping.Group group) {
+		double topY = Double.MAX_VALUE;
+		for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
+			topY = Math.min(topY, staves.get(k).getStaffTopY());
+		}
+		return topY;
+	}
+
+	private double groupBottomY(final StaffGrouping.Group group) {
+		double bottomY = Double.NEGATIVE_INFINITY;
+		for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
+			bottomY = Math.max(bottomY, staves.get(k).getStaffBottomY());
+		}
+		return bottomY;
+	}
+
+	private void drawBrace(final Graphics2D g2, final MusicFont musicFont, final StaffGrouping.Group group,
+			final double contentStart, final double columnWidth, final double pps, final Rectangle clip) {
+		final double topY = groupTopY(group);
+		final double bottomY = groupBottomY(group);
+		if (clip != null && (bottomY < clip.y || topY > clip.y + clip.height)) {
+			return;
+		}
+		final Glyph braceGlyph = musicFont.getGlyph("brace");
+		final String brace = Character.toString(braceGlyph.getCharacter());
+		// The brace glyph is 1em = one staff = 4 staff spaces tall. It is
+		// stretched vertically to the group height, but its width only grows
+		// up to a 2-staff system: proportional there ("normal" grand-staff
+		// look), vertical-only stretch beyond.
+		final double naturalHeight = 4 * pps;
+		final double scaleY = (bottomY - topY) / naturalHeight;
+		final double scaleX = Math.min(scaleY, BRACE_MAX_WIDTH_SCALE);
+		final double advance = EditorUtils.getWidth(brace, musicFont, zoom) * scaleX;
+		final double columnInnerEdge = contentStart - (group.column() - 1) * columnWidth;
+		final double braceX = columnInnerEdge - BRACE_OUTER_GAP * pps - advance;
+
+		final Graphics2D bg = (Graphics2D) g2.create();
+		final AffineTransform at = new AffineTransform();
+		at.translate(braceX, bottomY);
+		at.scale(scaleX, scaleY);
+		bg.transform(at);
+		bg.drawString(brace, 0, 0);
+		bg.dispose();
+	}
+
+	private void drawBracket(final Graphics2D g2, final MusicFont musicFont, final StaffGrouping.Group group,
+			final double contentStart, final double columnWidth, final double pps, final Rectangle clip) {
+		final double topY = groupTopY(group);
+		final double bottomY = groupBottomY(group);
+		if (clip != null && (bottomY < clip.y || topY > clip.y + clip.height)) {
+			return;
+		}
+		final double columnOuterEdge = contentStart - group.column() * columnWidth;
+		final double stemX = columnOuterEdge + BRACKET_INNER_GAP * pps;
+
+		g2.drawString(Character.toString(musicFont.getGlyph("bracketTop").getCharacter()), (int) (stemX + .5),
+				(int) (topY + BRACKET_TERMINAL_HEIGHT * pps + .5));
+		g2.drawString(Character.toString(musicFont.getGlyph("bracketBottom").getCharacter()), (int) (stemX + .5),
+				(int) (bottomY - BRACKET_TERMINAL_HEIGHT * pps + .5));
+
+		final Stroke stroke = g2.getStroke();
+		g2.setStroke(new BasicStroke((float) (GROUP_SYMBOL_LINE_WIDTH * pps)));
+		g2.draw(new Line2D.Double(stemX, topY, stemX, bottomY));
+		g2.setStroke(stroke);
+	}
+
+	private static final double CONNECTOR_OVERLAP = 2.0; // px, fused into the staff-side barline to hide seams
+
+	private void drawConnectBars(final Graphics2D g2, final StaffGrouping grouping, final double pps,
+			final Rectangle clip) {
+		for (final StaffGrouping.Group group : grouping.getConnectBarsGroups()) {
+			for (int k = group.firstStaff(); k < group.lastStaff(); k++) {
+				final StaffEditor upper = staves.get(k);
+				final StaffEditor lower = staves.get(k + 1);
+				if (upper.isLayeredWithNext()) {
+					// same vertical band as the next staff: nothing to connect
+					continue;
+				}
+				final double y0 = upper.getStaffBottomY();
+				final double y1 = lower.getStaffTopY();
+				if (clip != null && (y1 < clip.y || y0 > clip.y + clip.height)) {
+					continue;
+				}
+				final Color color = g2.getColor();
+				for (final BarElement bar : upper.getBars()) {
+					if (bar.getColor() != null) {
+						g2.setColor(bar.getColor());
+					} else {
+						g2.setColor(color);
+					}
+					// Draw the barline glyph ITSELF over the gap, so the
+					// continuation is antialiased exactly like the barlines
+					// it joins — one seamless bar.
+					final int posx = (int) (upper.getX() + bar.getPosition() + .5);
+					if (bar.isBrokenBarline(zoom)) {
+						// dashed/dotted bars: repeat the glyph at its natural
+						// size, anchored on the upper staff's barline, so the
+						// dash pitch continues through the gap
+						final double tileHeight = 4 * pps;
+						final double anchorBaseline = (int) (upper.getStaffBottomY() + .5);
+						final double advance = EditorUtils.getWidth(bar.getGlyphString(), musicFont(zoom), zoom);
+						final Graphics2D bg = (Graphics2D) g2.create();
+						bg.clip(new Rectangle2D.Double(posx, y0 - CONNECTOR_OVERLAP, advance,
+								y1 - y0 + 2 * CONNECTOR_OVERLAP));
+						bg.setFont(musicFont(zoom).getFont(zoom));
+						for (double baseline = anchorBaseline; baseline < y1 + tileHeight; baseline += tileHeight) {
+							bg.drawString(bar.getGlyphString(), posx, (int) (baseline + .5));
+						}
+						bg.dispose();
+					} else {
+						// solid bars: one glyph stretched vertically over the
+						// two staves, clipped to the gap and to the stroke
+						// columns
+						final double spanTop = upper.getStaffTopY();
+						final double spanBottom = lower.getStaffBottomY();
+						final double scaleY = (spanBottom - spanTop) / (4 * pps);
+						for (final double[] stroke : bar.getVerticalStrokes(zoom)) {
+							final Graphics2D bg = (Graphics2D) g2.create();
+							bg.clip(new Rectangle2D.Double(posx + stroke[0], y0 - CONNECTOR_OVERLAP,
+									stroke[1] - stroke[0], y1 - y0 + 2 * CONNECTOR_OVERLAP));
+							final AffineTransform at = new AffineTransform();
+							at.translate(posx, spanBottom);
+							at.scale(1, scaleY);
+							bg.transform(at);
+							bg.setFont(musicFont(zoom).getFont(zoom));
+							bg.drawString(bar.getGlyphString(), 0, 0);
+							bg.dispose();
+						}
+					}
+				}
+				g2.setColor(color);
+			}
+		}
+	}
+
+	private MusicFont musicFont(final double zoom) {
+		return staves.get(0).getMusicFont();
+	}
 	// Lets the editor stretch to fill the viewport width when the score is
 	// narrower than the window (matching NWC, which doesn't bound the staff's
 	// row to its actual content on the right), while still scrolling normally

@@ -17,6 +17,11 @@ package net.cadrian.macchiatogui.gui.editor.element;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,6 +80,109 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitBarElement(this);
+	}
+
+	private record StrokeDetection(boolean broken, List<double[]> strokes) {
+	}
+
+	private static final Map<MusicFont, Map<String, StrokeDetection>> VERTICAL_STROKES = new ConcurrentHashMap<>();
+
+	/**
+	 * Whether this barline has no full-height vertical stroke (dashed/dotted
+	 * "broken" bars): its ConnectBars continuation is drawn as repeated
+	 * glyph tiles instead of a stretched glyph.
+	 */
+	public boolean isBrokenBarline(final double zoom) {
+		return detectVerticalStrokes(zoom).broken();
+	}
+
+	/**
+	 * X extents (pixels, relative to the glyph drawing origin) of the
+	 * full-height vertical strokes of this barline — the parts a ConnectBars
+	 * connector must prolong. Detected by rasterizing the glyph (with the
+	 * same rendering hints as the live editor, so the extents match its
+	 * antialiasing) and scanning for columns whose ink covers (nearly) the
+	 * whole staff height, so repeat dots and gaps between thin/thick lines
+	 * are excluded.
+	 */
+	public List<double[]> getVerticalStrokes(final double zoom) {
+		final List<double[]> strokes = detectVerticalStrokes(zoom).strokes();
+		if (!strokes.isEmpty()) {
+			return strokes;
+		}
+		// no full-height strokes (dashed/dotted barlines): prolong a thin
+		// line at the glyph origin
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		return List.<double[]>of(new double[] { 0, Math.max(1, 0.144 * pps) });
+	}
+
+	private StrokeDetection detectVerticalStrokes(final double zoom) {
+		return VERTICAL_STROKES.computeIfAbsent(musicFont, f -> new ConcurrentHashMap<>()).computeIfAbsent(
+				zoom + ":" + glyphs, g -> {
+					final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+					final int w = (int) (EditorUtils.getWidth(glyphs, musicFont, zoom) + .5) + 2;
+					final int h = (int) (4 * pps + .5) + 2;
+					if (w <= 0 || h <= 0) {
+						return new StrokeDetection(glyphs.isEmpty(), List.of());
+					}
+					final BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+					final Graphics2D g2 = image.createGraphics();
+					// same rendering hints as ScoreEditor.paintComponent
+					g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+								java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+					g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+								java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+					g2.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING,
+								java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+					g2.setFont(musicFont.getFont(zoom));
+					g2.drawString(glyphs, 1, (int) (1 + 4 * pps));
+					g2.dispose();
+
+					// columns are scanned in image coords; the glyph origin is at x = 1.
+					// A stroke column is one whose LONGEST CONTIGUOUS ink run covers
+					// (nearly) the whole staff height — the tolerance absorbs the
+					// antialiased top/bottom edges, while repeat dots (short runs)
+					// and dashed bars (1px gaps between tall dashes) stay far below
+					// it.
+					final int staffTop = 1;
+					final int staffBottom = (int) (1 + 4 * pps);
+					final int staffRows = staffBottom - staffTop + 1;
+					final int minRunRows = staffRows * 9 / 10;
+					final List<double[]> result = new ArrayList<>();
+					int start = -1;
+					for (int x = 0; x < w; x++) {
+						int run = 0;
+						int bestRun = 0;
+						for (int y = staffTop; y <= staffBottom; y++) {
+							if ((image.getRGB(x, y) >>> 24) != 0) {
+								run++;
+								bestRun = Math.max(bestRun, run);
+							} else {
+								run = 0;
+							}
+						}
+						final boolean full = bestRun >= minRunRows;
+						if (full) {
+							if (start < 0) {
+								start = x;
+							}
+						} else if (start >= 0) {
+							result.add(new double[] { start - 1, x - 1 });
+							start = -1;
+						}
+					}
+					if (start >= 0) {
+						result.add(new double[] { start - 1, w - 1 });
+					}
+					return new StrokeDetection(result.isEmpty(), List.copyOf(result));
+				});
+	}
+
+	/**
+	 * The barline glyph string (a single SMuFL character).
+	 */
+	public String getGlyphString() {
+		return glyphs;
 	}
 
 	@Override
