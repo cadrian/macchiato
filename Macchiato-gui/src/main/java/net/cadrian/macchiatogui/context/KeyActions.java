@@ -21,4 +21,8 @@ public interface KeyActions {
 
 	void nextStaff();
 
+	void cursorUp();
+
+	void cursorDown();
+
 }

@@ -103,6 +103,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			} else {
 				setFocusedStaff(staves.size() - 1);
 			}
+			cursor.setPos(0);
 		}
 
 		@Override
@@ -112,6 +113,17 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			} else {
 				setFocusedStaff(0);
 			}
+			cursor.setPos(0);
+		}
+
+		@Override
+		public void cursorUp() {
+			cursor.up();
+		}
+
+		@Override
+		public void cursorDown() {
+			cursor.down();
 		}
 
 	}

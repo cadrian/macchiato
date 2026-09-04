@@ -25,16 +25,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 
 class Cursor {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(Cursor.class);
 
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
@@ -43,15 +38,19 @@ class Cursor {
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private boolean visible = true;
-	private int pos = 0;
+	private volatile int pos = 0;
+
+	// Last known rendering coordinates
+	private double lastX = 0;
+	private double lastY = 0;
+	private double lastZoom = 1.0;
+
 	private final Rectangle currentBounds = new Rectangle();
 
 	Cursor(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
 		this.scoreEditor = scoreEditor;
-
 		musicFont = context.getMusicFont();
-
 		blinkTimer = new Timer(500, this::toggleVisibility);
 	}
 
@@ -61,6 +60,7 @@ class Cursor {
 
 	public void setViewerMode(final boolean viewerMode) {
 		this.viewerMode.set(viewerMode);
+		repaintCurrentBounds();
 	}
 
 	public void setPos(final int pos) {
@@ -68,9 +68,20 @@ class Cursor {
 			SwingUtilities.invokeLater(() -> setPos(pos));
 			return;
 		}
+
 		if (this.pos != pos) {
-			repaintCurrentBounds(); // Invalidates the old position
+			final Rectangle oldBounds = new Rectangle(currentBounds);
 			this.pos = pos;
+			// Compute the new rectangle
+			final Rectangle newBounds = computeBounds(lastX, lastY, this.pos, lastZoom);
+
+			// Invalidation of both old and new zones for accurate repaint
+			if (!oldBounds.isEmpty() && !newBounds.isEmpty()) {
+				scoreEditor.repaint(oldBounds.union(newBounds));
+			} else {
+				scoreEditor.repaint();
+			}
+
 			visible = true;
 			blinkTimer.restart();
 		}
@@ -89,25 +100,30 @@ class Cursor {
 		}
 	}
 
-	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
-		if (viewerMode.get() || !visible) {
-			return;
-		}
-
-		final Graphics2D gs = (Graphics2D) g2.create();
-
+	private Rectangle computeBounds(final double x, final double y, final int targetPos, final double zoom) {
 		final int posx = (int) (x + .5);
-		final int posy = (int) (y - .5 - EditorUtils.getPosition(pos + 4, musicFont, zoom));
+		final int posy = (int) (y - .5 - EditorUtils.getPosition(targetPos + 4, musicFont, zoom));
 
 		final Font font = musicFont.getFont(zoom);
-		gs.setFont(font);
-
 		final double staffSpace = font.getSize2D() / 4.0;
 		final int height = Math.max(1, (int) Math.round(staffSpace));
 		final int width = Math.max(2, (int) Math.round(height / 3.0));
 
-		currentBounds.setBounds(posx - width / 2, posy - height / 2, width, height);
-		LOGGER.debug("Cursor bounds: {}", currentBounds);
+		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
+	}
+
+	public void draw(final Graphics2D g2, final double x, final double y, final double zoom) {
+		lastX = x;
+		lastY = y;
+		lastZoom = zoom;
+
+		if (viewerMode.get() || !visible) {
+			return;
+		}
+
+		currentBounds.setBounds(computeBounds(x, y, pos, zoom));
+
+		final Graphics2D gs = (Graphics2D) g2.create();
 
 		final Color bgColor = scoreEditor.getBackground();
 		gs.setXORMode(bgColor);
@@ -126,5 +142,13 @@ class Cursor {
 			changed = true;
 		}
 		return changed;
+	}
+
+	public void up() {
+		setPos(pos + 1);
+	}
+
+	public void down() {
+		setPos(pos - 1);
 	}
 }

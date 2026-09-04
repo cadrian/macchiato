@@ -47,6 +47,14 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public void cursorUp() {
+	}
+
+	@Override
+	public void cursorDown() {
+	}
+
+	@Override
 	public void showHelp() {
 	}
 

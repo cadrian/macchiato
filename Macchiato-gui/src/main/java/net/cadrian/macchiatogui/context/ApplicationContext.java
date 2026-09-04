@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.context;
 
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -179,14 +180,24 @@ public class ApplicationContext {
 
 	public void onKeyPressed(final int keyCode, final int modifiersEx) {
 		switch (keyCode) {
-		case 33: // Page up
+		case KeyEvent.VK_PAGE_UP:
 			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
 				keyActions.get().previousStaff();
 			}
 			break;
-		case 34: // Page down
+		case KeyEvent.VK_PAGE_DOWN:
 			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
 				keyActions.get().nextStaff();
+			}
+			break;
+		case KeyEvent.VK_UP, KeyEvent.VK_KP_UP:
+			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+				keyActions.get().cursorUp();
+			}
+			break;
+		case KeyEvent.VK_DOWN, KeyEvent.VK_KP_DOWN:
+			if ((modifiersEx & InputEvent.SHIFT_DOWN_MASK) == 0) {
+				keyActions.get().cursorDown();
 			}
 			break;
 		default:
