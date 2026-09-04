@@ -41,9 +41,9 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 - [X] Used devices: should not be ordered -- because the device index is used for playback
 - [-] Staff groupings and labels
-  - [ ] Staff name
-  - [ ] Staff abbrev.
-  - [ ] Staff group
+  - [X] Staff name
+  - [X] Staff abbrev.
+  - [X] Staff group => useful only to show/hide staves (later)
   - [-] System connections to Next Staff
     - [ ] Orchestral Bracket
     - [ ] Grand Staff Brace

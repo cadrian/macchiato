@@ -74,6 +74,7 @@ public class StaffEditor {
 	private String name;
 	private String label;
 	private String labelAbbr;
+	private String group;
 	private StaffProperties properties;
 	private int index;
 	private boolean focused;
@@ -444,6 +445,14 @@ public class StaffEditor {
 
 	public void setLabelAddr(final String labelAbbr) {
 		this.labelAbbr = labelAbbr;
+	}
+
+	public String getGroup() {
+		return group;
+	}
+
+	public void setGroup(final String group) {
+		this.group = group;
 	}
 
 	public int getBoundaryTop() {

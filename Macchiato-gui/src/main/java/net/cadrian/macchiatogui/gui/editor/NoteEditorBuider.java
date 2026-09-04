@@ -130,6 +130,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			staffEditor.setName(staff.getName());
 			staffEditor.setLabel(staff.getLabel());
 			staffEditor.setLabelAddr(staff.getLabelAbbr());
+			staffEditor.setGroup(staff.getGroup());
 			staffEditor.setProperties(staff.getProperties());
 			beamGroupStemUp = new IdentityHashMap<>();
 			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
