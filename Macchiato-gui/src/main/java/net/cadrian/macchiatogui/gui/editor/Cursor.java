@@ -25,16 +25,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 
 class Cursor {
-
-	private static final Logger LOGGER = LoggerFactory.getLogger(Cursor.class);
 
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
