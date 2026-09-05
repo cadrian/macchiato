@@ -63,6 +63,42 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public void noteDurationWhole() {
+	}
+
+	@Override
+	public void noteDurationHalf() {
+	}
+
+	@Override
+	public void noteDurationQuarter() {
+	}
+
+	@Override
+	public void noteDurationEigth() {
+	}
+
+	@Override
+	public void noteDurationSixteenth() {
+	}
+
+	@Override
+	public void noteDurationThirtysecond() {
+	}
+
+	@Override
+	public void noteAccidentalNatural() {
+	}
+
+	@Override
+	public void noteAccidentalFlat() {
+	}
+
+	@Override
+	public void noteAccidentalSharp() {
+	}
+
+	@Override
 	public void showHelp() {
 	}
 

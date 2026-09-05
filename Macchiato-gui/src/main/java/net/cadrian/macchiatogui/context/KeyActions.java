@@ -29,4 +29,22 @@ public interface KeyActions {
 
 	void cursorRight();
 
+	void noteDurationWhole();
+
+	void noteDurationHalf();
+
+	void noteDurationQuarter();
+
+	void noteDurationEigth();
+
+	void noteDurationSixteenth();
+
+	void noteDurationThirtysecond();
+
+	void noteAccidentalNatural();
+
+	void noteAccidentalFlat();
+
+	void noteAccidentalSharp();
+
 }

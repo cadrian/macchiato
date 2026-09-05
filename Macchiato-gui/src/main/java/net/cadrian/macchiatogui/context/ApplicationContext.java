@@ -185,6 +185,7 @@ public class ApplicationContext {
 	public void installKeyboardActions(final InputMap inputMap, final ActionMap actionMap) {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, 0), "previousStaff");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, 0), "nextStaff");
+
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "cursorLeft");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "cursorRight");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "cursorUp");
@@ -193,6 +194,25 @@ public class ApplicationContext {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_RIGHT, 0), "cursorRight");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_UP, 0), "cursorUp");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_DOWN, 0), "cursorDown");
+
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1, 0), "noteDurationWhole");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_2, 0), "noteDurationHalf");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_3, 0), "noteDurationQuarter");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_4, 0), "noteDurationEight");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_5, 0), "noteDurationSixteenth");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_6, 0), "noteDurationThirtysecond");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_7, 0), "noteAccidentalNatural");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_8, 0), "noteAccidentalFlat");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_9, 0), "noteAccidentalSharp");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1, 0), "noteDurationWhole");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD2, 0), "noteDurationHalf");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD3, 0), "noteDurationQuarter");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD4, 0), "noteDurationEight");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD5, 0), "noteDurationSixteenth");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD6, 0), "noteDurationThirtysecond");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD7, 0), "noteAccidentalNatural");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD8, 0), "noteAccidentalFlat");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD9, 0), "noteAccidentalSharp");
 
 		actionMap.put("previousStaff", new AbstractAction() {
 			@Override
@@ -233,6 +253,69 @@ public class ApplicationContext {
 			@Override
 			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().cursorDown();
+			}
+		});
+
+		actionMap.put("noteDurationWhole", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationWhole();
+			}
+		});
+
+		actionMap.put("noteDurationHalf", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationHalf();
+			}
+		});
+
+		actionMap.put("noteDurationQuarter", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationQuarter();
+			}
+		});
+
+		actionMap.put("noteDurationEigth", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationEigth();
+			}
+		});
+
+		actionMap.put("noteDurationSixteenth", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationSixteenth();
+			}
+		});
+
+		actionMap.put("noteDurationThirtysecond", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteDurationThirtysecond();
+			}
+		});
+
+		actionMap.put("noteAccidentalNatural", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteAccidentalNatural();
+			}
+		});
+
+		actionMap.put("noteAccidentalFlat", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteAccidentalFlat();
+			}
+		});
+
+		actionMap.put("noteAccidentalSharp", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().noteAccidentalSharp();
 			}
 		});
 	}

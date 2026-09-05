@@ -17,7 +17,9 @@ package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.Dimension;
 import java.awt.Insets;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.ButtonGroup;
 import javax.swing.ButtonModel;
@@ -58,6 +60,7 @@ public class NoteAccidentalButtons {
 			"\uE264" // 5: Double flat
 	};
 
+	private final Map<Accidental, Button> buttonsMap = new EnumMap<>(Accidental.class);
 	private final Button[] buttons = new Button[5];
 
 	// Custom ButtonGroup allowing toggle-off behavior for the currently active
@@ -78,8 +81,9 @@ public class NoteAccidentalButtons {
 		for (int i = 0; i < 5; i++) {
 			buttons[i] = new Button(context, SMUFL_ACCIDENTAL_GLYPHS[i], accidentals[i]);
 			buttonGroup.add(buttons[i]);
+			buttonsMap.put(accidentals[i], buttons[i]);
 		}
-		// No button is selected by default
+		select(null);
 	}
 
 	List<JToggleButton> getButtons() {
@@ -97,13 +101,25 @@ public class NoteAccidentalButtons {
 	 * sharp, 2: flat, 3: double sharp, 4: double flat), or -1 if no accidental is
 	 * selected.
 	 */
-	int getSelectedIndex() {
+	private int getSelectedIndex() {
 		for (int i = 0; i < buttons.length; i++) {
 			if (buttons[i].isSelected()) {
 				return i;
 			}
 		}
 		return -1;
+	}
+
+	public void select(final Accidental accidental) {
+		if (accidental == null) {
+			buttonGroup.clearSelection();
+		} else {
+			for (int i = 0; i < buttons.length; i++) {
+				if (buttons[i].getAccidental() == accidental) {
+					buttons[i].setSelected(!buttons[i].isSelected());
+				}
+			}
+		}
 	}
 
 	public Accidental getSelectedAccidental() {

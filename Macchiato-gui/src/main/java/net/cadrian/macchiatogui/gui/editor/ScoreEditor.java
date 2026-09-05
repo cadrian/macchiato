@@ -56,10 +56,14 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
+import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
+import net.cadrian.macchiatogui.gui.main.NoteDurationButtons;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.FileMenu;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
 
 public class ScoreEditor extends JComponent implements Scrollable {
@@ -93,6 +97,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final ScoreEditorStavesHeader stavesHeader;
 
 	private final Cursor cursor;
+
+	private final NoteDurationButtons noteDurationButtons;
+	private final NoteAccidentalButtons noteAccidentalButtons;
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -134,16 +141,64 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			cursor.right(zoom);
 		}
 
+		@Override
+		public void noteDurationWhole() {
+			noteDurationButtons.select(NoteDuration.WHOLE);
+		}
+
+		@Override
+		public void noteDurationHalf() {
+			noteDurationButtons.select(NoteDuration.HALF);
+		}
+
+		@Override
+		public void noteDurationQuarter() {
+			noteDurationButtons.select(NoteDuration.QUARTER);
+		}
+
+		@Override
+		public void noteDurationEigth() {
+			noteDurationButtons.select(NoteDuration.EIGHTH);
+		}
+
+		@Override
+		public void noteDurationSixteenth() {
+			noteDurationButtons.select(NoteDuration.SIXTEENTH);
+		}
+
+		@Override
+		public void noteDurationThirtysecond() {
+			noteDurationButtons.select(NoteDuration.THIRTY_SECOND);
+		}
+
+		@Override
+		public void noteAccidentalNatural() {
+			noteAccidentalButtons.select(Accidental.NATURAL);
+		}
+
+		@Override
+		public void noteAccidentalFlat() {
+			noteAccidentalButtons.select(Accidental.FLAT);
+		}
+
+		@Override
+		public void noteAccidentalSharp() {
+			noteAccidentalButtons.select(Accidental.SHARP);
+		}
+
 	}
 
 	public ScoreEditor(final String name, final Score score, final ApplicationContext context,
-			final MainMenuBar menubar) {
+			final MainMenuBar menubar, final NoteDurationButtons noteDurationButtons,
+			final NoteAccidentalButtons noteAccidentalButtons) {
 		this.context = context;
 		this.score = score;
 		keyActions = new KeyActionsImpl();
 		barsHeader = new ScoreEditorBarsHeader(context, this);
 		stavesHeader = new ScoreEditorStavesHeader(context, this);
 		cursor = new Cursor(context, this);
+		this.noteDurationButtons = noteDurationButtons;
+		this.noteAccidentalButtons = noteAccidentalButtons;
 
 		if (score != null) {
 			new NoteEditorBuider(context, this).fillEditor(score);

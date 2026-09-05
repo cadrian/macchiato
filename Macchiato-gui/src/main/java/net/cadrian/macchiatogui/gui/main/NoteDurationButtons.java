@@ -17,7 +17,9 @@ package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.Dimension;
 import java.awt.Insets;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JToggleButton;
@@ -59,6 +61,7 @@ public class NoteDurationButtons {
 			"\uE1DD" // 7: 64th note
 	};
 
+	private final Map<NoteDuration, Button> buttonsMap = new EnumMap<>(NoteDuration.class);
 	private final Button[] buttons = new Button[7];
 	private final ButtonGroup buttonGroup = new ButtonGroup();
 
@@ -67,10 +70,9 @@ public class NoteDurationButtons {
 		for (int i = 0; i < 7; i++) {
 			buttons[i] = new Button(context, SMUFL_NOTE_GLYPHS[i], noteDurations[i]);
 			buttonGroup.add(buttons[i]);
+			buttonsMap.put(noteDurations[i], buttons[i]);
 		}
-		// Default to quarter note (button 3) to satisfy "always one active" invariant
-		// from startup
-		buttons[2].setSelected(true);
+		select(null);
 	}
 
 	List<JToggleButton> getButtons() {
@@ -87,13 +89,21 @@ public class NoteDurationButtons {
 	 * Returns the 0-based index of the currently active button (0 for whole note up
 	 * to 6 for 64th note).
 	 */
-	int getSelectedIndex() {
+	private int getSelectedIndex() {
 		for (int i = 0; i < buttons.length; i++) {
 			if (buttons[i].isSelected()) {
 				return i;
 			}
 		}
-		return -1;
+		throw new RuntimeException("BUG: a button should be selected");
+	}
+
+	public void select(final NoteDuration noteDuration) {
+		if (noteDuration == null) {
+			buttonsMap.get(NoteDuration.QUARTER).setSelected(true);
+		} else {
+			buttonsMap.get(noteDuration).setSelected(true);
+		}
 	}
 
 	public NoteDuration getSelectedDuration() {

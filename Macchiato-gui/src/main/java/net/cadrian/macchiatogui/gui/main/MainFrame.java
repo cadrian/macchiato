@@ -386,6 +386,8 @@ public class MainFrame extends JFrame {
 				muteStaff.setEnabled(true);
 				playPauseButton.setEnabled(true);
 				playPauseButton.setScoreEditor(editor);
+				noteDurationButtons.setEnabled(true);
+				noteAccidentalButtons.setEnabled(true);
 				currentEditor.set(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
@@ -401,6 +403,8 @@ public class MainFrame extends JFrame {
 				playPauseButton.setEnabled(false);
 				stopButton.setSelected(false);
 				stopButton.setEnabled(false);
+				noteDurationButtons.setEnabled(false);
+				noteAccidentalButtons.setEnabled(false);
 				currentEditor.set(null);
 			}
 		});
@@ -484,7 +488,8 @@ public class MainFrame extends JFrame {
 	}
 
 	private ScoreEditor createEditor(final String title, final Score score) {
-		final ScoreEditor result = new ScoreEditor(title, score, context, menubar);
+		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
+				noteAccidentalButtons);
 
 		result.lockCompute();
 
