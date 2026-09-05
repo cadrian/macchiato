@@ -88,6 +88,9 @@ public class MainFrame extends JFrame {
 	private final PlayPauseButton playPauseButton;
 	private final JButton stopButton;
 
+	private final NoteAccidentalButtons noteAccidentalButtons;
+	private final NoteDurationButtons noteDurationButtons;
+
 	private class FileActionsImpl implements FileActions {
 
 		@Override
@@ -281,8 +284,9 @@ public class MainFrame extends JFrame {
 			g.setColor(UIManager.getColor("Separator.foreground"));
 			// Draw centered vertically
 			final int midX = getWidth() / 2;
-			final int midY = getHeight() / 2;
-			g.drawLine(midX, midY - 8, midX, midY + 8);
+			final int y1 = 2;
+			final int y2 = getHeight() - 2;
+			g.drawLine(midX, y1, midX, y2);
 		}
 
 		@Override
@@ -350,6 +354,22 @@ public class MainFrame extends JFrame {
 		playPauseButton.setEnabled(false);
 		tools.add(playPauseButton);
 		tools.add(stopButton);
+
+		tools.add(new ToolSeparator());
+
+		noteAccidentalButtons = new NoteAccidentalButtons(context);
+		for (final JToggleButton button : noteAccidentalButtons.getButtons()) {
+			tools.add(button);
+		}
+		noteAccidentalButtons.setEnabled(false);
+
+		tools.add(new ToolSeparator());
+
+		noteDurationButtons = new NoteDurationButtons(context);
+		for (final JToggleButton button : noteDurationButtons.getButtons()) {
+			tools.add(button);
+		}
+		noteDurationButtons.setEnabled(false);
 
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
