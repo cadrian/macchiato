@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.SwingUtilities;
+import javax.swing.undo.UndoableEdit;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
@@ -43,8 +44,13 @@ import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 
 public class StaffEditor {
@@ -145,8 +151,12 @@ public class StaffEditor {
 	}
 
 	private void refresh() {
+		refresh(null);
+	}
+
+	void refresh(final Runnable run) {
 		SwingUtilities.invokeLater(() -> {
-			scoreEditor.computePreferredSize();
+			scoreEditor.computePreferredSize(run);
 		});
 	}
 
@@ -795,6 +805,90 @@ public class StaffEditor {
 
 	public void setLabelYOverride(final Double labelYOverride) {
 		this.labelYOverride = labelYOverride;
+	}
+
+	UndoableEdit enterNote(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
+			final double zoom) {
+		final EditAddNote result = new EditAddNote(this, cursor, duration, accidental, zoom);
+		result.execute(); // calls insertNewNote() below
+		return result;
+	}
+
+	UndoableEdit enterChord(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
+			final double zoom) {
+		final EditAddChord result = new EditAddChord(this, cursor, duration, accidental, zoom);
+		result.execute();
+		return result;
+	}
+
+	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,
+			final Accidental accidental) {
+		// 1. move all next elements to new positions
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex;
+		final long tick;
+		if (index >= 0) {
+			for (int i = elements.size(); i-- > index;) {
+				final MusicalElement element = elements.get(i);
+				final long startTime = element.getStartTime();
+				final long newStartTime = startTime + noteDuration.tick;
+				element.setStartTime(newStartTime);
+				final List<MusicalElement> e = timedElements.remove(startTime);
+				if (e != null) {
+					timedElements.put(newStartTime, e);
+				}
+			}
+			insertIndex = index;
+			tick = elements.get(index + 1).getStartTime();
+		} else {
+			insertIndex = -index - 1;
+			tick = 0;
+		}
+
+		// 2. insert the new note
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(tick, context, null, null, null, true,
+				0.0f);
+		final Duration duration = new Duration();
+		duration.setDuration(noteDuration);
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, pos, duration, accidental, false, null, null,
+				false);
+		newNote.addItem(noteHeadItem);
+		elements.add(insertIndex, newNote);
+		timedElements.computeIfAbsent(tick, s -> new ArrayList<>()).add(newNote);
+
+		newNote.setStaff(this);
+		invalidateClefKeyCache();
+
+		return newNote;
+	}
+
+	/**
+	 * Remove the given note that was inserted via
+	 * {@link #insertNewNote(float, double, NoteDuration, Accidental)}
+	 */
+	void undoInsertNewNote(final PositionedMusicalElement newNote) {
+		final int index = elements.indexOf(newNote);
+		if (index < 0) {
+			throw new RuntimeException("Note to undo not found");
+		}
+
+		final long newNoteDuration = newNote.getDuration();
+
+		// 1. move the other notes backwards
+		for (int i = elements.size(); i-- > index + 1;) {
+			final MusicalElement element = elements.get(i);
+			final long startTime = element.getStartTime();
+			final long newStartTime = startTime - newNoteDuration;
+			element.setStartTime(newStartTime);
+			final List<MusicalElement> e = timedElements.remove(startTime);
+			if (e != null) {
+				timedElements.put(newStartTime, e);
+			}
+		}
+
+		// 2. remove the note
+		elements.remove(index);
 	}
 
 }

@@ -15,9 +15,13 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface EditActions {
+public interface EditActions extends Actions {
+
+	boolean canUndo();
 
 	void undo();
+
+	boolean canRedo();
 
 	void redo();
 

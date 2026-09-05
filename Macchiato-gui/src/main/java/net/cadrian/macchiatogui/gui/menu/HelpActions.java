@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface HelpActions {
+public interface HelpActions extends Actions {
 
 	void showHelp();
 

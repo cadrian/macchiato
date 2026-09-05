@@ -45,6 +45,8 @@ import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.undo.UndoManager;
+import javax.swing.undo.UndoableEdit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,7 +77,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final Score score;
 
 	private final List<StaffEditor> staves = new ArrayList<>();
-	private int focusedStaff;
+	private volatile int focusedStaff;
 
 	private final ApplicationContext context;
 	private final KeyActions keyActions;
@@ -100,6 +102,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final NoteDurationButtons noteDurationButtons;
 	private final NoteAccidentalButtons noteAccidentalButtons;
+
+	private final UndoManager undoManager = new UndoManager();
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -186,6 +190,30 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			noteAccidentalButtons.select(Accidental.SHARP);
 		}
 
+		@Override
+		public void enterNote() {
+			LOGGER.debug("ENTER NOTE");
+			final StaffEditor staff = staves.get(focusedStaff);
+			final UndoableEdit edit = staff.enterNote(cursor, noteDurationButtons.getSelectedDuration(),
+					noteAccidentalButtons.getSelectedAccidental(), zoom);
+			undoManager.addEdit(edit);
+		}
+
+		@Override
+		public void enterChord() {
+			LOGGER.debug("ENTER CHORD");
+			final StaffEditor staff = staves.get(focusedStaff);
+			final UndoableEdit edit = staff.enterChord(cursor, noteDurationButtons.getSelectedDuration(),
+					noteAccidentalButtons.getSelectedAccidental(), zoom);
+			undoManager.addEdit(edit);
+		}
+
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
+		}
+
 	}
 
 	public ScoreEditor(final String name, final Score score, final ApplicationContext context,
@@ -233,6 +261,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		});
 
 		computePreferredSize();
+
+		undoManager.setLimit(255);
 
 		cursor.setPos(0, zoom);
 		cursor.setPosition(staves.get(focusedStaff), 0, zoom);
@@ -653,6 +683,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	void computePreferredSize() {
+		computePreferredSize(null);
+	}
+
+	void computePreferredSize(final Runnable run) {
 		if (lockComputePreferredSize.get() || computingPreferredSize.getAndSet(true)) {
 			triggerComputePreferredSize.set(true);
 			return; // Avoid too many calls
@@ -676,7 +710,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				SwingUtilities.invokeLater(() -> {
 					computingPreferredSize.set(false);
 					if (triggerComputePreferredSize.get()) {
-						computePreferredSize();
+						computePreferredSize(run);
+					}
+					if (run != null) {
+						SwingUtilities.invokeLater(run);
 					}
 				});
 			});
@@ -813,6 +850,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 		}
 		return (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, this);
+	}
+
+	public boolean canUndo() {
+		return undoManager.canUndo();
+	}
+
+	public void undo() {
+		if (undoManager.canUndo()) {
+			undoManager.undo();
+		}
+	}
+
+	public boolean canRedo() {
+		return undoManager.canRedo();
+	}
+
+	public void redo() {
+		if (undoManager.canRedo()) {
+			undoManager.redo();
+		}
 	}
 
 }

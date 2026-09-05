@@ -20,7 +20,7 @@ import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
-public interface NotesActions {
+public interface NotesActions extends Actions {
 
 	void setNoteDuration(NoteDuration duration);
 

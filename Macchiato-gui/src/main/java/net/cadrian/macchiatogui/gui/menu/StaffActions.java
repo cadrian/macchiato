@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface StaffActions {
+public interface StaffActions extends Actions {
 
 	void addStaff();
 

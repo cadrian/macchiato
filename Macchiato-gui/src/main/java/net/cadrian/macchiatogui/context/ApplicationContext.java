@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.context;
 
 import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
@@ -92,6 +93,19 @@ public class ApplicationContext {
 		} catch (final IOException e) {
 			throw new RuntimeException("Failed to load application options", e);
 		}
+	}
+
+	public void refresh() {
+		toolBarActions.get().refresh();
+		fileActions.get().refresh();
+		editActions.get().refresh();
+		viewActions.get().refresh();
+		staffActions.get().refresh();
+		insertActions.get().refresh();
+		notesActions.get().refresh();
+		toolsActions.get().refresh();
+		helpActions.get().refresh();
+		keyActions.get().refresh();
 	}
 
 	public MidiDriver getMidiDriver() {
@@ -214,6 +228,9 @@ public class ApplicationContext {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD8, 0), "noteAccidentalFlat");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD9, 0), "noteAccidentalSharp");
 
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "enterNote");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), "enterChord");
+
 		actionMap.put("previousStaff", new AbstractAction() {
 			@Override
 			public void actionPerformed(final ActionEvent e) {
@@ -316,6 +333,20 @@ public class ApplicationContext {
 			@Override
 			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().noteAccidentalSharp();
+			}
+		});
+
+		actionMap.put("enterNote", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().enterNote();
+			}
+		});
+
+		actionMap.put("enterChord", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().enterChord();
 			}
 		});
 	}

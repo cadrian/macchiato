@@ -15,7 +15,9 @@
  */
 package net.cadrian.macchiatogui.context;
 
-public interface KeyActions {
+import net.cadrian.macchiatogui.gui.menu.Actions;
+
+public interface KeyActions extends Actions {
 
 	void previousStaff();
 
@@ -46,5 +48,9 @@ public interface KeyActions {
 	void noteAccidentalFlat();
 
 	void noteAccidentalSharp();
+
+	void enterNote();
+
+	void enterChord();
 
 }

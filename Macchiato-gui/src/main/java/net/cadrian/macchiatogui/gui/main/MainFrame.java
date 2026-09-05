@@ -59,6 +59,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
+import net.cadrian.macchiatogui.gui.menu.EditActions;
 import net.cadrian.macchiatogui.gui.menu.FileActions;
 import net.cadrian.macchiatogui.gui.menu.HelpActions;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
@@ -176,6 +177,128 @@ public class MainFrame extends JFrame {
 			closeApplication();
 		}
 
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
+		}
+
+	}
+
+	private class EditActionsImpl implements EditActions {
+
+		@Override
+		public boolean canUndo() {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null) {
+				return editor.canUndo();
+			}
+			return false;
+		}
+
+		@Override
+		public void undo() {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null) {
+				editor.undo();
+			}
+		}
+
+		@Override
+		public boolean canRedo() {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null) {
+				return editor.canRedo();
+			}
+			return false;
+		}
+
+		@Override
+		public void redo() {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null) {
+				editor.redo();
+			}
+		}
+
+		@Override
+		public void cut() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void copy() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void paste() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void removeChordNote() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void setBeam(final boolean selected) {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void setTriplet(final boolean selected) {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void find() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void findNext() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void findPrevious() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void gotoBar() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void showLyricsEditor() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void showProperties() {
+			// TODO Auto-generated method stub
+
+		}
+
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
+		}
+
 	}
 
 	private class ToolsActionsImpl implements ToolsActions {
@@ -197,6 +320,12 @@ public class MainFrame extends JFrame {
 			new OptionsDialog(MainFrame.this, context).setVisible(true);
 		}
 
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
+		}
+
 	}
 
 	private class HelpActionsImpl implements HelpActions {
@@ -216,6 +345,12 @@ public class MainFrame extends JFrame {
 		@Override
 		public void lookAndFeelChanged(final String className) {
 			SwingUtilities.updateComponentTreeUI(MainFrame.this);
+		}
+
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
 		}
 
 	}
@@ -250,6 +385,12 @@ public class MainFrame extends JFrame {
 		@Override
 		public boolean isLayeringMode() {
 			return layeringMode.isSelected();
+		}
+
+		@Override
+		public void refresh() {
+			// TODO Auto-generated method stub
+
 		}
 
 	}
@@ -416,6 +557,7 @@ public class MainFrame extends JFrame {
 		setContentPane(content);
 
 		context.setFileActions(new FileActionsImpl());
+		context.setEditActions(new EditActionsImpl());
 		context.setToolsActions(new ToolsActionsImpl());
 		context.setHelpActions(new HelpActionsImpl());
 		addWindowListener(new WindowAdapter() {

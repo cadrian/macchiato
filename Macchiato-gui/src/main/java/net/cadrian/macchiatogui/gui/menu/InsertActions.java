@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface InsertActions {
+public interface InsertActions extends Actions {
 
 	void insertNote();
 

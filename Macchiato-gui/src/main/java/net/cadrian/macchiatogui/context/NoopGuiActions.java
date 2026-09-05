@@ -39,6 +39,10 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public void refresh() {
+	}
+
+	@Override
 	public void previousStaff() {
 	}
 
@@ -96,6 +100,14 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 
 	@Override
 	public void noteAccidentalSharp() {
+	}
+
+	@Override
+	public void enterNote() {
+	}
+
+	@Override
+	public void enterChord() {
 	}
 
 	@Override
@@ -339,7 +351,17 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public boolean canUndo() {
+		return false;
+	}
+
+	@Override
 	public void undo() {
+	}
+
+	@Override
+	public boolean canRedo() {
+		return false;
 	}
 
 	@Override

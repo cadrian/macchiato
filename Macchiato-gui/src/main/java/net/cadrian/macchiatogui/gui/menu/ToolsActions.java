@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface ToolsActions {
+public interface ToolsActions extends Actions {
 
 	void showMuteList();
 

@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface ToolBarActions {
+public interface ToolBarActions extends Actions {
 
 	void setMuteStaff(boolean selected);
 

@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface ViewActions {
+public interface ViewActions extends Actions {
 
 	void showLabelPanel(boolean selected);
 

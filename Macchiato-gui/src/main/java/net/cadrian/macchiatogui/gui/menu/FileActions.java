@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
-public interface FileActions {
+public interface FileActions extends Actions {
 
 	void newFile();
 
