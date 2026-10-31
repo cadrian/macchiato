@@ -18,10 +18,13 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.swing.JComponent;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -105,7 +108,7 @@ class Cursor {
 		currentBounds.setBounds(newBounds);
 
 		// 1. Ensure viewport is adjusted BEFORE issuing repaint requests
-		scoreEditor.scrollRectToVisible(newBounds);
+		scrollViewportEarly(scoreEditor, oldBounds, newBounds);
 
 		// 2. Combine bounds safely ignoring empty initial rectangles
 		final Rectangle repaintBounds = combineBounds(oldBounds, newBounds);
@@ -153,6 +156,29 @@ class Cursor {
 		final int width = Math.max(2, (int) Math.round(height / 3.0));
 
 		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
+	}
+
+	static void scrollViewportEarly(final JComponent editor, final Rectangle oldBounds, final Rectangle newBounds) {
+		if (editor.getParent() instanceof final JViewport viewport) {
+			final Rectangle viewRect = viewport.getViewRect();
+			int newViewX = viewRect.x;
+
+			if (!oldBounds.isEmpty() && viewRect.width > 0) {
+				final int third = viewRect.width / 3;
+				if (newBounds.x > oldBounds.x && newBounds.x > viewRect.x + 2 * third) {
+					newViewX = newBounds.x - third;
+				} else if (newBounds.x < oldBounds.x
+						&& newBounds.x + newBounds.width < viewRect.x + third) {
+					newViewX = newBounds.x + newBounds.width - 2 * third;
+				}
+			}
+
+			newViewX = Math.max(0, Math.min(newViewX, viewport.getViewSize().width - viewRect.width));
+			if (newViewX != viewRect.x) {
+				viewport.setViewPosition(new Point(newViewX, viewRect.y));
+			}
+		}
+		editor.scrollRectToVisible(newBounds);
 	}
 
 	public void draw(final Graphics2D g2, final double zoom) {

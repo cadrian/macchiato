@@ -2192,3 +2192,12 @@ Answering "how will broken barlines show?": they previously fell back to a *soli
 - `BarElement.isBrokenBarline(zoom)` (new, from the stroke-detection cache): true when no full-height stroke column exists. Detection was also refined to use the **longest contiguous ink run** per column instead of total ink: Bravura's `barlineDashed` has 1px gaps that made its coverage 32/36 rows — exactly at the 90% tolerance — so a dashed bar was misdetected as solid. With the run criterion, dashes (11px runs) and repeat dots are clearly excluded while solid barlines (34+ contiguous rows) still pass.
 - `drawConnectBars` for broken bars: the glyph is **repeated at its natural size** (no stretching — stretching would distort the dash pitch), anchored on the upper staff's barline baseline and tiled at 4-space intervals, clipped to the gap ±2px. The dash pattern therefore continues through the gap at exactly the same pitch as the upper staff's bar. Verified headlessly: the vertical strip across the connected broken bar shows the dash gaps continuing uninterrupted from the staff into the gap.
 - New test `brokenBarIsDetected` (BROKEN_SINGLE/BROKEN_DOUBLE broken; SINGLE/final/repeat not). `mvn -pl Macchiato-gui test`: 177 tests, 0 failures.
+
+## 2026-10-31 - Early edit cursor scrolling
+
+The direction check compared the new cursor bounds with themselves after updating `currentBounds`, so horizontal jumps never occurred. The viewport code also failed to scroll vertically to the cursor.
+
+The cursor now compares the previous and new bounds, jumps from the outer third to the opposite third, and clamps horizontal movement to the actual view size. Swing's original `scrollRectToVisible` still handles vertical visibility and off-screen cursors. Headless `JViewport` tests cover both directions, thresholds, score edges, initial positioning, and vertical scrolling. `mvn -pl Macchiato-gui -Dtest=TestCursorScrolling test`: 5 tests passed.
+
+### Follow-up: integer viewport thirds
+The viewport third is calculated once with integer division and reused for both thresholds and jump destinations. For widths not divisible by three, this rounds the third down to a whole pixel. The cursor scrolling tests pass.

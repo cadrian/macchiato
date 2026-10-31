@@ -57,9 +57,13 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
   - [X] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
 - [-] Edit mode
   - [X] Cursor movements
-  - [ ] Add/remove note/chord
+  - [X] Add note
+  - [ ] Remove note
+  - [ ] Add chord
+  - [ ] Remove chord
   - [ ] Save
-  - [ ] Add/remove staff
+  - [ ] Add staff
+  - [ ] Remove staff
   - [ ] Select notes
   - [ ] Read-only if the file cannot be written to
 - [ ] REFACTOR the actions system to match Swing's way
@@ -96,3 +100,8 @@ These will impact the file format, hindering NWC compatibility
 ** Extra features
 
 - Import/export to a standard file format such as musicxml
+- Video sync
+
+* Agent scrapbook
+
+Plan for edit cursor movements: currently the scrore moves when the cursor gets out of screen. That's annoying when editing big scores. I'd like the score to jump earlier: jump when reaching the last third of the screen, and in that case, position the cursor so that it is at the first third of the screen (and mirror the rules when moving the cursor backwards)
