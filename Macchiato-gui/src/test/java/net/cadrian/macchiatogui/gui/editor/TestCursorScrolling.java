@@ -31,24 +31,37 @@ public class TestCursorScrolling {
 	}
 
 	@Test
-	public void movingRightJumpsAtLastThird() throws Exception {
+	public void movingRightJumpsAtLastSixth() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			final JViewport viewport = viewport(300, 200, 1000, 800, 100, 100);
-			scroll(viewport, new Rectangle(299, 150, 4, 10), new Rectangle(300, 150, 4, 10));
+			scroll(viewport, new Rectangle(349, 150, 4, 10), new Rectangle(350, 150, 4, 10));
 			Assert.assertEquals(new Point(100, 100), viewport.getViewPosition());
-			scroll(viewport, new Rectangle(300, 150, 4, 10), new Rectangle(301, 150, 4, 10));
-			Assert.assertEquals(new Point(201, 100), viewport.getViewPosition());
+			scroll(viewport, new Rectangle(350, 150, 4, 10), new Rectangle(351, 150, 4, 10));
+			Assert.assertEquals(new Point(200, 100), viewport.getViewPosition());
 		});
 	}
 
 	@Test
-	public void movingLeftJumpsAtFirstThird() throws Exception {
+	public void movingLeftJumpsAtFirstSixth() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			final JViewport viewport = viewport(300, 200, 1000, 800, 300, 100);
-			scroll(viewport, new Rectangle(397, 150, 4, 10), new Rectangle(396, 150, 4, 10));
+			scroll(viewport, new Rectangle(347, 150, 4, 10), new Rectangle(346, 150, 4, 10));
 			Assert.assertEquals(new Point(300, 100), viewport.getViewPosition());
-			scroll(viewport, new Rectangle(396, 150, 4, 10), new Rectangle(395, 150, 4, 10));
-			Assert.assertEquals(new Point(199, 100), viewport.getViewPosition());
+			scroll(viewport, new Rectangle(346, 150, 4, 10), new Rectangle(345, 150, 4, 10));
+			Assert.assertEquals(new Point(200, 100), viewport.getViewPosition());
+		});
+	}
+
+	@Test
+	public void jumpUsesOneThirdForNonDivisibleViewportWidth() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JViewport viewport = viewport(305, 200, 1000, 800, 100, 100);
+			scroll(viewport, new Rectangle(354, 150, 4, 10), new Rectangle(355, 150, 4, 10));
+			Assert.assertEquals(new Point(100, 100), viewport.getViewPosition());
+			scroll(viewport, new Rectangle(355, 150, 4, 10), new Rectangle(356, 150, 4, 10));
+			Assert.assertEquals(new Point(201, 100), viewport.getViewPosition());
+			scroll(viewport, new Rectangle(247, 150, 4, 10), new Rectangle(246, 150, 4, 10));
+			Assert.assertEquals(new Point(100, 100), viewport.getViewPosition());
 		});
 	}
 
@@ -57,12 +70,12 @@ public class TestCursorScrolling {
 		SwingUtilities.invokeAndWait(() -> {
 			final JViewport viewport = viewport(300, 200, 1000, 800, 100, 100);
 			final JComponent editor = (JComponent) viewport.getView();
-			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(299, 150, 4, 10),
-					new Rectangle(300, 150, 4, 10)));
-			Assert.assertTrue(Cursor.scrollViewportEarly(editor, new Rectangle(300, 150, 4, 10),
-					new Rectangle(301, 150, 4, 10)));
-			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(301, 150, 4, 10),
-					new Rectangle(301, 400, 4, 10)));
+			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(349, 150, 4, 10),
+					new Rectangle(350, 150, 4, 10)));
+			Assert.assertTrue(Cursor.scrollViewportEarly(editor, new Rectangle(350, 150, 4, 10),
+					new Rectangle(351, 150, 4, 10)));
+			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(351, 150, 4, 10),
+					new Rectangle(351, 400, 4, 10)));
 			viewport.setViewPosition(new Point(700, 100));
 			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(970, 150, 4, 10),
 					new Rectangle(980, 150, 4, 10)));

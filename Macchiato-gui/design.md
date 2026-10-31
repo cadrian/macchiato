@@ -2219,3 +2219,11 @@ Opaque, pixel-aligned background and cursor rectangles use non-antialiased fills
 The user preferred the original small XOR cursor. Its original dimensions and blinking are restored, with a 600 ms golden glow following the cursor after an effective early horizontal jump. Dirty rectangles include the glow while it moves and when it expires; ordinary movement and clamped jumps do not trigger it.
 
 Interactive samples also implicated the focused staff outline and header backgrounds. The header fills use the existing guarded non-antialiased rectangle path. For integer-aligned transforms, the focused outline is drawn without antialiasing; other transforms retain the original path. Pixel comparisons cover clipped outlines at several scales. On the display-backed XRender microbenchmark, five 23000-pixel-wide outlines with toolkit sync measured median 19.031 ms with antialiasing and 0.098 ms without; this is not an end-to-end scroll measurement. An alternative that clipped the outline geometry was discarded after measuring a regression. `mvn -pl Macchiato-gui clean test`: 188 tests passed. Interactive verification remains necessary.
+
+### Follow-up: smaller scroll jumps
+
+Early horizontal scrolling retains the outer-third triggers but moves the viewport by one sixth of its width in either direction, clamped at the score edges. Normal visibility scrolling still handles cursor positions beyond the viewport. `TestCursorScrolling` covers both directions and widths not divisible by six.
+
+### Follow-up: sixth-width trigger zones
+
+The trigger zones are now the outer sixth on each side. Entering one while moving toward that edge scrolls the viewport by one third of its width, subject to score-edge clamping. The jump highlight and normal vertical visibility scrolling remain unchanged. `TestCursorScrolling` verifies both thresholds, directions, clamping, and integer rounding.
