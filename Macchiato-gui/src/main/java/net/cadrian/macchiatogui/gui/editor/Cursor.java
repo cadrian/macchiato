@@ -52,6 +52,7 @@ class Cursor {
 		this.scoreEditor = scoreEditor;
 		musicFont = context.getMusicFont();
 		blinkTimer = new Timer(500, this::toggleVisibility);
+		blinkTimer.setInitialDelay(1000);
 	}
 
 	void start() {
@@ -152,8 +153,8 @@ class Cursor {
 
 		final Font font = musicFont.getFont(zoom);
 		final double staffSpace = font.getSize2D() / 4.0;
-		final int height = Math.max(1, (int) Math.round(staffSpace));
-		final int width = Math.max(2, (int) Math.round(height / 3.0));
+		final int height = Math.max(5, (int) Math.round(staffSpace) + 2);
+		final int width = Math.max(5, (int) Math.round(staffSpace / 3.0) + 2);
 
 		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
 	}
@@ -188,14 +189,18 @@ class Cursor {
 
 		currentBounds.setBounds(computeBounds(zoom));
 
-		final Graphics2D gs = (Graphics2D) g2.create();
+		drawMarker(g2, currentBounds);
+	}
 
-		final Color bgColor = scoreEditor.getBackground();
-		gs.setXORMode(bgColor);
-		gs.setColor(Color.BLACK);
-		gs.fill(currentBounds);
-
-		gs.dispose();
+	static void drawMarker(final Graphics2D graphics, final Rectangle bounds) {
+		final Graphics2D marker = (Graphics2D) graphics.create();
+		marker.setColor(Color.BLACK);
+		EditorUtils.fillBackground(marker, bounds.x, bounds.y, bounds.width, bounds.height);
+		marker.setColor(Color.WHITE);
+		EditorUtils.fillBackground(marker, bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2);
+		marker.setColor(Color.BLACK);
+		EditorUtils.fillBackground(marker, bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4);
+		marker.dispose();
 	}
 
 	public boolean refreshFromToolBar() {

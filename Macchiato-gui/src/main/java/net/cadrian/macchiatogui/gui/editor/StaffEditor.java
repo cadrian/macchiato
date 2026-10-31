@@ -253,7 +253,7 @@ public class StaffEditor {
 		if (focused && !viewerMode.get()) {
 			if (fill) {
 				g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
-				g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+				EditorUtils.fillBackground(g2, (int) (x + .5), (int) (y + .5), fillWidth, height);
 			}
 			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
 			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
@@ -261,7 +261,7 @@ public class StaffEditor {
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
 		} else if (fill) {
 			g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
-			g2.fillRect((int) (x + .5), (int) (y + .5), fillWidth, height);
+			EditorUtils.fillBackground(g2, (int) (x + .5), (int) (y + .5), fillWidth, height);
 		}
 
 		g2.dispose();

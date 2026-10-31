@@ -378,9 +378,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 		g2.setColor(getBackground());
 		if (clip != null) {
-			g2.fillRect(clip.x, clip.y, clip.width, clip.height);
+			EditorUtils.fillBackground(g2, clip.x, clip.y, clip.width, clip.height);
 		} else {
-			g2.fillRect(0, 0, getWidth(), getHeight());
+			EditorUtils.fillBackground(g2, 0, 0, getWidth(), getHeight());
 		}
 
 		boolean layered = false;
@@ -388,13 +388,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final double sY = staff.getY();
 			final int sH = staff.getHeight();
 			if (clip == null || sY < clip.y + clip.height && sY + sH > clip.y) {
-				final Graphics2D gs = (Graphics2D) g2.create();
 				try {
-					staff.drawBackground(gs, !layered);
+					staff.drawBackground(g2, !layered);
 				} catch (final RuntimeException e) {
 					LOGGER.error("error drawing score", e);
 				}
-				gs.dispose();
 			}
 			layered = staff.isLayeredWithNext();
 		}

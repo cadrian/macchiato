@@ -15,7 +15,10 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.awt.AlphaComposite;
 import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineMetrics;
 import java.awt.geom.AffineTransform;
@@ -35,6 +38,26 @@ public final class EditorUtils {
 
 	private EditorUtils() {
 		throw new IllegalStateException("no instance");
+	}
+
+	static void fillBackground(final Graphics2D graphics, final int x, final int y, final int width, final int height) {
+		final AffineTransform transform = graphics.getTransform();
+		final Object antialiasing = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+		final boolean aligned = transform.getScaleX() == 1 && transform.getScaleY() == 1
+				&& transform.getShearX() == 0 && transform.getShearY() == 0
+				&& transform.getTranslateX() == Math.rint(transform.getTranslateX())
+				&& transform.getTranslateY() == Math.rint(transform.getTranslateY());
+		if (aligned && graphics.getColor().getAlpha() == 255 && AlphaComposite.SrcOver.equals(graphics.getComposite())
+				&& RenderingHints.VALUE_ANTIALIAS_ON.equals(antialiasing)) {
+			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+			try {
+				graphics.fillRect(x, y, width, height);
+			} finally {
+				graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antialiasing);
+			}
+		} else {
+			graphics.fillRect(x, y, width, height);
+		}
 	}
 
 	public static double getDurationWidth(final long duration, final double zoom) {
