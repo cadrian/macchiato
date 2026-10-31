@@ -162,7 +162,7 @@ Tests in `src/test/java/...` mirror the package structure (e.g. `TestNwcTextPars
 ## Coding Style
 
 - Clean Java / standard conventions, KISS, YAGNI principles
-- Prefer import over fully qualified class names
+- **Mandatory:** Use imports and simple class names; never use fully qualified class names in Java code.
 - Java version 21+
 - Target local backend: LM Studio
 - Match existing code style in files you modify

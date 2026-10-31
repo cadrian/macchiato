@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.List;
 
@@ -122,11 +123,11 @@ final class PlayHighlight {
 	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0,
 	 *         prefH-visH)]
 	 */
-	static java.awt.Point clampView(final int viewX, final int viewY, final int prefW, final int prefH, final int visW,
+	static Point clampView(final int viewX, final int viewY, final int prefW, final int prefH, final int visW,
 			final int visH) {
 		final int maxX = Math.max(0, prefW - visW);
 		final int maxY = Math.max(0, prefH - visH);
-		return new java.awt.Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
+		return new Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
 	}
 
 	/**

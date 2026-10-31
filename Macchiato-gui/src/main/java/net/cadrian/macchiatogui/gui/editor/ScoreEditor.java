@@ -569,6 +569,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 						final double tileHeight = 4 * pps;
 						final double anchorBaseline = (int) (upper.getStaffBottomY() + .5);
 						final double advance = EditorUtils.getWidth(bar.getGlyphString(), musicFont(zoom), zoom);
+						if (!PlayHighlight.elementNeeded(posx, posx + advance, Double.NaN, Double.NaN, clip)) {
+							continue;
+						}
 						final Graphics2D bg = (Graphics2D) g2.create();
 						bg.clip(new Rectangle2D.Double(posx, y0 - CONNECTOR_OVERLAP, advance,
 								y1 - y0 + 2 * CONNECTOR_OVERLAP));
@@ -585,6 +588,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 						final double spanBottom = lower.getStaffBottomY();
 						final double scaleY = (spanBottom - spanTop) / (4 * pps);
 						for (final double[] stroke : bar.getVerticalStrokes(zoom)) {
+							if (!PlayHighlight.elementNeeded(posx + stroke[0], posx + stroke[1], Double.NaN,
+									Double.NaN, clip)) {
+								continue;
+							}
 							final Graphics2D bg = (Graphics2D) g2.create();
 							bg.clip(new Rectangle2D.Double(posx + stroke[0], y0 - CONNECTOR_OVERLAP,
 									stroke[1] - stroke[0], y1 - y0 + 2 * CONNECTOR_OVERLAP));
