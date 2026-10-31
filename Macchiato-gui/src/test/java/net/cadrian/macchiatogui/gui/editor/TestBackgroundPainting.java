@@ -33,6 +33,38 @@ public class TestBackgroundPainting {
 		}
 	}
 
+	@Test
+	public void clippedOutlineMatchesFullOutline() {
+		for (int clipX = 0; clipX < 100; clipX++) {
+			for (final double scale : new double[] { 1, 1.25, 2 }) {
+				final BufferedImage expected = outline(clipX, scale, false);
+				final BufferedImage actual = outline(clipX, scale, true);
+				for (int y = 0; y < 40; y++) {
+					for (int x = 0; x < 140; x++) {
+						Assert.assertEquals("pixel " + x + "," + y + " clip " + clipX,
+								expected.getRGB(x, y), actual.getRGB(x, y));
+					}
+				}
+			}
+		}
+	}
+
+	private BufferedImage outline(final int clipX, final double scale, final boolean optimized) {
+		final BufferedImage image = new BufferedImage(140, 40, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D graphics = image.createGraphics();
+		graphics.scale(scale, scale);
+		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		graphics.setColor(new Color(100, 50, 200, 180));
+		graphics.clipRect(clipX, 0, 7, 40);
+		if (optimized) {
+			EditorUtils.drawPixelAlignedOutline(graphics, 10, 5, 80, 20);
+		} else {
+			graphics.drawRect(10, 5, 80, 20);
+		}
+		graphics.dispose();
+		return image;
+	}
+
 	private BufferedImage render(final AffineTransform transform, final Color color, final boolean clipped,
 			final boolean optimized) {
 		final BufferedImage image = new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB);

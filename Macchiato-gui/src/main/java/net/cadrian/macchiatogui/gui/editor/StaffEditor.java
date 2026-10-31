@@ -256,7 +256,7 @@ public class StaffEditor {
 				EditorUtils.fillBackground(g2, (int) (x + .5), (int) (y + .5), fillWidth, height);
 			}
 			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
-			g2.drawRect((int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
+			EditorUtils.drawPixelAlignedOutline(g2, (int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
 			final double zoom = scoreEditor.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
 		} else if (fill) {

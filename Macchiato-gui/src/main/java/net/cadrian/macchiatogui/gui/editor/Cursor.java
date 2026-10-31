@@ -19,6 +19,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -37,10 +38,12 @@ class Cursor {
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
 	private final Timer blinkTimer;
+	private final Timer highlightTimer;
 	private final MusicFont musicFont;
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private boolean visible = true;
+	private boolean highlighted;
 	private volatile StaffEditor staff = null;
 	private volatile double position = 0;
 	private volatile int pos = 0;
@@ -52,7 +55,8 @@ class Cursor {
 		this.scoreEditor = scoreEditor;
 		musicFont = context.getMusicFont();
 		blinkTimer = new Timer(500, this::toggleVisibility);
-		blinkTimer.setInitialDelay(1000);
+		highlightTimer = new Timer(600, event -> clearHighlight());
+		highlightTimer.setRepeats(false);
 	}
 
 	void start() {
@@ -61,6 +65,9 @@ class Cursor {
 
 	public void setViewerMode(final boolean viewerMode) {
 		this.viewerMode.set(viewerMode);
+		if (viewerMode) {
+			clearHighlight();
+		}
 		repaintCurrentBounds();
 	}
 
@@ -103,16 +110,20 @@ class Cursor {
 		blinkTimer.restart();
 
 		final Rectangle oldBounds = new Rectangle(currentBounds);
+		final Rectangle oldPaintBounds = paintBounds(oldBounds, highlighted);
 		final Rectangle newBounds = computeBounds(zoom);
 
 		// Immediately track new bounds so rapid key repeats hold valid coordinates
 		currentBounds.setBounds(newBounds);
 
 		// 1. Ensure viewport is adjusted BEFORE issuing repaint requests
-		scrollViewportEarly(scoreEditor, oldBounds, newBounds);
+		if (scrollViewportEarly(scoreEditor, oldBounds, newBounds) && !viewerMode.get()) {
+			highlighted = true;
+			highlightTimer.restart();
+		}
 
 		// 2. Combine bounds safely ignoring empty initial rectangles
-		final Rectangle repaintBounds = combineBounds(oldBounds, newBounds);
+		final Rectangle repaintBounds = combineBounds(oldPaintBounds, paintBounds(newBounds, highlighted));
 
 		if (!repaintBounds.isEmpty()) {
 			scoreEditor.repaint(repaintBounds);
@@ -129,6 +140,22 @@ class Cursor {
 			return r1;
 		}
 		return r1.union(r2);
+	}
+
+	private static Rectangle paintBounds(final Rectangle bounds, final boolean highlight) {
+		final Rectangle result = new Rectangle(bounds);
+		if (highlight && !result.isEmpty()) {
+			result.grow(16, 16);
+		}
+		return result;
+	}
+
+	private void clearHighlight() {
+		if (highlighted) {
+			scoreEditor.repaint(paintBounds(currentBounds, true));
+			highlighted = false;
+		}
+		highlightTimer.stop();
 	}
 
 	private void toggleVisibility(final ActionEvent e) {
@@ -153,13 +180,14 @@ class Cursor {
 
 		final Font font = musicFont.getFont(zoom);
 		final double staffSpace = font.getSize2D() / 4.0;
-		final int height = Math.max(5, (int) Math.round(staffSpace) + 2);
-		final int width = Math.max(5, (int) Math.round(staffSpace / 3.0) + 2);
+		final int height = Math.max(1, (int) Math.round(staffSpace));
+		final int width = Math.max(2, (int) Math.round(height / 3.0));
 
 		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
 	}
 
-	static void scrollViewportEarly(final JComponent editor, final Rectangle oldBounds, final Rectangle newBounds) {
+	static boolean scrollViewportEarly(final JComponent editor, final Rectangle oldBounds, final Rectangle newBounds) {
+		boolean jumped = false;
 		if (editor.getParent() instanceof final JViewport viewport) {
 			final Rectangle viewRect = viewport.getViewRect();
 			int newViewX = viewRect.x;
@@ -177,30 +205,41 @@ class Cursor {
 			newViewX = Math.max(0, Math.min(newViewX, viewport.getViewSize().width - viewRect.width));
 			if (newViewX != viewRect.x) {
 				viewport.setViewPosition(new Point(newViewX, viewRect.y));
+				jumped = true;
 			}
 		}
 		editor.scrollRectToVisible(newBounds);
+		return jumped;
 	}
 
 	public void draw(final Graphics2D g2, final double zoom) {
-		if (viewerMode.get() || !visible) {
+		if (viewerMode.get() || (!visible && !highlighted)) {
 			return;
 		}
 
 		currentBounds.setBounds(computeBounds(zoom));
-
-		drawMarker(g2, currentBounds);
+		if (highlighted) {
+			drawHighlight(g2, currentBounds);
+		}
+		if (visible || highlighted) {
+			final Graphics2D marker = (Graphics2D) g2.create();
+			marker.setXORMode(scoreEditor.getBackground());
+			marker.setColor(Color.BLACK);
+			marker.fill(currentBounds);
+			marker.dispose();
+		}
 	}
 
-	static void drawMarker(final Graphics2D graphics, final Rectangle bounds) {
-		final Graphics2D marker = (Graphics2D) graphics.create();
-		marker.setColor(Color.BLACK);
-		EditorUtils.fillBackground(marker, bounds.x, bounds.y, bounds.width, bounds.height);
-		marker.setColor(Color.WHITE);
-		EditorUtils.fillBackground(marker, bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2);
-		marker.setColor(Color.BLACK);
-		EditorUtils.fillBackground(marker, bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4);
-		marker.dispose();
+	static void drawHighlight(final Graphics2D graphics, final Rectangle bounds) {
+		final Graphics2D halo = (Graphics2D) graphics.create();
+		final float centerX = (float) bounds.getCenterX();
+		final float centerY = (float) bounds.getCenterY();
+		halo.setPaint(new RadialGradientPaint(centerX, centerY, 16,
+				new float[] { 0, 0.4f, 1 },
+				new Color[] { new Color(255, 255, 220, 220), new Color(255, 190, 20, 150),
+						new Color(255, 190, 20, 0) }));
+		halo.fillOval((int) centerX - 16, (int) centerY - 16, 32, 32);
+		halo.dispose();
 	}
 
 	public boolean refreshFromToolBar() {

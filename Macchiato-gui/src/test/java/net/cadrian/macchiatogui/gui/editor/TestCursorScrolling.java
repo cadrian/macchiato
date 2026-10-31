@@ -53,6 +53,23 @@ public class TestCursorScrolling {
 	}
 
 	@Test
+	public void reportsOnlyActualEarlyHorizontalJumps() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JViewport viewport = viewport(300, 200, 1000, 800, 100, 100);
+			final JComponent editor = (JComponent) viewport.getView();
+			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(299, 150, 4, 10),
+					new Rectangle(300, 150, 4, 10)));
+			Assert.assertTrue(Cursor.scrollViewportEarly(editor, new Rectangle(300, 150, 4, 10),
+					new Rectangle(301, 150, 4, 10)));
+			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(301, 150, 4, 10),
+					new Rectangle(301, 400, 4, 10)));
+			viewport.setViewPosition(new Point(700, 100));
+			Assert.assertFalse(Cursor.scrollViewportEarly(editor, new Rectangle(970, 150, 4, 10),
+					new Rectangle(980, 150, 4, 10)));
+		});
+	}
+
+	@Test
 	public void scrollsVerticallyWithoutAnEarlyHorizontalJump() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			final JViewport viewport = viewport(300, 200, 1000, 800, 300, 100);

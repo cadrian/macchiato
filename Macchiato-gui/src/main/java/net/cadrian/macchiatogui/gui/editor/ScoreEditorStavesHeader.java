@@ -110,7 +110,7 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 		final int fillHeight = Math.max(height, scoreEditor.getHeight());
 
 		g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
-		g2.fillRect(0, 0, width, fillHeight);
+		EditorUtils.fillBackground(g2, 0, 0, width, fillHeight);
 
 		g2.dispose();
 	}

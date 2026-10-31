@@ -60,6 +60,26 @@ public final class EditorUtils {
 		}
 	}
 
+	static void drawPixelAlignedOutline(final Graphics2D graphics, final int x, final int y, final int width,
+			final int height) {
+		final AffineTransform transform = graphics.getTransform();
+		final Object antialiasing = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+		if (transform.getScaleX() == 1 && transform.getScaleY() == 1
+				&& transform.getShearX() == 0 && transform.getShearY() == 0
+				&& transform.getTranslateX() == Math.rint(transform.getTranslateX())
+				&& transform.getTranslateY() == Math.rint(transform.getTranslateY())
+				&& RenderingHints.VALUE_ANTIALIAS_ON.equals(antialiasing)) {
+			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+			try {
+				graphics.drawRect(x, y, width, height);
+			} finally {
+				graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antialiasing);
+			}
+		} else {
+			graphics.drawRect(x, y, width, height);
+		}
+	}
+
 	public static double getDurationWidth(final long duration, final double zoom) {
 		final double dur = Math.sqrt(duration);
 		return Math.max(zoom / 10, dur * zoom / 100);

@@ -11,34 +11,28 @@ import org.junit.Test;
 public class TestCursorDisplay {
 
 	@Test
-	public void markerContrastsWithLightAndDarkBackgrounds() {
-		for (final Color background : new Color[] { Color.BLACK, Color.WHITE, Color.BLUE }) {
-			final BufferedImage image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
-			final Graphics2D graphics = image.createGraphics();
-			graphics.setColor(background);
-			graphics.fillRect(0, 0, 20, 20);
-			Cursor.drawMarker(graphics, new Rectangle(5, 5, 5, 9));
-			graphics.dispose();
-			Assert.assertEquals(Color.BLACK.getRGB(), image.getRGB(5, 5));
-			Assert.assertEquals(Color.WHITE.getRGB(), image.getRGB(6, 6));
-			Assert.assertEquals(Color.BLACK.getRGB(), image.getRGB(7, 7));
-			Assert.assertEquals(background.getRGB(), image.getRGB(4, 5));
-		}
+	public void highlightIsVisibleAndConfinedToItsBounds() {
+		final BufferedImage image = new BufferedImage(60, 60, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D graphics = image.createGraphics();
+		Cursor.drawHighlight(graphics, new Rectangle(28, 25, 4, 10));
+		graphics.dispose();
+		Assert.assertNotEquals(0, image.getRGB(30, 30));
+		Assert.assertNotEquals(0, image.getRGB(20, 30));
+		Assert.assertEquals(0, image.getRGB(13, 30));
+		Assert.assertEquals(0, image.getRGB(47, 30));
 	}
 
 	@Test
-	public void markerRespectsClipAndPreservesGraphicsState() {
-		final BufferedImage image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
+	public void highlightRespectsClipAndPreservesGraphicsState() {
+		final BufferedImage image = new BufferedImage(60, 60, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D graphics = image.createGraphics();
 		graphics.setColor(Color.RED);
-		graphics.fillRect(0, 0, 20, 20);
-		graphics.setClip(6, 6, 2, 2);
-		Cursor.drawMarker(graphics, new Rectangle(5, 5, 5, 9));
+		graphics.setClip(30, 30, 2, 2);
+		Cursor.drawHighlight(graphics, new Rectangle(28, 25, 4, 10));
 		Assert.assertEquals(Color.RED, graphics.getColor());
-		Assert.assertEquals(new Rectangle(6, 6, 2, 2), graphics.getClipBounds());
+		Assert.assertEquals(new Rectangle(30, 30, 2, 2), graphics.getClipBounds());
 		graphics.dispose();
-		Assert.assertEquals(Color.RED.getRGB(), image.getRGB(5, 5));
-		Assert.assertEquals(Color.WHITE.getRGB(), image.getRGB(6, 6));
-		Assert.assertEquals(Color.BLACK.getRGB(), image.getRGB(7, 7));
+		Assert.assertEquals(0, image.getRGB(29, 30));
+		Assert.assertNotEquals(0, image.getRGB(30, 30));
 	}
 }
