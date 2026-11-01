@@ -2272,3 +2272,14 @@ Reinstate a tick index later **only** as a derived, invalidated cache (built laz
 ### Follow-up: cursor position after backspace
 
 `EditRemoveElement` re-positioned the cursor to the removed element's stale `getPosition()`, which `getClosestPosition` then snapped to whichever neighbour happened to be nearest — off by one for timeless element (barline/time signature) removals, since those don't shift ticks and leave the cursor's old x "empty". It now re-positions to the **successor** (the element immediately right of the removed one, captured before removal) whose position is re-derived after relayout; when nothing was to the right (removed the last element), it falls back to the new last element.
+
+### Performance: insert/remove felt slow
+
+Insert/remove re-layouts the entire score on every keystroke. Two cheap first steps were applied in `ScoreEditor.computePreferredSize`:
+
+- The 3-level nested `invokeLater` chain was flattened into a single `invokeLater` (revalidate/repaint and the cursor callback now run in the same event), removing several EDT hops of added latency.
+- A `LOGGER.info` line times the three layout phases (`build=` `solve=` `sizes=`, in ms) so the bottleneck can be measured in the GUI.
+
+(`StaffGrouping.compute` was checked and is O(staves), so caching it was dropped as negligible.)
+
+Next step, driven by the measurements: if `solve` dominates, pursue incremental relayout (an insert/remove at tick `T` leaves the `< T` prefix invariant and shifts the `≥ T` suffix by a roughly constant amount, so only a local window needs re-solving); if `build` dominates, reduce the per-edit allocation in `buildTimeMap` and the constraint-solver construction.

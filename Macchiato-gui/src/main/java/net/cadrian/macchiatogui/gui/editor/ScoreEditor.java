@@ -708,30 +708,34 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		SwingUtilities.invokeLater(() -> {
-			LOGGER.debug("computePreferredSize");
 			triggerComputePreferredSize.set(false);
+
+			final long t0 = System.nanoTime();
 			final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, viewerMode.get(), zoom);
+			final long t1 = System.nanoTime();
 			final ViewportAnchor anchor = snapshotViewportAnchor();
 			layout.solve(0, 0);
+			final long t2 = System.nanoTime();
 			layout.setSizes(0, 0);
-			SwingUtilities.invokeLater(() -> {
-				revalidate();
-				final Rectangle visible = getVisibleRect();
-				if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
-					final Dimension pref = getPreferredSize();
-					restoreViewport(anchor, pref.width, pref.height);
-				}
-				repaint();
-				SwingUtilities.invokeLater(() -> {
-					computingPreferredSize.set(false);
-					if (triggerComputePreferredSize.get()) {
-						computePreferredSize(run);
-					}
-					if (run != null) {
-						SwingUtilities.invokeLater(run);
-					}
-				});
-			});
+			final long t3 = System.nanoTime();
+			LOGGER.info("layout build={}ms solve={}ms sizes={}ms", (t1 - t0) / 1_000_000.0,
+					(t2 - t1) / 1_000_000.0, (t3 - t2) / 1_000_000.0);
+
+			revalidate();
+			final Rectangle visible = getVisibleRect();
+			if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
+				final Dimension pref = getPreferredSize();
+				restoreViewport(anchor, pref.width, pref.height);
+			}
+			repaint();
+
+			computingPreferredSize.set(false);
+			if (triggerComputePreferredSize.get()) {
+				computePreferredSize(run);
+			}
+			if (run != null) {
+				run.run();
+			}
 		});
 	}
 
