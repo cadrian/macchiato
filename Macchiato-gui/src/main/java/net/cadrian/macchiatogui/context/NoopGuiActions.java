@@ -67,6 +67,22 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public void cursorLeftBar() {
+	}
+
+	@Override
+	public void cursorRightBar() {
+	}
+
+	@Override
+	public void cursorHome() {
+	}
+
+	@Override
+	public void cursorEnd() {
+	}
+
+	@Override
 	public void noteDurationWhole() {
 	}
 

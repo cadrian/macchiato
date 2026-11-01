@@ -199,6 +199,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		@Override
+		public void cursorLeftBar() {
+			cursor.leftBar(zoom);
+		}
+
+		@Override
+		public void cursorRightBar() {
+			cursor.rightBar(zoom);
+		}
+
+		@Override
+		public void cursorHome() {
+			cursor.home(zoom);
+		}
+
+		@Override
+		public void cursorEnd() {
+			cursor.end(zoom);
+		}
+
+		@Override
 		public void noteDurationWhole() {
 			noteDurationButtons.select(NoteDuration.WHOLE);
 		}

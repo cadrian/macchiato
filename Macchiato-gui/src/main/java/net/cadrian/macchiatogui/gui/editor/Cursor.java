@@ -31,6 +31,7 @@ import javax.swing.Timer;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 
 class Cursor {
@@ -46,6 +47,7 @@ class Cursor {
 	private boolean highlighted;
 	private volatile StaffEditor staff = null;
 	private volatile double position = 0;
+	private volatile BarElement barAnchor;
 	private volatile int pos = 0;
 
 	private final Rectangle currentBounds = new Rectangle();
@@ -88,19 +90,26 @@ class Cursor {
 	}
 
 	public double getPosition() {
-		return position;
+		final BarElement anchor = barAnchor;
+		return anchor == null ? position : staff.getNextPosition(anchor.getPosition());
 	}
 
 	void setPosition(final StaffEditor staff, final double position, final double zoom) {
+		setPosition(staff, position, zoom, null);
+	}
+
+	private void setPosition(final StaffEditor staff, final double position, final double zoom,
+			final BarElement anchor) {
 		if (!SwingUtilities.isEventDispatchThread()) {
-			SwingUtilities.invokeLater(() -> setPosition(staff, position, zoom));
+			SwingUtilities.invokeLater(() -> setPosition(staff, position, zoom, anchor));
 			return;
 		}
 
 		final double newPosition = staff == null ? 0 : staff.getClosestPosition(position);
-		if (this.staff != staff || this.position != newPosition) {
+		if (this.staff != staff || this.position != newPosition || barAnchor != anchor) {
 			this.staff = staff;
 			this.position = newPosition;
+			barAnchor = anchor;
 			repaintVisible(zoom);
 		}
 	}
@@ -172,18 +181,19 @@ class Cursor {
 	}
 
 	private Rectangle computeBounds(final double zoom) {
-		final double cursorX = staff == null ? 0 : staff.getClosestPosition(position);
 		final double cursorY = staff == null ? 0 : staff.getStaffBottomY();
-
-		final int posx = (int) (cursorX + .5);
 		final int posy = (int) (cursorY - .5 - EditorUtils.getPosition(pos + 4, musicFont, zoom));
 
 		final Font font = musicFont.getFont(zoom);
 		final double staffSpace = font.getSize2D() / 4.0;
 		final int height = Math.max(1, (int) Math.round(staffSpace));
 		final int width = Math.max(2, (int) Math.round(height / 3.0));
+		final BarElement anchor = barAnchor;
+		final int left = anchor == null
+				? (int) ((staff == null ? 0 : staff.getClosestPosition(position)) + .5) - width / 2
+				: (int) Math.ceil(staff.getX() + anchor.getPosition() + anchor.getWidth()) + 1;
 
-		return new Rectangle(posx - width / 2, posy - height / 2, width, height);
+		return new Rectangle(left, posy - height / 2, width, height);
 	}
 
 	static boolean scrollViewportEarly(final JComponent editor, final Rectangle oldBounds, final Rectangle newBounds) {
@@ -263,10 +273,57 @@ class Cursor {
 	}
 
 	public void left(final double zoom) {
-		setPosition(staff, staff.getPreviousPosition(position), zoom);
+		setPosition(staff, staff.getPreviousPosition(getPosition()), zoom);
 	}
 
 	public void right(final double zoom) {
-		setPosition(staff, staff.getNextPosition(position), zoom);
+		setPosition(staff, staff.getNextPosition(getPosition()), zoom);
+	}
+
+	public void leftBar(final double zoom) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> leftBar(zoom));
+			return;
+		}
+		final double currentPosition = getPosition();
+		final BarElement currentBar = barAnchor == null ? barBefore(currentPosition) : null;
+		final double target = currentBar == null ? staff.getPreviousBarPosition(currentPosition) : currentPosition;
+		setPosition(staff, target, zoom, currentBar == null ? barBefore(target) : currentBar);
+	}
+
+	private BarElement barBefore(final double target) {
+		final double previousPosition = staff.getPreviousPosition(target);
+		for (final BarElement bar : staff.getBars()) {
+			if (bar.getPosition() == previousPosition && previousPosition < target) {
+				return bar;
+			}
+		}
+		return null;
+	}
+
+	public void rightBar(final double zoom) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> rightBar(zoom));
+			return;
+		}
+		final double currentPosition = getPosition();
+		for (final BarElement bar : staff.getBars()) {
+			if (bar != barAnchor && (bar.getPosition() > currentPosition
+					|| barAnchor != null && bar.getPosition() == currentPosition)) {
+				setPosition(staff, staff.getNextPosition(bar.getPosition()), zoom, bar);
+				return;
+			}
+		}
+		if (barAnchor == null) {
+			setPosition(staff, staff.getEndPosition(), zoom);
+		}
+	}
+
+	public void home(final double zoom) {
+		setPosition(staff, staff.getStartPosition(), zoom);
+	}
+
+	public void end(final double zoom) {
+		setPosition(staff, staff.getEndPosition(), zoom);
 	}
 }

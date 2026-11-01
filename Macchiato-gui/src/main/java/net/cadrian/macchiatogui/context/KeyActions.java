@@ -31,6 +31,14 @@ public interface KeyActions extends Actions {
 
 	void cursorRight();
 
+	void cursorLeftBar();
+
+	void cursorRightBar();
+
+	void cursorHome();
+
+	void cursorEnd();
+
 	void noteDurationWhole();
 
 	void noteDurationHalf();

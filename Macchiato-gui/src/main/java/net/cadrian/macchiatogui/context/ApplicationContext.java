@@ -208,6 +208,10 @@ public class ApplicationContext {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_RIGHT, 0), "cursorRight");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_UP, 0), "cursorUp");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_KP_DOWN, 0), "cursorDown");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.CTRL_DOWN_MASK), "cursorLeftBar");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, InputEvent.CTRL_DOWN_MASK), "cursorRightBar");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_HOME, 0), "cursorHome");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_END, 0), "cursorEnd");
 
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1, 0), "noteDurationWhole");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_2, 0), "noteDurationHalf");
@@ -272,6 +276,34 @@ public class ApplicationContext {
 			@Override
 			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().cursorDown();
+			}
+		});
+
+		actionMap.put("cursorLeftBar", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorLeftBar();
+			}
+		});
+
+		actionMap.put("cursorRightBar", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorRightBar();
+			}
+		});
+
+		actionMap.put("cursorHome", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorHome();
+			}
+		});
+
+		actionMap.put("cursorEnd", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().cursorEnd();
 			}
 		});
 

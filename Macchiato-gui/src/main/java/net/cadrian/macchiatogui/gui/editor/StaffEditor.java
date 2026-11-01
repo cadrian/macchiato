@@ -621,6 +621,58 @@ public class StaffEditor {
 		return result;
 	}
 
+	/**
+	 * The cursor x to jump to for Ctrl+Right: the start of the next measure (or the
+	 * staff end when there is none further right).
+	 */
+	public double getNextBarPosition(final double position) {
+		for (final BarElement bar : getBars()) {
+			if (bar.getPosition() > position) {
+				return getNextPosition(bar.getPosition());
+			}
+		}
+		return getEndPosition();
+	}
+
+	/**
+	 * The cursor x to jump to for Ctrl+Left. Matches NWC: it moves to the start of
+	 * the current measure, except when the cursor is already at that start, in
+	 * which case it moves one full measure back.
+	 */
+	public double getPreviousBarPosition(final double position) {
+		double startBarPosition = -1;
+		for (final BarElement bar : getBars()) {
+			if (bar.getPosition() < position) {
+				startBarPosition = bar.getPosition();
+			}
+		}
+		if (startBarPosition < 0) {
+			return getStartPosition();
+		}
+		final double currentBarStart = getNextPosition(startBarPosition);
+		if (position <= currentBarStart) {
+			// already at the start of the current measure: step one measure back
+			double prevBarPosition = -1;
+			for (final BarElement bar : getBars()) {
+				if (bar.getPosition() < startBarPosition) {
+					prevBarPosition = bar.getPosition();
+				}
+			}
+			return prevBarPosition < 0 ? getStartPosition() : getNextPosition(prevBarPosition);
+		}
+		return currentBarStart;
+	}
+
+	/** The cursor x of the very start of the staff (Home). */
+	public double getStartPosition() {
+		return elements.isEmpty() ? 0 : elements.get(0).getPosition();
+	}
+
+	/** The cursor x of the very end of the staff (End). */
+	public double getEndPosition() {
+		return elements.isEmpty() ? 0 : elements.get(elements.size() - 1).getPosition();
+	}
+
 	@Override
 	public String toString() {
 		return "StaffEditor [id=" + id + ", name=" + name + ", x=" + x + ", y=" + y + ", width=" + width + ", height="

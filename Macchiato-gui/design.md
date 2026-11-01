@@ -2305,3 +2305,17 @@ Three bugs surfaced once chords became editable, all rooted in state that was `f
 1. **`refreshLayout` only cleared `itemsDown`, not `itemsUp`.** Every re-layout accumulated stale noteheads in the up side, so drawing (and the stem-Y range) used ghost noteheads. Both lists are now cleared before the solver runs.
 2. **The stem side/pitch was `final` on `NoteHeadItem`.** `stemPosition` is now mutable (`setStemPosition`), and `PositionedMusicalElement.recomputeStem()` re-derives the side from the noteheads (whole → no stem; explicit UP/DOWN → fixed side; AUTO → the furthest notehead from the middle, matching `NoteEditorBuider.furthestPosition`) and applies it uniformly. It is invoked from `addItem`/`insertItem`/`removeItem`.
 3. **`ChordLayout`'s stem-down voicing was wrong.** For a stem-down chord with a "second" (adjacent pitches), `assignRun` placed the opposite-stem (lowest) notehead at `+noteheadWidth` (right) instead of `-noteheadWidth` (left), and `stemX` used `min(position)` (which then included that opposite notehead). `assignRun` now uses `-noteheadWidth` for stem-down, and `stemX` uses `max(position)` for both sides, so the stem lands on the boundary between the opposite note (left) and the stem-side notes (right). `TestChordLayout.testSecondIntervalStemDown` was updated to assert the corrected left placement.
+
+### Follow-up: bar-level and home/end cursor movement
+
+Added four cursor shortcuts: **Ctrl+Left/Right** jump to the previous/next measure bar (landing just before/after it), and **Home/End** go to the start/end of the staff.
+
+`StaffEditor` gained `getNextBarPosition`/`getPreviousBarPosition` (find the nearest `BarElement` past/before the cursor and return `getNextPosition`/`getPreviousPosition` of its position, falling back to `getEndPosition`/`getStartPosition`) and `getStartPosition`/`getEndPosition`. `Cursor` gained `leftBar`/`rightBar`/`home`/`end`, wired through `KeyActions`, `NoopGuiActions`, `ApplicationContext` (Ctrl+Left/Right, and `VK_HOME`/`VK_END`) and `ScoreEditor.KeyActionsImpl`. `TestCursorBar` covers the jumps and the boundary fallbacks.
+
+## 2026-11-01 - Ctrl+Left bar-side cursor placement
+
+The insertion slot after a bar uses the position of the next element, which can be visibly far from the bar. Ctrl+Left now retains that logical slot while drawing the cursor directly after the bar. A subsequent Ctrl+Left moves to the preceding bar; ordinary horizontal movement and explicit cursor positioning clear the visual anchor. The anchor follows the bar and its successor after layout changes. `TestCursorBar` checks repeated jumps, insertion slots, boundary behavior, and actual cursor rendering. `mvn -pl Macchiato-gui -am -Dtest=TestCursorBar -Dsurefire.failIfNoSpecifiedTests=false test` passes.
+
+## 2026-11-01 - Ctrl+Right bar-side cursor placement
+
+Ctrl+Right now uses the same bar-side visual anchor as Ctrl+Left, including at the closing bar. A subsequent Ctrl+Left therefore moves to the preceding bar rather than returning to the bar just reached. Consecutive Ctrl+Right jumps preserve the anchor and recognize consecutive bars. `TestCursorBar` verifies rendered placement and movement in both directions.
