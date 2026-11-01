@@ -29,6 +29,7 @@ import java.awt.Stroke;
 import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
@@ -340,6 +341,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			@Override
 			public void mousePressed(final MouseEvent e) {
 				requestFocusInWindow();
+				final int modifiers = InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK
+						| InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
+				if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiersEx() & modifiers) == 0 && !viewerMode.get()) {
+					positionCursorFromClick(e.getX(), e.getY());
+				}
 			}
 		});
 
@@ -401,15 +407,51 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	private void setFocusedStaff(final int index) {
+		focusStaff(index);
+		final StaffEditor staff = staves.get(index);
+		cursor.setPos(0, zoom);
+		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
+		repaint();
+	}
+
+	private void focusStaff(final int index) {
 		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
 			staves.get(focusedStaff).setFocused(false);
 		}
 		focusedStaff = index;
+		staves.get(index).setFocused(true);
+	}
+
+	private void positionCursorFromClick(final int x, final int y) {
+		int index = -1;
+		if (focusedStaff >= 0 && focusedStaff < staves.size() && containsStaffY(staves.get(focusedStaff), y)) {
+			index = focusedStaff;
+		} else {
+			for (int staffIndex = 0; staffIndex < staves.size(); staffIndex++) {
+				if (containsStaffY(staves.get(staffIndex), y)) {
+					index = staffIndex;
+					break;
+				}
+			}
+		}
+		if (index < 0) {
+			return;
+		}
 		final StaffEditor staff = staves.get(index);
-		staff.setFocused(true);
-		cursor.setPos(0, zoom);
-		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
-		repaint();
+		if (staff.getElementsCount() == 0) {
+			return;
+		}
+		if (index != focusedStaff) {
+			focusStaff(index);
+			repaint();
+		}
+		final double step = EditorUtils.getPosition(1, staff.getMusicFont(), zoom);
+		final int pos = (int) Math.round((staff.getStaffBottomY() - y) / step - 4);
+		cursor.setFromClick(staff, x - staff.getX(), pos, zoom);
+	}
+
+	private static boolean containsStaffY(final StaffEditor staff, final int y) {
+		return y >= staff.getY() && y < staff.getY() + staff.getHeight();
 	}
 
 	@Override

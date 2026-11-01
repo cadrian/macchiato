@@ -2319,3 +2319,7 @@ The insertion slot after a bar uses the position of the next element, which can 
 ## 2026-11-01 - Ctrl+Right bar-side cursor placement
 
 Ctrl+Right now uses the same bar-side visual anchor as Ctrl+Left, including at the closing bar. A subsequent Ctrl+Left therefore moves to the preceding bar rather than returning to the bar just reached. Consecutive Ctrl+Right jumps preserve the anchor and recognize consecutive bars. `TestCursorBar` verifies rendered placement and movement in both directions.
+
+## 2026-11-01 - Mouse cursor placement
+
+An unmodified left click in edit mode selects the staff under the pointer and snaps the cursor to the nearest insertion position and staff pitch. Layered staff overlap keeps the focused staff when possible; clicks outside staff bounds leave the cursor unchanged. The cursor uses staff-local horizontal positions and displays at the corresponding component coordinate. Mouse positioning clears any bar anchor, makes the cursor visible, and avoids keyboard-style viewport jumps. `TestCursorMouse` covers staff selection, snapping, pitch, note insertion, ignored clicks, viewport stability and bar-anchor clearing. `mvn -pl Macchiato-gui -am test`: 209 tests passed.

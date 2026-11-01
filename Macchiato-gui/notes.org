@@ -58,9 +58,9 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - [-] Edit mode
   - [X] Cursor movements
   - [X] Add note
-  - [ ] Remove note
-  - [ ] Add chord
-  - [ ] Remove chord
+  - [X] Remove note
+  - [X] Add chord
+  - [X] Remove chord
   - [ ] Save
   - [ ] Add staff
   - [ ] Remove staff
@@ -105,3 +105,8 @@ These will impact the file format, hindering NWC compatibility
 * Agent scrapbook
 
 Plan for edit cursor movements: currently the scrore moves when the cursor gets out of screen. That's annoying when editing big scores. I'd like the score to jump earlier: jump when reaching the last third of the screen, and in that case, position the cursor so that it is at the first third of the screen (and mirror the rules when moving the cursor backwards)
+
+
+
+insert/remove time should not depend on if the event happens at the beginning or the end of the score.
+Consider doing only the minimal work; layout the "visible" part for only the modified staff, then defer the rest to a threaded worker?

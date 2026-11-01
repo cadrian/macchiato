@@ -114,7 +114,19 @@ class Cursor {
 		}
 	}
 
+	void setFromClick(final StaffEditor staff, final double position, final int pos, final double zoom) {
+		this.staff = staff;
+		this.position = staff.getClosestPosition(position);
+		this.pos = pos;
+		barAnchor = null;
+		repaintVisible(zoom, false);
+	}
+
 	public void repaintVisible(final double zoom) {
+		repaintVisible(zoom, true);
+	}
+
+	private void repaintVisible(final double zoom, final boolean scroll) {
 		visible = true;
 		blinkTimer.restart();
 
@@ -126,7 +138,7 @@ class Cursor {
 		currentBounds.setBounds(newBounds);
 
 		// 1. Ensure viewport is adjusted BEFORE issuing repaint requests
-		if (scrollViewportEarly(scoreEditor, oldBounds, newBounds) && !viewerMode.get()) {
+		if (scroll && scrollViewportEarly(scoreEditor, oldBounds, newBounds) && !viewerMode.get()) {
 			highlighted = true;
 			highlightTimer.restart();
 		}
@@ -190,7 +202,7 @@ class Cursor {
 		final int width = Math.max(2, (int) Math.round(height / 3.0));
 		final BarElement anchor = barAnchor;
 		final int left = anchor == null
-				? (int) ((staff == null ? 0 : staff.getClosestPosition(position)) + .5) - width / 2
+				? (int) ((staff == null ? 0 : staff.getX() + staff.getClosestPosition(position)) + .5) - width / 2
 				: (int) Math.ceil(staff.getX() + anchor.getPosition() + anchor.getWidth()) + 1;
 
 		return new Rectangle(left, posy - height / 2, width, height);
