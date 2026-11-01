@@ -566,12 +566,7 @@ public class StaffEditor {
 		} else {
 			final int insertIndex = -index - 1;
 			if (insertIndex == 0) {
-				final double p2 = elements.get(insertIndex).getPosition();
-				if (position <= p2 - position) {
-					result = 0;
-				} else {
-					result = p2;
-				}
+				result = elements.get(insertIndex).getPosition();
 			} else {
 				final double p1 = elements.get(insertIndex - 1).getPosition();
 				final double p2 = insertIndex < elements.size() ? elements.get(insertIndex).getPosition()
@@ -617,7 +612,7 @@ public class StaffEditor {
 		if (index < 0) {
 			final int insertIndex = -index - 1;
 			if (insertIndex == 0) {
-				result = 0;
+				result = elements.get(0).getPosition();
 			} else {
 				assert insertIndex == elements.size();
 				result = elements.get(insertIndex - 1).getPosition();
@@ -625,7 +620,7 @@ public class StaffEditor {
 		} else if (index > 0) {
 			result = elements.get(index - 1).getPosition();
 		} else {
-			result = 0;
+			result = elements.get(0).getPosition();
 		}
 		return result;
 	}
@@ -826,24 +821,35 @@ public class StaffEditor {
 		// 1. move all next elements to new positions
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
 		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
-		final int insertIndex;
-		final long tick;
-		if (index >= 0) {
-			for (int i = elements.size(); i-- > index;) {
-				final MusicalElement element = elements.get(i);
-				final long startTime = element.getStartTime();
-				final long newStartTime = startTime + noteDuration.tick;
-				element.setStartTime(newStartTime);
-				final List<MusicalElement> e = timedElements.remove(startTime);
-				if (e != null) {
-					timedElements.put(newStartTime, e);
-				}
+		int insertIndex = index >= 0 ? index : -index - 1;
+
+		// Anchor the staff header on the left: the synthetic start bar followed by
+		// the initial clef, key signature and time signature (the leading timeless
+		// elements, all at tick 0). They must never be shifted nor have a note
+		// inserted before them. Later time signatures and barlines are measure
+		// markers, not part of this header: they shift together with the notes of
+		// their measure, as required when inserting a bar.
+		int headerCount = 0;
+		while (headerCount < elements.size() && elements.get(headerCount).isTimeless()) {
+			headerCount++;
+		}
+		if (insertIndex < headerCount) {
+			insertIndex = headerCount;
+		}
+
+		// The new note takes the start time of the element currently at the
+		// insertion slot (appending at the end otherwise), and every later element
+		// is shifted to make room.
+		final long tick = insertIndex < elements.size() ? elements.get(insertIndex).getStartTime() : getEndTick();
+		for (int i = insertIndex; i < elements.size(); i++) {
+			final MusicalElement element = elements.get(i);
+			final long startTime = element.getStartTime();
+			final long newStartTime = startTime + noteDuration.tick;
+			element.setStartTime(newStartTime);
+			final List<MusicalElement> e = timedElements.remove(startTime);
+			if (e != null) {
+				timedElements.put(newStartTime, e);
 			}
-			insertIndex = index;
-			tick = elements.get(index + 1).getStartTime();
-		} else {
-			insertIndex = -index - 1;
-			tick = 0;
 		}
 
 		// 2. insert the new note
@@ -861,6 +867,18 @@ public class StaffEditor {
 		invalidateClefKeyCache();
 
 		return newNote;
+	}
+
+	/**
+	 * End tick of the staff, i.e. the start time of the last element plus its
+	 * duration (the closing bar's start time for a well-formed staff).
+	 */
+	private long getEndTick() {
+		long result = 0;
+		for (final MusicalElement element : elements) {
+			result = Math.max(result, element.getStartTime() + element.getDuration());
+		}
+		return result;
 	}
 
 	/**
