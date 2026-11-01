@@ -19,7 +19,10 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.RestItem;
+import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
@@ -40,7 +43,7 @@ public class TestCursorMouse {
 			click(editor, clickX, clickY, MouseEvent.BUTTON1, 0);
 			Assert.assertTrue(second.isFocused());
 			Assert.assertFalse(first.isFocused());
-			Assert.assertEquals(second.getClosestPosition(clickX - second.getX()), cursor.getPosition(), 0.001);
+			Assert.assertEquals(second.getClosestCursorPosition(clickX - second.getX(), editor.getZoom()), cursor.getPosition(), 0.001);
 			Assert.assertEquals(3, cursor.getPos());
 
 			final int firstX = (int) Math.round(first.getElement(2).getPosition());
@@ -49,7 +52,7 @@ public class TestCursorMouse {
 			click(editor, firstX, firstY, MouseEvent.BUTTON1, 0);
 			Assert.assertTrue(first.isFocused());
 			Assert.assertFalse(second.isFocused());
-			Assert.assertEquals(first.getClosestPosition(firstX - first.getX()), cursor.getPosition(), 0.001);
+			Assert.assertEquals(first.getClosestCursorPosition(firstX - first.getX(), editor.getZoom()), cursor.getPosition(), 0.001);
 			Assert.assertEquals(-2, cursor.getPos());
 
 			click(editor, clickX, clickY, MouseEvent.BUTTON3, 0);
@@ -70,7 +73,7 @@ public class TestCursorMouse {
 			final double zoom = editor.getZoom();
 			cursor.setPosition(staff, staff.getElement(2).getPosition(), zoom);
 			cursor.rightBar(zoom);
-			final int x = (int) Math.round(staff.getElement(4).getPosition());
+			final int x = (int) Math.ceil(staff.getCursorDisplayPosition(staff.getElement(4).getPosition(), zoom)) + 1;
 			final int y = (int) Math.round(staff.getStaffBottomY());
 			final JViewport viewport = new JViewport();
 			viewport.setView(editor);
@@ -80,9 +83,9 @@ public class TestCursorMouse {
 			final Point before = viewport.getViewPosition();
 			click(editor, x, y, MouseEvent.BUTTON1, 0);
 			Assert.assertEquals(before, viewport.getViewPosition());
-			Assert.assertEquals(staff.getClosestPosition(x), cursor.getPosition(), 0.001);
-			cursor.leftBar(zoom);
 			Assert.assertEquals(staff.getElement(4).getPosition(), cursor.getPosition(), 0.001);
+			cursor.leftBar(zoom);
+			Assert.assertEquals(staff.getElement(1).getPosition(), cursor.getPosition(), 0.001);
 		});
 	}
 
@@ -94,7 +97,7 @@ public class TestCursorMouse {
 			final StaffEditor staff = editor.getStaves().get(1);
 			staff.setX(40);
 			final MusicalElement successor = staff.getElement(3);
-			final int x = (int) Math.round(staff.getX() + successor.getPosition());
+			final int x = (int) Math.ceil(staff.getX() + staff.getCursorDisplayPosition(successor.getPosition(), editor.getZoom())) + 1;
 			final int y = (int) Math.round(staff.getStaffBottomY()
 					- EditorUtils.getPosition(9, staff.getMusicFont(), editor.getZoom()));
 			click(editor, x, y, MouseEvent.BUTTON1, 0);
@@ -111,6 +114,58 @@ public class TestCursorMouse {
 			final PositionedMusicalElement inserted = (PositionedMusicalElement) staff.getElement(3);
 			Assert.assertTrue(inserted.hasNoteHeadAt(5));
 		});
+	}
+
+	@Test
+	public void cursorAndMouseUseTheRightEdgeOfThePreviousNote() throws Exception {
+		final ScoreEditor editor = build();
+		final Cursor cursor = cursor(editor);
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(1);
+			final double zoom = editor.getZoom();
+			final PositionedMusicalElement previous = (PositionedMusicalElement) staff.getElement(2);
+			final double successor = staff.getElement(3).getPosition();
+			final double noteRight = previous.getPosition() + previous.getNoteHeads().get(0).getPositionX()
+					+ previous.getNoteHeads().get(0).getNoteheadWidth(zoom);
+			final int x = (int) Math.ceil(staff.getX() + noteRight) + 1;
+			final int y = (int) Math.round(staff.getStaffBottomY() - EditorUtils.getPosition(4, staff.getMusicFont(), zoom));
+			cursor.setPosition(staff, successor, zoom);
+			final BufferedImage image = new BufferedImage(600, 300, BufferedImage.TYPE_INT_RGB);
+			final Graphics2D graphics = image.createGraphics();
+			graphics.setColor(Color.WHITE);
+			graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+			cursor.draw(graphics, zoom);
+			graphics.dispose();
+			Assert.assertNotEquals(Color.WHITE.getRGB(), image.getRGB(x, y));
+			click(editor, x, y, MouseEvent.BUTTON1, 0);
+			Assert.assertEquals(successor, cursor.getPosition(), 0.001);
+			staff.enterNote(cursor, NoteDuration.QUARTER, null, zoom);
+			Assert.assertEquals(successor, staff.getElement(4).getPosition(), 0.001);
+		});
+	}
+
+	@Test
+	public void noteAndRestEdgesExcludeRhythmicSpacing() {
+		final ApplicationContext context = new ApplicationContext();
+		final double zoom = 35;
+		final Duration duration = new Duration();
+		duration.setDuration(NoteDuration.WHOLE);
+		final NoteHeadItem note = new NoteHeadItem(context, 0, duration, null, false, null, null);
+		final PositionedMusicalElement chord = new PositionedMusicalElement(0, context, null, null, null, true, 0);
+		chord.addItem(note);
+		chord.setPosition(100);
+		final double chordRight = chord.getCursorRightEdge(zoom);
+		Assert.assertEquals(100 + note.getPositionX() + note.getNoteheadWidth(zoom), chordRight, 0.001);
+		Assert.assertTrue(chord.getCursorRightEdge(zoom) < 100 + chord.getPreferredWidth(false, zoom));
+
+		final Duration restDuration = new Duration();
+		restDuration.setDuration(NoteDuration.QUARTER);
+		final RestItem rest = new RestItem(context, 0, restDuration, null);
+		final PositionedMusicalElement restElement = new PositionedMusicalElement(0, context, null, null, null, true, 0);
+		restElement.addItem(rest);
+		restElement.setPosition(200);
+		Assert.assertEquals(200 + rest.getStemPositionX(zoom), restElement.getCursorRightEdge(zoom), 0.001);
+		Assert.assertTrue(restElement.getCursorRightEdge(zoom) < 200 + restElement.getPreferredWidth(false, zoom));
 	}
 
 	@Test

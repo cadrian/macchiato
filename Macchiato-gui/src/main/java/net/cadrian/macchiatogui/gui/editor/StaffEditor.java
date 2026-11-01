@@ -577,6 +577,37 @@ public class StaffEditor {
 		return result;
 	}
 
+	double getCursorDisplayPosition(final double position, final double zoom) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertionIndex = index >= 0 ? index : -index - 1;
+		if (insertionIndex == 0) {
+			return elements.get(0).getPosition();
+		}
+		return cursorRightEdge(elements.get(insertionIndex - 1), zoom);
+	}
+
+	private double cursorRightEdge(final MusicalElement element, final double zoom) {
+		return element instanceof final PositionedMusicalElement note ? note.getCursorRightEdge(zoom)
+				: element.getPosition() + element.getPreferredWidth(false, zoom);
+	}
+
+	double getClosestCursorPosition(final double position, final double zoom) {
+		double result = elements.get(0).getPosition();
+		double distance = Math.abs(position - getCursorDisplayPosition(result, zoom));
+		for (int index = 1; index < elements.size(); index++) {
+			final double candidate = elements.get(index).getPosition();
+			final double candidateDistance = Math.abs(position - cursorRightEdge(elements.get(index - 1), zoom));
+			if (candidateDistance < distance) {
+				result = candidate;
+				distance = candidateDistance;
+			}
+		}
+		final double last = getNextPosition(elements.get(elements.size() - 1).getPosition());
+		final double lastDistance = Math.abs(position - getCursorDisplayPosition(last, zoom));
+		return lastDistance < distance ? last : result;
+	}
+
 	public double getNextPosition(final double position) {
 		final double result;
 		final double closestPosition = getClosestPosition(position);

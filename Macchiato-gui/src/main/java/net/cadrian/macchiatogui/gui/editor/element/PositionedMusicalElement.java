@@ -287,6 +287,17 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return result + solverExtraNoteSpace;
 	}
 
+	public double getCursorRightEdge(final double zoom) {
+		refreshLayout(zoom);
+		double right = 0;
+		for (final PositionedMusicalItem item : items) {
+			final double itemZoom = item instanceof final NoteHeadItem note && note.isGrace()
+					? zoom * NoteHeadItem.GRACE_SCALE : zoom;
+			right = Math.max(right, item.getWidth(zoom) - EditorUtils.getDurationWidth(item.getDuration(), itemZoom));
+		}
+		return getPosition() + solverExtraNoteSpace + right;
+	}
+
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {

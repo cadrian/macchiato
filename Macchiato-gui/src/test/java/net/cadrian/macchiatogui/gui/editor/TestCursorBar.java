@@ -84,11 +84,10 @@ public class TestCursorBar {
 			Assert.assertEquals(clef, cursor.getPosition(), 0.001);
 			assertCursorBesideBar(cursor, staff, 0, editor[0].getZoom());
 			cursor.setPosition(staff, noteC, editor[0].getZoom());
-			cursor.leftBar(editor[0].getZoom());
-			Assert.assertEquals(noteC, cursor.getPosition(), 0.001);
 			assertCursorBesideBar(cursor, staff, 6, editor[0].getZoom());
 			cursor.leftBar(editor[0].getZoom());
 			Assert.assertEquals(timeSignature, cursor.getPosition(), 0.001);
+			assertCursorBesideBar(cursor, staff, 3, editor[0].getZoom());
 			cursor.right(editor[0].getZoom());
 			Assert.assertEquals(noteB, cursor.getPosition(), 0.001);
 			cursor.leftBar(editor[0].getZoom());
@@ -104,6 +103,10 @@ public class TestCursorBar {
 			cursor.leftBar(editor[0].getZoom());
 			Assert.assertEquals(start, cursor.getPosition(), 0.001);
 
+			cursor.setPosition(staff, firstBar, editor[0].getZoom());
+			cursor.rightBar(editor[0].getZoom());
+			Assert.assertEquals(timeSignature, cursor.getPosition(), 0.001);
+			assertCursorBesideBar(cursor, staff, 3, editor[0].getZoom());
 			cursor.setPosition(staff, noteA, editor[0].getZoom());
 			cursor.rightBar(editor[0].getZoom());
 			Assert.assertEquals(timeSignature, cursor.getPosition(), 0.001);
@@ -184,7 +187,7 @@ public class TestCursorBar {
 				}
 			}
 		}
-		final double barRight = staff.getX() + bar.getPosition() + bar.getWidth();
+		final double barRight = staff.getX() + bar.getPosition() + bar.getPreferredWidth(false, zoom);
 		Assert.assertTrue("cursor overlaps the bar", left >= Math.floor(barRight));
 		Assert.assertTrue("cursor is not immediately after the bar", right <= Math.ceil(barRight) + 6);
 	}

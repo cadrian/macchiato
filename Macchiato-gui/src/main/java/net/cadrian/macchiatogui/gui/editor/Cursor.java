@@ -116,7 +116,7 @@ class Cursor {
 
 	void setFromClick(final StaffEditor staff, final double position, final int pos, final double zoom) {
 		this.staff = staff;
-		this.position = staff.getClosestPosition(position);
+		this.position = staff.getClosestCursorPosition(position, zoom);
 		this.pos = pos;
 		barAnchor = null;
 		repaintVisible(zoom, false);
@@ -201,9 +201,17 @@ class Cursor {
 		final int height = Math.max(1, (int) Math.round(staffSpace));
 		final int width = Math.max(2, (int) Math.round(height / 3.0));
 		final BarElement anchor = barAnchor;
-		final int left = anchor == null
-				? (int) ((staff == null ? 0 : staff.getX() + staff.getClosestPosition(position)) + .5) - width / 2
-				: (int) Math.ceil(staff.getX() + anchor.getPosition() + anchor.getWidth()) + 1;
+		final int left;
+		if (staff == null) {
+			left = -width / 2;
+		} else if (anchor != null) {
+			left = (int) Math.ceil(staff.getX() + anchor.getPosition() + anchor.getPreferredWidth(false, zoom)) + 1;
+		} else if (position <= staff.getStartPosition()) {
+			left = (int) Math.round(staff.getX() + staff.getStartPosition()) - width / 2;
+		} else {
+			left = (int) Math.ceil(staff.getX()
+					+ staff.getCursorDisplayPosition(staff.getClosestPosition(getPosition()), zoom)) + 1;
+		}
 
 		return new Rectangle(left, posy - height / 2, width, height);
 	}
@@ -297,10 +305,8 @@ class Cursor {
 			SwingUtilities.invokeLater(() -> leftBar(zoom));
 			return;
 		}
-		final double currentPosition = getPosition();
-		final BarElement currentBar = barAnchor == null ? barBefore(currentPosition) : null;
-		final double target = currentBar == null ? staff.getPreviousBarPosition(currentPosition) : currentPosition;
-		setPosition(staff, target, zoom, currentBar == null ? barBefore(target) : currentBar);
+		final double target = staff.getPreviousBarPosition(getPosition());
+		setPosition(staff, target, zoom, barBefore(target));
 	}
 
 	private BarElement barBefore(final double target) {
@@ -321,7 +327,8 @@ class Cursor {
 		final double currentPosition = getPosition();
 		for (final BarElement bar : staff.getBars()) {
 			if (bar != barAnchor && (bar.getPosition() > currentPosition
-					|| barAnchor != null && bar.getPosition() == currentPosition)) {
+					|| bar.getPosition() == currentPosition && (barAnchor != null
+							|| currentPosition > staff.getStartPosition()))) {
 				setPosition(staff, staff.getNextPosition(bar.getPosition()), zoom, bar);
 				return;
 			}
