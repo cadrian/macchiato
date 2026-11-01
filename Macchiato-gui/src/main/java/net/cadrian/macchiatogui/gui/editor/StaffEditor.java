@@ -847,46 +847,25 @@ public class StaffEditor {
 	}
 
 	/**
-	 * Anchor the staff header on the left: the synthetic start bar followed by
-	 * the initial clef, key signature and time signature (the leading timeless
-	 * elements, all at tick 0). They must never be shifted nor have an element
-	 * inserted before them. Later time signatures and barlines are measure
-	 * markers, not part of this header: they shift together with the notes of
-	 * their measure, as required when inserting a bar.
-	 */
-	private int getHeaderCount() {
-		int headerCount = 0;
-		while (headerCount < elements.size() && elements.get(headerCount).isTimeless()) {
-			headerCount++;
-		}
-		return headerCount;
-	}
-
-	/**
 	 * The insertion slot for the given cursor x position: the index before which
-	 * a new element must be inserted, always after the anchored header.
+	 * a new element is inserted — the cursor's slot, clamped only to stay to the
+	 * right of the synthetic start bar (element 0). There is no "header" barrier:
+	 * NWC inserts at the cursor wherever it is (before a clef/key/time signature
+	 * included) and leaves musical correctness to the composer.
 	 */
 	private int getInsertionIndex(final double position) {
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
 		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
-		int insertIndex = index >= 0 ? index : -index - 1;
-		final int headerCount = getHeaderCount();
-		if (insertIndex < headerCount) {
-			insertIndex = headerCount;
-		}
-		return insertIndex;
+		final int insertIndex = index >= 0 ? index : -index - 1;
+		return Math.max(1, insertIndex);
 	}
 
 	/**
 	 * Remove the element immediately to the left of the cursor (the element just
 	 * before the cursor's position), returning an undoable edit, or {@code null}
 	 * when nothing removable lies to the left (the cursor is at the very start or
-	 * only the synthetic start bar is to its left).
-	 *
-	 * <p>The insertion index is <em>not</em> clamped to the header here: while a
-	 * note can never be inserted before the anchored header, the header's own
-	 * elements (clef, key signature, time signature) are still removable. Only the
-	 * synthetic start bar (element 0) is protected from deletion.
+	 * only the synthetic start bar is to its left). Only the synthetic start bar
+	 * (element 0) is protected from deletion.
 	 */
 	UndoableEdit removeLeftElement(final Cursor cursor, final double zoom) {
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, cursor.getPosition());

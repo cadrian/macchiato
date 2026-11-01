@@ -2254,3 +2254,9 @@ A freeze was also reported. Two root causes were fixed:
 2. `ScoreLayout.solve` had an uncapped outer `do/while` loop (only the inner solvers were capped at 200). It now bails out after `nt + 1` outer iterations with a warning, so a non-converging constraint set can no longer spin forever.
 
 `TestNoteRemove` gained a time-signature removal case. `mvn -pl Macchiato-gui test`: 198 tests passed.
+
+### Correction: insert at the cursor, not after a "header"
+
+The earlier note-insertion section modelled the staff as having an anchored *header* (start bar + clef + key/time signature) that a note could never precede. That is wrong versus NWC: **NWC inserts at the cursor, period**, and leaves musical correctness to the composer — the tool does not forbid inserting a note before a clef/key/time signature.
+
+`getInsertionIndex` therefore no longer clamps to the leading timeless elements. It now returns the cursor's slot clamped only to stay right of the synthetic start bar (`Math.max(1, insertIndex)`) — the start bar is the single structural left edge; the clef, key signature and time signature are ordinary elements that an inserted note may precede (and shift). `getHeaderCount()` is removed. `TestNoteInsert` now asserts the note lands right after the start bar (before the clef) and that a note can be inserted directly before a time signature.

@@ -20,7 +20,7 @@ import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 public class TestNoteInsert {
 
 	@Test
-	public void noteInsertedAtLeftStaysAfterHeader() throws Exception {
+	public void noteInsertedAtLeftGoesAfterStartBar() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
 		SwingUtilities.invokeAndWait(() -> {
@@ -30,17 +30,20 @@ public class TestNoteInsert {
 
 			staff.insertNewNote(0f, staff.getClosestPosition(0), NoteDuration.QUARTER, Accidental.NATURAL);
 
-			// start bar still first, unchanged; note lands after the header at tick 0
+			// insert at cursor: only the synthetic start bar anchors the left edge, and
+			// the new note sits right after it (before the clef), at tick 0
 			Assert.assertEquals("BarElement", staff.getElement(0).getClass().getSimpleName());
 			Assert.assertEquals(startBarTick, staff.getElement(0).getStartTime());
-			Assert.assertEquals(0L, staff.getElement(2).getStartTime());
+			Assert.assertEquals("PositionedMusicalElement",
+					staff.getElement(1).getClass().getSimpleName());
+			Assert.assertEquals(0L, staff.getElement(1).getStartTime());
 			// closing bar shifted by one quarter note
 			Assert.assertEquals(closingBarTick + NoteDuration.QUARTER.tick, lastTick(staff));
 		});
 	}
 
 	@Test
-	public void initialTimeSignatureStaysAnchored() throws Exception {
+	public void noteCanBeInsertedBeforeTimeSignature() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Key|Signature:C\n"
 				+ "|TimeSig|Signature:4/4\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
 		SwingUtilities.invokeAndWait(() -> {
@@ -49,15 +52,15 @@ public class TestNoteInsert {
 			final int timesigIndex = indexOf(staff, timesig);
 			final long timesigTick = timesig.getStartTime();
 
-			staff.insertNewNote(0f, staff.getClosestPosition(0), NoteDuration.QUARTER, Accidental.NATURAL);
+			// insert at the time signature's own position: NWC inserts at the cursor
+			// and does not impose a "notes after the time signature" header. The note
+			// lands before it, shifting the time signature to the right.
+			staff.insertNewNote(0f, timesig.getPosition(), NoteDuration.QUARTER, Accidental.NATURAL);
 
-			// the initial time signature is part of the anchored header: it did not
-			// move, and the new note sits after it at the same tick (measure start)
-			Assert.assertEquals(timesigIndex, indexOf(staff, timesig));
-			Assert.assertEquals(timesigTick, staff.getElement(timesigIndex).getStartTime());
-			Assert.assertEquals(0L, staff.getElement(timesigIndex + 1).getStartTime());
 			Assert.assertEquals("PositionedMusicalElement",
-					staff.getElement(timesigIndex + 1).getClass().getSimpleName());
+					staff.getElement(timesigIndex).getClass().getSimpleName());
+			Assert.assertEquals(timesigTick + NoteDuration.QUARTER.tick,
+					staff.getElement(timesigIndex + 1).getStartTime());
 		});
 	}
 
