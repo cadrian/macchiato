@@ -758,11 +758,67 @@ public class StaffEditor {
 		return result;
 	}
 
-	UndoableEdit enterChord(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
-			final double zoom) {
-		final EditAddChord result = new EditAddChord(this, cursor, duration, accidental, zoom);
+	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom) {
+		final PositionedMusicalElement chord = chordAtLeft(cursor);
+		if (chord == null || chord.hasNoteHeadAt(cursor.getPos())) {
+			return null;
+		}
+		final NoteHeadItem noteHead = new NoteHeadItem(context, cursor.getPos(), copyDuration(chord), accidental,
+				false, null, null, false);
+		final EditAddChordNote result = new EditAddChordNote(this, chord, noteHead);
 		result.execute();
 		return result;
+	}
+
+	UndoableEdit removeChordNote(final Cursor cursor, final double zoom) {
+		final PositionedMusicalElement chord = chordAtLeft(cursor);
+		if (chord == null || chord.getNoteHeads().size() <= 1) {
+			return null;
+		}
+		final NoteHeadItem noteHead = chord.getNoteHeadAt(cursor.getPos());
+		if (noteHead == null) {
+			return null;
+		}
+		final int index = chord.getNoteHeads().indexOf(noteHead);
+		final EditRemoveChordNote result = new EditRemoveChordNote(this, chord, noteHead, index);
+		result.execute();
+		return result;
+	}
+
+	/**
+	 * The note/chord element immediately to the left of the cursor, or
+	 * {@code null} if there is none or it is not a chord (e.g. a rest, barline or
+	 * clef).
+	 */
+	private PositionedMusicalElement chordAtLeft(final Cursor cursor) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, cursor.getPosition());
+		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
+		final int index = insertIndex - 1;
+		if (index < 0) {
+			return null;
+		}
+		final MusicalElement element = elements.get(index);
+		if (element instanceof final PositionedMusicalElement chord && !chord.isRest()
+				&& !chord.getNoteHeads().isEmpty()) {
+			return chord;
+		}
+		return null;
+	}
+
+	/**
+	 * A fresh copy of the chord's duration (note value + dots + tuplet), so the new
+	 * notehead shares the chord's duration but not its mutable {@code Duration}
+	 * reference.
+	 */
+	private Duration copyDuration(final PositionedMusicalElement chord) {
+		final Duration source = chord.getNoteHeads().get(0).getItemDuration();
+		final Duration copy = new Duration();
+		copy.setDuration(source.getDuration());
+		copy.setDotted(source.getDotted());
+		copy.setTupletDivisor(source.getTupletDivisor());
+		copy.setTupletPosition(source.getTupletPosition());
+		return copy;
 	}
 
 	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,

@@ -134,6 +134,7 @@ public class TestNoteRemove {
 		final ApplicationContext context = new ApplicationContext();
 		final ScoreEditor[] editor = new ScoreEditor[1];
 		SwingUtilities.invokeAndWait(() -> editor[0] = new ScoreEditor("test", score, context, null, null, null));
+		editor[0].awaitLayout();
 		return new Editor(context, editor[0]);
 	}
 

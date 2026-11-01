@@ -29,6 +29,7 @@ public class TestLayoutBenchmark {
 		final ScoreEditor[] editor = new ScoreEditor[1];
 		SwingUtilities.invokeAndWait(
 				() -> editor[0] = new ScoreEditor("test", score, new ApplicationContext(), null, null, null));
+		editor[0].awaitLayout();
 
 		SwingUtilities.invokeAndWait(() -> {
 			final ScoreEditor ed = editor[0];

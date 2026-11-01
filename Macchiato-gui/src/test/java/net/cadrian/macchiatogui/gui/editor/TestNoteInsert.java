@@ -147,6 +147,7 @@ public class TestNoteInsert {
 		final ScoreEditor[] editor = new ScoreEditor[1];
 		SwingUtilities.invokeAndWait(() -> editor[0] = new ScoreEditor("test", score, new ApplicationContext(), null,
 				null, null));
+		editor[0].awaitLayout();
 		return editor[0];
 	}
 

@@ -165,6 +165,66 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		refresh();
 	}
 
+	public void insertItem(final int index, final PositionedMusicalItem item) {
+		items.add(index, item);
+		refresh();
+	}
+
+	public void removeItem(final PositionedMusicalItem item) {
+		items.remove(item);
+		refresh();
+	}
+
+	/**
+	 * The noteheads of this element, in their source order (not the solver's
+	 * up/down split). Empty for a rest.
+	 */
+	public List<NoteHeadItem> getNoteHeads() {
+		final List<NoteHeadItem> result = new ArrayList<>();
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				result.add(noteHead);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Whether this element is a rest (its item is a rest glyph, not a notehead).
+	 */
+	public boolean isRest() {
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof RestItem) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a notehead already sits at the given staff position.
+	 */
+	public boolean hasNoteHeadAt(final float position) {
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHead && noteHead.getPositionY() == position) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The notehead at the given staff position, or {@code null} when absent.
+	 */
+	public NoteHeadItem getNoteHeadAt(final float position) {
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHead && noteHead.getPositionY() == position) {
+				return noteHead;
+			}
+		}
+		return null;
+	}
+
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
 		if (viewerMode && !isVisible()) {

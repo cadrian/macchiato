@@ -53,6 +53,8 @@ public interface KeyActions extends Actions {
 
 	void enterChord();
 
+	void removeChordNote();
+
 	void removeLeftElement();
 
 }

@@ -2291,3 +2291,9 @@ The first incremental-relayout attempt (persist solved positions, re-solve the s
 Instead the layout is now **deferred off the EDT**: `ScoreLayout.solve` only computes positions (thread-safe, writes the already-`volatile` position fields) and returns the time slices; a new `ScoreLayout.apply` pushes bar positions to the header. `ScoreEditor.computePreferredSize` runs `solve` on a single daemon `macchiato-layout` thread and applies `setSizes` + revalidate/repaint back on the EDT via `invokeLater`, with a `layoutRunning`/`layoutDirty` guard to coalesce edits that land mid-solve.
 
 This makes insert/remove feel immediate and position-independent (the EDT no longer blocks on the O(score) solve), while keeping the full solve for correctness. It does not yet reduce the *total* work on the worker thread — O(local) relayout would still need a correct persisted-state/delta design, deferred for now.
+
+### Chord noteheads: Ctrl+Enter / Ctrl+Backspace
+
+Ctrl+Enter (`enterChord`, previously a stub) now adds a notehead to the chord immediately to the left of the cursor; Ctrl+Backspace (`removeChordNote`, added to `KeyActions` and bound to the key) removes one. Both are no-ops when the left element is not a chord (a rest, barline, clef, etc.), and: for insert, when a notehead already sits at the cursor's staff position; for remove, when none does or when it is the chord's last notehead. `PositionedMusicalElement` gained `getNoteHeads`, `isRest`, `hasNoteHeadAt`, `getNoteHeadAt`, `insertItem` and `removeItem`; two small undoable edits (`EditAddChordNote`, `EditRemoveChordNote`) handle undo/redo.
+
+The background layout (previous section) made position-based tests racy, so `ScoreEditor.awaitLayout()` was added to deterministically drain the layout chain, and the editor-based tests (`TestNoteInsert`, `TestNoteRemove`, `TestChordNote`, `TestLayoutBenchmark`) call it after building the editor.

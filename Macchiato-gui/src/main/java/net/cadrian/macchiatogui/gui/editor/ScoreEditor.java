@@ -34,11 +34,15 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
@@ -113,6 +117,38 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				thread.setDaemon(true);
 				return thread;
 			});
+
+	/**
+	 * For tests: block until this editor settles its background layout chain (a
+	 * solve triggers an apply that may re-schedule another solve until no edit is
+	 * pending), so element positions are deterministic before a test asserts.
+	 */
+	void awaitLayout() {
+		for (int i = 0; i < 1000; i++) {
+			try {
+				LAYOUT_EXECUTOR.submit(() -> {
+				}).get(10, TimeUnit.SECONDS);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			} catch (final ExecutionException | TimeoutException e) {
+				throw new IllegalStateException(e);
+			}
+			try {
+				SwingUtilities.invokeAndWait(() -> {
+				});
+			} catch (final InvocationTargetException e) {
+				throw new IllegalStateException(e);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+			if (!layoutRunning.get() && !layoutDirty.get()) {
+				return;
+			}
+		}
+		throw new IllegalStateException("layout did not settle");
+	}
 
 	/**
 	 * Guards the single background layout task: {@code layoutRunning} is true while
@@ -218,11 +254,22 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 		@Override
 		public void enterChord() {
-			LOGGER.debug("ENTER CHORD");
+			LOGGER.debug("ENTER CHORD NOTE");
 			final StaffEditor staff = staves.get(focusedStaff);
-			final UndoableEdit edit = staff.enterChord(cursor, noteDurationButtons.getSelectedDuration(),
-					noteAccidentalButtons.getSelectedAccidental(), zoom);
-			undoManager.addEdit(edit);
+			final UndoableEdit edit = staff.enterChord(cursor, noteAccidentalButtons.getSelectedAccidental(), zoom);
+			if (edit != null) {
+				undoManager.addEdit(edit);
+			}
+		}
+
+		@Override
+		public void removeChordNote() {
+			LOGGER.debug("REMOVE CHORD NOTE");
+			final StaffEditor staff = staves.get(focusedStaff);
+			final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
+			if (edit != null) {
+				undoManager.addEdit(edit);
+			}
 		}
 
 		@Override
@@ -728,26 +775,27 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return; // coalesce: a solve is already scheduled or in flight
 		}
 
-		final long t0 = System.nanoTime();
-		final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, viewerMode.get(), zoom);
-		final long t1 = System.nanoTime();
+		// Everything here runs synchronously on the EDT; keep it to the absolute
+		// minimum (a viewport snapshot + a queue submit). The heavy layout is done
+		// below on the background thread.
+		final long edt0 = System.nanoTime();
 		final ViewportAnchor anchor = snapshotViewportAnchor();
 		final boolean vm = viewerMode.get();
 		final double z = zoom;
+		final long edt1 = System.nanoTime();
 
 		layoutRunning.set(true);
 		LAYOUT_EXECUTOR.execute(() -> {
+			final long w0 = System.nanoTime();
+			final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, vm, z);
 			final List<TimeSlice> timeSlices = layout.solve(0, 0);
-			final long t2 = System.nanoTime();
+			final long w1 = System.nanoTime();
 			SwingUtilities.invokeLater(() -> {
 				try {
 					if (vm == viewerMode.get() && z == zoom) {
+						final long a0 = System.nanoTime();
 						layout.apply(timeSlices);
 						layout.setSizes(0, 0);
-						final long t3 = System.nanoTime();
-						LOGGER.info("layout build={}ms solve={}ms apply={}ms", (t1 - t0) / 1_000_000.0,
-								(t2 - t1) / 1_000_000.0, (t3 - t2) / 1_000_000.0);
-
 						revalidate();
 						final Rectangle visible = getVisibleRect();
 						if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
@@ -755,6 +803,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 							restoreViewport(anchor, pref.width, pref.height);
 						}
 						repaint();
+						final long a1 = System.nanoTime();
+						LOGGER.info("layout EDT dispatch={}ms worker(build+solve)={}ms EDT apply={}ms",
+								(edt1 - edt0) / 1_000_000.0, (w1 - w0) / 1_000_000.0, (a1 - a0) / 1_000_000.0);
 					}
 				} finally {
 					layoutRunning.set(false);

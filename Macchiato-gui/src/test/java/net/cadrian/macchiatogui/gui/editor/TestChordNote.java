@@ -1,0 +1,116 @@
+package net.cadrian.macchiatogui.gui.editor;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import javax.swing.SwingUtilities;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
+
+public class TestChordNote {
+
+	@Test
+	public void addNoteheadToChordAtLeft() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			// [startBar, clef, chord(0,1), note(0), closingbar]
+			// cursor just left of the single note (index 3) -> chord at index 2
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, scoreEditor.getZoom());
+			Assert.assertNotNull(edit);
+
+			final PositionedMusicalElement chord = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(3, chord.getNoteHeads().size());
+			Assert.assertTrue(chord.hasNoteHeadAt(2));
+		});
+	}
+
+	@Test
+	public void addNoteheadDoesNothingWhenPitchExists() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(1, scoreEditor.getZoom()); // pitch 1 already present
+
+			Assert.assertNull(staff.enterChord(cursor, Accidental.NATURAL, scoreEditor.getZoom()));
+		});
+	}
+
+	@Test
+	public void removeNoteheadFromChordAtLeft() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1,2\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(1, scoreEditor.getZoom()); // remove notehead at pitch 1
+
+			final var edit = staff.removeChordNote(cursor, scoreEditor.getZoom());
+			Assert.assertNotNull(edit);
+
+			final PositionedMusicalElement chord = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(2, chord.getNoteHeads().size());
+			Assert.assertFalse(chord.hasNoteHeadAt(1));
+		});
+	}
+
+	@Test
+	public void removeDoesNothingWhenNotAChord() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			// single note (not a chord) -> remove does nothing
+			cursor.setPosition(staff, staff.getElement(2).getPosition(), scoreEditor.getZoom());
+			Assert.assertNull(staff.removeChordNote(cursor, scoreEditor.getZoom()));
+		});
+	}
+
+	private static Editor build(final String body) throws Exception {
+		final Path file = Files.createTempFile("macchiato-chordnote", ".nwctxt");
+		final Score score;
+		try {
+			Files.writeString(file, "!NoteWorthyComposer(2.751)\n" + body + "!NoteWorthyComposer-End\n",
+					StandardCharsets.UTF_8);
+			score = new NwcModelBuilder(file.toString()).read();
+		} finally {
+			Files.deleteIfExists(file);
+		}
+		final ApplicationContext context = new ApplicationContext();
+		final ScoreEditor[] editor = new ScoreEditor[1];
+		SwingUtilities.invokeAndWait(
+				() -> editor[0] = new ScoreEditor("test", score, context, null, null, null));
+		// Wait for the background layout to settle so positions are deterministic.
+		editor[0].awaitLayout();
+		return new Editor(context, editor[0]);
+	}
+
+	private record Editor(ApplicationContext context, ScoreEditor editor) {
+	}
+
+}
