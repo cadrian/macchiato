@@ -230,6 +230,7 @@ public class ApplicationContext {
 
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "enterNote");
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), "enterChord");
+		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), "removeLeftElement");
 
 		actionMap.put("previousStaff", new AbstractAction() {
 			@Override
@@ -347,6 +348,13 @@ public class ApplicationContext {
 			@Override
 			public void actionPerformed(final ActionEvent e) {
 				keyActions.get().enterChord();
+			}
+		});
+
+		actionMap.put("removeLeftElement", new AbstractAction() {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				keyActions.get().removeLeftElement();
 			}
 		});
 	}

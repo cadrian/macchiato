@@ -209,6 +209,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		@Override
+		public void removeLeftElement() {
+			LOGGER.debug("REMOVE LEFT ELEMENT");
+			final StaffEditor staff = staves.get(focusedStaff);
+			final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
+			if (edit != null) {
+				undoManager.addEdit(edit);
+			}
+		}
+
+		@Override
 		public void refresh() {
 			// TODO Auto-generated method stub
 

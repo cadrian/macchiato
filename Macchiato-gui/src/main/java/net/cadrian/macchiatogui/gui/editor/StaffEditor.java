@@ -819,37 +819,14 @@ public class StaffEditor {
 	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,
 			final Accidental accidental) {
 		// 1. move all next elements to new positions
-		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
-		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
-		int insertIndex = index >= 0 ? index : -index - 1;
-
-		// Anchor the staff header on the left: the synthetic start bar followed by
-		// the initial clef, key signature and time signature (the leading timeless
-		// elements, all at tick 0). They must never be shifted nor have a note
-		// inserted before them. Later time signatures and barlines are measure
-		// markers, not part of this header: they shift together with the notes of
-		// their measure, as required when inserting a bar.
-		int headerCount = 0;
-		while (headerCount < elements.size() && elements.get(headerCount).isTimeless()) {
-			headerCount++;
-		}
-		if (insertIndex < headerCount) {
-			insertIndex = headerCount;
-		}
+		final int insertIndex = getInsertionIndex(position);
 
 		// The new note takes the start time of the element currently at the
 		// insertion slot (appending at the end otherwise), and every later element
 		// is shifted to make room.
 		final long tick = insertIndex < elements.size() ? elements.get(insertIndex).getStartTime() : getEndTick();
 		for (int i = insertIndex; i < elements.size(); i++) {
-			final MusicalElement element = elements.get(i);
-			final long startTime = element.getStartTime();
-			final long newStartTime = startTime + noteDuration.tick;
-			element.setStartTime(newStartTime);
-			final List<MusicalElement> e = timedElements.remove(startTime);
-			if (e != null) {
-				timedElements.put(newStartTime, e);
-			}
+			elements.get(i).setStartTime(elements.get(i).getStartTime() + noteDuration.tick);
 		}
 
 		// 2. insert the new note
@@ -861,12 +838,111 @@ public class StaffEditor {
 				false);
 		newNote.addItem(noteHeadItem);
 		elements.add(insertIndex, newNote);
-		timedElements.computeIfAbsent(tick, s -> new ArrayList<>()).add(newNote);
 
 		newNote.setStaff(this);
+		rebuildTimedElements();
 		invalidateClefKeyCache();
 
 		return newNote;
+	}
+
+	/**
+	 * Anchor the staff header on the left: the synthetic start bar followed by
+	 * the initial clef, key signature and time signature (the leading timeless
+	 * elements, all at tick 0). They must never be shifted nor have an element
+	 * inserted before them. Later time signatures and barlines are measure
+	 * markers, not part of this header: they shift together with the notes of
+	 * their measure, as required when inserting a bar.
+	 */
+	private int getHeaderCount() {
+		int headerCount = 0;
+		while (headerCount < elements.size() && elements.get(headerCount).isTimeless()) {
+			headerCount++;
+		}
+		return headerCount;
+	}
+
+	/**
+	 * The insertion slot for the given cursor x position: the index before which
+	 * a new element must be inserted, always after the anchored header.
+	 */
+	private int getInsertionIndex(final double position) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		int insertIndex = index >= 0 ? index : -index - 1;
+		final int headerCount = getHeaderCount();
+		if (insertIndex < headerCount) {
+			insertIndex = headerCount;
+		}
+		return insertIndex;
+	}
+
+	/**
+	 * Remove the element immediately to the left of the cursor (the element just
+	 * before the cursor's position), returning an undoable edit, or {@code null}
+	 * when nothing removable lies to the left (the cursor is at the very start or
+	 * only the synthetic start bar is to its left).
+	 *
+	 * <p>The insertion index is <em>not</em> clamped to the header here: while a
+	 * note can never be inserted before the anchored header, the header's own
+	 * elements (clef, key signature, time signature) are still removable. Only the
+	 * synthetic start bar (element 0) is protected from deletion.
+	 */
+	UndoableEdit removeLeftElement(final Cursor cursor, final double zoom) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, cursor.getPosition());
+		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
+		final int index = insertIndex - 1;
+		if (index <= 0) {
+			return null;
+		}
+		final EditRemoveElement result = new EditRemoveElement(this, cursor, zoom, elements.get(index), index);
+		result.execute();
+		return result;
+	}
+
+	/**
+	 * Remove the element at the given index, shifting every later element
+	 * backwards by the removed element's duration (which is 0 for timeless
+	 * elements such as barlines and time signatures).
+	 */
+	void removeElementAt(final MusicalElement element, final int index) {
+		final long duration = element.getDuration();
+		for (int i = index + 1; i < elements.size(); i++) {
+			elements.get(i).setStartTime(elements.get(i).getStartTime() - duration);
+		}
+		elements.remove(index);
+		element.setStaff(null);
+		rebuildTimedElements();
+		invalidateClefKeyCache();
+	}
+
+	/**
+	 * Re-insert a previously removed element at its original index, shifting every
+	 * later element forwards by the element's duration.
+	 */
+	void undoRemoveElementAt(final MusicalElement element, final int index) {
+		final long duration = element.getDuration();
+		for (int i = index; i < elements.size(); i++) {
+			elements.get(i).setStartTime(elements.get(i).getStartTime() + duration);
+		}
+		elements.add(index, element);
+		element.setStaff(this);
+		rebuildTimedElements();
+		invalidateClefKeyCache();
+	}
+
+	/**
+	 * Rebuild the tick → elements map from the current element list. Called after
+	 * any operation that changes start times, so the map can never diverge from
+	 * the live elements (a stale or partially-updated map caused lookups to miss
+	 * and, in the worst case, the insertion/removal shifts to corrupt it).
+	 */
+	private void rebuildTimedElements() {
+		timedElements.clear();
+		for (final MusicalElement element : elements) {
+			timedElements.computeIfAbsent(element.getStartTime(), s -> new ArrayList<>()).add(element);
+		}
 	}
 
 	/**
@@ -895,18 +971,12 @@ public class StaffEditor {
 
 		// 1. move the other notes backwards
 		for (int i = elements.size(); i-- > index + 1;) {
-			final MusicalElement element = elements.get(i);
-			final long startTime = element.getStartTime();
-			final long newStartTime = startTime - newNoteDuration;
-			element.setStartTime(newStartTime);
-			final List<MusicalElement> e = timedElements.remove(startTime);
-			if (e != null) {
-				timedElements.put(newStartTime, e);
-			}
+			elements.get(i).setStartTime(elements.get(i).getStartTime() - newNoteDuration);
 		}
 
 		// 2. remove the note
 		elements.remove(index);
+		rebuildTimedElements();
 	}
 
 }

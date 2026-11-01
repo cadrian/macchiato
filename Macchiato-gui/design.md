@@ -2235,3 +2235,22 @@ The trigger zones are now the outer sixth on each side. Entering one while movin
 The insertion now maps the cursor x to the start time of the element at that slot (position→tick), and shifts only the elements downstream of the insertion point. The header — the leading timeless elements (synthetic start bar, initial clef, key signature and time signature), all at tick 0 — is anchored on the left: it is never shifted and a note can never precede it. Later time signatures and barlines are measure markers, not part of the header, and shift together with the notes of their measure, which is what "insert a bar" will need too. Appending at the end uses `getEndTick()`.
 
 `TestNoteInsert` covers inserting at the left (note after the header, start bar unmoved), the initial time signature staying anchored, a mid-score time signature change shifting with its measure, and inserting between two notes. `mvn -pl Macchiato-gui test`: 193 tests passed.
+
+## 2026-11-01 - Backspace removes the element left of the cursor
+
+Bound `VK_BACK_SPACE` to a new `removeLeftElement` keyboard action (`KeyActions`, `NoopGuiActions`, `ApplicationContext`, and `ScoreEditor.KeyActionsImpl`, the latter wiring an undoable edit into the undo manager). `StaffEditor.removeLeftElement(Cursor, zoom)` removes the element immediately to the left of the cursor's insertion point — the element at `getInsertionIndex(position) - 1` — returning `null` (a no-op) when the cursor sits at or before the anchored header.
+
+The removal reuses the insertion-index and header notions now factored out of `insertNewNote` into `getInsertionIndex` and `getHeaderCount`. Removal shifts every later element backwards by the removed element's `getDuration()`, which is `0` for timeless elements (barlines, time signatures, tempo/dynamic/pedal markings) and the note's tick duration for timed elements — one rule covering both. A new `EditRemoveElement` undoable edit re-inserts the element (shifting forwards) on undo.
+
+The anchored header (synthetic start bar, initial clef/key/time signature) is protected from deletion. Known edge cases deferred: multi-bar rests are a start+end pair and would need removal as a pair; the closing bar at the far right is currently reachable as a "left element". `TestNoteRemove` covers timed and timeless removal, undo, and header protection. `mvn -pl Macchiato-gui test`: 197 tests passed.
+
+### Follow-up: time signature removal + a freeze
+
+Removing a time signature did not work: `removeLeftElement` reused the insertion-index helper, which clamps to the anchored header, so the "left element" always resolved to the header's last element and the guard then rejected it. It also let the index point before element 0 at the far left. The removal now uses its *unclamped* insertion index and protects only the synthetic start bar (element 0) — clef, key signature and time signature are removable, but a note still cannot be inserted before them. Removing the *initial* time signature works the same as a mid-score change: the cursor sits on the element after it.
+
+A freeze was also reported. Two root causes were fixed:
+
+1. The insertion/removal shift loops maintained `timedElements` incrementally by moving whole lists with `remove`/`put`, which overwrote colliding keys and lost elements sharing a start time; a later removal then dereferenced a missing key (NPE) or the map silently diverged. All four shift paths (`insertNewNote`, `removeElementAt`, `undoRemoveElementAt`, `undoInsertNewNote`) now only change element start times and call `rebuildTimedElements()` to rebuild the map from the list.
+2. `ScoreLayout.solve` had an uncapped outer `do/while` loop (only the inner solvers were capped at 200). It now bails out after `nt + 1` outer iterations with a warning, so a non-converging constraint set can no longer spin forever.
+
+`TestNoteRemove` gained a time-signature removal case. `mvn -pl Macchiato-gui test`: 198 tests passed.

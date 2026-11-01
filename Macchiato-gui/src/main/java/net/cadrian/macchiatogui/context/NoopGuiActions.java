@@ -111,6 +111,10 @@ class NoopGuiActions implements ToolBarActions, FileActions, EditActions, ViewAc
 	}
 
 	@Override
+	public void removeLeftElement() {
+	}
+
+	@Override
 	public void showHelp() {
 	}
 

@@ -94,10 +94,12 @@ public class ScoreLayout {
 		setMinSlicePositions(startx, timeSlices);
 
 		int changedIndex = 0;
+		int outerIteration = 0;
 		do {
 			boolean anyChange = false;
 			final int init = changedIndex;
 			changedIndex = nt;
+			outerIteration++;
 
 			// Intra-slice constraints. Can be performed in any order
 			// (even parallelized, if useful, but the number of events per slice is not big)
@@ -157,6 +159,11 @@ public class ScoreLayout {
 				}
 			}
 			if (!anyChange) {
+				break;
+			}
+			if (outerIteration >= nt + 1) {
+				LOGGER.warn("BAILING OUT (ScoreLayout.solve, {} time slices) after {} outer iterations to avoid a full freeze",
+						nt, outerIteration);
 				break;
 			}
 		} while (changedIndex < nt);
