@@ -28,21 +28,23 @@ class EditRemoveElement extends AbstractUndoableEdit {
 	private final double zoom;
 	private final MusicalElement element;
 	private final int index;
+	private final MusicalElement successor;
 
 	EditRemoveElement(final StaffEditor staff, final Cursor cursor, final double zoom, final MusicalElement element,
-			final int index) {
+			final int index, final MusicalElement successor) {
 		this.staff = staff;
 		this.cursor = cursor;
 		this.zoom = zoom;
 		this.element = element;
 		this.index = index;
+		this.successor = successor;
 	}
 
 	@Override
 	public void undo() throws CannotUndoException {
 		super.undo();
 		staff.undoRemoveElementAt(element, index);
-		staff.refresh(() -> cursor.setPosition(staff, element.getPosition(), zoom));
+		staff.refresh(this::repositionCursor);
 	}
 
 	@Override
@@ -53,7 +55,22 @@ class EditRemoveElement extends AbstractUndoableEdit {
 
 	void execute() {
 		staff.removeElementAt(element, index);
-		staff.refresh(() -> cursor.setPosition(staff, element.getPosition(), zoom));
+		staff.refresh(this::repositionCursor);
+	}
+
+	/**
+	 * Move the cursor to the element that was immediately to the right of the
+	 * removed one (or the new last element when nothing is left to its right).
+	 * Using the successor's reference — rather than the removed element's stale
+	 * position — keeps the cursor where the caret belongs even when the removal
+	 * does not shift ticks (a timeless barline/time signature).
+	 */
+	private void repositionCursor() {
+		final MusicalElement target = successor != null ? successor
+				: staff.getElementsCount() > 0 ? staff.getElement(staff.getElementsCount() - 1) : null;
+		if (target != null) {
+			cursor.setPosition(staff, target.getPosition(), zoom);
+		}
 	}
 
 }

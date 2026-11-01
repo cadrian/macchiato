@@ -28,7 +28,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -93,7 +92,6 @@ public class StaffEditor {
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
-	private final NavigableMap<Long, List<MusicalElement>> timedElements = new TreeMap<>();
 	private final Set<MusicalElement> playingElements = new HashSet<>();
 	private ClefKeyCache clefKeyCache = null;
 
@@ -131,7 +129,6 @@ public class StaffEditor {
 
 	public void addElement(final MusicalElement element) {
 		elements.add(element);
-		timedElements.computeIfAbsent(element.getStartTime(), s -> new ArrayList<>()).add(element);
 		element.setStaff(this);
 		invalidateClefKeyCache();
 		refresh();
@@ -139,7 +136,6 @@ public class StaffEditor {
 
 	public void removeElement(final MusicalElement element) {
 		elements.remove(element);
-		timedElements.get(element.getStartTime()).remove(element);
 		element.setStaff(null);
 		invalidateClefKeyCache();
 		refresh();
@@ -625,53 +621,6 @@ public class StaffEditor {
 		return result;
 	}
 
-	long getClosestTick(final long tick) {
-		final long result;
-
-		if (timedElements.isEmpty()) {
-			result = 0;
-		} else {
-			// Note: here the map is not empty so at least one of `floor` and `ceiling` is
-			// not null
-
-			final Long floor = timedElements.floorKey(tick);
-
-			if (floor != null && floor == tick) {
-				// exact tick found
-				result = tick;
-			} else {
-				final Long ceiling = timedElements.ceilingKey(tick);
-
-				if (floor == null) {
-					final long distCeiling = ceiling - tick;
-					result = tick <= distCeiling ? 0 : ceiling;
-				} else if (ceiling == null) {
-					final List<MusicalElement> elements = timedElements.get(floor);
-					long maxDuration = 0;
-					for (final MusicalElement element : elements) {
-						final long duration = element.getDuration();
-						if (duration > maxDuration) {
-							maxDuration = duration;
-						}
-					}
-
-					final long endFloor = floor + maxDuration;
-					final long distFloor = tick - floor;
-					final long distEndFloor = Math.abs(tick - endFloor);
-
-					result = distFloor <= distEndFloor ? floor : endFloor;
-				} else {
-					final long distFloor = tick - floor;
-					final long distCeiling = ceiling - tick;
-
-					result = distFloor <= distCeiling ? floor : ceiling;
-				}
-			}
-		}
-
-		return result;
-	}
-
 	@Override
 	public String toString() {
 		return "StaffEditor [id=" + id + ", name=" + name + ", x=" + x + ", y=" + y + ", width=" + width + ", height="
@@ -840,7 +789,6 @@ public class StaffEditor {
 		elements.add(insertIndex, newNote);
 
 		newNote.setStaff(this);
-		rebuildTimedElements();
 		invalidateClefKeyCache();
 
 		return newNote;
@@ -875,7 +823,9 @@ public class StaffEditor {
 		if (index <= 0) {
 			return null;
 		}
-		final EditRemoveElement result = new EditRemoveElement(this, cursor, zoom, elements.get(index), index);
+		final MusicalElement successor = insertIndex < elements.size() ? elements.get(insertIndex) : null;
+		final EditRemoveElement result = new EditRemoveElement(this, cursor, zoom, elements.get(index), index,
+				successor);
 		result.execute();
 		return result;
 	}
@@ -892,7 +842,6 @@ public class StaffEditor {
 		}
 		elements.remove(index);
 		element.setStaff(null);
-		rebuildTimedElements();
 		invalidateClefKeyCache();
 	}
 
@@ -907,21 +856,7 @@ public class StaffEditor {
 		}
 		elements.add(index, element);
 		element.setStaff(this);
-		rebuildTimedElements();
 		invalidateClefKeyCache();
-	}
-
-	/**
-	 * Rebuild the tick → elements map from the current element list. Called after
-	 * any operation that changes start times, so the map can never diverge from
-	 * the live elements (a stale or partially-updated map caused lookups to miss
-	 * and, in the worst case, the insertion/removal shifts to corrupt it).
-	 */
-	private void rebuildTimedElements() {
-		timedElements.clear();
-		for (final MusicalElement element : elements) {
-			timedElements.computeIfAbsent(element.getStartTime(), s -> new ArrayList<>()).add(element);
-		}
 	}
 
 	/**
@@ -955,7 +890,6 @@ public class StaffEditor {
 
 		// 2. remove the note
 		elements.remove(index);
-		rebuildTimedElements();
 	}
 
 }

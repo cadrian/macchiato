@@ -2260,3 +2260,15 @@ A freeze was also reported. Two root causes were fixed:
 The earlier note-insertion section modelled the staff as having an anchored *header* (start bar + clef + key/time signature) that a note could never precede. That is wrong versus NWC: **NWC inserts at the cursor, period**, and leaves musical correctness to the composer — the tool does not forbid inserting a note before a clef/key/time signature.
 
 `getInsertionIndex` therefore no longer clamps to the leading timeless elements. It now returns the cursor's slot clamped only to stay right of the synthetic start bar (`Math.max(1, insertIndex)`) — the start bar is the single structural left edge; the clef, key signature and time signature are ordinary elements that an inserted note may precede (and shift). `getHeaderCount()` is removed. `TestNoteInsert` now asserts the note lands right after the start bar (before the clef) and that a note can be inserted directly before a time signature.
+
+### Single source of truth: dropped the redundant tick index
+
+`StaffEditor` kept the score twice — as the ordered `elements` list and again as `timedElements`, a `NavigableMap<Long,List<MusicalElement>>` keyed by tick. That second container was re-indexing by a key that isn't a total order (a clef, key, time signature and the first note can all sit at tick 0), so it collapsed distinct elements and then silently lost them — the direct cause of the earlier corruption. Its only reader, `getClosestTick`, was dead code (never called), and the render path never touched it (`drawContent` scans `elements`; the clef/key overlay uses `clefKeyCache`).
+
+`timedElements`, `getClosestTick` and `rebuildTimedElements()` are removed. `elements` is now the single source of truth for ordering; the shift loops in `insertNewNote`/`removeElementAt`/`undoRemoveElementAt`/`undoInsertNewNote` only adjust element start times, no longer maintaining a parallel index. Tick remains a per-element attribute, and `position` remains a layout-derived value.
+
+Reinstate a tick index later **only** as a derived, invalidated cache (built lazily, read-only between edits) if an actual O(log n) tick lookup ever shows up in the hot path. `mvn -pl Macchiato-gui test`: 198 tests passed.
+
+### Follow-up: cursor position after backspace
+
+`EditRemoveElement` re-positioned the cursor to the removed element's stale `getPosition()`, which `getClosestPosition` then snapped to whichever neighbour happened to be nearest — off by one for timeless element (barline/time signature) removals, since those don't shift ticks and leave the cursor's old x "empty". It now re-positions to the **successor** (the element immediately right of the removed one, captured before removal) whose position is re-derived after relayout; when nothing was to the right (removed the last element), it falls back to the new last element.
