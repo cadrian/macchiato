@@ -37,6 +37,8 @@ import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
@@ -58,6 +60,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
+import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
 import net.cadrian.macchiatogui.gui.main.NoteDurationButtons;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -83,7 +86,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final KeyActions keyActions;
 
 	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
-	private final AtomicBoolean triggerComputePreferredSize = new AtomicBoolean();
 	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
@@ -104,6 +106,21 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final NoteAccidentalButtons noteAccidentalButtons;
 
 	private final UndoManager undoManager = new UndoManager();
+
+	private static final ExecutorService LAYOUT_EXECUTOR = Executors
+			.newSingleThreadExecutor(r -> {
+				final Thread thread = new Thread(r, "macchiato-layout");
+				thread.setDaemon(true);
+				return thread;
+			});
+
+	/**
+	 * Guards the single background layout task: {@code layoutRunning} is true while
+	 * a solve is in flight; {@code layoutDirty} coalesces edits that arrive during
+	 * it so they are folded into one follow-up solve.
+	 */
+	private final AtomicBoolean layoutRunning = new AtomicBoolean();
+	private final AtomicBoolean layoutDirty = new AtomicBoolean();
 
 	private final class KeyActionsImpl implements KeyActions {
 
@@ -702,40 +719,54 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	void computePreferredSize(final Runnable run) {
-		if (lockComputePreferredSize.get() || computingPreferredSize.getAndSet(true)) {
-			triggerComputePreferredSize.set(true);
-			return; // Avoid too many calls
+		if (lockComputePreferredSize.get()) {
+			layoutDirty.set(true);
+			return;
+		}
+		if (layoutRunning.get() || computingPreferredSize.getAndSet(true)) {
+			layoutDirty.set(true);
+			return; // coalesce: a solve is already scheduled or in flight
 		}
 
-		SwingUtilities.invokeLater(() -> {
-			triggerComputePreferredSize.set(false);
+		final long t0 = System.nanoTime();
+		final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, viewerMode.get(), zoom);
+		final long t1 = System.nanoTime();
+		final ViewportAnchor anchor = snapshotViewportAnchor();
+		final boolean vm = viewerMode.get();
+		final double z = zoom;
 
-			final long t0 = System.nanoTime();
-			final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, viewerMode.get(), zoom);
-			final long t1 = System.nanoTime();
-			final ViewportAnchor anchor = snapshotViewportAnchor();
-			layout.solve(0, 0);
+		layoutRunning.set(true);
+		LAYOUT_EXECUTOR.execute(() -> {
+			final List<TimeSlice> timeSlices = layout.solve(0, 0);
 			final long t2 = System.nanoTime();
-			layout.setSizes(0, 0);
-			final long t3 = System.nanoTime();
-			LOGGER.info("layout build={}ms solve={}ms sizes={}ms", (t1 - t0) / 1_000_000.0,
-					(t2 - t1) / 1_000_000.0, (t3 - t2) / 1_000_000.0);
+			SwingUtilities.invokeLater(() -> {
+				try {
+					if (vm == viewerMode.get() && z == zoom) {
+						layout.apply(timeSlices);
+						layout.setSizes(0, 0);
+						final long t3 = System.nanoTime();
+						LOGGER.info("layout build={}ms solve={}ms apply={}ms", (t1 - t0) / 1_000_000.0,
+								(t2 - t1) / 1_000_000.0, (t3 - t2) / 1_000_000.0);
 
-			revalidate();
-			final Rectangle visible = getVisibleRect();
-			if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
-				final Dimension pref = getPreferredSize();
-				restoreViewport(anchor, pref.width, pref.height);
-			}
-			repaint();
-
-			computingPreferredSize.set(false);
-			if (triggerComputePreferredSize.get()) {
-				computePreferredSize(run);
-			}
-			if (run != null) {
-				run.run();
-			}
+						revalidate();
+						final Rectangle visible = getVisibleRect();
+						if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
+							final Dimension pref = getPreferredSize();
+							restoreViewport(anchor, pref.width, pref.height);
+						}
+						repaint();
+					}
+				} finally {
+					layoutRunning.set(false);
+					computingPreferredSize.set(false);
+					if (layoutDirty.get()) {
+						layoutDirty.set(false);
+						computePreferredSize(run);
+					} else if (run != null) {
+						run.run();
+					}
+				}
+			});
 		});
 	}
 

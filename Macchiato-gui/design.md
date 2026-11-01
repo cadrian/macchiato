@@ -2283,3 +2283,11 @@ Insert/remove re-layouts the entire score on every keystroke. Two cheap first st
 (`StaffGrouping.compute` was checked and is O(staves), so caching it was dropped as negligible.)
 
 Next step, driven by the measurements: if `solve` dominates, pursue incremental relayout (an insert/remove at tick `T` leaves the `< T` prefix invariant and shifts the `≥ T` suffix by a roughly constant amount, so only a local window needs re-solving); if `build` dominates, reduce the per-edit allocation in `buildTimeMap` and the constraint-solver construction.
+
+### Follow-up: defer the full layout to a background thread
+
+The first incremental-relayout attempt (persist solved positions, re-solve the suffix) was found incorrect — the suffix diverged from a full solve by a constant offset (the left margin + group indent), because the suffix seed could not reproduce the inter-slice relaxation's content end at the boundary (`currentPositionDelta` and the `next` relationships that the edit itself perturbs). It was reverted.
+
+Instead the layout is now **deferred off the EDT**: `ScoreLayout.solve` only computes positions (thread-safe, writes the already-`volatile` position fields) and returns the time slices; a new `ScoreLayout.apply` pushes bar positions to the header. `ScoreEditor.computePreferredSize` runs `solve` on a single daemon `macchiato-layout` thread and applies `setSizes` + revalidate/repaint back on the EDT via `invokeLater`, with a `layoutRunning`/`layoutDirty` guard to coalesce edits that land mid-solve.
+
+This makes insert/remove feel immediate and position-independent (the EDT no longer blocks on the O(score) solve), while keeping the full solve for correctness. It does not yet reduce the *total* work on the worker thread — O(local) relayout would still need a correct persisted-state/delta design, deferred for now.

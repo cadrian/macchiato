@@ -83,12 +83,12 @@ public class ScoreLayout {
 	 * @param startx
 	 * @param starty
 	 */
-	public void solve(final int startx, final int starty) {
+	public List<TimeSlice> solve(final int startx, final int starty) {
 		final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 		final int nt = timeSlices.size();
 		if (nt == 0) {
 			invalidateClefKeyCaches();
-			return;
+			return timeSlices;
 		}
 
 		setMinSlicePositions(startx, timeSlices);
@@ -168,9 +168,16 @@ public class ScoreLayout {
 			}
 		} while (changedIndex < nt);
 
-		// Now update the header with the bar lines positions
-		barsHeader.setTimeSlices(timeSlices);
 		invalidateClefKeyCaches();
+		return timeSlices;
+	}
+
+	/**
+	 * Apply the computed bar-line positions to the header. This mutates UI state
+	 * and must run on the event dispatch thread.
+	 */
+	public void apply(final List<TimeSlice> timeSlices) {
+		barsHeader.setTimeSlices(timeSlices);
 	}
 
 	private void invalidateClefKeyCaches() {
