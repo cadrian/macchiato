@@ -30,12 +30,19 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	private static final long serialVersionUID = -8073492266008520566L;
 
 	private final StaffEditor staff;
+	private final Cursor cursor;
+	private final double zoom;
 	private final PositionedMusicalElement chord;
+	private final MusicalElement successor;
 	private final NoteHeadItem noteHead;
 
-	EditAddChordNote(final StaffEditor staff, final PositionedMusicalElement chord, final NoteHeadItem noteHead) {
+	EditAddChordNote(final StaffEditor staff, final Cursor cursor, final double zoom, final PositionedMusicalElement chord,
+			final MusicalElement successor, final NoteHeadItem noteHead) {
 		this.staff = staff;
+		this.cursor = cursor;
+		this.zoom = zoom;
 		this.chord = chord;
+		this.successor = successor;
 		this.noteHead = noteHead;
 	}
 
@@ -43,7 +50,7 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		chord.removeItem(noteHead);
-		staff.refresh(null);
+		reposition();
 	}
 
 	@Override
@@ -54,7 +61,15 @@ class EditAddChordNote extends AbstractUndoableEdit {
 
 	void execute() {
 		chord.addItem(noteHead);
-		staff.refresh(null);
+		reposition();
+	}
+
+	private void reposition() {
+		staff.refresh(() -> {
+			if (successor != null) {
+				cursor.setPosition(staff, successor.getPosition(), zoom);
+			}
+		});
 	}
 
 }

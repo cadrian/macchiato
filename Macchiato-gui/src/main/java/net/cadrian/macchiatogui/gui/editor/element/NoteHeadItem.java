@@ -39,7 +39,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private final String glyphs;
 	private final String accidentalGlyphs;
 	private final StemDirection stemDirection;
-	private final StemPosition stemPosition;
+	private StemPosition stemPosition;
 	private final boolean grace;
 
 	private double accidentalOffset;
@@ -148,6 +148,10 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	public StemPosition getStemPosition() {
 		return stemPosition;
+	}
+
+	public void setStemPosition(final StemPosition stemPosition) {
+		this.stemPosition = stemPosition;
 	}
 
 	@Override

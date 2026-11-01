@@ -44,6 +44,7 @@ import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementCo
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
 public class PositionedMusicalElement extends AbstractTimedMusicalElement {
@@ -162,17 +163,63 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public void addItem(final PositionedMusicalItem item) {
 		items.add(item);
+		recomputeStem();
 		refresh();
 	}
 
 	public void insertItem(final int index, final PositionedMusicalItem item) {
 		items.add(index, item);
+		recomputeStem();
 		refresh();
 	}
 
 	public void removeItem(final PositionedMusicalItem item) {
 		items.remove(item);
+		recomputeStem();
 		refresh();
+	}
+
+	/**
+	 * Re-derive the chord's stem side from its noteheads, and apply it uniformly to
+	 * every notehead. Called whenever a notehead is added/removed so the stem stays
+	 * glued to the noteheads (a low/high added note can flip an AUTO stem).
+	 */
+	private void recomputeStem() {
+		final List<NoteHeadItem> heads = getNoteHeads();
+		if (heads.isEmpty()) {
+			return;
+		}
+		final NoteHeadItem first = heads.get(0);
+		final StringBuilder debug = new StringBuilder("recomputeStem heads=[");
+		for (final NoteHeadItem head : heads) {
+			debug.append(head.getPositionY()).append(":").append(head.getStemDirection()).append("/")
+					.append(head.getStemPosition()).append(" ");
+		}
+		debug.append("]");
+		final NoteHeadItem.StemPosition position;
+		if (!first.hasStem()) {
+			position = null; // whole note: no stem
+		} else {
+			final StemDirection direction = first.getStemDirection();
+			if (direction == StemDirection.UP) {
+				position = NoteHeadItem.StemPosition.RIGHT;
+			} else if (direction == StemDirection.DOWN) {
+				position = NoteHeadItem.StemPosition.LEFT;
+			} else {
+				float furthest = 0;
+				for (final NoteHeadItem head : heads) {
+					final float p = (float) head.getPositionY();
+					if (Math.abs(p) > Math.abs(furthest)) {
+						furthest = p;
+					}
+				}
+				position = furthest < 0 ? NoteHeadItem.StemPosition.RIGHT : NoteHeadItem.StemPosition.LEFT;
+			}
+		}
+		LOGGER.info("{} furthest-based resolved={}", debug, position);
+		for (final NoteHeadItem head : heads) {
+			head.setStemPosition(position);
+		}
 	}
 
 	/**
@@ -1169,6 +1216,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	private void refreshLayout(final double zoom) {
 		if (mustRefreshLayout.getAndSet(false)) {
+			itemsUp.clear();
 			itemsDown.clear();
 			itemRest.set(null);
 			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(

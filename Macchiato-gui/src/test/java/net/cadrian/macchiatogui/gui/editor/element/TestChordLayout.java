@@ -79,10 +79,10 @@ public class TestChordLayout {
 		items.add(newItem(2, null));
 		items.add(newItem(3, null));
 		new ChordLayout(items, NOTEHEAD_W, ZOOM, false);
-		// Lower (pos 2) at NOTEHEAD_W (opposite stem), upper (pos 3) at 0 (stem side).
+		// Lower (pos 2) at -NOTEHEAD_W (opposite stem, left), upper (pos 3) at 0 (stem side).
 		final NoteHeadItem lower = items.get(0);
 		final NoteHeadItem upper = items.get(1);
-		Assert.assertEquals(NOTEHEAD_W, lower.getPositionX(), 0.001);
+		Assert.assertEquals(-NOTEHEAD_W, lower.getPositionX(), 0.001);
 		Assert.assertEquals(0, upper.getPositionX(), 0.001);
 	}
 

@@ -105,7 +105,7 @@ public final class ChordLayout {
 		// Step 4: assign positions and accidental offsets from the unshifted column.
 		// Stem X uses that column (not the shifted oval). WHOLE heads then move so
 		// their oval shares the black-head optical center.
-		double stemX = up ? -Double.MAX_VALUE : Double.MAX_VALUE;
+		double stemX = -Double.MAX_VALUE;
 		for (int i = sorted.size() - 1; i >= 0; i--) {
 			final NoteHeadItem item = sorted.get(i);
 			final double position = voicing[i] + sideAccSpace;
@@ -120,13 +120,13 @@ public final class ChordLayout {
 			if (up) {
 				stemX = Math.max(stemX, position + noteheadWidth);
 			} else {
-				stemX = Math.min(stemX, position);
+				stemX = Math.max(stemX, position);
 			}
 			if (item.getItemDuration().getDuration() == NoteDuration.WHOLE) {
 				item.setPosition(position + (noteheadWidth - item.getNoteheadWidth(zoom)) / 2);
 			}
 		}
-		this.stemX = alternate[0] ? stemX - noteheadWidth : stemX;
+		this.stemX = alternate[0] && up ? stemX - noteheadWidth : stemX;
 		this.sideAccSpace = sideAccSpace;
 	}
 
@@ -169,7 +169,7 @@ public final class ChordLayout {
 			if (up) {
 				voicing[i] = oppositeStem ? 0 : noteheadWidth;
 			} else {
-				voicing[i] = oppositeStem ? noteheadWidth : 0;
+				voicing[i] = oppositeStem ? -noteheadWidth : 0;
 			}
 		}
 	}

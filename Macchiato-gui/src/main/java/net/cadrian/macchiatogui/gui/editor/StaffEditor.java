@@ -759,30 +759,40 @@ public class StaffEditor {
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom) {
-		final PositionedMusicalElement chord = chordAtLeft(cursor);
-		if (chord == null || chord.hasNoteHeadAt(cursor.getPos())) {
+		final ChordContext ctx = chordContext(cursor);
+		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
 		}
-		final NoteHeadItem noteHead = new NoteHeadItem(context, cursor.getPos(), copyDuration(chord), accidental,
-				false, null, null, false);
-		final EditAddChordNote result = new EditAddChordNote(this, chord, noteHead);
+		final NoteHeadItem existing = ctx.chord.getNoteHeads().get(0);
+		final NoteHeadItem noteHead = new NoteHeadItem(context, cursor.getPos(), copyDuration(ctx.chord), accidental,
+				false, null, existing.getStemDirection(), false);
+		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead);
 		result.execute();
 		return result;
 	}
 
 	UndoableEdit removeChordNote(final Cursor cursor, final double zoom) {
-		final PositionedMusicalElement chord = chordAtLeft(cursor);
-		if (chord == null || chord.getNoteHeads().size() <= 1) {
+		final ChordContext ctx = chordContext(cursor);
+		if (ctx == null || ctx.chord.getNoteHeads().size() <= 1) {
 			return null;
 		}
-		final NoteHeadItem noteHead = chord.getNoteHeadAt(cursor.getPos());
+		final NoteHeadItem noteHead = ctx.chord.getNoteHeadAt(cursor.getPos());
 		if (noteHead == null) {
 			return null;
 		}
-		final int index = chord.getNoteHeads().indexOf(noteHead);
-		final EditRemoveChordNote result = new EditRemoveChordNote(this, chord, noteHead, index);
+		final int index = ctx.chord.getNoteHeads().indexOf(noteHead);
+		final EditRemoveChordNote result = new EditRemoveChordNote(this, cursor, zoom, ctx.chord, ctx.successor,
+				noteHead, index);
 		result.execute();
 		return result;
+	}
+
+	/**
+	 * The chord to the left of the cursor together with the element immediately to
+	 * its right (the cursor's successor), used to keep the cursor anchored after an
+	 * edit.
+	 */
+	private record ChordContext(PositionedMusicalElement chord, MusicalElement successor) {
 	}
 
 	/**
@@ -790,7 +800,7 @@ public class StaffEditor {
 	 * {@code null} if there is none or it is not a chord (e.g. a rest, barline or
 	 * clef).
 	 */
-	private PositionedMusicalElement chordAtLeft(final Cursor cursor) {
+	private ChordContext chordContext(final Cursor cursor) {
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, cursor.getPosition());
 		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
 		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
@@ -799,11 +809,12 @@ public class StaffEditor {
 			return null;
 		}
 		final MusicalElement element = elements.get(index);
-		if (element instanceof final PositionedMusicalElement chord && !chord.isRest()
-				&& !chord.getNoteHeads().isEmpty()) {
-			return chord;
+		if (!(element instanceof final PositionedMusicalElement chord) || chord.isRest()
+				|| chord.getNoteHeads().isEmpty()) {
+			return null;
 		}
-		return null;
+		final MusicalElement successor = index + 1 < elements.size() ? elements.get(index + 1) : null;
+		return new ChordContext(chord, successor);
 	}
 
 	/**
