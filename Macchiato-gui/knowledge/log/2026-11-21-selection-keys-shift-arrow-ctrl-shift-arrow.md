@@ -52,7 +52,26 @@ No direction-aware logic. No special cases for leftward vs rightward. The cursor
 | `Shift+Home` | Select from anchor to start of staff |
 
 - The cursor **moves** during shift+arrow selection. This keeps it visible (restarts the blink timer) and triggers viewport scrolling when the cursor approaches the edge.
-- Any plain (non-shift) cursor move, note entry, chord edit, element removal, staff change, or mouse click clears the selection.
+- Any plain (non-shift) cursor move, note entry, chord edit, element removal, or mouse click clears the selection.
+- Staff change via `Page Up` / `Page Down` **preserves** the selection when possible (see Cross-staff selection below).
+
+### Cross-staff selection preservation
+
+When changing staff with `Page Up` / `Page Down`:
+1. Capture the **start and end positions** of the current selection (the X positions of the first and last selected elements).
+2. Clear the old staff's selection.
+3. Change to the target staff (cursor placed at the closest horizontal position, pitch reset to 0).
+4. On the new staff, find the elements whose positions are closest to the captured start/end positions via `findClosestElementIndex()`.
+5. If a non-empty range results, select those elements and place the cursor just after the last selected element.
+
+This is **position-based**, not index-based: staves with different element counts but similar measure layouts will highlight the same visual region. If staff A has a dense measure with 12 elements and staff B has a sparse measure with 4 elements, both occupying the same horizontal span, the selection will cover the corresponding elements on each staff.
+
+**Cases when selection cannot be kept:**
+| Case | Reason |
+|---|---|
+| Target staff has ≤1 element | Only the synthetic start bar (index 0) exists, which is excluded from selection. |
+| No element in the target staff is near the captured positions | `findClosestElementIndex` returns indices that fall entirely outside the valid selectable range after clamping. |
+| No selection existed on the old staff | Nothing to preserve. |
 
 ### Core helper
 
@@ -75,8 +94,8 @@ Modified files:
 - `ThemeColor.java` — `SELECTION` entry with light/dark variants
 - `ActionId.java` — six new action IDs
 - `ActionInitializer.java` — registers all six new actions
-- `ScoreEditor.java` — delegates selection methods; `clearSelection()` on all cursor moves, staff nav, and mouse clicks
-- `StaffEditor.java` — core selection logic; `drawContent()` draws contiguous selection rectangle; all edits clear selection
+- `ScoreEditor.java` — delegates selection methods; `clearSelection()` on all cursor moves and mouse clicks; `previousStaff`/`nextStaff` preserve selection across staves when possible
+- `StaffEditor.java` — core selection logic; `drawContent()` draws contiguous selection rectangle; `findClosestElementIndex()` + `tryPreserveSelectionByPosition()` for position-based cross-staff preservation; all edits clear selection
 
 ### Clearing selection on edits
 
@@ -84,12 +103,13 @@ Modified files:
 - `StaffEditor.enterNote()`, `enterChord()`, `removeChordNote()`, `removeLeftElement()`
 - `StaffEditor.insertNewNote()`, `removeElementAt()`, `undoRemoveElementAt()`, `undoInsertNewNote()`
 - `ScoreEditor.cursorUp/Down/Left/Right/LeftBar/RightBar/Home/End`
-- `ScoreEditor.previousStaff()`, `nextStaff()`, `setFocusedStaff()`, `positionCursorFromClick()`
+- `ScoreEditor.positionCursorFromClick()`
+
+`setFocusedStaff()` no longer unconditionally clears selection; callers that need clearing (`positionCursorFromClick`) do it explicitly.
 
 This prevents stale selections from surviving structural changes.
 
 ## Open questions / future work
 
-- **Cross-staff selection**: Not supported. Changing staff clears the selection, matching NWC behavior.
 - **Mouse-based selection**: Not implemented. A future shift+click extension could add this.
 - **Selection-dependent actions**: `Cut`, `Copy`, `Beam`, `Triplet`, etc. are still stubs. The next step is to enable them when `hasSelection()` is true.

@@ -1092,6 +1092,62 @@ public class StaffEditor {
 		}
 	}
 
+	public int getSelectionAnchor() {
+		return selectionAnchor;
+	}
+
+	public int getSelectionEnd() {
+		return selectionEnd;
+	}
+
+	/**
+	 * Find the element index whose position is closest to the given target.
+	 */
+	int findClosestElementIndex(final double position) {
+		if (elements.isEmpty()) {
+			return -1;
+		}
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (index >= 0) {
+			return index;
+		}
+		final int insertIndex = -index - 1;
+		if (insertIndex == 0) {
+			return 0;
+		}
+		if (insertIndex >= elements.size()) {
+			return elements.size() - 1;
+		}
+		final double d1 = Math.abs(position - elements.get(insertIndex - 1).getPosition());
+		final double d2 = Math.abs(position - elements.get(insertIndex).getPosition());
+		return d1 <= d2 ? insertIndex - 1 : insertIndex;
+	}
+
+	/**
+	 * Attempt to recreate a selection that visually matches the given
+	 * {@code [startPos, endPos]} range. Returns {@code true} if a non-empty
+	 * selection was created.
+	 */
+	public boolean tryPreserveSelectionByPosition(final double startPos, final double endPos) {
+		if (elements.size() <= 1) {
+			return false;
+		}
+		final int startIndex = findClosestElementIndex(startPos);
+		final int endIndex = findClosestElementIndex(endPos);
+		final int from = Math.max(1, Math.min(startIndex, endIndex));
+		final int to = Math.min(elements.size() - 1, Math.max(startIndex, endIndex));
+		if (from > to) {
+			return false;
+		}
+		selectionAnchor = from;
+		selectionEnd = to;
+		for (int i = from; i <= to; i++) {
+			elements.get(i).setSelected(true);
+		}
+		return true;
+	}
+
 	/**
 	 * The element index just to the left of the given cursor position, i.e. the
 	 * element the cursor has most recently "skipped over".

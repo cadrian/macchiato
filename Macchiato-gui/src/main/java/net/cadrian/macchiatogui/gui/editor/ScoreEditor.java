@@ -158,24 +158,56 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean layoutDirty = new AtomicBoolean();
 
 	public void previousStaff() {
-		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
-			staves.get(focusedStaff).clearSelection();
+		final StaffEditor oldStaff = staves.get(focusedStaff);
+		final boolean hadSelection = oldStaff.hasSelection();
+		double selStartPos = -1;
+		double selEndPos = -1;
+		if (hadSelection) {
+			final int from = Math.min(oldStaff.getSelectionAnchor(), oldStaff.getSelectionEnd());
+			final int to = Math.max(oldStaff.getSelectionAnchor(), oldStaff.getSelectionEnd());
+			selStartPos = oldStaff.getElement(from).getPosition();
+			selEndPos = oldStaff.getElement(to).getPosition();
 		}
+		oldStaff.clearSelection();
 		if (focusedStaff > 0) {
 			setFocusedStaff(focusedStaff - 1);
 		} else {
 			setFocusedStaff(staves.size() - 1);
 		}
+		if (hadSelection) {
+			final StaffEditor newStaff = staves.get(focusedStaff);
+			if (newStaff.tryPreserveSelectionByPosition(selStartPos, selEndPos)) {
+				final int effectiveEnd = Math.max(newStaff.getSelectionAnchor(), newStaff.getSelectionEnd());
+				final double afterPos = newStaff.getNextPosition(newStaff.getElement(effectiveEnd).getPosition());
+				cursor.setPosition(newStaff, afterPos, zoom);
+			}
+		}
 	}
 
 	public void nextStaff() {
-		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
-			staves.get(focusedStaff).clearSelection();
+		final StaffEditor oldStaff = staves.get(focusedStaff);
+		final boolean hadSelection = oldStaff.hasSelection();
+		double selStartPos = -1;
+		double selEndPos = -1;
+		if (hadSelection) {
+			final int from = Math.min(oldStaff.getSelectionAnchor(), oldStaff.getSelectionEnd());
+			final int to = Math.max(oldStaff.getSelectionAnchor(), oldStaff.getSelectionEnd());
+			selStartPos = oldStaff.getElement(from).getPosition();
+			selEndPos = oldStaff.getElement(to).getPosition();
 		}
+		oldStaff.clearSelection();
 		if (focusedStaff < staves.size() - 1) {
 			setFocusedStaff(focusedStaff + 1);
 		} else {
 			setFocusedStaff(0);
+		}
+		if (hadSelection) {
+			final StaffEditor newStaff = staves.get(focusedStaff);
+			if (newStaff.tryPreserveSelectionByPosition(selStartPos, selEndPos)) {
+				final int effectiveEnd = Math.max(newStaff.getSelectionAnchor(), newStaff.getSelectionEnd());
+				final double afterPos = newStaff.getNextPosition(newStaff.getElement(effectiveEnd).getPosition());
+				cursor.setPosition(newStaff, afterPos, zoom);
+			}
 		}
 	}
 
@@ -410,7 +442,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private void setFocusedStaff(final int index) {
 		focusStaff(index);
 		final StaffEditor staff = staves.get(index);
-		staff.clearSelection();
 		cursor.setPos(0, zoom);
 		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
 		repaint();
