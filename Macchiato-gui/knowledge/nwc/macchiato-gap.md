@@ -167,6 +167,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Arrow key navigation | ✅ | ✅ | |
 | Page Up/Down staff nav | ✅ | ✅ | Via action system |
 | Home/End | ✅ | ✅ | |
+| Element selection (Shift+←/→, Ctrl+Shift+←/→, Shift+Home/End) | ✅ | ✅ | Done 2026-11-21; anchor→cursor index range, excludes synthetic start bar |
+| Persistent selection across staff change | ✅ | ✅ | Done 2026-11-21; position-based preservation on Page Up/Down |
 | Ctrl+Shift+↑/↓ move pitch | ✅ | ❌ | No pitch editing yet |
 | Ctrl+Enter chord member | ✅ | ✅ | |
 | Ctrl+Backspace remove chord | ✅ | ✅ | |
@@ -174,7 +176,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Right-click notehead context | ✅ | ❌ | |
 | Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
-| Select whole staff | ✅ | ❌ | |
+| Select whole staff | ✅ | 🟡 | Possible via Shift+Home/Shift+End; no single select-all or mouse-drag |
 
 ### Display
 
@@ -246,6 +248,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Number keys for duration | ✅ | ✅ | Via `SelectNoteDurationAction` |
 | Arrow keys for navigation | ✅ | ✅ | Via `CursorMoveAction` |
+| Shift+←/→ / Ctrl+Shift+←/→ / Shift+Home/End selection | ✅ | ✅ | Via `Select*Action` (2026-11-21) |
 | Ctrl+Enter / Ctrl+Backspace | ✅ | ✅ | Chord add/remove |
 | F2 staff properties | ✅ | ❌ | No property dialogs |
 | F3 Find Next | ✅ | ❌ | |
@@ -270,7 +273,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Staff features (names, labels, groups, connections) | ~10 | ~7 | 70% |
 | Lyrics | ~6 | ~1 | 17% |
 | MIDI & playback | ~14 | ~6 | 43% |
-| Editor interaction (shortcuts, find, edit) | ~20 | ~7 | 35% |
+| Editor interaction (shortcuts, find, edit) | ~20 | ~9 | 45% |
 | File I/O (open/save/export/import) | ~12 | ~1 | 8% |
 | Page layout & printing | ~10 | ~0 | 0% |
 | Scripting & plugins | ~6 | ~0 | 0% |

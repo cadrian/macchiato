@@ -282,6 +282,10 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 |---|---|
 | Number keys (duration) | ✅ Implemented |
 | Arrow keys (navigation) | ✅ Implemented |
+| `Shift+←/→` (select element) | ✅ Implemented |
+| `Ctrl+Shift+←/→` (select measure) | ✅ Implemented |
+| `Shift+Home` / `Shift+End` (select to start/end) | ✅ Implemented |
+| `Page Up` / `Page Down` (staff nav, selection preserved) | ✅ Implemented |
 | `Ctrl+Enter` / `Ctrl+Backspace` | ✅ Implemented |
 | `F5` / `F6` / `Esc` | ✅ Implemented |
 | `F11` (Viewer Mode) | ✅ Implemented |
