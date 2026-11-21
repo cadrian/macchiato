@@ -58,13 +58,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.action.ActionRegistry;
+import net.cadrian.macchiatogui.gui.action.NewFileAction;
+import net.cadrian.macchiatogui.gui.action.OpenFileAction;
+import net.cadrian.macchiatogui.gui.action.PlayPauseScoreAction;
+import net.cadrian.macchiatogui.gui.action.QuitAction;
+import net.cadrian.macchiatogui.gui.action.SaveAllFilesAction;
+import net.cadrian.macchiatogui.gui.action.SaveFileAction;
+import net.cadrian.macchiatogui.gui.action.SaveFileAsAction;
+import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
+import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
+import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
+import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
+import net.cadrian.macchiatogui.gui.action.StopScoreAction;
+import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
+import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
+import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
-import net.cadrian.macchiatogui.gui.menu.EditActions;
-import net.cadrian.macchiatogui.gui.menu.FileActions;
-import net.cadrian.macchiatogui.gui.menu.HelpActions;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
-import net.cadrian.macchiatogui.gui.menu.ToolsActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
@@ -92,267 +104,107 @@ public class MainFrame extends JFrame {
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
 
-	private class FileActionsImpl implements FileActions {
+	private void openFileDialog() {
+		LOGGER.debug("open file");
+		final JFileChooser fc = new JFileChooser();
+		fc.setCurrentDirectory(context.getCurrentDirectory());
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.addChoosableFileFilter(new FileFilter() {
 
-		@Override
-		public void newFile() {
-			LOGGER.debug("new file");
-			// TODO select template (for now, open a blank editor)
+			@Override
+			public String getDescription() {
+				return "NoteWorthy Composer files (nwctxt only)";
+			}
+
+			@Override
+			public boolean accept(final File f) {
+				return f.isDirectory() || f.getName().toLowerCase().endsWith(".nwctxt");
+			}
+		});
+		fc.setAcceptAllFileFilterUsed(true);
+		final int ret = fc.showOpenDialog(MainFrame.this);
+		if (ret == JFileChooser.APPROVE_OPTION) {
+			final File file = fc.getSelectedFile();
+			context.setCurrentDirectory(file.getParentFile());
+			final String fileName = file.getName();
+			LOGGER.debug("opening file: {}", fileName);
+
+			try {
+				final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
+				final Score score = converter.read();
+				final ScoreEditor scoreEditor = createEditor(fileName, score);
+				LOGGER.debug("file opened: {}", scoreEditor.getName());
+			} catch (final IOException | RuntimeException e) {
+				LOGGER.debug("could not open file", e);
+				SwingUtilities.invokeLater(() -> {
+					JOptionPane.showMessageDialog(
+							null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
+									+ e.getMessage() + "</i></html>",
+							"Application Error", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		} else {
+			LOGGER.debug("cancelled");
+		}
+	}
+
+	private void initActions() {
+		final ActionRegistry reg = context.getActionRegistry();
+		reg.register(new NewFileAction(() -> {
 			final ScoreEditor scoreEditor = createEditor("Unsaved " + NEW_FILE_COUNTER.incrementAndGet(), null);
 			LOGGER.debug("new file created: {}", scoreEditor.getName());
-		}
+		}));
+		reg.register(new OpenFileAction(this::openFileDialog));
+		reg.register(new SaveFileAction(editor -> LOGGER.debug("save file: {}", editor.getName())));
+		reg.register(new SaveFileAsAction(editor -> LOGGER.debug("save file as: {}", editor.getName())));
+		reg.register(new SaveAllFilesAction(() -> LOGGER.debug("save all files")));
+		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
+		reg.register(new ShowFileHistoryAction(editor -> LOGGER.debug("show file history: {}", editor.getName())));
+		reg.register(new QuitAction(this::closeApplication));
+		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
+		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
 
-		@Override
-		public void openFile() {
-			LOGGER.debug("open file");
-			final JFileChooser fc = new JFileChooser();
-			fc.setCurrentDirectory(context.getCurrentDirectory());
-			fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-			fc.addChoosableFileFilter(new FileFilter() {
+		reg.register(new ToggleViewerModeAction(
+				() -> viewerMode.isSelected(),
+				selected -> {
+					viewerMode.setSelected(selected);
+					final ScoreEditor editor = currentEditor.get();
+					if (editor != null) {
+						editor.refreshFromToolBar();
+					}
+				}));
 
-				@Override
-				public String getDescription() {
-					return "NoteWorthy Composer files (nwctxt only)";
-				}
+		reg.register(new ToggleLayeringModeAction(
+				() -> layeringMode.isSelected(),
+				selected -> {
+					layeringMode.setSelected(selected);
+					final ScoreEditor editor = currentEditor.get();
+					if (editor != null) {
+						editor.refreshFromToolBar();
+					}
+				}));
 
-				@Override
-				public boolean accept(final File f) {
-					return f.isDirectory() || f.getName().toLowerCase().endsWith(".nwctxt");
-				}
-			});
-			fc.setAcceptAllFileFilterUsed(true);
-			final int ret = fc.showOpenDialog(MainFrame.this);
-			if (ret == JFileChooser.APPROVE_OPTION) {
-				final File file = fc.getSelectedFile();
-				context.setCurrentDirectory(file.getParentFile());
-				final String fileName = file.getName();
-				LOGGER.debug("opening file: {}", fileName);
+		reg.register(new ToggleMuteStaffAction(
+				() -> muteStaff.isSelected(),
+				selected -> {
+					muteStaff.setSelected(selected);
+					final ScoreEditor editor = currentEditor.get();
+					if (editor != null) {
+						editor.refreshFromToolBar();
+					}
+				}));
 
-				try {
-					final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
-					final Score score = converter.read();
-					final ScoreEditor scoreEditor = createEditor(fileName, score);
-					LOGGER.debug("file opened: {}", scoreEditor.getName());
-				} catch (final IOException | RuntimeException e) {
-					LOGGER.debug("could not open file", e);
-					SwingUtilities.invokeLater(() -> {
-						JOptionPane.showMessageDialog(
-								null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
-										+ e.getMessage() + "</i></html>",
-								"Application Error", JOptionPane.ERROR_MESSAGE);
-					});
-				}
-			} else {
-				LOGGER.debug("cancelled");
+		reg.register(new PlayPauseScoreAction(() -> {
+			if (playPauseButton.isEnabled()) {
+				playPauseButton.doClick();
 			}
-		}
+		}));
 
-		@Override
-		public void saveFile() {
-			LOGGER.debug("save file");
-		}
-
-		@Override
-		public void saveFileAs() {
-			LOGGER.debug("save file as");
-		}
-
-		@Override
-		public void saveAllFiles() {
-			LOGGER.debug("save all files");
-		}
-
-		@Override
-		public void showFileInfo() {
-			LOGGER.debug("show file info");
-		}
-
-		@Override
-		public void showFileHistory() {
-			LOGGER.debug("show file history");
-		}
-
-		@Override
-		public void quitApplication() {
-			closeApplication();
-		}
-
-		@Override
-		public void refresh() {
-			// TODO Auto-generated method stub
-
-		}
-
-	}
-
-	private class EditActionsImpl implements EditActions {
-
-		@Override
-		public boolean canUndo() {
-			final ScoreEditor editor = currentEditor.get();
-			if (editor != null) {
-				return editor.canUndo();
+		reg.register(new StopScoreAction(() -> {
+			if (stopButton.isEnabled()) {
+				stopButton.doClick();
 			}
-			return false;
-		}
-
-		@Override
-		public void undo() {
-			final ScoreEditor editor = currentEditor.get();
-			if (editor != null) {
-				editor.undo();
-			}
-		}
-
-		@Override
-		public boolean canRedo() {
-			final ScoreEditor editor = currentEditor.get();
-			if (editor != null) {
-				return editor.canRedo();
-			}
-			return false;
-		}
-
-		@Override
-		public void redo() {
-			final ScoreEditor editor = currentEditor.get();
-			if (editor != null) {
-				editor.redo();
-			}
-		}
-
-		@Override
-		public void cut() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void copy() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void paste() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void removeChordNote() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void setBeam(final boolean selected) {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void setTriplet(final boolean selected) {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void find() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void findNext() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void findPrevious() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void gotoBar() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void showLyricsEditor() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void showProperties() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void refresh() {
-			// TODO Auto-generated method stub
-
-		}
-
-	}
-
-	private class ToolsActionsImpl implements ToolsActions {
-
-		@Override
-		public void showMuteList() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void showTransposeStaff() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void showOptions() {
-			new OptionsDialog(MainFrame.this, context).setVisible(true);
-		}
-
-		@Override
-		public void refresh() {
-			// TODO Auto-generated method stub
-
-		}
-
-	}
-
-	private class HelpActionsImpl implements HelpActions {
-
-		@Override
-		public void showHelp() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void showAbout() {
-			// TODO Auto-generated method stub
-
-		}
-
-		@Override
-		public void lookAndFeelChanged(final String className) {
-			SwingUtilities.updateComponentTreeUI(MainFrame.this);
-		}
-
-		@Override
-		public void refresh() {
-			// TODO Auto-generated method stub
-
-		}
-
+		}));
 	}
 
 	private class ToolBarActionsImpl implements ToolBarActions {
@@ -455,9 +307,6 @@ public class MainFrame extends JFrame {
 		this.context = context;
 		ThemeColor.initializeColors(context.getOptions());
 
-		menubar = new MainMenuBar(context);
-		setJMenuBar(menubar);
-
 		final ToolBarActions toolBarActions = new ToolBarActionsImpl();
 		context.setToolBarActions(toolBarActions);
 
@@ -515,6 +364,11 @@ public class MainFrame extends JFrame {
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
 
+		initActions();
+
+		menubar = new MainMenuBar(context);
+		setJMenuBar(menubar);
+
 		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
 		tabs.addChangeListener(e -> {
 			final int idx = tabs.getSelectedIndex();
@@ -530,6 +384,7 @@ public class MainFrame extends JFrame {
 				noteDurationButtons.setEnabled(true);
 				noteAccidentalButtons.setEnabled(true);
 				currentEditor.set(editor);
+				context.getActionRegistry().setActiveEditor(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
 			} else {
@@ -547,6 +402,7 @@ public class MainFrame extends JFrame {
 				noteDurationButtons.setEnabled(false);
 				noteAccidentalButtons.setEnabled(false);
 				currentEditor.set(null);
+				context.getActionRegistry().setActiveEditor(null);
 			}
 		});
 
@@ -556,10 +412,6 @@ public class MainFrame extends JFrame {
 
 		setContentPane(content);
 
-		context.setFileActions(new FileActionsImpl());
-		context.setEditActions(new EditActionsImpl());
-		context.setToolsActions(new ToolsActionsImpl());
-		context.setHelpActions(new HelpActionsImpl());
 		addWindowListener(new WindowAdapter() {
 			@Override
 			public void windowClosing(final WindowEvent e) {
@@ -574,52 +426,9 @@ public class MainFrame extends JFrame {
 	}
 
 	private void setupKeyBindings() {
-		// 1. Get the RootPane (the top-level container)
 		final JRootPane root = getRootPane();
-
-		// 2. Define the InputMap (the "When")
-		// WHEN_IN_FOCUSED_WINDOW ensures it catches the key as long as the frame is
-		// active
-		final InputMap inputMap = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-
-		// 3. Define the ActionMap (the "What")
-		final ActionMap actionMap = root.getActionMap();
-
-		// 4. Map the key string to an action key
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "toggleViewerMode");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "playPauseScore");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0), "stopScore");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "stopScore");
-
-		// 5. Assign the logic to the action key
-		actionMap.put("toggleViewerMode", new AbstractAction() {
-			@Override
-			public void actionPerformed(final ActionEvent e) {
-				if (viewerMode.isEnabled()) {
-					viewerMode.setSelected(!viewerMode.isSelected());
-					final ScoreEditor editor = currentEditor.get();
-					if (editor != null) { // should never be null, but...
-						editor.refreshFromToolBar();
-					}
-				}
-			}
-		});
-		actionMap.put("playPauseScore", new AbstractAction() {
-			@Override
-			public void actionPerformed(final ActionEvent e) {
-				if (playPauseButton.isEnabled()) {
-					playPauseButton.doClick();
-				}
-			}
-		});
-		actionMap.put("stopScore", new AbstractAction() {
-			@Override
-			public void actionPerformed(final ActionEvent e) {
-				if (stopButton.isEnabled()) {
-					stopButton.doClick();
-				}
-			}
-		});
+		context.getActionRegistry().installKeyBindings(
+				root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW), root.getActionMap());
 	}
 
 	private void closeApplication() {

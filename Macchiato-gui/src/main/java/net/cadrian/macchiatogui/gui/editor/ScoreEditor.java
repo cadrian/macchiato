@@ -60,7 +60,6 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
-import net.cadrian.macchiatogui.context.KeyActions;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
@@ -88,7 +87,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private volatile int focusedStaff;
 
 	private final ApplicationContext context;
-	private final KeyActions keyActions;
 
 	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
 	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
@@ -159,156 +157,125 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean layoutRunning = new AtomicBoolean();
 	private final AtomicBoolean layoutDirty = new AtomicBoolean();
 
-	private final class KeyActionsImpl implements KeyActions {
-
-		@Override
-		public void previousStaff() {
-			if (focusedStaff > 0) {
-				setFocusedStaff(focusedStaff - 1);
-			} else {
-				setFocusedStaff(staves.size() - 1);
-			}
+	public void previousStaff() {
+		if (focusedStaff > 0) {
+			setFocusedStaff(focusedStaff - 1);
+		} else {
+			setFocusedStaff(staves.size() - 1);
 		}
+	}
 
-		@Override
-		public void nextStaff() {
-			if (focusedStaff < staves.size() - 1) {
-				setFocusedStaff(focusedStaff + 1);
-			} else {
-				setFocusedStaff(0);
-			}
+	public void nextStaff() {
+		if (focusedStaff < staves.size() - 1) {
+			setFocusedStaff(focusedStaff + 1);
+		} else {
+			setFocusedStaff(0);
 		}
+	}
 
-		@Override
-		public void cursorUp() {
-			cursor.up(zoom);
-		}
+	public void cursorUp() {
+		cursor.up(zoom);
+	}
 
-		@Override
-		public void cursorDown() {
-			cursor.down(zoom);
-		}
+	public void cursorDown() {
+		cursor.down(zoom);
+	}
 
-		@Override
-		public void cursorLeft() {
-			cursor.left(zoom);
-		}
+	public void cursorLeft() {
+		cursor.left(zoom);
+	}
 
-		@Override
-		public void cursorRight() {
-			cursor.right(zoom);
-		}
+	public void cursorRight() {
+		cursor.right(zoom);
+	}
 
-		@Override
-		public void cursorLeftBar() {
-			cursor.leftBar(zoom);
-		}
+	public void cursorLeftBar() {
+		cursor.leftBar(zoom);
+	}
 
-		@Override
-		public void cursorRightBar() {
-			cursor.rightBar(zoom);
-		}
+	public void cursorRightBar() {
+		cursor.rightBar(zoom);
+	}
 
-		@Override
-		public void cursorHome() {
-			cursor.home(zoom);
-		}
+	public void cursorHome() {
+		cursor.home(zoom);
+	}
 
-		@Override
-		public void cursorEnd() {
-			cursor.end(zoom);
-		}
+	public void cursorEnd() {
+		cursor.end(zoom);
+	}
 
-		@Override
-		public void noteDurationWhole() {
-			noteDurationButtons.select(NoteDuration.WHOLE);
-		}
-
-		@Override
-		public void noteDurationHalf() {
-			noteDurationButtons.select(NoteDuration.HALF);
-		}
-
-		@Override
-		public void noteDurationQuarter() {
-			noteDurationButtons.select(NoteDuration.QUARTER);
-		}
-
-		@Override
-		public void noteDurationEigth() {
-			noteDurationButtons.select(NoteDuration.EIGHTH);
-		}
-
-		@Override
-		public void noteDurationSixteenth() {
-			noteDurationButtons.select(NoteDuration.SIXTEENTH);
-		}
-
-		@Override
-		public void noteDurationThirtysecond() {
-			noteDurationButtons.select(NoteDuration.THIRTY_SECOND);
-		}
-
-		@Override
-		public void noteAccidentalNatural() {
-			noteAccidentalButtons.select(Accidental.NATURAL);
-		}
-
-		@Override
-		public void noteAccidentalFlat() {
-			noteAccidentalButtons.select(Accidental.FLAT);
-		}
-
-		@Override
-		public void noteAccidentalSharp() {
-			noteAccidentalButtons.select(Accidental.SHARP);
-		}
-
-		@Override
-		public void enterNote() {
-			LOGGER.debug("ENTER NOTE");
-			final StaffEditor staff = staves.get(focusedStaff);
-			final UndoableEdit edit = staff.enterNote(cursor, noteDurationButtons.getSelectedDuration(),
-					noteAccidentalButtons.getSelectedAccidental(), zoom);
+	public UndoableEdit enterNote() {
+		LOGGER.debug("ENTER NOTE");
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.enterNote(cursor,
+				noteDurationButtons != null ? noteDurationButtons.getSelectedDuration() : null,
+				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
+		if (edit != null) {
 			undoManager.addEdit(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
+		return edit;
+	}
 
-		@Override
-		public void enterChord() {
-			LOGGER.debug("ENTER CHORD NOTE");
-			final StaffEditor staff = staves.get(focusedStaff);
-			final UndoableEdit edit = staff.enterChord(cursor, noteAccidentalButtons.getSelectedAccidental(), zoom);
-			if (edit != null) {
-				undoManager.addEdit(edit);
-			}
+	public UndoableEdit enterChord() {
+		LOGGER.debug("ENTER CHORD NOTE");
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.enterChord(cursor,
+				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
+		if (edit != null) {
+			undoManager.addEdit(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
+		return edit;
+	}
 
-		@Override
-		public void removeChordNote() {
-			LOGGER.debug("REMOVE CHORD NOTE");
-			final StaffEditor staff = staves.get(focusedStaff);
-			final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
-			if (edit != null) {
-				undoManager.addEdit(edit);
-			}
+	public UndoableEdit removeChordNote() {
+		LOGGER.debug("REMOVE CHORD NOTE");
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
+		if (edit != null) {
+			undoManager.addEdit(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
+		return edit;
+	}
 
-		@Override
-		public void removeLeftElement() {
-			LOGGER.debug("REMOVE LEFT ELEMENT");
-			final StaffEditor staff = staves.get(focusedStaff);
-			final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
-			if (edit != null) {
-				undoManager.addEdit(edit);
-			}
+	public UndoableEdit removeLeftElement() {
+		LOGGER.debug("REMOVE LEFT ELEMENT");
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
+		if (edit != null) {
+			undoManager.addEdit(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
+		return edit;
+	}
 
-		@Override
-		public void refresh() {
-			// TODO Auto-generated method stub
+	public void setZoom(final double zoom) {
+		this.zoom = zoom;
+		computePreferredSize();
+		repaint();
+	}
 
-		}
+	public void zoomIn() {
+		setZoom(zoom * 1.2);
+	}
 
+	public void zoomOut() {
+		setZoom(zoom / 1.2);
+	}
+
+	public void resetZoom() {
+		setZoom(DEFAULT_ZOOM);
+	}
+
+	public NoteDurationButtons getNoteDurationButtons() {
+		return noteDurationButtons;
+	}
+
+	public NoteAccidentalButtons getNoteAccidentalButtons() {
+		return noteAccidentalButtons;
 	}
 
 	public ScoreEditor(final String name, final Score score, final ApplicationContext context,
@@ -316,7 +283,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final NoteAccidentalButtons noteAccidentalButtons) {
 		this.context = context;
 		this.score = score;
-		keyActions = new KeyActionsImpl();
 		barsHeader = new ScoreEditorBarsHeader(context, this);
 		stavesHeader = new ScoreEditorStavesHeader(context, this);
 		cursor = new Cursor(context, this);
@@ -353,10 +319,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			@Override
 			public void focusGained(final FocusEvent e) {
 				LOGGER.debug("Focused editor: {}", name);
-				context.setKeyActions(keyActions);
-				final FileMenu fileMenu = menubar.getFileMenu();
-				fileMenu.getSaveItem().setEnabled(true);
-				fileMenu.getSaveAsItem().setEnabled(true);
+				context.getActionRegistry().setActiveEditor(ScoreEditor.this);
 			}
 		});
 
@@ -1022,6 +985,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void undo() {
 		if (undoManager.canUndo()) {
 			undoManager.undo();
+			context.getActionRegistry().setActiveEditor(this);
 		}
 	}
 
@@ -1032,6 +996,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void redo() {
 		if (undoManager.canRedo()) {
 			undoManager.redo();
+			context.getActionRegistry().setActiveEditor(this);
 		}
 	}
 

@@ -127,5 +127,5 @@ gives call counts (functions called >3× are marked `•N`).
 
 - Design first → explicit user confirmation → implement. Never skip straight to code on non-trivial changes.
 - After any implementation with passing tests, immediately append a dated section to `Macchiato-gui/design.md` (don't wait to be asked) and tell the user design.md changed.
-- Match existing code style (imports over FQCN, Java 21, KISS/YAGNI).
+- Use imports and simple class names; never use fully qualified class names in Java code. Match existing code style (Java 21, KISS/YAGNI).
 - Iteration caps (200) exist on all constraint-solver `while` loops by design — don't remove them; if touching solver loops, preserve or extend the cap+logging pattern.

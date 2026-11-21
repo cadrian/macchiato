@@ -1,0 +1,142 @@
+package net.cadrian.macchiatogui.gui.action;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+
+import javax.swing.Action;
+import javax.swing.ActionMap;
+import javax.swing.ComponentInputMap;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
+
+public class TestActionRegistry {
+
+	@Test
+	public void testRegistrationAndLookup() {
+		final ActionRegistry registry = new ActionRegistry();
+		final StubAction stub = new StubAction("testId", "Test Action");
+		registry.register(stub);
+
+		Assert.assertTrue(registry.has("testId"));
+		Assert.assertFalse(registry.has("nonExistent"));
+		Assert.assertEquals(stub, registry.get("testId"));
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void testGetThrowsOnMissing() {
+		final ActionRegistry registry = new ActionRegistry();
+		registry.get("nonExistent");
+	}
+
+	@Test
+	public void testStubActionIsDisabled() {
+		final StubAction stub = new StubAction("stubId", "Stub");
+		Assert.assertFalse(stub.isEnabled());
+		Assert.assertEquals("stubId", stub.getId());
+		Assert.assertEquals("Stub", stub.getValue(Action.NAME));
+	}
+
+	@Test
+	public void testActionInitializerRegistersStandardActions() {
+		final ActionRegistry registry = new ActionRegistry();
+		final ApplicationContext context = new ApplicationContext();
+		ActionInitializer.initialize(registry, context);
+
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_UP));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_DOWN));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_LEFT));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_RIGHT));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_LEFT_BAR));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_RIGHT_BAR));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_HOME));
+		Assert.assertNotNull(registry.get(ActionId.CURSOR_END));
+
+		Assert.assertNotNull(registry.get(ActionId.ENTER_NOTE));
+		Assert.assertNotNull(registry.get(ActionId.ENTER_CHORD));
+		Assert.assertNotNull(registry.get(ActionId.EDIT_REMOVE_LEFT_ELEMENT));
+		Assert.assertNotNull(registry.get(ActionId.EDIT_REMOVE_CHORD_NOTE));
+
+		Assert.assertNotNull(registry.get(ActionId.NOTE_DURATION_WHOLE));
+		Assert.assertNotNull(registry.get(ActionId.NOTE_DURATION_EIGHTH));
+		Assert.assertNotNull(registry.get(ActionId.NOTE_ACCIDENTAL_SHARP));
+
+		Assert.assertNotNull(registry.get(ActionId.EDIT_UNDO));
+		Assert.assertNotNull(registry.get(ActionId.EDIT_REDO));
+		Assert.assertNotNull(registry.get(ActionId.VIEW_ZOOM_IN));
+		Assert.assertNotNull(registry.get(ActionId.HELP_HELP));
+	}
+
+	@Test
+	public void testNewFileActionRegistration() {
+		final ActionRegistry registry = new ActionRegistry();
+		final boolean[] called = new boolean[1];
+		final NewFileAction action = new NewFileAction(() -> called[0] = true);
+		registry.register(action);
+
+		Assert.assertEquals(action, registry.get(ActionId.FILE_NEW));
+		action.actionPerformed(null);
+		Assert.assertTrue(called[0]);
+	}
+
+	@Test
+	public void testEditorActionLifecycle() {
+		final ActionRegistry registry = new ActionRegistry();
+		final boolean[] executed = new boolean[1];
+
+		final EditorAction testEditorAction = new EditorAction("testEditorAction", "Test Editor Action") {
+			@Override
+			protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
+				executed[0] = true;
+			}
+		};
+		registry.register(testEditorAction);
+
+		// Initially disabled since activeEditor is null
+		Assert.assertFalse(testEditorAction.isEnabled());
+		Assert.assertNull(testEditorAction.getEditor());
+
+		// In headless unit test, verify setActiveEditor null keeps it disabled
+		registry.setActiveEditor(null);
+		Assert.assertFalse(testEditorAction.isEnabled());
+	}
+
+	@Test
+	public void testInstallKeyBindings() {
+		final ActionRegistry registry = new ActionRegistry();
+		final BaseAction action = new BaseAction("customAction", "Custom Action") {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+			}
+		};
+		action.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK));
+		action.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0));
+		registry.register(action);
+
+		final JPanel panel = new JPanel();
+		final ComponentInputMap inputMap = new ComponentInputMap(panel);
+		final ActionMap actionMap = new ActionMap();
+
+		registry.installKeyBindings(inputMap, actionMap);
+
+		Assert.assertEquals("customAction", inputMap.get(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK)));
+		Assert.assertEquals("customAction", inputMap.get(KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0)));
+		Assert.assertEquals(action, actionMap.get("customAction"));
+	}
+
+	@Test
+	public void testCursorMoveActionProperties() {
+		final CursorMoveAction action = new CursorMoveAction(CursorMoveAction.Direction.LEFT_BAR);
+
+		Assert.assertEquals(ActionId.CURSOR_LEFT_BAR, action.getId());
+		Assert.assertEquals("Cursor Left Bar", action.getValue(Action.NAME));
+		Assert.assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.CTRL_DOWN_MASK),
+				action.getValue(Action.ACCELERATOR_KEY));
+	}
+}
