@@ -440,11 +440,36 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	private void setFocusedStaff(final int index) {
+		final StaffEditor previous = focusedStaff >= 0 && focusedStaff < staves.size()
+				? staves.get(focusedStaff)
+				: null;
 		focusStaff(index);
 		final StaffEditor staff = staves.get(index);
 		cursor.setPos(0, zoom);
 		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
-		repaint();
+		repaintFocus(previous, staff);
+	}
+
+	/**
+	 * Repaint only the bands affected by a focus change (the previously focused
+	 * staff and the newly focused one) instead of the whole viewport, then
+	 * repaint the staves header (its focused label changed).
+	 */
+	private void repaintFocus(final StaffEditor previous, final StaffEditor current) {
+		Rectangle dirty = previous == null ? null : staffBand(previous);
+		dirty = PlayHighlight.union(dirty, current == null ? null : staffBand(current));
+		if (dirty != null && !dirty.isEmpty()) {
+			repaint(dirty.x, dirty.y, dirty.width, dirty.height);
+		} else {
+			repaint();
+		}
+		stavesHeader.repaint();
+	}
+
+	private Rectangle staffBand(final StaffEditor staff) {
+		final int rx = (int) staff.getX();
+		final int ry = (int) staff.getY();
+		return new Rectangle(rx, ry, Math.max(0, getWidth() - rx), staff.getHeight());
 	}
 
 	private void focusStaff(final int index) {

@@ -107,6 +107,28 @@ public class TestSelectionManager {
 		});
 	}
 
+	@Test
+	public void nextStaffPreservesSelectionByPosition() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"Upper\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|AddStaff|Name:\"Lower\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor upper = editor.getStaves().get(0);
+			final StaffEditor lower = editor.getStaves().get(1);
+			editor.setFocusedStaff(upper);
+			final boolean preserved = upper.tryPreserveSelectionByPosition(upper.getElement(1).getPosition(),
+					upper.getElement(3).getPosition());
+			Assert.assertTrue(preserved);
+			Assert.assertTrue(upper.hasSelection());
+
+			editor.nextStaff();
+
+			Assert.assertFalse(upper.hasSelection());
+			Assert.assertTrue(lower.isFocused());
+			Assert.assertTrue(lower.hasSelection());
+		});
+	}
+
 	private static int countSelected(final StaffEditor staff) {
 		int count = 0;
 		for (int i = 0; i < staff.getElementsCount(); i++) {

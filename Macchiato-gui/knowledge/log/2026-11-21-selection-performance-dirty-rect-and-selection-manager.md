@@ -86,3 +86,22 @@ and `getBarPosition` already guarded null, but `drawContent` did not.
 Fix: initialize `barPositions = new ArrayList<>()` at the field declaration,
 so it is never null. Empty-list behavior matches the existing null guards
 (zero bars, `getBarPosition` returns 0). All 222 tests still pass.
+
+## Follow-up: cross-staff (Page Up/Down) focus repaint
+
+`setFocusedStaff` did a full `repaint()` on every staff change, so holding
+Page Up / Page Down (cross-staff selection preservation) redraw the entire
+visible viewport at key-repeat rate. The only pixels that change are the
+previously focused staff band (un-highlight), the newly focused staff band
+(highlight), the cursor, and the staves-header label.
+
+Fix: `setFocusedStaff` now repaints `union(oldStaffBand, newStaffBand)` via
+`repaint(int,int,int,int)` (a full-width horizontal band per staff, matching
+`drawBackground`'s `fillWidth`), then repaints `stavesHeader` explicitly. Added
+`staffBand`/`repaintFocus` helpers. Cross-staff selection preservation
+(`tryPreserveSelectionByPosition` + `findClosestElementIndex`, both O(log n))
+was already cheap and is unchanged.
+
+Regression test `nextStaffPreservesSelectionByPosition` added to
+`TestSelectionManager` (two identical staves; focus upper, select, nextStaff,
+assert old cleared and new preserved). 223 tests pass.
