@@ -43,7 +43,4 @@ public interface MusicalElement extends MusicalEvent {
 	double getWidth();
 
 	boolean isSelected();
-
-	void setSelected(boolean selected);
-
 }

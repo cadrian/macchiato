@@ -50,7 +50,7 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
 	private static final long serialVersionUID = 4414357164913940682L;
 
-	List<Double> barPositions;
+	List<Double> barPositions = new ArrayList<>();
 
 	private final MusicFont musicFont;
 	private final String glyphs;

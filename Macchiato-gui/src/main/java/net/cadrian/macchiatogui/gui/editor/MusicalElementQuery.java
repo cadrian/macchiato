@@ -104,10 +104,4 @@ public class MusicalElementQuery implements MusicalElement {
 	public boolean isSelected() {
 		return false;
 	}
-
-	@Override
-	public void setSelected(final boolean selected) {
-		throw new RuntimeException("NOT IMPLEMENTED");
-	}
-
 }
