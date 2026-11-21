@@ -11,7 +11,15 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `context/roadmap.md` — WIP checklist, improvement ideas, backlog
 - `context/gap-analysis.md` — NWC vs Macchiato element compatibility matrix
 
-### 2. Architecture
+### 2. NWC Reference (What We Emulate)
+- `nwc/overview.md` — What NWC is, versions, pricing, capabilities
+- `nwc/features.md` — Feature inventory by category (compatibility checklist)
+- `nwc/file-formats.md` — *.nwc, *.nwctxt, *.mid formats
+- `nwc/objects.md` — Score object types and their properties
+- `nwc/keyboard-shortcuts.md` — NWC keyboard-centric interaction patterns
+- `nwc/user-community.md` — Forum, plugins, ecosystem
+
+### 3. Architecture
 - `architecture/overview.md` — Technology stack, dependencies, data flow
 - `architecture/package-map.md` — Package tree and key classes
 - `architecture/layout-engine.md` — Constraint-solving layout engine
