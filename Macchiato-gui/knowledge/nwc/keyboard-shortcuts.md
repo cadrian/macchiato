@@ -46,7 +46,34 @@ These are the shortcuts you use hundreds of times per score.
 
 ---
 
-## Navigation & Selection
+## Selection Keys
+
+Many NWC commands require a **selection** (highlighted items) before they activate. This is the foundation of the editing model.
+
+| Key | Action |
+|---|---|
+| `Shift+→` | Select item to the right of the cursor |
+| `Shift+←` | Select item to the left of the cursor |
+| `Shift+End` | Select from cursor to end of staff |
+| `Shift+Home` | Select from cursor to start of staff |
+| `Ctrl+Shift+→` | **Select entire measure(s) to the right** |
+| `Ctrl+Shift+←` | **Select entire measure(s) to the left** |
+
+> **Rule of thumb**: Place the insertion point just to the left of the first item you want to select, then `Shift+→` to highlight individual items. Add `Ctrl` (`Ctrl+Shift+→`) to snap the selection to the full measure boundary.
+
+### Selection-dependent commands
+
+These only work once something is selected:
+
+- **Beam** (`Ctrl+B`) — needs ≥2 flagged (eighth or shorter) notes
+- **Triplet** (`Ctrl+T`) — needs a valid triplet-eligible note group
+- **Cut** (`Ctrl+X`), **Copy** (`Ctrl+C`) — any selection
+- **Properties** (`Alt+Enter`) — single item
+- **Slur** (`;`) / **Tie** (`/`) — select the notes first
+
+---
+
+## Navigation
 
 | Key | Action |
 |---|---|
@@ -55,14 +82,6 @@ These are the shortcuts you use hundreds of times per score.
 | `Page Up` / `Page Down` | Previous staff / Next staff |
 | `Home` | Jump to start of staff |
 | `End` | Jump to end of staff |
-| `Shift+→` | Select item to the right |
-| `Shift+←` | Select item to the left |
-| `Shift+End` | Select to end of staff |
-| `Shift+Home` | Select to start of staff |
-| `Ctrl+Shift+→` | Select entire measure to the right |
-| `Ctrl+Shift+←` | Select entire measure to the left |
-
-### Pitch Editing
 
 | Key | Action |
 |---|---|
@@ -198,15 +217,15 @@ When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
 
 ---
 
-## Selection Rules (Important)
+## Selection Rules (See also "Selection Keys" above)
 
-Many commands require a **selection** (highlighted items) before they work:
+A quick reminder of which commands are gated by selection:
 
-- **Beam** (`Ctrl+B`): Requires ≥2 flagged notes (eighth or shorter) selected
+- **Beam** (`Ctrl+B`): Requires ≥2 flagged notes selected
 - **Triplet** (`Ctrl+T`): Requires a valid triplet-eligible selection
 - **Cut** (`Ctrl+X`): Requires selection
 - **Properties** (`Alt+Enter`): Requires selecting a single item first
-- **Slur** / **Tie**: Select notes first, then apply
+- **Slur** (`;`) / **Tie** (`/`): Select notes first, then apply
 
 ### Selecting with keyboard only:
 
