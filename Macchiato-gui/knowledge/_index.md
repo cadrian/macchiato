@@ -1,0 +1,99 @@
+# Macchiato-gui Knowledge Index
+
+This folder contains all project knowledge organized by topic. **Read this file first** when starting work on Macchiato-gui.
+
+---
+
+## Startup Reading Order
+
+### 1. Project Context
+- `context/vision.md` — Why this project exists, NWC spirit, goals
+- `context/roadmap.md` — WIP checklist, improvement ideas, backlog
+- `context/gap-analysis.md` — NWC vs Macchiato element compatibility matrix
+
+### 2. Architecture
+- `architecture/overview.md` — Technology stack, dependencies, data flow
+- `architecture/package-map.md` — Package tree and key classes
+- `architecture/layout-engine.md` — Constraint-solving layout engine
+- `architecture/rendering-pipeline.md` — ScoreLayout → paint path
+- `architecture/action-system.md` — Swing action architecture (2026-11-21 refactor)
+- `architecture/parsing-pipeline.md` — nwctxt → parser → model → editor builder
+
+### 3. Rules & Constraints
+- `rules/working-agreement.md` — Design first, then implement
+- `rules/coding-style.md` — Java 21, imports, KISS, GPL headers
+- `rules/build-gotchas.md` — exec:java chaining, fonts, PMD
+- `rules/solver-safety.md` — Iteration caps, monotonicity
+
+### 4. Task-Specific Guides
+- `rules/task-guides/layout-hang.md`
+- `rules/task-guides/beam-rendering.md`
+- `rules/task-guides/staff-clipping.md`
+- `rules/task-guides/file-parsing.md`
+- `rules/task-guides/drawing-perf.md`
+
+---
+
+## Investigation Log (`log/`)
+
+All past and future design investigations live here as individually loadable files, sorted by ISO date prefix.
+
+### Layout & Constraints
+- `2026-07-02-layout-hang-duplicate-bar.md` — Infinite loop root cause (duplicate closing bar)
+- `2026-07-02-beam-rendering-investigation-hang-discovered.md`
+- `2026-07-06-multi-staff-soft-constraint.md` — Non-monotone cross-staff constraints
+- `2026-07-03-staff-height-corrected-design-using-declared-staffproperties.md`
+
+### Beam Rendering
+- `2026-07-02-secondary-beam-overshoot.md`
+- `2026-07-03-beam-group-stem-direction.md` — Unified stem direction per beam group
+- `2026-08-29-beam-clearance-interior-octave-chords.md`
+
+### Staff & Clipping
+- `2026-07-03-staff-height-clipping.md` — Fixed height clipped extreme positions
+- `2026-08-31-sticky-clefkey-reminder-overlay.md`
+
+### Drawing Performance
+- `2026-08-31-drawing-performance-dirty-rect-clip-no-full-score-bitmap.md`
+- `2026-09-01-clefkey-lookup-cache.md`
+- `2026-10-31-scrolling-paint-performance.md`
+- `2026-10-31-cursor-contrast-and-interactive-painting.md`
+
+### Model & Parsing
+- `2026-07-11-chords-not-beaming-correctly-root-cause-parser-never-read-their-opts.md`
+- `2026-07-12-chord-notehead-accidental-placement.md`
+- `2026-08-10-better-accidental-computation-avoid-noteheads.md`
+- `2026-08-29-key-signature-cancel-naturals-fix.md`
+- `2026-09-02-stale-package-references.md`
+
+### Playback & MIDI
+- `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
+- `2026-09-02-rest-highlighting-during-midi-playback.md`
+- `2026-09-03-articulations-display-playback-accent-staccato-staccatissimo-tenuto.md`
+- `2026-09-03-grace-notes-layout-zero-written-time-rendering-small-notes-nwc-like-playback.md`
+
+### Editing & Interaction
+- `2026-10-31-edit-cursor-early-scrolling.md`
+- `2026-11-01-note-insertion-positiontick-and-measure-anchoring.md`
+- `2026-11-01-backspace-removes-the-element-left-of-the-cursor.md`
+- `2026-11-01-cursor-placement.md` (and ctrl-left, ctrl-right, mouse variants)
+- `2026-11-21-action-system-refactor.md`
+
+### Build & Tooling
+- `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
+- `2026-07-05-theme-switching-proper-quit.md`
+- `2026-07-06-options-theming-highlight-colors-robustness.md`
+
+---
+
+## Plans
+
+- `plans/active/` — Currently active plans awaiting implementation
+- `plans/completed/` — Finished plans with full design rationale
+
+---
+
+## Reference
+
+- `reference/file-locations.md` — Quick lookup table
+- `reference/known-issues.md` — Known limitations, debugging tips, future work

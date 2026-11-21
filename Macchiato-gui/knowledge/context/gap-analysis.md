@@ -6,8 +6,6 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 
 ## 1. Summary of Object Gaps
 
-The table below summarizes the support status of every major `.nwctxt` object type encountered during parsing:
-
 | NWCTXT Object Tag | Parser Status (`NwcModelBuilder`) | Model Representation | GUI Builder (`NoteEditorBuider`) | Drawing/Layout Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `|Note|` | **Supported** | `Note` | **Supported** | Renders noteheads, accidentals, stems, flags, dots, beams, tuplets. |
@@ -41,12 +39,12 @@ The table below summarizes the support status of every major `.nwctxt` object ty
 
 #### 1. Chord Rendition (`|Chord|`)
 *   **Status**: **RESOLVED** (2026-08-17)
-*   **Fix**: [NoteEditorBuider.java](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/gui/main/NoteEditorBuider.java) now iterates over both primary positions (`getPositionCount()`) and secondary positions (`getPosition2Count()`), creating `NoteHeadItem` instances for all chord noteheads. The existing [ChordLayout](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/gui/editor/element/ChordLayout.java) class handles horizontal voicing offsets (alternating notehead placement for seconds) and accidental collision avoidance automatically.
-*   **Model Support**: [Chord.java](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/nwc/model/Chord.java) added `getPosition2Count()` to expose the count of secondary pitches.
+*   **Fix**: `NoteEditorBuider.java` now iterates over both primary positions (`getPositionCount()`) and secondary positions (`getPosition2Count()`), creating `NoteHeadItem` instances for all chord noteheads. The existing `ChordLayout` class handles horizontal voicing offsets (alternating notehead placement for seconds) and accidental collision avoidance automatically.
+*   **Model Support**: `Chord.java` added `getPosition2Count()` to expose the count of secondary pitches.
 
 #### 2. Note Articulations
 *   **Current Parsing**: Note decorations like Staccato, Accent, Tenuto, Marcato, etc., are successfully parsed and stored in the model (`soundingElement.addArticulation(articulation)`).
-*   **The Gap**: Articulations are completely ignored during GUI translation and drawing. There is no glyph rendering logic for articulation dots, wedges, or lines in [NoteHeadItem.java](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/gui/editor/element/NoteHeadItem.java).
+*   **The Gap**: Articulations are completely ignored during GUI translation and drawing. There is no glyph rendering logic for articulation dots, wedges, or lines in `NoteHeadItem.java`.
 
 #### 3. Slurs and Ties
 *   **Current Parsing**: Ties (`Tie=Up/Down`) and slurs (`Slur=Up/Down`) on notes/chords are parsed into `soundingElement`.
@@ -56,7 +54,7 @@ The table below summarizes the support status of every major `.nwctxt` object ty
 
 #### 1. Lyrics System
 *   **Current Parsing**: Lyrics settings (`Lyrics`) and lines (`Lyric1` through `Lyric8`) are parsed and stored in `Staff`.
-*   **The Gap**: There is no layout step or text rendering mechanism in [ScoreEditor.java](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/gui/editor/ScoreEditor.java) or [StaffEditor.java](file:///home/cadrian/Workspace/Dev/Macchiato/macchiato/Macchiato-gui/src/main/java/net/cadrian/macchiatogui/gui/editor/StaffEditor.java) to measure, align, and draw lyrics lines below staff lines.
+*   **The Gap**: There is no layout step or text rendering mechanism in `ScoreEditor.java` or `StaffEditor.java` to measure, align, and draw lyrics lines below staff lines.
 
 #### 2. Dynamics & Tempo Markings
 *   **Current Parsing**: `|Dynamic|`, `|DynamicVariance|`, `|Tempo|`, and `|TempoVariance|` are completely stubbed inside `NwcModelBuilder`.
