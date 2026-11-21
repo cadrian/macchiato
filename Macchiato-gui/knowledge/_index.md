@@ -18,6 +18,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `nwc/objects.md` — Score object types and their properties
 - `nwc/keyboard-shortcuts.md` — NWC keyboard-centric interaction patterns
 - `nwc/user-community.md` — Forum, plugins, ecosystem
+- `nwc/macchiato-gap.md` — **Honest NWC vs Macchiato-gui feature comparison** (the full gap matrix)
 
 ### 3. Architecture
 - `architecture/overview.md` — Technology stack, dependencies, data flow
@@ -27,13 +28,13 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `architecture/action-system.md` — Swing action architecture (2026-11-21 refactor)
 - `architecture/parsing-pipeline.md` — nwctxt → parser → model → editor builder
 
-### 3. Rules & Constraints
+### 4. Rules & Constraints
 - `rules/working-agreement.md` — Design first, then implement
 - `rules/coding-style.md` — Java 21, imports, KISS, GPL headers
 - `rules/build-gotchas.md` — exec:java chaining, fonts, PMD
 - `rules/solver-safety.md` — Iteration caps, monotonicity
 
-### 4. Task-Specific Guides
+### 5. Task-Specific Guides
 - `rules/task-guides/layout-hang.md`
 - `rules/task-guides/beam-rendering.md`
 - `rules/task-guides/staff-clipping.md`
@@ -89,7 +90,7 @@ All past and future design investigations live here as individually loadable fil
 
 ### Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
-- `2026-07-05-theme-switching-proper-quit.md`
+- `2026-07-05-theme-switching-proper- quit.md`
 - `2026-07-06-options-theming-highlight-colors-robustness.md`
 
 ---
