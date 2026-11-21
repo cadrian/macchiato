@@ -294,8 +294,8 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `F2` (Staff Properties) | ❌ No property dialogs |
 | `Alt+Enter` (Edit properties) | ❌ No property dialogs |
 | `K` (Insert Key) | ❌ Not implemented |
-| `R` (Rest) | ✅ Implemented |
-| `.` (Dot) | ✅ Implemented |
+| `R` (Rest) | ❌ Not implemented (stub) |
+| `.` (Dot) | ❌ Not implemented (stub) |
 | `S` / `A` (Staccato/Accent) | ❌ Not implemented |
 | `;` / `/` (Slur/Tie) | ❌ Not implemented |
 | `Ctrl+B` (Beam) | ❌ Not implemented |
