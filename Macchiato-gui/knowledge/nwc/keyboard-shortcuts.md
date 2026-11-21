@@ -1,124 +1,302 @@
-# NoteWorthy Composer — Keyboard Shortcuts & Interaction Patterns
+# NoteWorthy Composer — Full Keyboard Keymap
 
-NWC is designed around **keyboard-centric editing**. Most operations can be done without touching the mouse.
+NWC is built around keyboard-centric editing. Most operations are faster via keyboard than mouse. This document is compiled from the official FAQ, help pages, and product documentation.
 
-## Key Philosophy
-
-> "Most note and symbol entry in NoteWorthy Composer can be done from the computer keyboard with quick keys. Once you learn the shortcuts, notating will be faster than using the menus and the mouse."
-
-## Global Shortcuts
-
-| Action | Key |
-|---|---|
-| New file | Ctrl+N |
-| Open | Ctrl+O |
-| Save | Ctrl+S |
-| Print | Ctrl+P |
-| Undo | Ctrl+Z |
-| Redo | Ctrl+Y |
-| Find | Ctrl+F |
-| Find Next | F3 |
-| Find Previous | Shift+F3 |
-| Filtered Properties | Ctrl+F3 |
-| Copy | Ctrl+C |
-| Paste | Ctrl+V |
-
-## Note Entry
-
-| Action | Key |
-|---|---|
-| Insert note at cursor | Direct note keys (see below) |
-| Rest | R |
-| Dot | . (period) |
-| Add chord member | Ctrl+Enter |
-| Remove chord member | Ctrl+Backspace |
-| Move selected note up/down | Ctrl+Shift+↑/↓ |
-| Staccato | S |
-| Accent | A |
-| Slur | ; (semicolon) |
-| Tie | / (slash) |
-| Beam selected notes | Ctrl+B |
-| Triplet | Ctrl+T |
-
-## Duration Keys
-
-| Duration | Key |
-|---|---|
-| Whole | 1 |
-| Half | 2 |
-| Quarter | 4 |
-| Eighth | 8 |
-| Sixteenth | 6 |
-| Thirty-second | 3 |
-| Sixty-fourth | 5 |
-
-## Navigation
-
-| Action | Key |
-|---|---|
-| Left/Right | ← / → |
-| Up/Down (pitch) | ↑ / ↓ |
-| Page Up / Page Down | Staff navigation |
-| Home | Start of staff |
-| End | End of staff |
-| Next/Prev staff | Ctrl+Shift+Page Up/Down |
-
-## Staff Operations
-
-| Action | Key |
-|---|---|
-| New Staff | Ctrl+A |
-| Staff Properties | F2 |
-| Refresh Score | F9 |
-| Lyrics | Ctrl+L |
-
-## Menu Quick Keys
-
-- Alt+F = File menu
-- Alt+E = Edit menu
-- etc.
-- Within open menus, underlined letter is the quick key
-
-## Property Dialog Navigation
-
-| Action | Key |
-|---|---|
-| Next tab | Ctrl+Page Down or Ctrl+Tab |
-| Previous tab | Ctrl+Page Up or Ctrl+Shift+Tab |
-| First tab | Alt+Home |
-
-## Editing Selected Items
-
-| Action | Method |
-|---|---|
-| Edit item properties | Select item, then Alt+Enter |
-| Right-click notehead | Access Tie, Color, Accidentals, Noteheads |
-| Ctrl+right-click | Shows crosshairs for precise selection |
-| Delete item | Delete key (with focus on anchor for non-width items) |
-
-## Mouse Interaction
-
-- Left click + drag = selection
-- Right click on notehead = context options
-- Ctrl + right click = crosshairs for precise targeting
-- Wheel mouse = vertical scrolling
-
-## Toolbar
-
-- Toolbar buttons have fly-over hints in status bar
-- Some buttons show visual feedback on whether they will add/remove an attribute
-- Right mouse on note toolbar changes its orientation
+> **Note**: The canonical reference is the *Keyboard Guide* PDF (257 KB) included with NWC. This page reconstructs as much as possible from the web-scraped FAQ and help content. Some shortcuts may be incomplete or missing.
 
 ---
 
-## Relevance to Macchiato-gui
+## Note Entry (The Core Loop)
 
-Macchiato-gui should map similar shortcuts for NWC compatibility:
-- Arrow keys for cursor movement
-- Number keys for duration selection
-- Ctrl+Enter for chord entry
-- Ctrl+Backspace for deletion
-- F2 for staff properties
-- The user specifically noted: "Keyboard control (which is ingrained in my fingers)"
+These are the shortcuts you use hundreds of times per score.
 
-*Source: NWC FAQ, Help pages, online guides*
+| Key | Action |
+|---|---|
+| `0`–`9` | Enter note of current duration at cursor pitch |
+| `1` | Whole note duration |
+| `2` | Half note duration |
+| `4` | Quarter note duration |
+| `8` | Eighth note duration |
+| `6` | Sixteenth note duration |
+| `3` | Thirty-second note duration |
+| `5` | Sixty-fourth note duration |
+| `.` (period) | Add/remove dot from current note/rest |
+| `R` | Insert rest of current duration |
+| `↑` / `↓` | Move cursor up/down by staff position (pitch) |
+| `←` / `→` | Move cursor left/right |
+
+### Chord Entry
+
+| Key | Action |
+|---|---|
+| `Ctrl+Enter` | Add chord member at current pitch (notes aligned vertically) |
+| `Ctrl+Backspace` | Remove the note to the left (chord member or single note) |
+| `h` | Chord selector — pick popular chord combinations from a popup |
+
+### Articulations & Marks
+
+| Key | Action |
+|---|---|
+| `;` (semicolon) | Slur |
+| `/` (slash) | Tie |
+| `S` | Staccato |
+| `A` | Accent |
+| `Ctrl+B` | Beam selected notes (requires selection of ≥2 flagged notes) |
+| `Ctrl+T` | Tuplet (triplet; requires valid note selection) |
+
+---
+
+## Navigation & Selection
+
+| Key | Action |
+|---|---|
+| `←` / `→` | Move cursor left/right |
+| `↑` / `↓` | Move cursor up/down (pitch) |
+| `Page Up` / `Page Down` | Previous staff / Next staff |
+| `Home` | Jump to start of staff |
+| `End` | Jump to end of staff |
+| `Shift+→` | Select item to the right |
+| `Shift+←` | Select item to the left |
+| `Shift+End` | Select to end of staff |
+| `Shift+Home` | Select to start of staff |
+| `Ctrl+Shift+→` | Select entire measure to the right |
+| `Ctrl+Shift+←` | Select entire measure to the left |
+
+### Pitch Editing
+
+| Key | Action |
+|---|---|
+| `Ctrl+Shift+↑` | Move selected note(s) up one staff position |
+| `Ctrl+Shift+↓` | Move selected note(s) down one staff position |
+
+---
+
+## Staff & Score Operations
+
+| Key | Action |
+|---|---|
+| `Ctrl+A` | New staff |
+| `Ctrl+D` | Delete active staff |
+| `F2` | Staff Properties (active staff) |
+| `F9` | Refresh Score (redraw, update key signature display) |
+| `K` | Insert Key Signature |
+| `Ctrl+Shift+Page Up` | Move staff up in score order |
+| `Ctrl+Shift+Page Down` | Move staff down in score order |
+
+---
+
+## File Operations
+
+| Key | Action |
+|---|---|
+| `Ctrl+N` | New file (from template) |
+| `Ctrl+O` | Open file |
+| `Ctrl+S` | Save |
+| `Ctrl+Shift+S` | Save As |
+| `Ctrl+P` | Print |
+| `Ctrl+I` | File Info (title, author, copyright) |
+
+---
+
+## Edit Operations
+
+| Key | Action |
+|---|---|
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` | Redo |
+| `Ctrl+X` | Cut (requires selection) |
+| `Ctrl+C` | Copy |
+| `Ctrl+V` | Paste |
+| `Delete` | Delete selected item / focus item |
+| `Backspace` | Delete item to the left |
+| `Alt+Enter` | Edit properties of selected item (universal) |
+| `Ctrl+F` | Find |
+| `F3` | Find Next |
+| `Shift+F3` | Find Previous |
+| `Ctrl+F3` | Filtered Properties (bulk edit matching items) |
+
+---
+
+## Lyrics
+
+| Key | Action |
+|---|---|
+| `Ctrl+L` | Open Lyric Editor for active staff |
+| `Ctrl+Shift+←/→` | Select lyrics in editor |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / Cut / Paste lyrics within editor |
+
+---
+
+## Playback
+
+| Key | Action |
+|---|---|
+| `F5` | Play / Pause (all staves) |
+| `Shift+F5` | Play active staff only |
+| `F6` | Stop playback |
+| `Esc` | Stop playback (alternative) |
+| `M` | Mute List (quick mute/unmute staves) |
+
+---
+
+## Recording
+
+| Key | Action |
+|---|---|
+| `F4` | Start recording (from MIDI keyboard) |
+| `F6` | Stop recording |
+
+---
+
+## View & Display
+
+| Key | Action |
+|---|---|
+| `F11` | Toggle Viewer Mode (in-place editing of printed view) |
+| `+` / `-` | Zoom in / out |
+| `Shift+F5` | Play active staff only (also a view mode toggle context) |
+
+---
+
+## Menu Quick Keys
+
+NWC menus use underlined letters. Press `Alt` + underlined letter to open a menu, then the underlined letter of the command.
+
+| Example | Sequence | Result |
+|---|---|---|
+| File → Print Preview | `Alt+F`, then `V` | Open Print Preview |
+| Staff → New Staff | `Alt+S`, then `N` | New staff |
+| Tools → Options | `Alt+T`, then `O` | Options dialog |
+
+---
+
+## Dialog / Property Box Navigation
+
+When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
+
+| Key | Action |
+|---|---|
+| `Ctrl+Page Down` | Next tab |
+| `Ctrl+Page Up` | Previous tab |
+| `Ctrl+Tab` | Next tab (alternative) |
+| `Ctrl+Shift+Tab` | Previous tab (alternative) |
+| `Alt+Home` | Jump to first tab |
+
+---
+
+## Mouse Shortcuts
+
+| Gesture | Action |
+|---|---|
+| Left click | Set cursor position / select item |
+| Left drag | Select range |
+| Right click (on staff) | Context menu: Note, Rest, Chord Member, Bar Line, MIDI Control, Notation, Staff Properties |
+| Right click (on selected item) | Item-specific context menu |
+| Right click (on note toolbar) | Change toolbar orientation |
+| Ctrl + right click | Show crosshairs for precise selection |
+| Wheel | Vertical scroll |
+
+---
+
+## Selection Rules (Important)
+
+Many commands require a **selection** (highlighted items) before they work:
+
+- **Beam** (`Ctrl+B`): Requires ≥2 flagged notes (eighth or shorter) selected
+- **Triplet** (`Ctrl+T`): Requires a valid triplet-eligible selection
+- **Cut** (`Ctrl+X`): Requires selection
+- **Properties** (`Alt+Enter`): Requires selecting a single item first
+- **Slur** / **Tie**: Select notes first, then apply
+
+### Selecting with keyboard only:
+
+1. Place insertion point to the left of the item
+2. Hold `Shift` and press `→` to highlight it
+3. Hold `Ctrl` too (`Ctrl+Shift+→`) to select the entire measure
+4. `Shift+End` selects to end of staff; `Shift+Home` selects to start
+
+---
+
+## Context-Specific Shortcuts
+
+### When a note is selected:
+
+| Key | Action |
+|---|---|
+| `Alt+Enter` | Note Properties dialog (spacing, mute, color, tie/slur direction, etc.) |
+| Right click notehead | Tie, Color, Accidentals, Noteheads |
+| `Ctrl+Shift+↑/↓` | Move pitch up/down |
+
+### When text/expression is inserted (no Preserve Width):
+
+The item has **no width** on the staff. An **anchor** (or custom pointer) appears to the left.
+
+| Key | Action |
+|---|---|
+| `Delete` | Delete anchor (removes the text/expression underneath) |
+| `Ctrl+C` | Copy anchor |
+| `Alt+Enter` | Edit the text/expression via its anchor |
+
+### When text/expression IS Preserve Width:
+
+The text itself is the focus (no anchor needed).
+
+---
+
+## Derived / Inferred Shortcuts
+
+These are not explicitly confirmed in scraped FAQ content but are implied by the NWC interface or Macchiato-gui action system:
+
+| Key | Inferred Action |
+|---|---|
+| `7` | Flat accidental |
+| `8` | Natural accidental |
+| `9` | Sharp accidental |
+| `Ctrl++` / `Ctrl+-` | Zoom in / out (common pattern) |
+| `Ctrl+0` | Zoom reset |
+
+---
+
+## Macchiato-gui Parity Status
+
+| NWC Shortcut | Macchiato Status |
+|---|---|
+| Number keys (duration) | ✅ Implemented |
+| Arrow keys (navigation) | ✅ Implemented |
+| `Ctrl+Enter` / `Ctrl+Backspace` | ✅ Implemented |
+| `F5` / `F6` / `Esc` | ✅ Implemented |
+| `F11` (Viewer Mode) | ✅ Implemented |
+| `Ctrl+F` / `F3` | ❌ Not implemented |
+| `Ctrl+L` (Lyrics) | ❌ Not implemented |
+| `F2` (Staff Properties) | ❌ No property dialogs |
+| `Alt+Enter` (Edit properties) | ❌ No property dialogs |
+| `K` (Insert Key) | ❌ Not implemented |
+| `R` (Rest) | ✅ Implemented |
+| `.` (Dot) | ✅ Implemented |
+| `S` / `A` (Staccato/Accent) | ❌ Not implemented |
+| `;` / `/` (Slur/Tie) | ❌ Not implemented |
+| `Ctrl+B` (Beam) | ❌ Not implemented |
+| `Ctrl+T` (Tuplet) | ❌ Not implemented |
+| `Ctrl+A` (New Staff) | ❌ Not implemented |
+| `Ctrl+D` (Delete Staff) | ❌ Not implemented |
+| `Alt+F` etc. (Menu mnemonics) | ✅ Swing handles automatically |
+| `Ctrl+Shift+↑/↓` (Move pitch) | ❌ Not implemented |
+
+---
+
+## Sources & Limitations
+
+**Compiled from**:
+- NWC FAQ pages (faq1.md, faq3.md, faq4.md, faq5.md, faq8.md, faq9.md, faq15.md, faq30.md, faq34.md, faq38.md, faq41.md, faq52.md, faq80.md, faq88.md, faq95.md, faq98.md, and others)
+- NWC product info and history pages
+- NWC help system overview
+
+**Limitations**:
+- The official *Keyboard Guide* PDF (257 KB) is the authoritative source. It is not available as HTML and could not be scraped.
+- Some shortcuts may be missing or partially described above.
+- NWC has context-dependent shortcuts that change based on selection state, active staff, and edit mode.
+- For the definitive list, open NWC and go to **Help → Keyboard Reference**.
+
+---
+
+*Source: noteworthycomposer.com FAQ and help pages (web-scraped 2026-11-22)*
