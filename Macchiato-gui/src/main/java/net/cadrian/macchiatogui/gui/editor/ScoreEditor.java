@@ -158,6 +158,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean layoutDirty = new AtomicBoolean();
 
 	public void previousStaff() {
+		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
+			staves.get(focusedStaff).clearSelection();
+		}
 		if (focusedStaff > 0) {
 			setFocusedStaff(focusedStaff - 1);
 		} else {
@@ -166,6 +169,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void nextStaff() {
+		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
+			staves.get(focusedStaff).clearSelection();
+		}
 		if (focusedStaff < staves.size() - 1) {
 			setFocusedStaff(focusedStaff + 1);
 		} else {
@@ -174,35 +180,67 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void cursorUp() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.up(zoom);
 	}
 
 	public void cursorDown() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.down(zoom);
 	}
 
 	public void cursorLeft() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.left(zoom);
 	}
 
 	public void cursorRight() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.right(zoom);
 	}
 
 	public void cursorLeftBar() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.leftBar(zoom);
 	}
 
 	public void cursorRightBar() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.rightBar(zoom);
 	}
 
 	public void cursorHome() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.home(zoom);
 	}
 
 	public void cursorEnd() {
+		staves.get(focusedStaff).clearSelection();
 		cursor.end(zoom);
+	}
+
+	public void selectRight() {
+		staves.get(focusedStaff).selectRight(cursor, zoom);
+	}
+
+	public void selectLeft() {
+		staves.get(focusedStaff).selectLeft(cursor, zoom);
+	}
+
+	public void selectRightBar() {
+		staves.get(focusedStaff).selectRightBar(cursor, zoom);
+	}
+
+	public void selectLeftBar() {
+		staves.get(focusedStaff).selectLeftBar(cursor, zoom);
+	}
+
+	public void selectToEnd() {
+		staves.get(focusedStaff).selectToEnd(cursor, zoom);
+	}
+
+	public void selectToHome() {
+		staves.get(focusedStaff).selectToHome(cursor, zoom);
 	}
 
 	public UndoableEdit enterNote() {
@@ -372,6 +410,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private void setFocusedStaff(final int index) {
 		focusStaff(index);
 		final StaffEditor staff = staves.get(index);
+		staff.clearSelection();
 		cursor.setPos(0, zoom);
 		cursor.setPosition(staff, staff.getClosestPosition(cursor.getPosition()), zoom);
 		repaint();
@@ -386,6 +425,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	private void positionCursorFromClick(final int x, final int y) {
+		for (int staffIndex = 0; staffIndex < staves.size(); staffIndex++) {
+			staves.get(staffIndex).clearSelection();
+		}
 		int index = -1;
 		if (focusedStaff >= 0 && focusedStaff < staves.size() && containsStaffY(staves.get(focusedStaff), y)) {
 			index = focusedStaff;

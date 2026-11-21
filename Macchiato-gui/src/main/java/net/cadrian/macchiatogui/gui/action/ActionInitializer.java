@@ -31,6 +31,14 @@ public final class ActionInitializer {
 		reg.register(new RemoveLeftElementAction());
 		reg.register(new RemoveChordNoteAction());
 
+		// Selection
+		reg.register(new SelectRightAction());
+		reg.register(new SelectLeftAction());
+		reg.register(new SelectRightBarAction());
+		reg.register(new SelectLeftBarAction());
+		reg.register(new SelectToEndAction());
+		reg.register(new SelectToHomeAction());
+
 		// Note Durations
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_WHOLE, "Whole", NoteDuration.WHOLE,
 				KeyEvent.VK_1, KeyEvent.VK_NUMPAD1));

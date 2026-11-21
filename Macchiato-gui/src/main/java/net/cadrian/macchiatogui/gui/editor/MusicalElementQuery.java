@@ -100,4 +100,14 @@ public class MusicalElementQuery implements MusicalElement {
 		throw new RuntimeException("NOT IMPLEMENTED");
 	}
 
+	@Override
+	public boolean isSelected() {
+		return false;
+	}
+
+	@Override
+	public void setSelected(final boolean selected) {
+		throw new RuntimeException("NOT IMPLEMENTED");
+	}
+
 }

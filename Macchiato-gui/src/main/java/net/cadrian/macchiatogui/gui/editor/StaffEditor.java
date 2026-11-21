@@ -99,6 +99,9 @@ public class StaffEditor {
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 	private final AtomicBoolean mute = new AtomicBoolean();
 
+	private int selectionAnchor = -1;
+	private int selectionEnd = -1;
+
 	/** Extra left margin (pixels) reserved for brace/bracket symbols. */
 	private double groupIndent;
 	/**
@@ -370,6 +373,28 @@ public class StaffEditor {
 		drawStaff(g2, zoom, ey, clip);
 
 		final double sx = x;
+		if (hasSelection()) {
+			final int selFrom = Math.min(selectionAnchor, selectionEnd);
+			final int selTo = Math.max(selectionAnchor, selectionEnd);
+			final MusicalElement first = elements.get(selFrom);
+			final MusicalElement last = elements.get(selTo);
+			double selLeft = sx + first.getPosition();
+			double selRight = sx + last.getPosition();
+			for (final MusicalEvent ev : last.getElementsToDraw()) {
+				if (ev instanceof final MusicalElement me) {
+					selRight = Math.max(selRight, sx + me.getPosition() + me.getDrawMaxX(viewerMode, zoom) - me.getPosition());
+				}
+			}
+			final int rx = (int) selLeft;
+			final int ry = (int) y;
+			final int rw = (int) Math.ceil(selRight - selLeft);
+			final int rh = height;
+			if (clip == null || rx < clip.x + clip.width && rx + rw > clip.x) {
+				g2.setColor(ThemeColor.SELECTION.getColor());
+				g2.fillRect(rx, ry, rw, rh);
+				g2.setColor(g2Color);
+			}
+		}
 		for (final MusicalElement element : elements) {
 			for (final MusicalEvent e : element.getElementsToDraw()) {
 				if (e instanceof final MusicalElement elt) {
@@ -836,12 +861,14 @@ public class StaffEditor {
 
 	UndoableEdit enterNote(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
 			final double zoom) {
+		clearSelection();
 		final EditAddNote result = new EditAddNote(this, cursor, duration, accidental, zoom);
 		result.execute(); // calls insertNewNote() below
 		return result;
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom) {
+		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
@@ -855,6 +882,7 @@ public class StaffEditor {
 	}
 
 	UndoableEdit removeChordNote(final Cursor cursor, final double zoom) {
+		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.getNoteHeads().size() <= 1) {
 			return null;
@@ -917,6 +945,7 @@ public class StaffEditor {
 
 	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,
 			final Accidental accidental) {
+		clearSelection();
 		// 1. move all next elements to new positions
 		final int insertIndex = getInsertionIndex(position);
 
@@ -966,6 +995,7 @@ public class StaffEditor {
 	 * (element 0) is protected from deletion.
 	 */
 	UndoableEdit removeLeftElement(final Cursor cursor, final double zoom) {
+		clearSelection();
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, cursor.getPosition());
 		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
 		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
@@ -986,6 +1016,7 @@ public class StaffEditor {
 	 * elements such as barlines and time signatures).
 	 */
 	void removeElementAt(final MusicalElement element, final int index) {
+		clearSelection();
 		final long duration = element.getDuration();
 		for (int i = index + 1; i < elements.size(); i++) {
 			elements.get(i).setStartTime(elements.get(i).getStartTime() - duration);
@@ -1000,6 +1031,7 @@ public class StaffEditor {
 	 * later element forwards by the element's duration.
 	 */
 	void undoRemoveElementAt(final MusicalElement element, final int index) {
+		clearSelection();
 		final long duration = element.getDuration();
 		for (int i = index; i < elements.size(); i++) {
 			elements.get(i).setStartTime(elements.get(i).getStartTime() + duration);
@@ -1026,6 +1058,7 @@ public class StaffEditor {
 	 * {@link #insertNewNote(float, double, NoteDuration, Accidental)}
 	 */
 	void undoInsertNewNote(final PositionedMusicalElement newNote) {
+		clearSelection();
 		final int index = elements.indexOf(newNote);
 		if (index < 0) {
 			throw new RuntimeException("Note to undo not found");
@@ -1040,6 +1073,117 @@ public class StaffEditor {
 
 		// 2. remove the note
 		elements.remove(index);
+	}
+
+	// -- Selection --
+
+	public boolean hasSelection() {
+		return selectionAnchor >= 0;
+	}
+
+	public void clearSelection() {
+		if (hasSelection()) {
+			for (int i = 0; i < elements.size(); i++) {
+				elements.get(i).setSelected(false);
+			}
+			selectionAnchor = -1;
+			selectionEnd = -1;
+			scoreEditor.repaint();
+		}
+	}
+
+	/**
+	 * The element index just to the left of the given cursor position, i.e. the
+	 * element the cursor has most recently "skipped over".
+	 */
+	private int elementBeforeCursor(final double position) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (index >= 0) {
+			return Math.max(0, index - 1);
+		}
+		return Math.max(0, -index - 2);
+	}
+
+	private void applySelection() {
+		if (elements.isEmpty()) {
+			return;
+		}
+		for (int i = 0; i < elements.size(); i++) {
+			elements.get(i).setSelected(false);
+		}
+		final int from = Math.max(1, Math.min(selectionAnchor, selectionEnd));
+		final int to = Math.min(elements.size() - 1, Math.max(selectionAnchor, selectionEnd));
+		for (int i = from; i <= to; i++) {
+			elements.get(i).setSelected(true);
+		}
+		scoreEditor.repaint();
+	}
+
+	public void selectRight(final Cursor cursor, final double zoom) {
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.right(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
+	}
+
+	public void selectLeft(final Cursor cursor, final double zoom) {
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.left(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
+	}
+
+	public void selectRightBar(final Cursor cursor, final double zoom) {
+		if (elements.isEmpty()) {
+			return;
+		}
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.rightBar(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
+	}
+
+	public void selectLeftBar(final Cursor cursor, final double zoom) {
+		if (elements.isEmpty()) {
+			return;
+		}
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.leftBar(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
+	}
+
+	public void selectToEnd(final Cursor cursor, final double zoom) {
+		if (elements.isEmpty()) {
+			return;
+		}
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.end(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
+	}
+
+	public void selectToHome(final Cursor cursor, final double zoom) {
+		if (elements.isEmpty()) {
+			return;
+		}
+		if (!hasSelection()) {
+			selectionAnchor = Math.max(1, elementBeforeCursor(cursor.getPosition()));
+		}
+		cursor.home(zoom);
+		selectionEnd = Math.max(0, elementBeforeCursor(cursor.getPosition()));
+		applySelection();
 	}
 
 }

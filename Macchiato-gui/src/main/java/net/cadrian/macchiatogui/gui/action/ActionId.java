@@ -44,6 +44,14 @@ public final class ActionId {
 	public static final String STAFF_PREVIOUS = "previousStaff";
 	public static final String STAFF_NEXT = "nextStaff";
 
+	// Selection
+	public static final String SELECT_RIGHT = "selectRight";
+	public static final String SELECT_LEFT = "selectLeft";
+	public static final String SELECT_RIGHT_BAR = "selectRightBar";
+	public static final String SELECT_LEFT_BAR = "selectLeftBar";
+	public static final String SELECT_TO_END = "selectToEnd";
+	public static final String SELECT_TO_HOME = "selectToHome";
+
 	// Notation entry
 	public static final String ENTER_NOTE = "enterNote";
 	public static final String ENTER_CHORD = "enterChord";

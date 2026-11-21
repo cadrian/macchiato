@@ -41,6 +41,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	private final String color;
 	private final Visibility visibility;
 	private final boolean wide;
+	private boolean selected;
 
 	protected AbstractMusicalElement(final long startTime, final String color, final Visibility visibility,
 			final boolean wide) {
@@ -110,6 +111,14 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		default:
 			return true;
 		}
+	}
+
+	public boolean isSelected() {
+		return selected;
+	}
+
+	public void setSelected(final boolean selected) {
+		this.selected = selected;
 	}
 
 	public Color getColor() {
