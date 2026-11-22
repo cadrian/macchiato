@@ -14,7 +14,7 @@ applies timing/velocity/articulation rules to make it sound human.
 
 ## Purpose & users
 
-- Production-ready, in active use by [Rex Potam](http://rex-potam.cadrian.net/)
+- Production-ready, in active use by [Rex Potam](https://www.rex-potam.fr/)
   for songs and musical works (see `Macchiato/src/examples/rex-potam*`).
 - Ships as a standalone CLI (`macchiato` script) plus a Debian package.
 - Also consumed as a Maven dependency by `Macchiato-gui`.

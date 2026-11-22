@@ -11,3 +11,4 @@ debian
 *.changes
 *.new
 *~
+docs
