@@ -77,6 +77,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-22-native-mgz-format.md` — `.mgz` zipped-JSON codec/reader/writer implementation
 - `2026-11-22-mvc-model-as-source-save-load.md` — MVC model-as-source + `.mgz` load/save wiring
 - `2026-11-22-mvc-incremental-model-sync.md` — incremental model-sync (perf fix over full rebuild)
+- `2026-11-22-first-edit-warmup.md` — first-edit layout/glyph warm-up
 
 ### Playback & MIDI
 - `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
@@ -104,8 +105,8 @@ All past and future design investigations live here as individually loadable fil
 
 - `plans/active/` — Currently active plans awaiting implementation
 - `plans/completed/` — Finished plans with full design rationale
-- `plans/active/native-mgz-format.md` — `.mgz` native zipped-JSON format design (IMPLEMENTED; see `2026-11-22-native-mgz-format.md`)
-- `plans/active/mvc-model-single-source.md` — MVC refactor: `nwc.model` as the single source of truth (IMPLEMENTED; see `2026-11-22-mvc-model-as-source-save-load.md`)
+- `plans/completed/2026-11-22-native-mgz-format.md` — `.mgz` native zipped-JSON format design (DONE)
+- `plans/completed/2026-11-22-mvc-model-single-source.md` — MVC refactor: `nwc.model` as the single source of truth (DONE)
 
 ---
 

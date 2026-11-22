@@ -490,7 +490,14 @@ public class MainFrame extends JFrame {
 		SwingUtilities.invokeLater(result::requestFocusInWindow);
 
 		result.unlockCompute();
+		warmUp(result);
 		return result;
+	}
+
+	private void warmUp(final ScoreEditor editor) {
+		final Thread warm = new Thread(editor::warmUpLayout, "macchiato-layout-warmup");
+		warm.setDaemon(true);
+		warm.start();
 	}
 
 	private static void disableScrollPaneKeyboardNavigation(final JScrollPane scrollPane) {

@@ -36,6 +36,7 @@ public class MacchiatoGui {
 		FlatLightLaf.installLafInfo();
 		FlatLightLaf.setup();
 		final ApplicationContext context = new ApplicationContext();
+		context.getMusicFont().warmUp();
 		new MainFrame(context).setVisible(true);
 	}
 

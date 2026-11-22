@@ -12,3 +12,4 @@ debian
 *.new
 *~
 docs
+test

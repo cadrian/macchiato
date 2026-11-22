@@ -1,6 +1,7 @@
 # Native Macchiato-gui format (.mgz) — design plan
 
-**Status: PLANNED — 2026-11-22** (no code yet; awaiting final schema approval)
+**Status: DONE — 2026-11-22**. Implemented; see
+`knowledge/log/2026-11-22-native-mgz-format.md`.
 
 ## Decisions (confirmed)
 

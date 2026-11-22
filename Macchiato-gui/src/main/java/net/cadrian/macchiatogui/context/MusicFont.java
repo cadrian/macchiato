@@ -17,6 +17,9 @@ package net.cadrian.macchiatogui.context;
 
 import java.awt.Font;
 import java.awt.FontFormatException;
+import java.awt.Graphics2D;
+import java.awt.font.FontRenderContext;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -170,6 +173,32 @@ public class MusicFont {
 
 	public double getEngravingDefault(final String name, final double defaultValue) {
 		return engravingDefaults.getOrDefault(name, defaultValue);
+	}
+
+	/**
+	 * Pre-render the SMuFL glyphs at the sizes the editor uses so the first
+	 * interactive paint does not pay the rasterization cost.
+	 */
+	public void warmUp() {
+		for (final double size : new double[] { 14.0, 18.0, 20.0, 35.0 }) {
+			final Font warmedFont = getFont(size);
+			final BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+			final Graphics2D graphics = image.createGraphics();
+			try {
+				graphics.setFont(warmedFont);
+				final FontRenderContext frc = graphics.getFontRenderContext();
+				for (final Glyph glyph : glyphMap.values()) {
+					final char character = glyph.getCharacter();
+					if (character != 0) {
+						final String text = String.valueOf(character);
+						warmedFont.createGlyphVector(frc, text);
+						graphics.drawString(text, 0, 48);
+					}
+				}
+			} finally {
+				graphics.dispose();
+			}
+		}
 	}
 
 }

@@ -142,7 +142,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	 * solve triggers an apply that may re-schedule another solve until no edit is
 	 * pending), so element positions are deterministic before a test asserts.
 	 */
-	void awaitLayout() {
+	public void awaitLayout() {
 		for (int i = 0; i < 1000; i++) {
 			try {
 				LAYOUT_EXECUTOR.submit(() -> {
@@ -469,6 +469,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public Score getScore() {
 		return score;
+	}
+
+	/**
+	 * Force an initial off-EDT layout pass so the first interactive edit does not
+	 * race the background solver. Call from a worker thread, not the EDT.
+	 */
+	public void warmUpLayout() {
+		if (SwingUtilities.isEventDispatchThread()) {
+			computePreferredSize();
+			return;
+		}
+		try {
+			SwingUtilities.invokeAndWait(this::computePreferredSize);
+		} catch (final InvocationTargetException e) {
+			throw new IllegalStateException(e);
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return;
+		}
+		awaitLayout();
 	}
 
 	public List<StaffEditor> getStaves() {

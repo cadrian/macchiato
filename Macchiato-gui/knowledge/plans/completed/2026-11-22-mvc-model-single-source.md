@@ -1,6 +1,9 @@
 # MVC refactor: nwc.model as single source of truth
 
-**Status: PLANNED — 2026-11-22** (awaiting confirmation; no code yet)
+**Status: DONE — 2026-11-22**. Implemented with incremental view-cache sync
+(instead of full rebuild) for performance; see
+`knowledge/log/2026-11-22-mvc-model-as-source-save-load.md` and
+`knowledge/log/2026-11-22-mvc-incremental-model-sync.md`.
 
 ## Goal
 
