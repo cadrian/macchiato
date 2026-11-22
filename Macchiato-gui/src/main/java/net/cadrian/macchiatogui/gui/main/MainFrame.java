@@ -27,8 +27,13 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -54,7 +59,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,6 +85,8 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
+import net.cadrian.macchiatogui.nwc.mgz.MgzScoreReader;
+import net.cadrian.macchiatogui.nwc.mgz.MgzScoreWriter;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -97,6 +104,8 @@ public class MainFrame extends JFrame {
 	private final MainMenuBar menubar;
 	private final AtomicReference<ScoreEditor> currentEditor = new AtomicReference<>();
 	private final List<ScoreEditor> editors = new ArrayList<>();
+	private final Map<ScoreEditor, Path> editorPaths = new HashMap<>();
+	private final Set<ScoreEditor> nwctxtImports = new HashSet<>();
 
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
@@ -112,18 +121,12 @@ public class MainFrame extends JFrame {
 		final JFileChooser fc = new JFileChooser();
 		fc.setCurrentDirectory(context.getCurrentDirectory());
 		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		fc.addChoosableFileFilter(new FileFilter() {
-
-			@Override
-			public String getDescription() {
-				return "NoteWorthy Composer files (nwctxt only)";
-			}
-
-			@Override
-			public boolean accept(final File f) {
-				return f.isDirectory() || f.getName().toLowerCase().endsWith(".nwctxt");
-			}
-		});
+		final FileNameExtensionFilter mgz = new FileNameExtensionFilter("Macchiato-gui files", "mgz");
+		final FileNameExtensionFilter nwctxt = new FileNameExtensionFilter("NoteWorthy Composer files (import)",
+				"nwctxt");
+		fc.addChoosableFileFilter(mgz);
+		fc.addChoosableFileFilter(nwctxt);
+		fc.setFileFilter(mgz);
 		fc.setAcceptAllFileFilterUsed(true);
 		final int ret = fc.showOpenDialog(MainFrame.this);
 		if (ret == JFileChooser.APPROVE_OPTION) {
@@ -133,10 +136,17 @@ public class MainFrame extends JFrame {
 			LOGGER.debug("opening file: {}", fileName);
 
 			try {
-				final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
-				final Score score = converter.read();
-				final ScoreEditor scoreEditor = createEditor(fileName, score);
-				LOGGER.debug("file opened: {}", scoreEditor.getName());
+				if (fileName.toLowerCase().endsWith(".mgz")) {
+					final MgzScoreReader.Result result = new MgzScoreReader().read(file.toPath());
+					final ScoreEditor scoreEditor = createEditor(fileName, result.score(), file.toPath(), false);
+					scoreEditor.restoreUiState(result.uiState());
+					LOGGER.debug("file opened: {}", scoreEditor.getName());
+				} else {
+					final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
+					final Score score = converter.read();
+					final ScoreEditor scoreEditor = createEditor(fileName, score, file.toPath(), true);
+					LOGGER.debug("file imported: {}", scoreEditor.getName());
+				}
 			} catch (final IOException | RuntimeException e) {
 				LOGGER.debug("could not open file", e);
 				SwingUtilities.invokeLater(() -> {
@@ -159,8 +169,8 @@ public class MainFrame extends JFrame {
 		}));
 		reg.register(new OpenFileAction(this::openFileDialog));
 		reg.register(new SaveFileAction(this::saveEditor));
-		reg.register(new SaveFileAsAction(editor -> LOGGER.debug("save file as: {}", editor.getName())));
-		reg.register(new SaveAllFilesAction(() -> LOGGER.debug("save all files")));
+		reg.register(new SaveFileAsAction(this::saveEditorAs));
+		reg.register(new SaveAllFilesAction(this::saveAllEditors));
 		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
 		reg.register(new ShowFileHistoryAction(editor -> LOGGER.debug("show file history: {}", editor.getName())));
 		reg.register(new QuitAction(this::closeApplication));
@@ -446,6 +456,10 @@ public class MainFrame extends JFrame {
 	}
 
 	private ScoreEditor createEditor(final String title, final Score score) {
+		return createEditor(title, score, null, false);
+	}
+
+	private ScoreEditor createEditor(final String title, final Score score, final Path path, final boolean fromNwctxt) {
 		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
 				noteAccidentalButtons);
 
@@ -462,6 +476,12 @@ public class MainFrame extends JFrame {
 		disableScrollPaneKeyboardNavigation(noteEditorScroll);
 
 		editors.add(result);
+		if (path != null) {
+			editorPaths.put(result, path);
+		}
+		if (fromNwctxt) {
+			nwctxtImports.add(result);
+		}
 		addTab(result, noteEditorPanel);
 
 		// Ensure tool bar is in sync with editor
@@ -489,9 +509,69 @@ public class MainFrame extends JFrame {
 	}
 
 	private void saveEditor(final ScoreEditor editor) {
-		LOGGER.debug("save file: {}", editor.getName());
-		// TODO real file writing; for now the score is simply marked clean
+		final Path path = editorPaths.get(editor);
+		if (path == null || nwctxtImports.contains(editor)) {
+			saveEditorAs(editor);
+			return;
+		}
+		try {
+			writeMgz(editor, path);
+		} catch (final IOException e) {
+			LOGGER.debug("could not save file", e);
+			JOptionPane.showMessageDialog(MainFrame.this,
+					"<html>Error saving file <b>" + path + "</b>:<br/><br/><i>" + e.getMessage() + "</i></html>",
+					"Application Error", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void saveEditorAs(final ScoreEditor editor) {
+		final JFileChooser fc = new JFileChooser();
+		fc.setCurrentDirectory(context.getCurrentDirectory());
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.addChoosableFileFilter(new FileNameExtensionFilter("Macchiato-gui files", "mgz"));
+		fc.setAcceptAllFileFilterUsed(false);
+		if (fc.showSaveDialog(MainFrame.this) != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		final File selected = fc.getSelectedFile();
+		final Path path = selected.getName().toLowerCase().endsWith(".mgz")
+				? selected.toPath()
+				: selected.toPath().resolveSibling(selected.getName() + ".mgz");
+		context.setCurrentDirectory(path.getParent().toFile());
+		try {
+			writeMgz(editor, path);
+			editorPaths.put(editor, path);
+			nwctxtImports.remove(editor);
+			editor.setName(path.getFileName().toString());
+			updateTabTitle(editor);
+		} catch (final IOException | RuntimeException e) {
+			LOGGER.debug("could not save file as", e);
+			JOptionPane.showMessageDialog(MainFrame.this,
+					"<html>Error saving file <b>" + path + "</b>:<br/><br/><i>" + e.getMessage() + "</i></html>",
+					"Application Error", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void saveAllEditors() {
+		for (final ScoreEditor editor : List.copyOf(editors)) {
+			saveEditor(editor);
+		}
+	}
+
+	private void writeMgz(final ScoreEditor editor, final Path path) throws IOException {
+		new MgzScoreWriter().write(editor.getScore(), editor.snapshotUiState(), path);
 		editor.markClean();
+	}
+
+	private void updateTabTitle(final ScoreEditor editor) {
+		for (int i = 0; i < tabs.getTabCount(); i++) {
+			final JPanel panel = (JPanel) tabs.getComponentAt(i);
+			final JScrollPane scroll = (JScrollPane) panel.getComponent(0);
+			if (scroll.getViewport().getView() == editor) {
+				tabs.setTitleAt(i, editor.getName());
+				return;
+			}
+		}
 	}
 
 	private boolean discardEditor(final ScoreEditor editor) {

@@ -75,6 +75,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-08-29-key-signature-cancel-naturals-fix.md`
 - `2026-09-02-stale-package-references.md`
 - `2026-11-22-native-mgz-format.md` — `.mgz` zipped-JSON codec/reader/writer implementation
+- `2026-11-22-mvc-model-as-source-save-load.md` — MVC model-as-source + `.mgz` load/save wiring
 
 ### Playback & MIDI
 - `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
@@ -103,7 +104,7 @@ All past and future design investigations live here as individually loadable fil
 - `plans/active/` — Currently active plans awaiting implementation
 - `plans/completed/` — Finished plans with full design rationale
 - `plans/active/native-mgz-format.md` — `.mgz` native zipped-JSON format design (IMPLEMENTED; see `2026-11-22-native-mgz-format.md`)
-- `plans/active/mvc-model-single-source.md` — MVC refactor: `nwc.model` as the single source of truth (PLANNED)
+- `plans/active/mvc-model-single-source.md` — MVC refactor: `nwc.model` as the single source of truth (IMPLEMENTED; see `2026-11-22-mvc-model-as-source-save-load.md`)
 
 ---
 

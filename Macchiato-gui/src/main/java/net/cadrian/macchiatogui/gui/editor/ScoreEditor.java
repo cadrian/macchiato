@@ -54,6 +54,9 @@ import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.undo.AbstractUndoableEdit;
+import javax.swing.undo.CannotRedoException;
+import javax.swing.undo.CannotUndoException;
 import javax.swing.undo.UndoManager;
 import javax.swing.undo.UndoableEdit;
 
@@ -65,6 +68,7 @@ import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
@@ -73,9 +77,17 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.FileMenu;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzSelection;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class ScoreEditor extends JComponent implements Scrollable {
 
@@ -98,6 +110,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final AtomicBoolean playFlushScheduled = new AtomicBoolean();
 	private final ConcurrentLinkedQueue<Long> pendingPlayTimes = new ConcurrentLinkedQueue<>();
+
+	private boolean rebuilding;
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private volatile double zoom = DEFAULT_ZOOM;
@@ -283,49 +297,193 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public UndoableEdit enterNote() {
 		LOGGER.debug("ENTER NOTE");
-		final StaffEditor staff = staves.get(focusedStaff);
-		final UndoableEdit edit = staff.enterNote(cursor,
-				noteDurationButtons != null ? noteDurationButtons.getSelectedDuration() : null,
-				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
-		if (edit != null) {
-			addUndo(edit);
-			context.getActionRegistry().setActiveEditor(this);
+		if (score == null || staves.isEmpty()) {
+			return null;
 		}
+		final StaffEditor view = staves.get(focusedStaff);
+		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
+		final int viewIndex = view.findInsertionIndex(cursor.getPosition());
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+
+		final Note note = new Note();
+		note.setPosition(0, cursor.getPos());
+		final Duration duration = new Duration();
+		duration.setDuration(noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
+				: NoteDuration.QUARTER);
+		note.setDuration(duration);
+		if (noteAccidentalButtons != null) {
+			note.setAccidental(0, noteAccidentalButtons.getSelectedAccidental());
+		}
+
+		model.insertElement(modelIndex, note);
+		final UndoableEdit edit = modelEdit(model, modelIndex, note, true);
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		rebuild();
 		return edit;
 	}
 
 	public UndoableEdit enterChord() {
 		LOGGER.debug("ENTER CHORD NOTE");
-		final StaffEditor staff = staves.get(focusedStaff);
-		final UndoableEdit edit = staff.enterChord(cursor,
-				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
-		if (edit != null) {
-			addUndo(edit);
-			context.getActionRegistry().setActiveEditor(this);
+		if (score == null || staves.isEmpty()) {
+			return null;
 		}
+		final StaffEditor view = staves.get(focusedStaff);
+		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
+		final PositionedMusicalElement viewChord = view.findLeftChord(cursor.getPosition());
+		if (viewChord == null) {
+			return null;
+		}
+		final int modelIndex = viewIndexOf(view, viewChord) - 1;
+		final VisibleElement modelElement = model.getElement(Math.max(0, Math.min(modelIndex, model.getElementsCount() - 1)));
+		if (!(modelElement instanceof final Chord chord)) {
+			return null;
+		}
+
+		final int pitch = cursor.getPos();
+		final Accidental accidental = noteAccidentalButtons != null
+				? noteAccidentalButtons.getSelectedAccidental()
+				: Accidental.NATURAL;
+		chord.addFirstNote(pitch, accidental);
+
+		final UndoableEdit edit = new AbstractUndoableEdit() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void undo() throws CannotUndoException {
+				super.undo();
+				chord.removeFirstNote(chord.getPositionCount() - 1);
+				rebuild();
+			}
+
+			@Override
+			public void redo() throws CannotRedoException {
+				super.redo();
+				chord.addFirstNote(pitch, accidental);
+				rebuild();
+			}
+		};
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		rebuild();
 		return edit;
 	}
 
 	public UndoableEdit removeChordNote() {
 		LOGGER.debug("REMOVE CHORD NOTE");
-		final StaffEditor staff = staves.get(focusedStaff);
-		final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
-		if (edit != null) {
-			addUndo(edit);
-			context.getActionRegistry().setActiveEditor(this);
+		if (score == null || staves.isEmpty()) {
+			return null;
 		}
+		final StaffEditor view = staves.get(focusedStaff);
+		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
+		final PositionedMusicalElement viewChord = view.findLeftChord(cursor.getPosition());
+		if (viewChord == null) {
+			return null;
+		}
+		final int modelIndex = viewIndexOf(view, viewChord) - 1;
+		final VisibleElement modelElement = model.getElement(Math.max(0, Math.min(modelIndex, model.getElementsCount() - 1)));
+		if (!(modelElement instanceof final Chord chord)) {
+			return null;
+		}
+
+		final int pitchIndex = view.findNoteHeadIndex(viewChord, cursor.getPos());
+		if (pitchIndex < 0 || chord.getPositionCount() <= 1) {
+			return null;
+		}
+		final float position = chord.getPosition(pitchIndex);
+		final Accidental accidental = chord.getAccidental(pitchIndex);
+		final boolean tie = chord.isTie(pitchIndex);
+		final boolean courtesy = chord.isCourtesyAccidental(pitchIndex);
+		chord.removeFirstNote(pitchIndex);
+
+		final UndoableEdit edit = new AbstractUndoableEdit() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void undo() throws CannotUndoException {
+				super.undo();
+				chord.insertFirstNote(pitchIndex, position, accidental, tie, courtesy);
+				rebuild();
+			}
+
+			@Override
+			public void redo() throws CannotRedoException {
+				super.redo();
+				chord.removeFirstNote(pitchIndex);
+				rebuild();
+			}
+		};
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		rebuild();
 		return edit;
+	}
+
+	private int viewIndexOf(final StaffEditor view, final PositionedMusicalElement element) {
+		for (int i = 0; i < view.getElementsCount(); i++) {
+			if (view.getElement(i) == element) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	public UndoableEdit removeLeftElement() {
 		LOGGER.debug("REMOVE LEFT ELEMENT");
-		final StaffEditor staff = staves.get(focusedStaff);
-		final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
-		if (edit != null) {
-			addUndo(edit);
-			context.getActionRegistry().setActiveEditor(this);
+		if (score == null || staves.isEmpty()) {
+			return null;
 		}
+		final StaffEditor view = staves.get(focusedStaff);
+		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
+		final int viewIndex = view.findLeftIndex(cursor.getPosition());
+		if (viewIndex <= 0) {
+			return null;
+		}
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount() - 1));
+		final VisibleElement removed = model.getElement(modelIndex);
+		model.removeElement(modelIndex);
+		final UndoableEdit edit = modelEdit(model, modelIndex, removed, false);
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		rebuild();
 		return edit;
+	}
+
+	private UndoableEdit modelEdit(final Staff model, final int index, final VisibleElement element,
+			final boolean insert) {
+		return new AbstractUndoableEdit() {
+
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void undo() throws CannotUndoException {
+				super.undo();
+				if (insert) {
+					final int current = model.indexOf(element);
+					if (current >= 0) {
+						model.removeElement(current);
+					}
+				} else {
+					model.insertElement(index, element);
+				}
+				rebuild();
+			}
+
+			@Override
+			public void redo() throws CannotRedoException {
+				super.redo();
+				if (insert) {
+					model.insertElement(index, element);
+				} else {
+					final int current = model.indexOf(element);
+					if (current >= 0) {
+						model.removeElement(current);
+					}
+				}
+				rebuild();
+			}
+
+		};
 	}
 
 	public void setZoom(final double zoom) {
@@ -358,16 +516,14 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final MainMenuBar menubar, final NoteDurationButtons noteDurationButtons,
 			final NoteAccidentalButtons noteAccidentalButtons) {
 		this.context = context;
-		this.score = score;
+		this.score = score != null ? score : newBlankScore();
 		barsHeader = new ScoreEditorBarsHeader(context, this);
 		stavesHeader = new ScoreEditorStavesHeader(context, this);
 		cursor = new Cursor(context, this);
 		this.noteDurationButtons = noteDurationButtons;
 		this.noteAccidentalButtons = noteAccidentalButtons;
 
-		if (score != null) {
-			new NoteEditorBuider(context, this).fillEditor(score);
-		}
+		new NoteEditorBuider(context, this).fillEditor(this.score);
 
 		setName(name);
 		setLayout(null);
@@ -409,12 +565,53 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		cursor.start();
 	}
 
+	private static Score newBlankScore() {
+		final Score result = new Score("Macchiato-gui");
+		result.addStaff(new Staff());
+		return result;
+	}
+
 	public Score getScore() {
 		return score;
 	}
 
 	public List<StaffEditor> getStaves() {
 		return staves;
+	}
+
+	public MgzUiState snapshotUiState() {
+		final List<MgzSelection> selections = new ArrayList<>();
+		for (int i = 0; i < staves.size(); i++) {
+			final StaffEditor staff = staves.get(i);
+			if (staff.hasSelection()) {
+				selections.add(new MgzSelection(i, Math.min(staff.getSelectionAnchor(), staff.getSelectionEnd()),
+						Math.max(staff.getSelectionAnchor(), staff.getSelectionEnd())));
+			}
+		}
+		final int focus = focusedStaff >= 0 ? focusedStaff : 0;
+		return new MgzUiState(context.getToolBarActions().isViewerMode(),
+				new MgzCaret(focus, cursor.getPosition(), cursor.getPos(), null), selections);
+	}
+
+	public void restoreUiState(final MgzUiState state) {
+		if (state == null || staves.isEmpty()) {
+			return;
+		}
+		context.getToolBarActions().setViewerMode(state.viewerMode());
+		viewerMode.set(state.viewerMode());
+		final int staff = Math.max(0, Math.min(state.caret().staff(), staves.size() - 1));
+		setFocusedStaff(staff);
+		cursor.setPos(state.caret().pitch(), zoom);
+		cursor.setPosition(staves.get(staff), state.caret().position(), zoom);
+		refreshFromToolBar();
+
+		for (final StaffEditor staffEditor : staves) {
+			staffEditor.clearSelection();
+		}
+		for (final MgzSelection selection : state.selection()) {
+			final int index = Math.max(0, Math.min(selection.staff(), staves.size() - 1));
+			staves.get(index).restoreSelection(selection.anchor(), selection.end());
+		}
 	}
 
 	public JComponent getBarsHeader() {
@@ -549,11 +746,64 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		result.setIndex(nextFocus);
 		staves.add(result);
 
-		SwingUtilities.invokeLater(() -> {
-			setFocusedStaff(nextFocus);
-			computePreferredSize();
-		});
+		if (!rebuilding) {
+			SwingUtilities.invokeLater(() -> {
+				setFocusedStaff(nextFocus);
+				computePreferredSize();
+			});
+		}
 		return result;
+	}
+
+	private void rebuild() {
+		if (score == null) {
+			return;
+		}
+
+		final int keepFocus = focusedStaff >= 0 && focusedStaff < staves.size() ? focusedStaff : 0;
+		final double keepPosition = cursor.getPosition();
+		final int keepPitch = cursor.getPos();
+		final List<double[]> keepSelections = new ArrayList<>();
+		for (final StaffEditor staff : staves) {
+			if (staff.hasSelection()) {
+				final int from = Math.min(staff.getSelectionAnchor(), staff.getSelectionEnd());
+				final int to = Math.max(staff.getSelectionAnchor(), staff.getSelectionEnd());
+				keepSelections.add(new double[] { staff.getElement(from).getPosition(), staff.getElement(to).getPosition() });
+			} else {
+				keepSelections.add(null);
+			}
+		}
+
+		staves.clear();
+		rebuilding = true;
+		try {
+			new NoteEditorBuider(context, this).fillEditor(score);
+		} finally {
+			rebuilding = false;
+		}
+
+		final int focus = staves.isEmpty() ? -1 : Math.min(keepFocus, staves.size() - 1);
+		if (focus >= 0) {
+			focusedStaff = -1;
+			setFocusedStaff(focus);
+		} else {
+			focusedStaff = -1;
+		}
+
+		for (int i = 0; i < staves.size(); i++) {
+			if (i < keepSelections.size()) {
+				final double[] range = keepSelections.get(i);
+				if (range != null) {
+					staves.get(i).tryPreserveSelectionByPosition(range[0], range[1]);
+				}
+			}
+		}
+
+		if (focus >= 0) {
+			cursor.setPos(keepPitch, zoom);
+			cursor.setPosition(staves.get(focus), keepPosition, zoom);
+		}
+		computePreferredSize();
 	}
 
 	/**

@@ -45,6 +45,10 @@ public class Score {
 		return staves.size();
 	}
 
+	public List<Staff> getStaves() {
+		return staves;
+	}
+
 	public Staff getStaff(final int index) {
 		return staves.get(index);
 	}

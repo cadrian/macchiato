@@ -934,7 +934,7 @@ public class StaffEditor {
 			final Accidental accidental) {
 		clearSelection();
 		// 1. move all next elements to new positions
-		final int insertIndex = getInsertionIndex(position);
+		final int insertIndex = findInsertionIndex(position);
 
 		// The new note takes the start time of the element currently at the
 		// insertion slot (appending at the end otherwise), and every later element
@@ -967,11 +967,44 @@ public class StaffEditor {
 	 * NWC inserts at the cursor wherever it is (before a clef/key/time signature
 	 * included) and leaves musical correctness to the composer.
 	 */
-	private int getInsertionIndex(final double position) {
+	int findInsertionIndex(final double position) {
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
 		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
 		final int insertIndex = index >= 0 ? index : -index - 1;
 		return Math.max(1, insertIndex);
+	}
+
+	int findLeftIndex(final double position) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
+		return insertIndex - 1;
+	}
+
+	PositionedMusicalElement findLeftChord(final double position) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
+		final int index = insertIndex - 1;
+		if (index < 0) {
+			return null;
+		}
+		final MusicalElement element = elements.get(index);
+		if (!(element instanceof final PositionedMusicalElement chord) || chord.isRest()
+				|| chord.getNoteHeads().isEmpty()) {
+			return null;
+		}
+		return chord;
+	}
+
+	int findNoteHeadIndex(final PositionedMusicalElement chord, final float pitch) {
+		final List<NoteHeadItem> heads = chord.getNoteHeads();
+		for (int i = 0; i < heads.size(); i++) {
+			if (heads.get(i).getPositionY() == pitch) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	/**
@@ -1088,6 +1121,14 @@ public class StaffEditor {
 			selection.clear();
 			repaintDirty(dirty);
 		}
+	}
+
+	public void restoreSelection(final int anchor, final int end) {
+		final int from = Math.max(0, Math.min(Math.min(anchor, end), elements.size() - 1));
+		final int to = Math.max(0, Math.min(Math.max(anchor, end), elements.size() - 1));
+		selection.setRange(from, to);
+		selection.markApplied(from, to);
+		repaintDirty(null);
 	}
 
 	public int getSelectionAnchor() {

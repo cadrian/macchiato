@@ -83,12 +83,28 @@ public class Staff {
 		return elements.size();
 	}
 
+	public List<VisibleElement> getElements() {
+		return elements;
+	}
+
 	public VisibleElement getElement(final int index) {
 		return elements.get(index);
 	}
 
 	public void addElement(final VisibleElement element) {
 		elements.add(element);
+	}
+
+	public void insertElement(final int index, final VisibleElement element) {
+		elements.add(index, element);
+	}
+
+	public void removeElement(final int index) {
+		elements.remove(index);
+	}
+
+	public int indexOf(final VisibleElement element) {
+		return elements.indexOf(element);
 	}
 
 	public Bar getClosingBar() {

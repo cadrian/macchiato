@@ -70,6 +70,14 @@ public abstract class VisibleElement implements VisitableElement {
 		positions.add(index, position);
 	}
 
+	public void removePosition(final int index) {
+		positions.remove(index);
+	}
+
+	public void insertPosition(final int index, final float position) {
+		positions.add(index, position);
+	}
+
 	void copy(final VisibleElement element) {
 		visibility = element.visibility;
 		color = element.color;

@@ -105,12 +105,36 @@ public abstract class SoundingElement extends VisibleElement {
 		return ties.size();
 	}
 
+	public void removeTie(final int index) {
+		ties.remove(index);
+	}
+
+	public void insertTie(final int index, final boolean tie) {
+		ties.add(index, tie);
+	}
+
 	public int getAccidentalsCount() {
 		return accidentals.size();
 	}
 
+	public void removeAccidental(final int index) {
+		accidentals.remove(index);
+	}
+
+	public void insertAccidental(final int index, final Accidental accidental) {
+		accidentals.add(index, accidental);
+	}
+
 	public int getCourtesyAccidentalsCount() {
 		return courtesyAccidentals.size();
+	}
+
+	public void removeCourtesyAccidental(final int index) {
+		courtesyAccidentals.remove(index);
+	}
+
+	public void insertCourtesyAccidental(final int index, final boolean courtesyAccidental) {
+		courtesyAccidentals.add(index, courtesyAccidental);
 	}
 
 	public StemDirection getStemDirection() {
