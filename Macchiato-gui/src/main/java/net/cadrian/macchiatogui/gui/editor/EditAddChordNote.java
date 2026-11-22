@@ -21,6 +21,8 @@ import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 
 /**
  * Adds a notehead to an existing chord (Ctrl+Enter).
@@ -35,6 +37,9 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	private final PositionedMusicalElement chord;
 	private final MusicalElement successor;
 	private final NoteHeadItem noteHead;
+	private Staff modelStaff;
+	private Chord modelChord;
+	private int modelNoteIndex;
 
 	EditAddChordNote(final StaffEditor staff, final Cursor cursor, final double zoom, final PositionedMusicalElement chord,
 			final MusicalElement successor, final NoteHeadItem noteHead) {
@@ -50,6 +55,9 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		chord.removeItem(noteHead);
+		if (modelChord != null) {
+			modelChord.removeFirstNote(modelNoteIndex);
+		}
 		reposition();
 	}
 
@@ -60,6 +68,17 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	}
 
 	void execute() {
+		modelStaff = staff.getModelStaff();
+		if (modelStaff != null) {
+			final int viewIndex = staff.indexOf(chord);
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
+					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
+				modelChord = chordModel;
+				modelNoteIndex = modelChord.getPositionCount();
+				modelChord.addFirstNote((float) noteHead.getPositionY(), noteHead.getAccidental());
+			}
+		}
 		chord.addItem(noteHead);
 		reposition();
 	}

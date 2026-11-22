@@ -50,6 +50,7 @@ import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 
 public class StaffEditor {
@@ -88,6 +89,7 @@ public class StaffEditor {
 	private String labelAbbr;
 	private String group;
 	private StaffProperties properties;
+	private Staff modelStaff;
 	private int index;
 	private boolean focused;
 
@@ -119,6 +121,14 @@ public class StaffEditor {
 
 	public int getId() {
 		return id;
+	}
+
+	public Staff getModelStaff() {
+		return modelStaff;
+	}
+
+	public void setModelStaff(final Staff modelStaff) {
+		this.modelStaff = modelStaff;
 	}
 
 	public int getElementsCount() {
@@ -972,6 +982,10 @@ public class StaffEditor {
 		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
 		final int insertIndex = index >= 0 ? index : -index - 1;
 		return Math.max(1, insertIndex);
+	}
+
+	int indexOf(final MusicalElement element) {
+		return elements.indexOf(element);
 	}
 
 	int findLeftIndex(final double position) {

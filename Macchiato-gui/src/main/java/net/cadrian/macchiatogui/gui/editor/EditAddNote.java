@@ -21,7 +21,10 @@ import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 
 class EditAddNote extends AbstractUndoableEdit {
 
@@ -36,6 +39,9 @@ class EditAddNote extends AbstractUndoableEdit {
 	private final double zoom;
 
 	private volatile PositionedMusicalElement newNote;
+	private Note modelNote;
+	private int modelIndex;
+	private Staff modelStaff;
 
 	EditAddNote(final StaffEditor staff, final Cursor cursor, final NoteDuration duration, final Accidental accidental,
 			final double zoom) {
@@ -53,6 +59,7 @@ class EditAddNote extends AbstractUndoableEdit {
 		super.undo();
 		final double position = newNote.getPosition();
 		staff.undoInsertNewNote(newNote);
+		modelStaff.removeElement(modelStaff.indexOf(modelNote));
 		newNote = null;
 		staff.refresh(() -> {
 			cursor.setPosition(staff, position, zoom);
@@ -66,7 +73,21 @@ class EditAddNote extends AbstractUndoableEdit {
 	}
 
 	void execute() {
+		modelStaff = staff.getModelStaff();
+		if (modelStaff != null) {
+			final int viewIndex = staff.findInsertionIndex(position);
+			modelIndex = Math.max(0, Math.min(viewIndex - 1, modelStaff.getElementsCount()));
+		}
 		newNote = staff.insertNewNote(pos, position, duration, accidental);
+		modelNote = new Note();
+		modelNote.setPosition(0, pos);
+		final Duration modelDuration = new Duration();
+		modelDuration.setDuration(duration);
+		modelNote.setDuration(modelDuration);
+		modelNote.setAccidental(0, accidental);
+		if (modelStaff != null) {
+			modelStaff.insertElement(modelIndex, modelNote);
+		}
 		staff.refresh(() -> {
 			// TODO focus the right staff
 			cursor.setPosition(staff, staff.getNextPosition(newNote.getPosition()), zoom);

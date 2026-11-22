@@ -297,155 +297,51 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public UndoableEdit enterNote() {
 		LOGGER.debug("ENTER NOTE");
-		if (score == null || staves.isEmpty()) {
-			return null;
+		final StaffEditor staff = staves.get(focusedStaff);
+		final NoteDuration duration = noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
+				: NoteDuration.QUARTER;
+		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
+				: Accidental.NATURAL;
+		final UndoableEdit edit = staff.enterNote(cursor, duration, accidental, zoom);
+		if (edit != null) {
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
-		final StaffEditor view = staves.get(focusedStaff);
-		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
-		final int viewIndex = view.findInsertionIndex(cursor.getPosition());
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
-
-		final Note note = new Note();
-		note.setPosition(0, cursor.getPos());
-		final Duration duration = new Duration();
-		duration.setDuration(noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
-				: NoteDuration.QUARTER);
-		note.setDuration(duration);
-		if (noteAccidentalButtons != null) {
-			note.setAccidental(0, noteAccidentalButtons.getSelectedAccidental());
-		}
-
-		model.insertElement(modelIndex, note);
-		final UndoableEdit edit = modelEdit(model, modelIndex, note, true);
-		addUndo(edit);
-		context.getActionRegistry().setActiveEditor(this);
-		rebuild();
 		return edit;
 	}
 
 	public UndoableEdit enterChord() {
 		LOGGER.debug("ENTER CHORD NOTE");
-		if (score == null || staves.isEmpty()) {
-			return null;
-		}
-		final StaffEditor view = staves.get(focusedStaff);
-		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
-		final PositionedMusicalElement viewChord = view.findLeftChord(cursor.getPosition());
-		if (viewChord == null) {
-			return null;
-		}
-		final int modelIndex = viewIndexOf(view, viewChord) - 1;
-		final VisibleElement modelElement = model.getElement(Math.max(0, Math.min(modelIndex, model.getElementsCount() - 1)));
-		if (!(modelElement instanceof final Chord chord)) {
-			return null;
-		}
-
-		final int pitch = cursor.getPos();
-		final Accidental accidental = noteAccidentalButtons != null
-				? noteAccidentalButtons.getSelectedAccidental()
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
 				: Accidental.NATURAL;
-		chord.addFirstNote(pitch, accidental);
-
-		final UndoableEdit edit = new AbstractUndoableEdit() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public void undo() throws CannotUndoException {
-				super.undo();
-				chord.removeFirstNote(chord.getPositionCount() - 1);
-				rebuild();
-			}
-
-			@Override
-			public void redo() throws CannotRedoException {
-				super.redo();
-				chord.addFirstNote(pitch, accidental);
-				rebuild();
-			}
-		};
-		addUndo(edit);
-		context.getActionRegistry().setActiveEditor(this);
-		rebuild();
+		final UndoableEdit edit = staff.enterChord(cursor, accidental, zoom);
+		if (edit != null) {
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
+		}
 		return edit;
 	}
 
 	public UndoableEdit removeChordNote() {
 		LOGGER.debug("REMOVE CHORD NOTE");
-		if (score == null || staves.isEmpty()) {
-			return null;
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
+		if (edit != null) {
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
-		final StaffEditor view = staves.get(focusedStaff);
-		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
-		final PositionedMusicalElement viewChord = view.findLeftChord(cursor.getPosition());
-		if (viewChord == null) {
-			return null;
-		}
-		final int modelIndex = viewIndexOf(view, viewChord) - 1;
-		final VisibleElement modelElement = model.getElement(Math.max(0, Math.min(modelIndex, model.getElementsCount() - 1)));
-		if (!(modelElement instanceof final Chord chord)) {
-			return null;
-		}
-
-		final int pitchIndex = view.findNoteHeadIndex(viewChord, cursor.getPos());
-		if (pitchIndex < 0 || chord.getPositionCount() <= 1) {
-			return null;
-		}
-		final float position = chord.getPosition(pitchIndex);
-		final Accidental accidental = chord.getAccidental(pitchIndex);
-		final boolean tie = chord.isTie(pitchIndex);
-		final boolean courtesy = chord.isCourtesyAccidental(pitchIndex);
-		chord.removeFirstNote(pitchIndex);
-
-		final UndoableEdit edit = new AbstractUndoableEdit() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public void undo() throws CannotUndoException {
-				super.undo();
-				chord.insertFirstNote(pitchIndex, position, accidental, tie, courtesy);
-				rebuild();
-			}
-
-			@Override
-			public void redo() throws CannotRedoException {
-				super.redo();
-				chord.removeFirstNote(pitchIndex);
-				rebuild();
-			}
-		};
-		addUndo(edit);
-		context.getActionRegistry().setActiveEditor(this);
-		rebuild();
 		return edit;
-	}
-
-	private int viewIndexOf(final StaffEditor view, final PositionedMusicalElement element) {
-		for (int i = 0; i < view.getElementsCount(); i++) {
-			if (view.getElement(i) == element) {
-				return i;
-			}
-		}
-		return -1;
 	}
 
 	public UndoableEdit removeLeftElement() {
 		LOGGER.debug("REMOVE LEFT ELEMENT");
-		if (score == null || staves.isEmpty()) {
-			return null;
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
+		if (edit != null) {
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
 		}
-		final StaffEditor view = staves.get(focusedStaff);
-		final Staff model = score.getStaff(Math.min(focusedStaff, score.getStaffCount() - 1));
-		final int viewIndex = view.findLeftIndex(cursor.getPosition());
-		if (viewIndex <= 0) {
-			return null;
-		}
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount() - 1));
-		final VisibleElement removed = model.getElement(modelIndex);
-		model.removeElement(modelIndex);
-		final UndoableEdit edit = modelEdit(model, modelIndex, removed, false);
-		addUndo(edit);
-		context.getActionRegistry().setActiveEditor(this);
-		rebuild();
 		return edit;
 	}
 

@@ -70,6 +70,9 @@ public abstract class SoundingElement extends VisibleElement {
 		if (index >= maxPositionSize()) {
 			throw new IllegalStateException("too many positions");
 		}
+		while (ties.size() < index) {
+			ties.add(false);
+		}
 		ties.add(index, tie);
 	}
 
@@ -106,7 +109,9 @@ public abstract class SoundingElement extends VisibleElement {
 	}
 
 	public void removeTie(final int index) {
-		ties.remove(index);
+		if (index < ties.size()) {
+			ties.remove(index);
+		}
 	}
 
 	public void insertTie(final int index, final boolean tie) {
@@ -118,7 +123,9 @@ public abstract class SoundingElement extends VisibleElement {
 	}
 
 	public void removeAccidental(final int index) {
-		accidentals.remove(index);
+		if (index < accidentals.size()) {
+			accidentals.remove(index);
+		}
 	}
 
 	public void insertAccidental(final int index, final Accidental accidental) {
@@ -130,7 +137,9 @@ public abstract class SoundingElement extends VisibleElement {
 	}
 
 	public void removeCourtesyAccidental(final int index) {
-		courtesyAccidentals.remove(index);
+		if (index < courtesyAccidentals.size()) {
+			courtesyAccidentals.remove(index);
+		}
 	}
 
 	public void insertCourtesyAccidental(final int index, final boolean courtesyAccidental) {

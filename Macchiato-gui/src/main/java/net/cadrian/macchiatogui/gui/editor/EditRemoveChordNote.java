@@ -21,6 +21,9 @@ import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 
 /**
  * Removes a notehead from an existing chord (Ctrl+Backspace).
@@ -36,6 +39,12 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 	private final MusicalElement successor;
 	private final NoteHeadItem noteHead;
 	private final int index;
+	private Staff modelStaff;
+	private Chord modelChord;
+	private float modelPosition;
+	private Accidental modelAccidental;
+	private boolean modelTie;
+	private boolean modelCourtesy;
 
 	EditRemoveChordNote(final StaffEditor staff, final Cursor cursor, final double zoom,
 			final PositionedMusicalElement chord, final MusicalElement successor, final NoteHeadItem noteHead,
@@ -53,6 +62,9 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		chord.insertItem(index, noteHead);
+		if (modelChord != null) {
+			modelChord.insertFirstNote(index, modelPosition, modelAccidental, modelTie, modelCourtesy);
+		}
 		reposition();
 	}
 
@@ -63,6 +75,20 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 	}
 
 	void execute() {
+		modelStaff = staff.getModelStaff();
+		if (modelStaff != null) {
+			final int viewIndex = staff.indexOf(chord);
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
+					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
+				modelChord = chordModel;
+				modelPosition = chordModel.getPosition(index);
+				modelAccidental = chordModel.getAccidental(index);
+				modelTie = chordModel.isTie(index);
+				modelCourtesy = chordModel.isCourtesyAccidental(index);
+				chordModel.removeFirstNote(index);
+			}
+		}
 		chord.removeItem(noteHead);
 		reposition();
 	}

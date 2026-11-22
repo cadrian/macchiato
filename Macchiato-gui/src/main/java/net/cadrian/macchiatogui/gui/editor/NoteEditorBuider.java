@@ -127,6 +127,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			resetSlurChain();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
+			staffEditor.setModelStaff(staff);
 			staffEditor.setName(staff.getName());
 			staffEditor.setLabel(staff.getLabel());
 			staffEditor.setLabelAddr(staff.getLabelAbbr());

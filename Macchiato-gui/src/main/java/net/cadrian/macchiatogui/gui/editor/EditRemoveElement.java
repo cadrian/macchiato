@@ -19,6 +19,9 @@ import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
 class EditRemoveElement extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = -8102912458231779191L;
@@ -28,6 +31,9 @@ class EditRemoveElement extends AbstractUndoableEdit {
 	private final double zoom;
 	private final MusicalElement element;
 	private final int index;
+	private Staff modelStaff;
+	private VisibleElement modelElement;
+	private int modelIndex;
 	private final MusicalElement successor;
 
 	EditRemoveElement(final StaffEditor staff, final Cursor cursor, final double zoom, final MusicalElement element,
@@ -44,6 +50,9 @@ class EditRemoveElement extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		staff.undoRemoveElementAt(element, index);
+		if (modelStaff != null && modelElement != null) {
+			modelStaff.insertElement(modelIndex, modelElement);
+		}
 		staff.refresh(this::repositionCursor);
 	}
 
@@ -54,6 +63,12 @@ class EditRemoveElement extends AbstractUndoableEdit {
 	}
 
 	void execute() {
+		modelStaff = staff.getModelStaff();
+		if (modelStaff != null) {
+			modelIndex = Math.max(0, Math.min(index - 1, modelStaff.getElementsCount() - 1));
+			modelElement = modelStaff.getElement(modelIndex);
+			modelStaff.removeElement(modelIndex);
+		}
 		staff.removeElementAt(element, index);
 		staff.refresh(this::repositionCursor);
 	}

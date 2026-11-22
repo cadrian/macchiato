@@ -71,7 +71,9 @@ public abstract class VisibleElement implements VisitableElement {
 	}
 
 	public void removePosition(final int index) {
-		positions.remove(index);
+		if (index < positions.size()) {
+			positions.remove(index);
+		}
 	}
 
 	public void insertPosition(final int index, final float position) {
