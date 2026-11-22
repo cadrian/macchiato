@@ -17,8 +17,8 @@ real file writing.
 | Decision | Choice | Why |
 |---|---|---|
 | State owner | `ScoreEditor` | It owns the score, the undo stack, and all mutation entry points |
-| State shape | A boolean `dirty` | KISS; no save-point comparison until real save exists |
-| Undo/redo | Set dirty=true; never clear it | Undoing back to the saved state does not clear the flag (deferred) |
+| State shape | A boolean `dirty` plus a saved **`cleanUndoTop`** marker | Boolean flags the UI quickly; the marker identifies the saved point in the undo stack |
+| Undo/redo | Recompute dirty against `cleanUndoTop` | Undoing back to the saved state clears the flag |
 | Tab display | `*` suffix in the label + red label foreground | Matches NWC-style convention, theme-aware |
 | Red nuance | Two explicit values: light `0xC62828`, dark `0xEF5350` | High contrast on both tab backgrounds |
 | Close prompt | Per-editor **Save / Don't Save / Cancel** | Cancel always aborts the whole close/quit |
@@ -26,12 +26,14 @@ real file writing.
 ## Implementation
 
 - `ScoreEditor`: added `dirty`, `isDirty()`, `markDirty()`, `markClean()`,
-  `addDirtyChangeListener(Runnable)`, and `getDirtyChangeListeners()`.
-  `markDirty()` is called at the four existing mutation points
-  (`enterNote`, `enterChord`, `removeChordNote`, `removeLeftElement`) and from
-  `undo()` / `redo()`. `markClean()` is called from the Save action path
-  (`MainFrame.saveEditor`) — real file writing is still TODO, so Save currently
-  only clears the flag.
+  `addDirtyChangeListener(Runnable)`, and `getDirtyChangeListeners()`. A
+  `TrackedUndoManager` subclass exposes `editToBeUndone()`; the saved point is
+  stored as `cleanUndoTop` when the editor is created and on `markClean()`. The
+  four existing mutation points (`enterNote`, `enterChord`, `removeChordNote`,
+  `removeLeftElement`) add edits through `addUndo()`, then `undo()` / `redo()`
+  recompute dirty via `refreshDirty()` so undoing back to the saved state clears
+  the flag. `markClean()` is called from the Save action path
+  (`MainFrame.saveEditor`) — real file writing is still TODO.
 - `ThemeColor`: added `DIRTY_TAB` with `Defaults.LIGHT_DIRTY_TAB = 0xC62828`
   and `Defaults.DARK_DIRTY_TAB = 0xEF5350`.
 - `ButtonTabComponent`: now holds the `ScoreEditor`, renders `title + "*"`,
@@ -44,6 +46,7 @@ real file writing.
 
 ## Verification
 
-- New `TestDirtyScore`: clean start, mark/clean transitions, undo/redo keep
-  dirty, listener fires only on transitions.
+- New `TestDirtyScore`: clean start, mark/clean transitions, undo clears the
+  dirty flag at the saved point while redo marks it dirty again, and listener
+  fires only on transitions.
 - `mvn -pl Macchiato-gui test` → `Tests run: 226, Failures: 0, Errors: 0`.

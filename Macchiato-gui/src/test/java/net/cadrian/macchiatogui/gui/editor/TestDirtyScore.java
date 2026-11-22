@@ -54,9 +54,14 @@ public class TestDirtyScore {
 		SwingUtilities.invokeAndWait(() -> {
 			final ScoreEditor scoreEditor = editor.editor();
 
-			scoreEditor.markDirty();
+			// move the cursor to the first note, then remove the clef behind it
+			scoreEditor.cursorRight();
+			scoreEditor.cursorRight();
+			Assert.assertNotNull(scoreEditor.removeLeftElement());
+			Assert.assertTrue("element removal must mark dirty", scoreEditor.isDirty());
+
 			scoreEditor.undo();
-			Assert.assertTrue("undo keeps the score dirty", scoreEditor.isDirty());
+			Assert.assertFalse("undoing back to the saved state clears the dirty flag", scoreEditor.isDirty());
 
 			scoreEditor.redo();
 			Assert.assertTrue("redo keeps the score dirty", scoreEditor.isDirty());

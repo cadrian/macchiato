@@ -110,10 +110,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final NoteDurationButtons noteDurationButtons;
 	private final NoteAccidentalButtons noteAccidentalButtons;
 
-	private final UndoManager undoManager = new UndoManager();
+	private final TrackedUndoManager undoManager = new TrackedUndoManager();
 
 	private final CopyOnWriteArrayList<Runnable> dirtyListeners = new CopyOnWriteArrayList<>();
 	private boolean dirty;
+	private UndoableEdit cleanUndoTop;
 
 	private static final ExecutorService LAYOUT_EXECUTOR = Executors
 			.newSingleThreadExecutor(r -> {
@@ -287,8 +288,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				noteDurationButtons != null ? noteDurationButtons.getSelectedDuration() : null,
 				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
 		if (edit != null) {
-			undoManager.addEdit(edit);
-			markDirty();
+			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -300,8 +300,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final UndoableEdit edit = staff.enterChord(cursor,
 				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
 		if (edit != null) {
-			undoManager.addEdit(edit);
-			markDirty();
+			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -312,8 +311,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor staff = staves.get(focusedStaff);
 		final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
 		if (edit != null) {
-			undoManager.addEdit(edit);
-			markDirty();
+			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -324,7 +322,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor staff = staves.get(focusedStaff);
 		final UndoableEdit edit = staff.removeLeftElement(cursor, zoom);
 		if (edit != null) {
-			undoManager.addEdit(edit);
+			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -404,6 +402,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		computePreferredSize();
 
 		undoManager.setLimit(255);
+		cleanUndoTop = undoManager.undoTop();
 
 		cursor.setPos(0, zoom);
 		cursor.setPosition(staves.get(focusedStaff), 0, zoom);
@@ -1091,7 +1090,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void undo() {
 		if (undoManager.canUndo()) {
 			undoManager.undo();
-			markDirty();
+			refreshDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 	}
@@ -1103,7 +1102,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void redo() {
 		if (undoManager.canRedo()) {
 			undoManager.redo();
-			markDirty();
+			refreshDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 	}
@@ -1117,7 +1116,17 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void markClean() {
+		cleanUndoTop = undoManager.undoTop();
 		setDirty(false);
+	}
+
+	private void addUndo(final UndoableEdit edit) {
+		undoManager.addEdit(edit);
+		refreshDirty();
+	}
+
+	private void refreshDirty() {
+		setDirty(undoManager.undoTop() != cleanUndoTop);
 	}
 
 	private void setDirty(final boolean dirty) {
@@ -1137,6 +1146,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public List<Runnable> getDirtyChangeListeners() {
 		return Collections.unmodifiableList(dirtyListeners);
+	}
+
+	private static final class TrackedUndoManager extends UndoManager {
+
+		private static final long serialVersionUID = 1L;
+
+		UndoableEdit undoTop() {
+			return editToBeUndone();
+		}
+
 	}
 
 }
