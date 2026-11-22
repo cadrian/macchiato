@@ -103,6 +103,7 @@ All past and future design investigations live here as individually loadable fil
 - `plans/active/` — Currently active plans awaiting implementation
 - `plans/completed/` — Finished plans with full design rationale
 - `plans/active/native-mgz-format.md` — `.mgz` native zipped-JSON format design (IMPLEMENTED; see `2026-11-22-native-mgz-format.md`)
+- `plans/active/mvc-model-single-source.md` — MVC refactor: `nwc.model` as the single source of truth (PLANNED)
 
 ---
 
