@@ -27,6 +27,8 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -94,6 +96,7 @@ public class MainFrame extends JFrame {
 	private final JTabbedPane tabs;
 	private final MainMenuBar menubar;
 	private final AtomicReference<ScoreEditor> currentEditor = new AtomicReference<>();
+	private final List<ScoreEditor> editors = new ArrayList<>();
 
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
@@ -155,7 +158,7 @@ public class MainFrame extends JFrame {
 			LOGGER.debug("new file created: {}", scoreEditor.getName());
 		}));
 		reg.register(new OpenFileAction(this::openFileDialog));
-		reg.register(new SaveFileAction(editor -> LOGGER.debug("save file: {}", editor.getName())));
+		reg.register(new SaveFileAction(this::saveEditor));
 		reg.register(new SaveFileAsAction(editor -> LOGGER.debug("save file as: {}", editor.getName())));
 		reg.register(new SaveAllFilesAction(() -> LOGGER.debug("save all files")));
 		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
@@ -433,7 +436,11 @@ public class MainFrame extends JFrame {
 
 	private void closeApplication() {
 		LOGGER.debug("Closing application");
-		// TODO ask to save all unsaved files before closing
+		for (final ScoreEditor editor : List.copyOf(editors)) {
+			if (!discardEditor(editor)) {
+				return;
+			}
+		}
 		dispose();
 		System.exit(0);
 	}
@@ -454,7 +461,8 @@ public class MainFrame extends JFrame {
 
 		disableScrollPaneKeyboardNavigation(noteEditorScroll);
 
-		addTab(title, noteEditorPanel);
+		editors.add(result);
+		addTab(result, noteEditorPanel);
 
 		// Ensure tool bar is in sync with editor
 		SwingUtilities.invokeLater(result::refreshToolBar);
@@ -480,15 +488,42 @@ public class MainFrame extends JFrame {
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_END, 0), "none");
 	}
 
-	private void addTab(final String title, final JPanel noteEditorPanel) {
-		tabs.addTab(title, noteEditorPanel);
-		final JMenuItem item = new JMenuItem(title);
+	private void saveEditor(final ScoreEditor editor) {
+		LOGGER.debug("save file: {}", editor.getName());
+		// TODO real file writing; for now the score is simply marked clean
+		editor.markClean();
+	}
+
+	private boolean discardEditor(final ScoreEditor editor) {
+		if (!editor.isDirty()) {
+			return true;
+		}
+		final int choice = JOptionPane.showOptionDialog(MainFrame.this,
+				"Save the changes to \"" + editor.getName() + "\" before closing?", "Unsaved changes",
+				JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null,
+				new String[] { "Save", "Don't Save", "Cancel" }, "Save");
+		return switch (choice) {
+			case JOptionPane.YES_OPTION -> {
+				saveEditor(editor);
+				yield true;
+			}
+			case JOptionPane.NO_OPTION -> true;
+			default -> false;
+		};
+	}
+
+	private void addTab(final ScoreEditor editor, final JPanel noteEditorPanel) {
+		tabs.addTab(editor.getName(), noteEditorPanel);
+		final JMenuItem item = new JMenuItem(editor.getName());
 		item.addActionListener(e -> tabs.setSelectedIndex(tabs.indexOfComponent(noteEditorPanel)));
 
 		final int index = tabs.indexOfComponent(noteEditorPanel);
-		tabs.setTabComponentAt(index, new ButtonTabComponent(title, tabs, (i) -> {
-			// TODO need to ask to save before closing (if modified)
-			menubar.getWindowMenu().add(item);
+		tabs.setTabComponentAt(index, new ButtonTabComponent(editor, tabs, (i) -> {
+			if (!discardEditor(editor)) {
+				return false;
+			}
+			editors.remove(editor);
+			menubar.getWindowMenu().remove(item);
 			return true;
 		}));
 		tabs.setSelectedIndex(index);

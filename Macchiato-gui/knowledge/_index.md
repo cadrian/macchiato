@@ -88,6 +88,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-01-cursor-placement.md` (and ctrl-left, ctrl-right, mouse variants)
 - `2026-11-21-action-system-refactor.md`
 - `2026-11-21-selection-keys-shift-arrow-ctrl-shift-arrow.md` — Selection model, shift+arrow and ctrl+shift+arrow key bindings
+- `2026-11-22-dirty-score-flag.md` — Dirty flag, tab asterisk/red, quit & tab-close save prompt
 
 ### Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

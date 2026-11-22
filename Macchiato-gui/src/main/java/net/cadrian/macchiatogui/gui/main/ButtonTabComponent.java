@@ -68,6 +68,8 @@ import javax.swing.plaf.basic.BasicButtonUI;
 
 import com.formdev.flatlaf.FlatLaf;
 
+import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
+
 /**
  * Inspired from
  * https://docs.oracle.com/javase/tutorial/uiswing/examples/components/TabComponentsDemoProject/src/components/ButtonTabComponent.java
@@ -79,14 +81,16 @@ class ButtonTabComponent extends JPanel {
 	private static final long serialVersionUID = 2942137408981539750L;
 
 	private final JTabbedPane pane;
+	private final ScoreEditor editor;
 
 	interface TabClosing {
 		boolean tabClosing(int index);
 	}
 
-	ButtonTabComponent(final String title, final JTabbedPane pane, final TabClosing action) {
+	ButtonTabComponent(final ScoreEditor editor, final JTabbedPane pane, final TabClosing action) {
 		super(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		this.pane = Objects.requireNonNull(pane);
+		this.editor = Objects.requireNonNull(editor);
 		setOpaque(false);
 
 		final JLabel label = new JLabel() {
@@ -94,13 +98,16 @@ class ButtonTabComponent extends JPanel {
 
 			@Override
 			public String getText() {
-				// the title may have changed (e.g., when saved/saved as)
-				final int i = pane.indexOfTabComponent(ButtonTabComponent.this);
-				if (i != -1) {
-					return pane.getTitleAt(i);
+				final String title = editor.getName();
+				return editor.isDirty() ? title + "*" : title;
+			}
+
+			@Override
+			public Color getForeground() {
+				if (editor.isDirty()) {
+					return ThemeColor.DIRTY_TAB.getColor();
 				}
-				// fall back to the given title
-				return title;
+				return super.getForeground();
 			}
 		};
 
@@ -111,6 +118,11 @@ class ButtonTabComponent extends JPanel {
 		add(button);
 
 		setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
+
+		editor.addDirtyChangeListener(() -> {
+			label.revalidate();
+			label.repaint();
+		});
 	}
 
 	private class CloseTabButton extends JButton {

@@ -51,7 +51,8 @@ public enum ThemeColor {
 	HIGHLIGHT_5("Highlight 5", "highlight5", Defaults.DARK_MUTED_BLUE, Defaults.LIGHT_MUTED_BLUE),
 	HIGHLIGHT_6("Highlight 6", "highlight6", Defaults.DARK_MUTED_RED, Defaults.LIGHT_MUTED_RED),
 	HIGHLIGHT_7("Highlight 7", "highlight7", Defaults.DARK_GREY, Defaults.LIGHT_GREY),
-	SELECTION("Selection", "selection", Defaults.DARK_SELECTION, Defaults.LIGHT_SELECTION);
+	SELECTION("Selection", "selection", Defaults.DARK_SELECTION, Defaults.LIGHT_SELECTION),
+	DIRTY_TAB("Dirty Tab", "dirtyTab", Defaults.DARK_DIRTY_TAB, Defaults.LIGHT_DIRTY_TAB);
 
 	private static class Defaults {
 		// --- LIGHT THEME VARIANTS ---
@@ -64,6 +65,7 @@ public enum ThemeColor {
 		static final Color LIGHT_MUTED_RED = new Color(0xFFEBEE); // Light tint
 		static final Color LIGHT_GREY = new Color(0x616161);
 		static final Color LIGHT_SELECTION = new Color(25, 118, 210, 60); // Blue, ~24% alpha
+		static final Color LIGHT_DIRTY_TAB = new Color(0xC62828); // readable dark red on light tabs
 
 		// --- DARK THEME VARIANTS ---
 		static final Color DARK_INTENSE_ORANGE = new Color(0xFF9100); // Vivid Mandarin
@@ -75,6 +77,7 @@ public enum ThemeColor {
 		static final Color DARK_MUTED_RED = new Color(0x4A148C); // Dark deep plum
 		static final Color DARK_GREY = new Color(0xBDBDBD);
 		static final Color DARK_SELECTION = new Color(144, 202, 249, 80); // Light blue, ~31% alpha
+		static final Color DARK_DIRTY_TAB = new Color(0xEF5350); // bright red readable on dark tabs
 
 		static final UIDefaults darkDefaults = new UIDefaults();
 		static final UIDefaults lightDefaults = new UIDefaults();

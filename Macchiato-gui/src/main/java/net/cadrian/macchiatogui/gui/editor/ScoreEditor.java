@@ -37,8 +37,10 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -109,6 +111,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final NoteAccidentalButtons noteAccidentalButtons;
 
 	private final UndoManager undoManager = new UndoManager();
+
+	private final CopyOnWriteArrayList<Runnable> dirtyListeners = new CopyOnWriteArrayList<>();
+	private boolean dirty;
 
 	private static final ExecutorService LAYOUT_EXECUTOR = Executors
 			.newSingleThreadExecutor(r -> {
@@ -283,6 +288,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
 		if (edit != null) {
 			undoManager.addEdit(edit);
+			markDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -295,6 +301,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental() : null, zoom);
 		if (edit != null) {
 			undoManager.addEdit(edit);
+			markDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -306,6 +313,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final UndoableEdit edit = staff.removeChordNote(cursor, zoom);
 		if (edit != null) {
 			undoManager.addEdit(edit);
+			markDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 		return edit;
@@ -1083,6 +1091,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void undo() {
 		if (undoManager.canUndo()) {
 			undoManager.undo();
+			markDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
 	}
@@ -1094,8 +1103,40 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void redo() {
 		if (undoManager.canRedo()) {
 			undoManager.redo();
+			markDirty();
 			context.getActionRegistry().setActiveEditor(this);
 		}
+	}
+
+	public boolean isDirty() {
+		return dirty;
+	}
+
+	public void markDirty() {
+		setDirty(true);
+	}
+
+	public void markClean() {
+		setDirty(false);
+	}
+
+	private void setDirty(final boolean dirty) {
+		if (this.dirty != dirty) {
+			this.dirty = dirty;
+			for (final Runnable listener : dirtyListeners) {
+				listener.run();
+			}
+		}
+	}
+
+	public void addDirtyChangeListener(final Runnable listener) {
+		if (listener != null) {
+			dirtyListeners.add(listener);
+		}
+	}
+
+	public List<Runnable> getDirtyChangeListeners() {
+		return Collections.unmodifiableList(dirtyListeners);
 	}
 
 }
