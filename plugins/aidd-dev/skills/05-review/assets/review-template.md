@@ -1,36 +1,33 @@
-<!-- Review report for a diff. Fill the placeholders, drop this comment. Tables and boxes, never prose. Sections are fixed by assets/review-validator.yml. -->
+# Review: {{the plan's title, else the task folder's slug}}
 
-# Review: {{feature}}
+## Round {{the count of round headings, this one included}}
 
-- **Verdict**: {{approve | changes-requested | blocked}}
-- **Diff**: `{{base}}...{{head}}`
-- **Axes run**: {{the axes that ran, from code, functional, relevancy}}
-- **Date**: {{yyyy_mm_dd}}
-- **Findings**: {{n_critical}} critical, {{n_warning}} warning, {{n_minor}} minor
+- Diff: `{{base}}...{{short sha of HEAD}}`
+- Uncommitted changes: {{yes | no}}
+- Axes: {{the axes that ran}}
+- Verdict: {{approve | changes-requested | blocked}}, because {{what sets it}}
 
-## Phases
+### Criteria
 
-<!-- One block per plan phase, [x]/[ ] per acceptance criterion. Mark "Not run" when no plan was given or the functional axis did not run. -->
-
-### Phase {{n}} — {{phase-name}}
-
-- [x] {{criterion met}} — {{file:line}}
+- [x] {{criterion met}} — {{file:line, or the run record}}
 - [ ] {{criterion unmet}} — {{gap}}
+- Unverified at runtime: {{criterion}} — {{what a run would show}}
+- Out of the diff: {{phase-name}} ({{n}} criteria)
 
-## Findings
+### Assumptions
 
-<!-- One table for every axis. Kind is `code`, `fit`, `conform`, `rot`, or `functional`. An unmet acceptance criterion tagged `fix` appears here as a `functional` row so the header count matches the verdict. Phase ties the row to the plan, or `-` with no plan. Each axis appends its own rows. Write "None." when a run found nothing. -->
+- {{what the diff takes for granted}} — {{holds, finding or limit}}, checked at `{{file:line}}`
 
-| Sev | Kind | Phase | Location | Issue | Fix |
-| --- | ---- | ----- | -------- | ----- | --- |
+### Findings
 
-## Verification
+- `{{file:line}}` : {{issue}}, proof `{{file:line}}` → {{fix}} — {{🔴 critical | 🟡 major | 🟢 minor}}
 
-<!-- Mark "Not run" when the functional axis did not run. -->
+### Limits
 
-| Metric        | Value                                             |
-| ------------- | ------------------------------------------------- |
-| Verified      | {{pct}}% ({{n_checked}}/{{n_total}})              |
-| Files checked | {{files, comma-separated}}                        |
-| Unchecked     | {{criterion — fix / not-applicable / fixed}}, or none |
-| Unplanned     | {{change tracing to no criterion}}, or none       |
+- {{the doubt}} — {{what would settle it}}
+
+<!--
+- Append one round per pass, never rewrite an earlier one.
+- Replace every `{{...}}` and delete every comment.
+- Leave out what has nothing to hold.
+-->

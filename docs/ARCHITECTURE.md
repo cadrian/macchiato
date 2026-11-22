@@ -1,118 +1,121 @@
-# 🏛️ Architecture
+# Architecture
 
-How the AI-Driven Dev Framework composes inside Claude Code.
+Where a capability belongs.
 
-## 🗺️ High-level
+Terms: [Concepts](CONCEPTS.md).
+
+## Anatomy of a plugin
+
+Only the manifest and the skills are required.
+
+| Component | Location |
+| --- | --- |
+| Manifest | `.claude-plugin/`, holding `plugin.json` |
+| Skill | `skills/<name>/SKILL.md` |
+| Actions | `skills/<name>/actions/` |
+| Assets | `skills/<name>/assets/` |
+| References | `skills/<name>/references/` |
+| Agents | `agents/` |
+| Commands | `commands/` |
+| Hooks | `hooks/hooks.json` and its scripts |
+| MCP configuration | `.mcp.json` |
+| Documentation | `README.md`, `CATALOG.md` (generated), `CHANGELOG.md` |
+
+Project rules live in your tool's rules directory, such as `.claude/rules/`.
+
+`aidd-context` generates them.
+
+## Who owns what
+
+Put each capability in the plugin that owns its concern.
+
+Every other plugin delegates to it.
+
+| Plugin | Owns |
+| --- | --- |
+| `aidd-context` | Project knowledge: memory, context files, generators |
+| `aidd-pm` | Product management: briefs, epics, stories, specs |
+| `aidd-refine` | Thinking about the work: brainstorm, challenge, fact-check |
+| `aidd-dev` | Code: plan, build, validate, review, debug |
+| `aidd-vcs` | Version control: commits, pull requests, tags |
+| `aidd-orchestrator` | Running other skills end to end |
+| `aidd-ui` | UI and UX design |
+| `aidd-qa` | Acceptance QA with video evidence |
+| `aidd-telemetry` | Token measurement |
+
+## How a skill runs
 
 ```mermaid
 flowchart LR
-  Editor["Claude Code session"] -->|"marketplace add"| Manifest[".claude-plugin/marketplace.json"]
-  Manifest -->|lists| Plugins["plugins/*"]
-  Editor -->|"plugin install"| Plugins
-  Plugins -->|ships| Surfaces["skills · agents · commands · hooks · rules · .mcp.json"]
-  Editor -->|invokes| Surfaces
+  you(["You"]) --> skill["Skill"] --> action["Action"] --> result(["Result or file"])
+  orchestrator["Orchestrator"] --> skill
+  orchestrator -->|isolated work| subagent["Subagent"] --> skill
+  classDef step fill:#e9ddff,stroke:#8250df,color:#3b1d78
+  classDef edge fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  class skill,action,orchestrator,subagent step
+  class you,result edge
 ```
 
-## 🧩 Anatomy of a plugin
+| Role | Rule |
+| --- | --- |
+| Skill | Runs in the caller's context. Holds no logic, only its actions. |
+| Caller | The session or skill that delegates. Owns scope, integration and acceptance. |
+| Orchestrator | Sequences capabilities for the caller. |
+| Subagent | Takes a scoped brief and returns only a result to the caller. Never calls an orchestrator. |
+| Delegation | At most two layers, no cycles. |
 
-```txt
-plugins/<plugin>/
-├── .claude-plugin/plugin.json   # manifest (name, version, description, skills[], $schema)
-├── README.md · CATALOG.md · CHANGELOG.md
-├── skills/<NN>-<name>/
-│   ├── SKILL.md                 # router: frontmatter, flow, actions table, transversal rules
-│   ├── actions/                 # the atomic steps the router dispatches to
-│   ├── assets/                  # templates and static files
-│   └── references/              # one responsibility per file, linked from this skill only
-├── agents/ · commands/ · hooks/hooks.json · rules/ · .mcp.json   (all optional)
-```
+## Rules that keep plugins independent
 
-Only `skills/` and the manifest are universal; a plugin ships any subset of the rest.
+1. A skill links only inside its own directory.
+2. A bundled script is named in backticks, never linked.
+3. Address another plugin as `/plugin:folder` only in dispatch tables and orchestration references.
+4. Find a provider in another plugin by its description.
+5. Keep a bundled script's tests in `scripts/__tests__/`, never in the plugin.
+6. Write only what the target tool supports.
+7. Delegate agent work by responsibility, never by agent name.
 
-A plugin never contains its own tests: the build copies `hooks/` recursively into every user project, so a test folder there would ship to them. Tests for a bundled script live in `scripts/__tests__/`.
+## Hooks
 
-`plugin.json` and `marketplace.json` are validated against their [plugin](https://www.schemastore.org/claude-code-plugin-manifest.json) and [marketplace](https://www.schemastore.org/claude-code-marketplace.json) schemas, in the `lefthook` pre-commit hook and again in the `validate` workflow.
+The contract for the framework's own hooks, not for a hook a user generates with `aidd-context:08-hook-generate`. `aidd-context` follows it; `aidd-ui` adopts it in its own change. `aidd-telemetry` stays outside.
 
-## 🪝 Bundled hooks
+A hook checks mechanical rules only; a rule that needs judgment belongs to the skill's check and to CI.
 
-Declared in `plugins/<plugin>/hooks/hooks.json`. They run Node, so users need `node` on their `PATH`:
+### Levels and moments
 
-| Plugin         | Event              | Runs                      | Purpose                                                  |
-| -------------- | ------------------ | ------------------------- | -------------------------------------------------------- |
-| `aidd-context` | `SessionStart`     | `hooks/update_memory.js`  | Refresh the project memory block in the AI context files |
+A level is what a finding demands; a moment is when the artifact is final.
 
-## 🧠 Plugin concerns and layers
+| Level | Effect | Mechanism | Used when |
+| --- | --- | --- | --- |
+| 1. Inform | the model reads the finding and decides | `additionalContext` | the rule is certain but a deviation can be legitimate |
+| 2. Require | the model must fix before going on | `decision: "block"` with `reason` | the rule is certain, has no false positive on real data, and the fix is local |
 
-Every capability lives in exactly one plugin, chosen by **concern**. This taxonomy decides placement; it is only implicit in each `plugin.json`, so it is canonical here.
+| Moment | Event | For |
+| --- | --- | --- |
+| After the write | PostToolUse | an artifact final in one write: a memory file, a frontmatter |
+| At the turn end | Stop, once per turn | an artifact final only after several writes; asks once to fix the errors on the lines the turn changed |
 
-| Plugin              | Concern              | Layer        |
-| ------------------- | -------------------- | ------------ |
-| `aidd-context`      | Knowledge production | Knowledge    |
-| `aidd-pm`           | Product management   | Knowledge    |
-| `aidd-refine`       | Meta-cognition       | Knowledge    |
-| `aidd-dev`          | Code transformation  | Execution    |
-| `aidd-vcs`          | Version control      | External     |
-| `aidd-orchestrator` | Orchestration        | Coordination |
-| `aidd-ui` 🚧        | UI/UX design         | Execution    |
+SessionStart keeps a generated state true, silently. No level stops a write: PreToolUse sees an `Edit` fragment and would block drafts.
 
-`aidd-ui` is alpha: smoke-test only, off the curated install path.
+Placing a gap: judgment needed, no hook; one write, after the write, several, at the turn end; any false positive on real data, level 1.
 
-- **Knowledge vs execution is a firewall.** Knowledge plugins produce artifacts you *read* and never write or run application source. `aidd-context`'s bootstrap deliberately creates no `package.json`. Real code belongs to `aidd-dev` or an orchestrator's own setup actions.
-- **Concern decides placement, not existence.** A missing capability goes in the plugin whose concern owns it, then the caller delegates. Never reimplement it in the calling plugin because the right home lacks it today.
-- **Orchestration = sequencing across concerns** with little domain logic. Delegating a sub-step once does not make a skill an orchestrator. The orchestrator owns only glue and hands off through a seam artifact, for example an `INSTALL.md` one plugin produces and another consumes.
-- `aidd-orchestrator:02-backlog` owns the cross-artifact flow. Each artifact's contract stays in its `aidd-pm` skill, so a direct PM call follows the same rules as an orchestrated one.
+### Rules
 
-## 🔀 Skills are routers
+1. **Owner scope.** A hook checks the paths its plugin owns and exits before reading anything else. `aidd-context` also owns the layout of `aidd_docs/`.
+2. **One neutral interface.** A hook reads and answers through `hooks/lib/host.cjs`, never a host's payload. `readEvent()` returns the event with its `files` (each with `written`, the text put in the file, and `replaced`, the text it replaced, either absent where the host gives none); `answer({ level, text, person })` informs or requires, `continueTurn(text, person)` asks once; the optional `person` text is shown to the person by hosts that can, and ignored elsewhere. A `files` entry may name a deleted file: tolerate `ENOENT`. Shared rules live in `hooks/lib/common-rules.cjs`; copies are held identical by `scripts/check-hook-rule-copies.js`.
+3. **Findings only.** Report what this write or turn produced, never standing errors: every error on the whole lines of `written` not in `replaced`, counted as a multiset, one line each. When those lines are unknown (a shell write, an edit without `written`, a write that only removed lines), a file's errors are grouped under its name, or under `<folder>/*` across several files, and only inform. A whole-file write without `replaced` counts every line as written, informs only and is never required. Never a missing file; an error in another file is rule 7's. Warnings follow, capped at 10. Silent when clean. Format:
 
-A skill's `SKILL.md` is a manifest plus a router. Claude Code loads the SKILL.md when the skill is invoked; the body decides which local action or orchestration protocol to run.
+   ```
+   <plugin>: <n> errors, <m> warnings
+   <file>[:<line>] <rule> ["<excerpt>"] => <fix>
+   ```
+4. **One entry per concern.** `node ${CLAUDE_PLUGIN_ROOT}/hooks/<concern>.cjs <goal>`: one file per concern, its argument naming what the event asks (`aidd-context`: `load`, `sync`).
+5. **Node built-ins; anything heavier is justified and measured.** CommonJS, `fs`, `path`, `os`, no dependency. A child process, git included, or a network call runs on every write or turn end it hooks: use one only when no built-in can do the job, keep it read-only and scoped to what the hook guards, and measure it under the hook's timeout on a large repository before it ships.
+6. **Bounded.** A 5 s declared timeout. Exit 0 on garbage, empty stdin or an unknown event; an internal failure answers nothing.
+7. **Turn state is the plugin's own.** A plugin with a Stop check keeps its own per-session state, and may tell an error new in another file once per turn; the shared library holds none. `aidd-context` keeps a per-session bank snapshot and checks at Stop: lint of the memory lines written this turn (the file-size warning for any file it changed), lines lost from the whole bank, sync, naming a context file it could not sync.
+8. **Status message.** Every handler carries a short `statusMessage` naming its plugin and action (`AIDD Context: sync project memory`); Codex shows it when asking for trust.
 
-```mermaid
----
-title: skill router pattern
----
-flowchart LR
-  User["User: '/skill-name'"]
-  Skill["/skill-name"]
-  Action1["actions/01-step.md"]
-  Action2["actions/02-step.md"]
-  ActionN["actions/NN-step.md"]
-  Out["Outputs: files, labels, PRs, audit logs"]
+### What the CLI carries
 
-  User --> Skill
-  Skill -->|"choose 1..N"| Action1
-  Skill -->|"choose 1..N"| Action2
-  Skill -->|"choose 1..N"| ActionN
-  Action1 --> Out
-  Action2 --> Out
-  ActionN --> Out
-```
+One descriptor and one host adapter per tool, placed at build time, and one merge engine: [CLI architecture bank](../cli/aidd_docs/memory/architecture.md).
 
-Recipe skills route to self-contained actions with inputs, outputs, process steps, and tests. An orchestrator with no domain logic may instead route through numbered reference protocols that define handoffs and delegate the work to capabilities discovered at runtime.
-
-A skill never links outside itself. The same tree ships flat, where the skill folder is renamed `<plugin>-<skill>`, or as a marketplace, so no relative path survives both. A bundled script is named plugin-relative in backticks, never linked.
-
-## 🤖 Skills and agents
-
-- A **skill** is a caller-agnostic recipe; it runs in the context of whoever invokes it.
-- An **agent** is an isolated executor; it runs in its own context and returns only a result.
-
-Choose by context, not complexity: keep the work visible to the caller → skill; isolate it and take only the result → agent.
-
-- **Spawning is authorized by the high-level orchestrator, never invented by a recipe skill.** A recipe skill normally runs in the caller's context. A bounded fan-out capability may mechanically spawn leaf agents only when the orchestrator explicitly delegates that responsibility and retains routing ownership.
-- An orchestrator spawns each isolated step as a leaf agent that runs a recipe, or runs the recipe itself when isolation is unnecessary. The SDLC owns planning, delegates delivery to `executor`, and delegates independent judgments to a fresh `checker`. For independent repair findings, it may explicitly delegate bounded fan-out to `10-todo`; Todo's leaf executors return their results to the SDLC. A recipe invoked inside an agent never spawns again.
-- An agent invokes only the recipe skills it declares under `# Skills you may invoke`, never an orchestrator skill, and never reads a skill's files. It names every skill by its canonical `/plugin:folder` address so its permissions are explicit and auditable.
-- An agent never delegates flow work to another agent and never invokes an orchestrator skill. It may spawn a read-only recon helper (for example `Explore`) that mutates nothing and spawns nothing. So the write path stays two layers deep and delegation can never cycle.
-
-## 🔗 Capability addressing
-
-Address a capability only where the dispatch is declared: a router's `## Actions` table, an agent's `# Skills you may invoke` list. Everywhere else, name the concept the capability owns, never the skill that owns it.
-
-Recipe skills never hardcode a sibling provider. They discover cross-plugin capabilities at runtime through description matching. Agent permission lists and orchestration references are responsibility maps, so they name the current provider with its canonical `/plugin:folder` or `@plugin:agent` address. The orchestrator must verify that provider is installed before calling it.
-
-This distinction keeps recipe plugins swappable while making orchestration handoffs explicit and auditable.
-
-## 🔎 See also
-
-- [`CREATE_PLUGIN.md`](CREATE_PLUGIN.md) - build and publish your own plugin.
-- [`GLOSSARY.md`](GLOSSARY.md) - terminology used across the framework.
-- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) - contribution flow.
+More: [Maintainers guide](MAINTAINERS.md), [CLI architecture](../cli/ARCHITECTURE.md).

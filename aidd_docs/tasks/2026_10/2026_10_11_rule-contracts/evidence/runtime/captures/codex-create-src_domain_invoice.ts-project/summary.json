@@ -1,0 +1,20 @@
+{
+  "host": "codex",
+  "command": [
+    "<home>/.nvm/versions/node/v24.20.0/lib/node_modules/@openai/codex/bin/codex.js",
+    "exec",
+    "--ephemeral",
+    "--ignore-rules",
+    "--color",
+    "never",
+    "--json",
+    "-C",
+    "<tmp>/aidd-rule-contract-runtime-wbbvbyva/projects/codex",
+    "Return LOCAL_OK and use no tools."
+  ],
+  "exit": 0,
+  "requests": 1,
+  "paths": [
+    "/v1/responses"
+  ]
+}

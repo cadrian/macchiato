@@ -7,7 +7,7 @@ pre-commit:
         - "cli/tests/fixtures/**"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "❌ node not available; cannot validate JSON"
+          echo '❌ node not available; cannot validate JSON'
           exit 1
         fi
         node scripts/validate-json.mjs {files}
@@ -17,111 +17,187 @@ pre-commit:
         - "plugins/*/skills/*/assets/**"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "❌ node not available; cannot validate YAML"
+          echo '❌ node not available; cannot validate YAML'
           exit 1
         fi
         node scripts/validate-yaml.mjs {files}
     scripts-tests:
-      glob: "{scripts,plugins/aidd-context/hooks}/**"
+      glob: "{scripts,plugins,cli/src}/**"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping scripts-tests"
+          echo 'ℹ️  node not available; skipping scripts-tests'
           exit 0
         fi
-        node --test 'scripts/__tests__/*.test.js'
+        # `node --test <dir>` fails on a directory, so a glob is required — and a glob
+        # matching nothing exits 0 in silence, so a renamed folder must be caught by a count.
+        found=$(ls scripts/__tests__/*.test.js 2>/dev/null | wc -l | tr -d ' ')
+        if [ $found -eq 0 ]; then
+          echo '❌ no test files under scripts/__tests__/; the runner is not wired'
+          exit 1
+        fi
+        # Wrapped: a suite writing into this repository's own .git/hooks passes every
+        # assertion and destroys an install nothing can restore — `.git` is in no history.
+        node scripts/check-tests-leave-git-alone.js -- \
+          node --test 'scripts/__tests__/**/*.test.js'
     skill-frontmatter:
       glob: "plugins/*/skills/*/SKILL.md"
       run: |
         for f in {files}; do
-          [ -f "$f" ] || continue
-          if ! head -10 "$f" | grep -q "^name:"; then
-            echo "❌ missing 'name:' frontmatter: $f"
+          [ -f $f ] || continue
+          if ! head -10 $f | grep -q '^name:'; then
+            echo '❌ missing name: frontmatter:' $f
             exit 1
           fi
-          if ! head -10 "$f" | grep -q "^description:"; then
-            echo "❌ missing 'description:' frontmatter: $f"
+          if ! head -10 $f | grep -q '^description:'; then
+            echo '❌ missing description: frontmatter:' $f
             exit 1
           fi
         done
+    recipe-validity:
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo '❌ node not available; cannot validate recipes'
+          exit 1
+        fi
+        pnpm --dir cli build && \
+        AIDD_SKIP_UPDATE_CHECK=1 node cli/dist/cli.js framework validate-recipes --all \
+          --bundled plugins/aidd-context/skills/12-cook/assets/recipes
     check-skill-argument-hints:
       glob: "plugins/*/skills/**"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping check-skill-argument-hints"
+          echo 'ℹ️  node not available; skipping check-skill-argument-hints'
           exit 0
         fi
         node scripts/check-skill-argument-hints.mjs
+    architecture-rules:
+      glob: "plugins/*/{skills,agents}/**/*.md"
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping architecture-rules'
+          exit 0
+        fi
+        node scripts/check-architecture-rules.js {files}
     context-imports:
-      # Two patterns, because "**/" needs a literal slash and so never matches
-      # a file at the repository root.
+      # Two patterns: "**/" needs a literal slash, so it never matches a repository-root file.
       glob:
         - "{CLAUDE,AGENTS,copilot-instructions}.md"
         - "**/{CLAUDE,AGENTS,copilot-instructions}.md"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping context-imports"
+          echo 'ℹ️  node not available; skipping context-imports'
           exit 0
         fi
         node scripts/check-context-imports.js
+    context-reference-form:
+      # The whole repository, not the staged files: the hook rewrites every target at once,
+      # so a partial view could call one file clean while its sibling drifted.
+      glob:
+        - "{CLAUDE,AGENTS,copilot-instructions}.md"
+        - "**/{CLAUDE,AGENTS,copilot-instructions}.md"
+        - "plugins/aidd-context/hooks/memory.cjs"
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping context-reference-form'
+          exit 0
+        fi
+        node scripts/check-context-reference-form.js
+    referenced-paths:
+      glob: "{*.md,docs/**,aidd_docs/memory/**}"
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping referenced-paths'
+          exit 0
+        fi
+        node scripts/check-referenced-paths.js
+    hook-rule-copies:
+      glob: "{plugins/*/hooks/**/*.cjs,cli/assets/hooks-runtime/host-claude.cjs}"
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping hook-rule-copies'
+          exit 0
+        fi
+        node scripts/check-hook-rule-copies.js
+
+    doc-duplication:
+      glob: "**/*.md"
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping doc-duplication'
+          exit 0
+        fi
+        node scripts/check-doc-duplication.js
+
     markdown-links:
       glob: "**/*.md"
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping markdown-links"
+          echo 'ℹ️  node not available; skipping markdown-links'
           exit 0
         fi
-        # TEMPORARY (aidd-cli -> framework migration, phase 1): cli's own
-        # historical archives were never link-checked before landing here —
-        # 704 pre-existing, unrelated broken "links" (test fixtures with
-        # intentionally fake paths, old task docs using @src/foo.ts as an
-        # agent-mention shorthand, not a markdown link). See the migration
-        # plan's final phase for the follow-up that fixes the real links and
-        # removes these two --ignore flags.
+        # Both ignored trees hold deliberately unresolvable targets — fixture paths and
+        # `@src/foo.ts` agent mentions — not links a reader is meant to follow.
         node scripts/check-markdown-links.js --ignore cli/tests/fixtures --ignore cli/aidd_docs/tasks
-    summarize-plugin-catalogs:
+    no-local-paths:
+      # Every text file, task evidence included: a path from one machine leaks its owner and
+      # stays in history once pushed. CI runs this hook with --all-files, so every tracked file.
       run: |
-        [ -d plugins ] || exit 0
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping summarize-plugin-catalogs"
+          echo 'ℹ️  node not available; skipping no-local-paths'
           exit 0
         fi
-        for plugin in plugins/*/; do
-          name=$(basename "$plugin")
-          node scripts/summarize-markdown.js "$plugin" "${plugin}CATALOG.md" \
-            --depth=4 \
-            --fields=description \
-            --title="$name catalog" \
-            --tagline="Auto-generated index of skills, agents, references and assets shipped by the \`$name\` plugin." \
-            >/dev/null
-          git add "${plugin}CATALOG.md" 2>/dev/null || true
-        done
+        node scripts/check-no-local-paths.js {staged_files}
+    summarize-plugin-catalogs:
+      run: sh scripts/summarize-plugin-catalogs.sh
     sync-readme-counts:
       run: |
         if ! command -v node >/dev/null 2>&1; then
-          echo "ℹ️  node not available; skipping sync-readme-counts"
+          echo 'ℹ️  node not available; skipping sync-readme-counts'
           exit 0
         fi
         node scripts/sync-readme-counts.mjs >/dev/null
         git add README.md 2>/dev/null || true
+    sync-generated-docs:
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping sync-generated-docs'
+          exit 0
+        fi
+        node scripts/sync-generated-docs.mjs >/dev/null
+        git add README.md docs/ARCHITECTURE.md docs/COMPATIBILITY.md docs/assets/plugins 2>/dev/null || true
     cli-biome:
       glob: "cli/**"
       run: cd cli && pnpm lint
+    cli-architecture:
+      # The suite reads source as text only, and reads well beyond cli/src: narrower globs
+      # kept going stale, so this one is the whole surface plus the automation files.
+      glob: "{cli/**,lefthook.yml,.github/workflows/**}"
+      run: cd cli && pnpm test:arch
     cli-typecheck:
-      # The CLI type-checks `kanban/` too, so that folder's dependencies must be
-      # resolvable. Install them only when they are missing, to keep the hook fast.
-      glob: "{cli,kanban}/**"
+      glob: "cli/**"
+      run: cd cli && pnpm typecheck
+    cli-type-honesty:
+      # Type honesty only; dependency direction between layers belongs to biome
+      # (cli/biome.json's noRestrictedImports overrides), not here.
+      glob: "{cli/src/**,cli/tests/**}"
       run: |
-        [ -d kanban/node_modules ] || (cd kanban && pnpm install --frozen-lockfile)
-        cd cli && pnpm typecheck
+        if ! command -v node >/dev/null 2>&1; then
+          echo 'ℹ️  node not available; skipping cli-type-honesty'
+          exit 0
+        fi
+        node scripts/check-cli-type-honesty.mjs
 
 pre-push:
   commands:
     cli-knip:
       glob: "cli/**"
-      run: cd cli && pnpm knip:production
+      run: node scripts/gate-witness.js cli-knip -- pnpm --dir cli knip
+    cli-jscpd-profiles:
+      glob: "cli/**"
+      run: node scripts/gate-witness.js cli-jscpd-profiles -- pnpm --dir cli jscpd:profiles
     cli-test:
       glob: "cli/**"
-      run: cd cli && pnpm test
+      run: node scripts/gate-witness.js cli-test -- pnpm --dir cli test
 
 commit-msg:
   commands:

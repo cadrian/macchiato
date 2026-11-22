@@ -1,5 +1,271 @@
 # Changelog
 
+## [5.7.0](https://github.com/ai-driven-dev/framework/compare/cli-v5.6.0...cli-v5.7.0) (2026-11-13)
+
+
+### Features
+
+* **aidd-context:** build project memory from a checked fact sheet and refresh it from what changed ([48b5d46](https://github.com/ai-driven-dev/framework/commit/48b5d469e87b14f000a31f8e83e73a90394b6fb7))
+* **aidd-context:** lint memory files and hand a write's own errors back to the model ([2e808b6](https://github.com/ai-driven-dev/framework/commit/2e808b6444aa7872383630a55d794d3dc8a41b9a))
+* **aidd-context:** one memory entry on the hook contract ([76d6351](https://github.com/ai-driven-dev/framework/commit/76d63510706d332c495a287e9cfc7b296367591d))
+* **aidd-context:** one shared hook library for dead paths, shell writes and the findings format ([51138e4](https://github.com/ai-driven-dev/framework/commit/51138e4828d15db4a90e8b6dddbe1415dfcb18c7))
+* **aidd-context:** require an unfilled memory slot once at the turn end ([e9b2be9](https://github.com/ai-driven-dev/framework/commit/e9b2be94c0a0ab431e726302848b288fad7092cc))
+* **aidd-context:** route project memory facts through one checked sheet ([6a956ff](https://github.com/ai-driven-dev/framework/commit/6a956ffcfdfe13bd017b438c16ee4653d4804a32))
+* **aidd-context:** start a memory refresh from what changed since the bank was written ([4a327fd](https://github.com/ai-driven-dev/framework/commit/4a327fd7001009e09109831179878d173c1fb89d))
+* **cli:** add Antigravity CLI as a flat host for skills ([c5d03f6](https://github.com/ai-driven-dev/framework/commit/c5d03f605ad0c70a07a17f16aa619e73d9905264))
+* **cli:** add Antigravity CLI as a flat host for skills ([bb041da](https://github.com/ai-driven-dev/framework/commit/bb041da93e07af6e9b3732e916dde9217ba464f4)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* **cli:** emit antigravity agents as portable .agents/agents/&lt;name&gt;/agent.md ([3f2633a](https://github.com/ai-driven-dev/framework/commit/3f2633a8c3d5e3d7c41f86356db5ad004ded14ac))
+* **cli:** emit antigravity agents as portable .agents/agents/&lt;name&gt;/agent.md ([9139cf3](https://github.com/ai-driven-dev/framework/commit/9139cf35653995ddebfa7de59e94721b7894b06c))
+* **cli:** host events carry the text each write put in a file ([810c8a1](https://github.com/ai-driven-dev/framework/commit/810c8a1d9f7b7f2839b689f681366345e0e40fdd))
+* **cli:** install the framework for every project with setup --global ([#1142](https://github.com/ai-driven-dev/framework/issues/1142)) ([140d936](https://github.com/ai-driven-dev/framework/commit/140d936c55aa49b6052ed32b772181fc4f8e699a))
+* **cli:** merge plugin hooks into antigravity's .agents/hooks.json ([f5a45cd](https://github.com/ai-driven-dev/framework/commit/f5a45cddf2ef288328fcd246084e65fa59d1907b))
+* **cli:** merge plugin hooks into antigravity's .agents/hooks.json ([184c833](https://github.com/ai-driven-dev/framework/commit/184c833f980b7d3993432eac5c87c8c27f3d2b57))
+* **cli:** one host adapter per tool, placed at build time ([7fa8e6b](https://github.com/ai-driven-dev/framework/commit/7fa8e6b364f7f9ed45e4bf6ad1e330849f5679dc))
+* **cli:** read Antigravity's SessionStart through its own host adapter ([d5ec151](https://github.com/ai-driven-dev/framework/commit/d5ec1512c13da923c97ce51d5f77844ed7afa855))
+* **context:** simplify service setup and connection checks ([4b2b63d](https://github.com/ai-driven-dev/framework/commit/4b2b63d2dada7c0070aa6c65b8f778dc6396c04a))
+* **framework:** ship generic sub-agents across six hosts ([#1027](https://github.com/ai-driven-dev/framework/issues/1027)) ([7c67ca3](https://github.com/ai-driven-dev/framework/commit/7c67ca37a19dc30b8ba8933f7561f79e91736e2b))
+
+
+### Bug Fixes
+
+* **aidd-context:** answer only what a write produced, and stay silent when a rule fails ([e849332](https://github.com/ai-driven-dev/framework/commit/e849332e2f5f7e5649433cb566582107d5412a7a))
+* **aidd-context:** blame a write only for the lines it changed, and leave missing files to check ([325935e](https://github.com/ai-driven-dev/framework/commit/325935e046da711b7eff944c8e5e0dbf01989cee))
+* **aidd-context:** compare the bank to the plan's own snapshot, and drop the turn-end git check ([479236c](https://github.com/ai-driven-dev/framework/commit/479236cdf97e12324089230bfeb3e71368db1fdf))
+* **aidd-context:** keep Antigravity guidance minimal and host-specific ([46a3bd2](https://github.com/ai-driven-dev/framework/commit/46a3bd2cfc2e802d37c42f0d5a04757ad9653a13)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* **aidd-context:** keep the memory hook's answer surgical and see shell writes ([874e410](https://github.com/ai-driven-dev/framework/commit/874e410823d256a0cc6b976d5ee01a13f841119f)), closes [#1141](https://github.com/ai-driven-dev/framework/issues/1141)
+* **aidd-context:** let cursor deletes reach the memory hook ([95d2e40](https://github.com/ai-driven-dev/framework/commit/95d2e40852bc246f885562473957808fef23514b))
+* **aidd-context:** let the skill check the memory it writes, keep the hook to block sync ([1cd3b3b](https://github.com/ai-driven-dev/framework/commit/1cd3b3bd22e1daeb649a84c14c59685b68c4ad4c))
+* **aidd-context:** resolve dead paths from the repository root, inform on a team's memory folder ([22fb2f0](https://github.com/ai-driven-dev/framework/commit/22fb2f069c4b31d1aebfb89055f53505a2acaa08))
+* **aidd-context:** ship the host adapter only to plugins whose hooks read it ([08807a7](https://github.com/ai-driven-dev/framework/commit/08807a73200413cf26e27014ad6cbac71720d247))
+* **cli:** cursor hook entries keep their group's matcher ([9f18709](https://github.com/ai-driven-dev/framework/commit/9f18709d62a81ff291e9009960c4d8c0e6ef5d3f))
+* **cli:** cursor hook entries keep their timeout ([02b009f](https://github.com/ai-driven-dev/framework/commit/02b009f616a0dadb446b476c6ee18290ac676f63)), closes [#1141](https://github.com/ai-driven-dev/framework/issues/1141)
+* **cli:** emit JSON for silent Antigravity hooks ([331755e](https://github.com/ai-driven-dev/framework/commit/331755e9ca0745533d2df8b670803fcc863cf7cb))
+* **cli:** give integration hooks the same timeout as integration tests ([#1132](https://github.com/ai-driven-dev/framework/issues/1132)) ([cc8aa8c](https://github.com/ai-driven-dev/framework/commit/cc8aa8c15bffd70857ad37060c99dbd455ae2950))
+* **cli:** hand a hook's problems back to the model on OpenCode, Kilo and Copilot ([#1134](https://github.com/ai-driven-dev/framework/issues/1134)) ([4665c22](https://github.com/ai-driven-dev/framework/commit/4665c2241189c9f8b73fec5b36beff10188ea1db))
+* **cli:** host adapters ask once at stop and keep cwd at the session root ([153abbe](https://github.com/ai-driven-dev/framework/commit/153abbef90694211e12e02552b5603e6bfdb9670))
+* **cli:** keep what a plugin ships and what the old merges did on unseen hooks ([3bbb80b](https://github.com/ai-driven-dev/framework/commit/3bbb80b78bfa768cc6bb8c67bcc26c3c30ac962a))
+* **cli:** pin each tool's kept items and match only declared root tokens ([235affc](https://github.com/ai-driven-dev/framework/commit/235affcbbfc0a989f1bc836af4f418e82c7c101d))
+* **cli:** restore project hooks and preserve their enabled state ([3f31b6c](https://github.com/ai-driven-dev/framework/commit/3f31b6c9f5e0ab4388810c62e1905ef7882b2675)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* **cli:** rewrite the plugin root in every flat mcp config and resolve nested agents once ([d79eb05](https://github.com/ai-driven-dev/framework/commit/d79eb05bba926909487c29111319f58bfd662279))
+* **cli:** synchronize the Antigravity support record after rebase ([d763de3](https://github.com/ai-driven-dev/framework/commit/d763de3ece51f7cd4b7062c83935ab020db166f5)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* **cli:** tell aidd-ui when a patch removed nothing, and cover it on every host ([4df6794](https://github.com/ai-driven-dev/framework/commit/4df6794df7b8db55e65693491d62a5f3c375d28e))
+* **cli:** use the portable agent contract for local plugins ([9afbb73](https://github.com/ai-driven-dev/framework/commit/9afbb73ce06148376e0086964142a664b1b1d6f6)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* **cli:** wait on a lock file windows is still removing instead of failing ([d918c66](https://github.com/ai-driven-dev/framework/commit/d918c66384cec1983e8932f3d0082229fbe6da66))
+* **cli:** wait on a lock file windows is still removing instead of failing ([95d37b6](https://github.com/ai-driven-dev/framework/commit/95d37b6b4ce6c5692b5834b40a7e47b3e7948c05))
+
+
+### Miscellaneous
+
+* **cli:** carry validated Antigravity contract fixes ([a300a45](https://github.com/ai-driven-dev/framework/commit/a300a4569b13281917dbbc4e3ca71344a6c1441b))
+* **cli:** inherit the Antigravity hook protocol fix ([74714a2](https://github.com/ai-driven-dev/framework/commit/74714a2f4948bcf54d27ac09bb9f37ee80624155))
+* **cli:** propagate the Antigravity hook protocol fix ([28a8b5f](https://github.com/ai-driven-dev/framework/commit/28a8b5fc716e52a5677e281f67c517a981fc5975))
+* **deps:** bump @inquirer/prompts from 8.7.3 to 8.7.4 in /cli ([#1109](https://github.com/ai-driven-dev/framework/issues/1109)) ([829a5db](https://github.com/ai-driven-dev/framework/commit/829a5db6d31a8e80217f9d8609eba122917fd058))
+* **deps:** bump @inquirer/prompts from 8.7.4 to 8.7.5 in /cli ([#1138](https://github.com/ai-driven-dev/framework/issues/1138)) ([c7a23b6](https://github.com/ai-driven-dev/framework/commit/c7a23b657123f7df97f1fa4b889da86ff39b63a5))
+* **deps:** passer à pnpm 12.16.1 ([f0df90f](https://github.com/ai-driven-dev/framework/commit/f0df90fc14599817ece2739ad56f0a71ba6a2b93))
+* **deps:** passer à pnpm 12.16.1 ([c26c47f](https://github.com/ai-driven-dev/framework/commit/c26c47fe05df8c00f83beb5c53491081d75ac8b0))
+
+
+### Documentation
+
+* **aidd-context:** remove aiddy installation guide ([#1157](https://github.com/ai-driven-dev/framework/issues/1157)) ([3304634](https://github.com/ai-driven-dev/framework/commit/33046340352f22f21e8b0bb21b081d613df5a69f))
+* **aidd-context:** state the memory rules as built and name every framework hook ([4d85543](https://github.com/ai-driven-dev/framework/commit/4d85543269424bcc98a5d46b161b97a757536bea))
+* list antigravity cli as a supported flat host ([e0b0efc](https://github.com/ai-driven-dev/framework/commit/e0b0efcb9a246aacbee027870fc3adda9ddb85b3)), closes [#511](https://github.com/ai-driven-dev/framework/issues/511)
+* list antigravity cli as a supported flat host, with a local runtime smoke ([bebfd1a](https://github.com/ai-driven-dev/framework/commit/bebfd1a570fd47a761948bea510c2c4c4d09b82d))
+* rewrite the documentation set by audience ([#1131](https://github.com/ai-driven-dev/framework/issues/1131)) ([b90bffa](https://github.com/ai-driven-dev/framework/commit/b90bffada166c69f4e3952dd5e56abfcad540264))
+* scope the hook contract to the hooks on it, and make hook intent real per tool ([434601e](https://github.com/ai-driven-dev/framework/commit/434601e379293a656769961556b9d770884cb14a))
+
+
+### Refactoring
+
+* **aidd-context:** check the memory at the turn end, keep only judgment in the skill ([40fa8ff](https://github.com/ai-driven-dev/framework/commit/40fa8ff2d05c812450f7b50f26f88541cc7cc50e))
+* **aidd-context:** drop the memory turn-end check, check stays the only gate ([9dac78d](https://github.com/ai-driven-dev/framework/commit/9dac78d5649bfe78ae1b83b1d548e85d779885ec))
+* **aidd-context:** keep in the shared hook lib only what both plugins call ([52d0842](https://github.com/ai-driven-dev/framework/commit/52d08426c89a23e448f7e811d9708fbfc8c03f90))
+* **aidd-context:** lean project memory, one hook contract and one hook path in the CLI ([05f0bce](https://github.com/ai-driven-dev/framework/commit/05f0bce8444891a9df6c717431ddeea7f0e23a3b))
+* **aidd-context:** move the memory lint into the skill, drop the lost-lines guard ([e68f07d](https://github.com/ai-driven-dev/framework/commit/e68f07db92d3952429d5be3f657f199f5bcda85b))
+* **aidd-context:** name the memory hook's goal, load or guard, and format findings locally ([200f118](https://github.com/ai-driven-dev/framework/commit/200f1189cac9498a45a4136d5405987035dd3c07))
+* **aidd-context:** stop sync from keeping a file list in the memory README ([7e8714d](https://github.com/ai-driven-dev/framework/commit/7e8714d085ca6a6daad303cee276adf9d36c686e))
+* **cli:** domain returns what to write, and agents keep one extension ([833d3bf](https://github.com/ai-driven-dev/framework/commit/833d3bf06ef7c28539d3762c4d2924256519fd1f))
+* **cli:** keep each tool's hook format in its own profile, behind the capability ([e400270](https://github.com/ai-driven-dev/framework/commit/e40027069d43f383a1ccbff1b8d5ea829b55c3d2))
+* **cli:** keep the hooks descriptor data only ([e3e4c61](https://github.com/ai-driven-dev/framework/commit/e3e4c6120dd23eff913f4a7737f962132c186451))
+* **cli:** one hooks descriptor per tool ([8cb482c](https://github.com/ai-driven-dev/framework/commit/8cb482c0145784f2c375e589878d569d59b2590f))
+* **cli:** one hooks merge engine for every route ([e60b991](https://github.com/ai-driven-dev/framework/commit/e60b991736eed4c100e70eafe466802004a241a3))
+* **cli:** one host adapter for both bridged hosts ([9a58108](https://github.com/ai-driven-dev/framework/commit/9a58108638ca86915e9db2ba07d43c5744276afe))
+
+## [5.6.0](https://github.com/ai-driven-dev/framework/compare/cli-v5.5.0...cli-v5.6.0) (2026-10-26)
+
+
+### Features
+
+* **telemetry:** ask a codex tui session for its task ([#1058](https://github.com/ai-driven-dev/framework/issues/1058)) ([c338b19](https://github.com/ai-driven-dev/framework/commit/c338b195464abaa7a872e46f652b7afac4251cea))
+* **telemetry:** measure codex from its own session files ([#1057](https://github.com/ai-driven-dev/framework/issues/1057)) ([e8aabe0](https://github.com/ai-driven-dev/framework/commit/e8aabe0e6fc224c9fa1e3f6ee6a8d51b0bf0ed4a))
+* **telemetry:** report envelope v2 keeps the figures apart from the run ([#1048](https://github.com/ai-driven-dev/framework/issues/1048)) ([940e8e3](https://github.com/ai-driven-dev/framework/commit/940e8e36517c153b320b8496093650770859e253))
+* **telemetry:** split and filter the report by tool ([#1064](https://github.com/ai-driven-dev/framework/issues/1064)) ([78938c9](https://github.com/ai-driven-dev/framework/commit/78938c9c4a47e590daf3368d12d6c9f0eb98e172))
+
+
+### Bug Fixes
+
+* **telemetry:** bind a branch only by the command's own declaration ([#1045](https://github.com/ai-driven-dev/framework/issues/1045)) ([8f1b968](https://github.com/ai-driven-dev/framework/commit/8f1b96864ecaa0f7bbcb004c2eeafb9328e84997))
+* **telemetry:** nothing measured is lost silently ([#1046](https://github.com/ai-driven-dev/framework/issues/1046)) ([1202ff5](https://github.com/ai-driven-dev/framework/commit/1202ff53ca9c9f8922a2bffa67f30d58d9406c6f))
+* **telemetry:** one call one key, one repository one id ([#1049](https://github.com/ai-driven-dev/framework/issues/1049)) ([3167d69](https://github.com/ai-driven-dev/framework/commit/3167d690145db3a7cbd39843d95f64b653ebd1aa))
+* **telemetry:** read a transcript a block at a time ([#1047](https://github.com/ai-driven-dev/framework/issues/1047)) ([616dbbe](https://github.com/ai-driven-dev/framework/commit/616dbbea6cb9700ce7ca469e51df67b18536dc57))
+* **telemetry:** small defects the R1 audit reproduced ([#1055](https://github.com/ai-driven-dev/framework/issues/1055)) ([5a46c34](https://github.com/ai-driven-dev/framework/commit/5a46c344c02602128ad2cd1cb91f48d20b35009f))
+* **telemetry:** status after off says measurement was turned off ([#1041](https://github.com/ai-driven-dev/framework/issues/1041)) ([b5c2525](https://github.com/ai-driven-dev/framework/commit/b5c2525c8299276679e3b14ddd5c1df36ff59399))
+* **telemetry:** the simplest true rule for a call with no request id ([#1054](https://github.com/ai-driven-dev/framework/issues/1054)) ([856a8b3](https://github.com/ai-driven-dev/framework/commit/856a8b38ec1f08af05de9c9fe3d40423db5f5d48))
+
+
+### Miscellaneous
+
+* **deps-dev:** update cli build and test tooling ([da3a99c](https://github.com/ai-driven-dev/framework/commit/da3a99c5903f911df5e4e6201d946a28c7937efd))
+* no local path, username or session id in the repository ([#1051](https://github.com/ai-driven-dev/framework/issues/1051)) ([5721e2f](https://github.com/ai-driven-dev/framework/commit/5721e2f97fcc44689b0d2fd1fcd871e091d54b41))
+* **telemetry:** clean up what the R1 work left behind ([#1053](https://github.com/ai-driven-dev/framework/issues/1053)) ([7876341](https://github.com/ai-driven-dev/framework/commit/7876341520f955abb994787e63733f0723291809))
+
+## [5.5.0](https://github.com/ai-driven-dev/framework/compare/cli-v5.4.0...cli-v5.5.0) (2026-10-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* the aidd telemetry commands, the aidd-telemetry hooks and skills, backlog-link.json and the AIDD-Session-Id commit trailer are removed; measurement returns, for Claude Code first, later on this branch.
+
+### Features
+
+* **telemetry:** ask who is measured at opt-in ([#1034](https://github.com/ai-driven-dev/framework/issues/1034)) ([06dbb98](https://github.com/ai-driven-dev/framework/commit/06dbb980e2041267c3c20c8c4d236a63208213d6))
+* **telemetry:** deterministic claude code token measurement, release 1 ([#993](https://github.com/ai-driven-dev/framework/issues/993)) ([0a103e6](https://github.com/ai-driven-dev/framework/commit/0a103e6725cd9619a861d1ec3136b7534edabae3))
+* **telemetry:** filter the report by task, ticket, person and more ([#1033](https://github.com/ai-driven-dev/framework/issues/1033)) ([7084a88](https://github.com/ai-driven-dev/framework/commit/7084a88c009dca9fa422101dff789d410c9ec476))
+
+
+### Bug Fixes
+
+* **aidd-pm:** give a spec gap one home, and refuse only one written elsewhere ([#969](https://github.com/ai-driven-dev/framework/issues/969)) ([22c541a](https://github.com/ai-driven-dev/framework/commit/22c541a70b9829305863a4c38ecac931b2914274))
+* **cli:** clear remaining dependency security advisories ([#1013](https://github.com/ai-driven-dev/framework/issues/1013)) ([05b166b](https://github.com/ai-driven-dev/framework/commit/05b166b2ef9fee456176ecff1df900513ba1eaad)), closes [#469](https://github.com/ai-driven-dev/framework/issues/469)
+* **cli:** launch Biome reliably in the Windows architecture guards ([#1000](https://github.com/ai-driven-dev/framework/issues/1000)) ([aab3480](https://github.com/ai-driven-dev/framework/commit/aab3480883295c44fbdfe272f55abaaa230950dd))
+* **cli:** patch vulnerable development dependencies ([#1011](https://github.com/ai-driven-dev/framework/issues/1011)) ([4704286](https://github.com/ai-driven-dev/framework/commit/4704286066d57e8469b02f3953d0f86ebbb38f55)), closes [#1008](https://github.com/ai-driven-dev/framework/issues/1008)
+* **cli:** preserve exact mutation filtering with vitest 5 ([#1003](https://github.com/ai-driven-dev/framework/issues/1003)) ([0940c07](https://github.com/ai-driven-dev/framework/commit/0940c0769ba56feca46f409e0a55e53b405eaf9c))
+* **cli:** preserve noninteractive git fetches with simple-git v4 ([4ffbc0a](https://github.com/ai-driven-dev/framework/commit/4ffbc0a2f96a679b403d5eaa3f9c74c36bc5138e))
+* **cli:** render setup validation errors cleanly ([#966](https://github.com/ai-driven-dev/framework/issues/966)) ([7f92f85](https://github.com/ai-driven-dev/framework/commit/7f92f859c90edba8cd92509672b0d5396c1da349))
+* **cli:** restore OpenCode plugins and verify Kilo runtime hooks ([#971](https://github.com/ai-driven-dev/framework/issues/971)) ([12777d0](https://github.com/ai-driven-dev/framework/commit/12777d03808cee29f611e18d3816ae62ebc5c969))
+* **cli:** the test sandbox keeps node when a tool binary shares its directory ([#968](https://github.com/ai-driven-dev/framework/issues/968)) ([bf0f216](https://github.com/ai-driven-dev/framework/commit/bf0f216c951d29bcc6a2b52b7fd835524d3c9f7f))
+* **cli:** validate github token responses without leaking credentials ([3e67f6f](https://github.com/ai-driven-dev/framework/commit/3e67f6f594b7b7f6cc7bceb0581ad6d515519080)), closes [#467](https://github.com/ai-driven-dev/framework/issues/467)
+* **cli:** validate GitHub token responses without leaking credentials ([#1004](https://github.com/ai-driven-dev/framework/issues/1004)) ([3e67f6f](https://github.com/ai-driven-dev/framework/commit/3e67f6f594b7b7f6cc7bceb0581ad6d515519080))
+* **test:** keep node available in isolated E2E PATH ([21afc26](https://github.com/ai-driven-dev/framework/commit/21afc26efc1228db6cbe184cc5b5aac49e719c0c))
+* **test:** preserve Node in E2E sandbox ([#963](https://github.com/ai-driven-dev/framework/issues/963)) ([21afc26](https://github.com/ai-driven-dev/framework/commit/21afc26efc1228db6cbe184cc5b5aac49e719c0c))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump the npm-dev-dependencies group ([44084ff](https://github.com/ai-driven-dev/framework/commit/44084ff88334bb5ee00d248eeca625576c1e6d8d))
+* **deps-dev:** bump the npm-dev-dependencies group across 1 directory with 11 updates ([9ac49ac](https://github.com/ai-driven-dev/framework/commit/9ac49ac3d6113d2096fc17542a4f9c65366a9e65))
+* **deps-dev:** bump the npm-dev-dependencies group in /cli with 3 updates ([#1020](https://github.com/ai-driven-dev/framework/issues/1020)) ([44084ff](https://github.com/ai-driven-dev/framework/commit/44084ff88334bb5ee00d248eeca625576c1e6d8d))
+* **deps-dev:** upgrade CLI tooling with compatible vitest and stryker ([#912](https://github.com/ai-driven-dev/framework/issues/912)) ([9ac49ac](https://github.com/ai-driven-dev/framework/commit/9ac49ac3d6113d2096fc17542a4f9c65366a9e65))
+* **deps:** bump @inquirer/prompts from 8.7.2 to 8.7.3 in /cli ([#1021](https://github.com/ai-driven-dev/framework/issues/1021)) ([015c35a](https://github.com/ai-driven-dev/framework/commit/015c35a466ba1a9ab201bb38b1dd18469cb5e579))
+* **deps:** bump simple-git from 3.36.0 to 4.0.2 in /cli ([536b901](https://github.com/ai-driven-dev/framework/commit/536b901fe2c062377c49d8a5807e6bb6bc5b14d3))
+* **deps:** bump simple-git from 3.36.0 to 4.0.2 in /cli ([477aeed](https://github.com/ai-driven-dev/framework/commit/477aeed9fefd539be784d53c69f4433dcbe4dd52))
+* **deps:** bump smol-toml from 1.8.0 to 1.9.0 in /cli ([#934](https://github.com/ai-driven-dev/framework/issues/934)) ([4919f04](https://github.com/ai-driven-dev/framework/commit/4919f04690350cb02d5f24e186137e04c8e6172e))
+* **deps:** bump smol-toml from 1.9.0 to 1.9.1 in /cli ([#1022](https://github.com/ai-driven-dev/framework/issues/1022)) ([aaca070](https://github.com/ai-driven-dev/framework/commit/aaca070a328bb78124e487f2c2ec31d57806ba69))
+
+
+### Performance
+
+* **telemetry:** a report reads its period, not the whole history ([#1032](https://github.com/ai-driven-dev/framework/issues/1032)) ([ae8705f](https://github.com/ai-driven-dev/framework/commit/ae8705f761671478bed9c66a1884fe8a2870e3e4))
+* **telemetry:** the ledger is kept by day, so an ingest costs what it adds ([#1031](https://github.com/ai-driven-dev/framework/issues/1031)) ([fcb6022](https://github.com/ai-driven-dev/framework/commit/fcb6022b0a37e892c05876e72cddc9791e43040b))
+
+
+### Documentation
+
+* delete the cost-report and metrics contracts and aidd_docs/runs/, rewrite ([0a103e6](https://github.com/ai-driven-dev/framework/commit/0a103e6725cd9619a861d1ec3136b7534edabae3))
+
+## [5.4.0](https://github.com/ai-driven-dev/framework/compare/cli-v5.3.0...cli-v5.4.0) (2026-09-24)
+
+
+### Features
+
+* **cli:** add Kilo Code support ([#745](https://github.com/ai-driven-dev/framework/issues/745)) ([c3a3355](https://github.com/ai-driven-dev/framework/commit/c3a3355fb3c6f43ba2e60d7f4045609150b61ee7))
+
+
+### Bug Fixes
+
+* **aidd-orchestrator:** upgrade checkout action ([#878](https://github.com/ai-driven-dev/framework/issues/878)) ([ffad107](https://github.com/ai-driven-dev/framework/commit/ffad107eadb0ff7c039d6d206f9bd3288568f233))
+* **cli:** an interactive restore that ticks nothing restores nothing ([#813](https://github.com/ai-driven-dev/framework/issues/813)) ([42f572c](https://github.com/ai-driven-dev/framework/commit/42f572ca757059be6fd4f1c43f24291f737e8b62))
+* **cli:** canonicalize architecture comparison paths on Windows ([#880](https://github.com/ai-driven-dev/framework/issues/880)) ([16c7c65](https://github.com/ai-driven-dev/framework/commit/16c7c65035a16d57bb4551d1104d843a84a28a2e))
+* **cli:** check names an anchor that belongs to another project ([#886](https://github.com/ai-driven-dev/framework/issues/886)) ([1333e32](https://github.com/ai-driven-dev/framework/commit/1333e3275d55ccc30ab2a636e8a9fb0918737032))
+* **cli:** install git hooks from the repository root only ([#861](https://github.com/ai-driven-dev/framework/issues/861)) ([126e88d](https://github.com/ai-driven-dev/framework/commit/126e88da61fb60f05bc31f66e78989f3316e7f51)), closes [#860](https://github.com/ai-driven-dev/framework/issues/860)
+* **cli:** leave what a project did not install to whoever installed it ([#834](https://github.com/ai-driven-dev/framework/issues/834)) ([5e96fde](https://github.com/ai-driven-dev/framework/commit/5e96fdea9d7dfaece9922dcd5c621aaa8bc12985))
+* **cli:** pin fast-uri to the patched Ajv-compatible v3 range ([#830](https://github.com/ai-driven-dev/framework/issues/830)) ([c79565b](https://github.com/ai-driven-dev/framework/commit/c79565b6f7938a0e7e9e5f140e4e50198a6c1c60)), closes [#463](https://github.com/ai-driven-dev/framework/issues/463)
+* **cli:** protect pre-existing user plugins during project clean ([#870](https://github.com/ai-driven-dev/framework/issues/870)) ([61138e0](https://github.com/ai-driven-dev/framework/commit/61138e0888c2dade44c458323af8b2e948364c0d))
+* **cli:** record only the marketplaces a project actually registered ([#835](https://github.com/ai-driven-dev/framework/issues/835)) ([679ab68](https://github.com/ai-driven-dev/framework/commit/679ab68f7f24590ededfa793b6987a771c6d6273)), closes [#833](https://github.com/ai-driven-dev/framework/issues/833)
+* **cli:** run unit and integration tests, and every mutant, in a throwaway home ([#832](https://github.com/ai-driven-dev/framework/issues/832)) ([8c5f820](https://github.com/ai-driven-dev/framework/commit/8c5f820c29d01f093a6cb74f0ec31ebc04252bef)), closes [#831](https://github.com/ai-driven-dev/framework/issues/831)
+* **cli:** telemetry off keeps the person's own commit hook executable ([#818](https://github.com/ai-driven-dev/framework/issues/818)) ([4146c2c](https://github.com/ai-driven-dev/framework/commit/4146c2c382d1bf6344826eafbe2f59875e350642)), closes [#817](https://github.com/ai-driven-dev/framework/issues/817)
+* **telemetry:** a sink record's day comes from the moment it parses to ([#827](https://github.com/ai-driven-dev/framework/issues/827)) ([70f9bca](https://github.com/ai-driven-dev/framework/commit/70f9bcaca05cd9e323c3e4d5c16b3cd2c8ee72eb))
+* **telemetry:** a sink record's day comes from the moment it parses to, never from its text ([70f9bca](https://github.com/ai-driven-dev/framework/commit/70f9bcaca05cd9e323c3e4d5c16b3cd2c8ee72eb)), closes [#825](https://github.com/ai-driven-dev/framework/issues/825)
+* **telemetry:** an empty worktree id in the journal reads as not stated ([#828](https://github.com/ai-driven-dev/framework/issues/828)) ([69298b2](https://github.com/ai-driven-dev/framework/commit/69298b2b9b4c1423008c16a56c5b6b9c7bea183d)), closes [#826](https://github.com/ai-driven-dev/framework/issues/826)
+* **telemetry:** opencode reads journal.cjs where the build puts it ([#812](https://github.com/ai-driven-dev/framework/issues/812)) ([ebd7fe9](https://github.com/ai-driven-dev/framework/commit/ebd7fe9d5f38178f01947579f9ee509d08506b8e))
+
+
+### Miscellaneous
+
+* **cli:** count a test file that fails to load as a failed test in a mutation run ([#852](https://github.com/ai-driven-dev/framework/issues/852)) ([e3b10e9](https://github.com/ai-driven-dev/framework/commit/e3b10e9156426f434ab8bdf73e84b91d983ddc26))
+* **cli:** mutate only the lines a branch changed ([#848](https://github.com/ai-driven-dev/framework/issues/848)) ([8da878f](https://github.com/ai-driven-dev/framework/commit/8da878ff1ec09404d64805efd6ddad41d3fb8cb8)), closes [#842](https://github.com/ai-driven-dev/framework/issues/842)
+* **deps:** bump @inquirer/prompts from 8.7.0 to 8.7.2 in /cli ([#902](https://github.com/ai-driven-dev/framework/issues/902)) ([ac68bed](https://github.com/ai-driven-dev/framework/commit/ac68bedd665f0f9b536658a22016db0cac0c0ef5))
+
+
+### Refactoring
+
+* **cli:** drop the copilot command handler's frontmatter method nothing calls ([#823](https://github.com/ai-driven-dev/framework/issues/823)) ([c628218](https://github.com/ai-driven-dev/framework/commit/c628218a324950667c8b53702a11816833a18a80)), closes [#822](https://github.com/ai-driven-dev/framework/issues/822)
+* **cli:** drop the MCP exclusion no command could reach ([#816](https://github.com/ai-driven-dev/framework/issues/816)) ([dad8527](https://github.com/ai-driven-dev/framework/commit/dad8527d491b8702e88b80a5420701401c7e347b))
+* **cli:** name the MCP launch-command transform after what it does ([#836](https://github.com/ai-driven-dev/framework/issues/836)) ([468a6fd](https://github.com/ai-driven-dev/framework/commit/468a6fdc6eed80337a3f423ff00edeec752eac4d)), closes [#824](https://github.com/ai-driven-dev/framework/issues/824)
+
+## [5.3.0](https://github.com/ai-driven-dev/framework/compare/cli-v5.2.2...cli-v5.3.0) (2026-09-09)
+
+
+### Features
+
+* **cli:** a record names the skill its own prompt invoked ([#783](https://github.com/ai-driven-dev/framework/issues/783)) ([7fbe889](https://github.com/ai-driven-dev/framework/commit/7fbe8897cee6ed522d1f52a2124c4109eb101543))
+* **cli:** one shared framework source per machine, user scope and session telemetry ([#795](https://github.com/ai-driven-dev/framework/issues/795)) ([95bdbbc](https://github.com/ai-driven-dev/framework/commit/95bdbbc3328262b72f5fd2b8034bc9630bf02e2f))
+* **cli:** the report answers the same from anywhere, and says how it knows ([#754](https://github.com/ai-driven-dev/framework/issues/754)) ([87af185](https://github.com/ai-driven-dev/framework/commit/87af18511a8dedf5e91f0099adda0bbde80dfbf7))
+* **framework:** measurement that works on five tools, each proven by a session that ran ([#706](https://github.com/ai-driven-dev/framework/issues/706)) ([627408f](https://github.com/ai-driven-dev/framework/commit/627408fba964b30d22b57fc99241083da1e0f294))
+* **telemetry:** a flow the tool named is a flow ([#768](https://github.com/ai-driven-dev/framework/issues/768)) ([37a6b2c](https://github.com/ai-driven-dev/framework/commit/37a6b2ce42bd598557baee8e41b8b9d8e98cda2d))
+* **telemetry:** a prompt is an axis, and the only one complete by construction ([#757](https://github.com/ai-driven-dev/framework/issues/757)) ([18ed39b](https://github.com/ai-driven-dev/framework/commit/18ed39ba3fe87fd115e77acf88b1c4e56c6de70d))
+* **telemetry:** a skill says when it is done, because nothing else can ([#756](https://github.com/ai-driven-dev/framework/issues/756)) ([cf66c22](https://github.com/ai-driven-dev/framework/commit/cf66c22856d3b00ad9ecc69582ad7b37f93e4401))
+
+
+### Bug Fixes
+
+* **cli:** a journal states the schema it was written in, and the reader reads it ([#776](https://github.com/ai-driven-dev/framework/issues/776)) ([5788ad8](https://github.com/ai-driven-dev/framework/commit/5788ad885958130cea4b7a2151bbdea75e03522d))
+* **cli:** a repair that repaired nothing says so ([#762](https://github.com/ai-driven-dev/framework/issues/762)) ([dccbef2](https://github.com/ai-driven-dev/framework/commit/dccbef25b43943904ec9a3cee3b5c2056d2cfdd6))
+* **cli:** a step outlives the pause inside it ([#775](https://github.com/ai-driven-dev/framework/issues/775)) ([9f19b94](https://github.com/ai-driven-dev/framework/commit/9f19b9403fb7ee4079f9bd9b2047b71fd0906991))
+* **cli:** a step's extent is only as strong as the evidence that closed it ([#777](https://github.com/ai-driven-dev/framework/issues/777)) ([af683f4](https://github.com/ai-driven-dev/framework/commit/af683f4d9640766e114bc28e28beab9bf7943823))
+* **cli:** activation leaves no permanent drift ([#773](https://github.com/ai-driven-dev/framework/issues/773)) ([462431a](https://github.com/ai-driven-dev/framework/commit/462431ab04e91ac94a8d126fef9d9d5753148ee6))
+* **cli:** an unreadable registry says so instead of crashing ([#787](https://github.com/ai-driven-dev/framework/issues/787)) ([25f0837](https://github.com/ai-driven-dev/framework/commit/25f08379303592e05f8d894099399f4166036e60))
+* **cli:** carry the catalog's recommended field under metadata, where Claude Code does not warn ([#803](https://github.com/ai-driven-dev/framework/issues/803)) ([4531b74](https://github.com/ai-driven-dev/framework/commit/4531b7466a03cd136764540e55f5c867dbdcafb5)), closes [#800](https://github.com/ai-driven-dev/framework/issues/800)
+* **cli:** check says whether the host will load what aidd installed ([#748](https://github.com/ai-driven-dev/framework/issues/748)) ([919aee3](https://github.com/ai-driven-dev/framework/commit/919aee3004c5ad33bb6cca8726a1c26aebc2aad4))
+* **cli:** clean removes the state it wrote ([#765](https://github.com/ai-driven-dev/framework/issues/765)) ([c73e793](https://github.com/ai-driven-dev/framework/commit/c73e7934fb08c49a50e4c63f495ccf294fa92da4))
+* **cli:** the commit trailer survives a hook another tool regenerates, and check says whether it did ([#749](https://github.com/ai-driven-dev/framework/issues/749)) ([5b222a3](https://github.com/ai-driven-dev/framework/commit/5b222a36ccec5c5224ea366f145f49888bd9a8fb))
+* **telemetry:** a counter says what was measured ([#786](https://github.com/ai-driven-dev/framework/issues/786)) ([1f1ae9e](https://github.com/ai-driven-dev/framework/commit/1f1ae9ee509123d55172cb1983cbe747ed9da5d4))
+* **telemetry:** a re-read stores nothing the same batch already wrote ([#758](https://github.com/ai-driven-dev/framework/issues/758)) ([a65bc81](https://github.com/ai-driven-dev/framework/commit/a65bc81f0987517b0199dd7703770f9bf6a622b6))
+* **telemetry:** a record can predate its journal, and must say so ([#759](https://github.com/ai-driven-dev/framework/issues/759)) ([39a4e84](https://github.com/ai-driven-dev/framework/commit/39a4e84bd5828bf2be1cc6c64831a1682271ad54))
+* **telemetry:** a step end names its skill either way ([#767](https://github.com/ai-driven-dev/framework/issues/767)) ([534d3db](https://github.com/ai-driven-dev/framework/commit/534d3db3ba68031cf82eea249b53f53c7a0555fa))
+* **telemetry:** a turn end is a pause for a flow too ([#763](https://github.com/ai-driven-dev/framework/issues/763)) ([ae70de6](https://github.com/ai-driven-dev/framework/commit/ae70de6c2bf7e691cdadd3f4351b80d90cbf400f))
+* **telemetry:** an agent row says who could be named ([#770](https://github.com/ai-driven-dev/framework/issues/770)) ([e4dc167](https://github.com/ai-driven-dev/framework/commit/e4dc16775f48c94f6a266471b0dab3bb466e1347))
+* **telemetry:** an identity names the work it already did ([#761](https://github.com/ai-driven-dev/framework/issues/761)) ([38a5d43](https://github.com/ai-driven-dev/framework/commit/38a5d43501b2b14b3b65ae723cf137ca8931a590))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump @biomejs/biome from 2.5.10 to 2.5.11 in /cli ([#737](https://github.com/ai-driven-dev/framework/issues/737)) ([989ba00](https://github.com/ai-driven-dev/framework/commit/989ba0052cb85f70f2125b25916eb34da4bb727c))
+* **deps-dev:** bump @types/node from 26.2.0 to 26.4.0 in /cli ([#736](https://github.com/ai-driven-dev/framework/issues/736)) ([633d6cd](https://github.com/ai-driven-dev/framework/commit/633d6cd4eeed69b07d641d27077ee91e8002d880))
+* **deps-dev:** bump knip from 6.32.2 to 6.33.0 in /cli ([#740](https://github.com/ai-driven-dev/framework/issues/740)) ([9ed420c](https://github.com/ai-driven-dev/framework/commit/9ed420c7c75a87ead8c3f926e06279c0f39d76a3))
+* **deps-dev:** bump lefthook from 2.1.10 to 2.1.12 in /cli ([#739](https://github.com/ai-driven-dev/framework/issues/739)) ([9040636](https://github.com/ai-driven-dev/framework/commit/904063648eb0ee7dae98425ee39e6519481e9c95))
+* **deps:** bump @inquirer/prompts from 8.6.0 to 8.7.0 in /cli ([#738](https://github.com/ai-driven-dev/framework/issues/738)) ([ee17c8f](https://github.com/ai-driven-dev/framework/commit/ee17c8ff4f17eabdb95b268589d2ddfd43c754fd))
+
+
+### Documentation
+
+* **telemetry:** a prompt axis says what it cannot name ([#769](https://github.com/ai-driven-dev/framework/issues/769)) ([aee5721](https://github.com/ai-driven-dev/framework/commit/aee5721b32fb12d3a58b762ad8a9d37fe5cd6b02))
+
+
+### Refactoring
+
+* **cli:** a --token travels as an argument, never through the process environment ([#802](https://github.com/ai-driven-dev/framework/issues/802)) ([0affca5](https://github.com/ai-driven-dev/framework/commit/0affca58e2efc0a4bff8c65365317dff8e032b87)), closes [#797](https://github.com/ai-driven-dev/framework/issues/797)
+
 ## [5.2.2](https://github.com/ai-driven-dev/framework/compare/cli-v5.2.1...cli-v5.2.2) (2026-08-28)
 
 

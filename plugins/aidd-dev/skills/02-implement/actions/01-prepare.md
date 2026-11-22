@@ -1,23 +1,19 @@
 # 01 - Prepare
 
-Resolve the plan, put the workspace on a feature branch, and mark the plan in-progress.
+Get the plan and the workspace ready to code.
 
 ## Input
 
-A plan, passed as arguments as a path or inline content.
-
-## Output
-
-The resolved plan on a feature branch with its frontmatter `status: in-progress`, ready for the phase loop. Or a fail-fast stop when no plan resolves.
+A plan path or inline content.
 
 ## Process
 
-1. **Resolve.** Resolve the plan from the arguments. A path must exist and be readable. With neither a readable file nor inline content, stop with `plan not found at <path>`. Never fabricate a plan.
-2. **Branch.** On the default branch, create a feature branch and announce it. On a non-default branch, keep it.
-3. **Mark.** Set the plan frontmatter `status: in-progress` as a runtime marker. No separate commit: it rides into the first phase commit, or into the `implemented` commit if there is no phase to code.
+1. Read the plan. If there is none, stop and say `plan not found at <path>`.
+2. Unless you are already on a feature branch, create one named per the project's convention, and announce it.
+3. Run this skill's `scripts/validate-implement.cjs` with node on the feature folder and `--baseline`. It records the files already modified, which no commit may hold.
+4. Mark the plan `in-progress` in its `status` field. Do not commit it yet.
+5. Read [execute](02-execute.md).
 
-## Test
+## Output
 
-- A missing or unreadable plan with no inline content stops with `plan not found at <path>`, and no plan is fabricated.
-- The current branch is not the default branch.
-- The plan frontmatter reads `status: in-progress`.
+The plan on a feature branch with `status: in-progress`.

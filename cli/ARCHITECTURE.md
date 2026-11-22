@@ -1,87 +1,143 @@
 # Architecture
 
-## Layer Diagram
+## Contexts, not layers
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  CLI Entry (src/cli.ts)                                     │
-│  Command registration only — no business logic              │
-├─────────────────────────────────────────────────────────────┤
-│  Commands (src/application/commands/)                       │
-│  Thin wiring: parse flags → call use-case → display result  │
-├─────────────────────────────────────────────────────────────┤
-│  Use Cases (src/application/use-cases/)                     │
-│  Orchestration: auth/ global/ install/ marketplace/ plugin/ restore/ setup/ shared/ sync/       │
-│  SetupUseCase (orchestrator), SyncUseCase, UpdateUseCase    │
-├─────────────────────────────────────────────────────────────┤
-│  Domain (src/domain/)                                       │
-│  models/   — entities, value objects, pure functions        │
-│  ports/    — interface contracts (no implementations)       │
-│  formats/  — pure string transforms (TOML, Markdown, JSON)  │
-│  capabilities/ — agents, commands, hooks, mcp, rules, skills│
-│  tools/    — AI + IDE tool definitions and registry         │
-├─────────────────────────────────────────────────────────────┤
-│  Infrastructure (src/infrastructure/)                       │
-│  adapters/ — port implementations, all I/O                  │
-│  assets/   — bundled runtime configs (embedded in binary)   │
-│  auth/     — credential storage and resolution              │
-│  git/      — token injection for authenticated git fetches  │
-│  http/     — HTTP client                                    │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  presentation["presentation"] --> contexts
+  runtime["runtime"] -.->|wiring only| contexts
+  subgraph contexts["contexts"]
+    direction LR
+    framework["framework"] --> translate["translate"] --> tools["tools"]
+    framework --> distribution["distribution"]
+  end
+  contexts --> kernel["kernel"]
+  classDef layer fill:#e9ddff,stroke:#8250df,color:#3b1d78
+  classDef base fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  class presentation,runtime,framework,translate,tools,distribution layer
+  class kernel base
+  style contexts fill:none,stroke:#8c959f
 ```
 
-Dependencies point inward only: infrastructure → application → domain. Domain never imports from application or infrastructure.
+| Where | Holds |
+| --- | --- |
+| `src/kernel/` | The vocabulary every context speaks: tool identity, source location, paths, files, fingerprints, merge strategies, errors, ports shared by two contexts or more. Imports no context. No business logic. |
+| `src/contexts/tools/` | What the project targets and how each target is configured. One directory per tool: its profile beside its build contracts. |
+| `src/contexts/translate/` | Canonical source into target-native content, at every level. |
+| `src/contexts/distribution/` | Where content comes from and how it is fetched. A leaf: knows no tool and no installation record. |
+| `src/contexts/framework/` | The installation record and everything done to a project. The only context allowed to reach the others. |
+| `src/presentation/` | What speaks to a human: commands, display, prompts, output. |
+| `src/runtime/` | Technical services and wiring: auth, http, git, platform, project root, self-update, one wiring module per context. |
 
-## Key Domain Models (manifest v6)
+## Invariants
 
-| Model | Description |
-|---|---|
-| `SetupFlow` | Aggregate carrying all setup parameters (source, tools, pluginMode, interactive) |
+None is enforced by this document.
+
+| Invariant | Held by |
+| --- | --- |
+| Which contexts may see each other | `tests/architecture/context-graph.arch.test.ts` allows exactly the edges above. The forbidden edges the tree still has are listed in that file |
+| What of a context is visible | `tests/architecture/context-boundary.arch.test.ts` refuses an import into a context's interior. There is no barrel file |
+| Which way the layers point | Biome overrides. `application` calls `domain`, never the reverse. `application` takes a port and never calls `infrastructure` |
+| What the kernel may know | A biome override refuses a kernel import from any context. `tests/architecture/earned-sharing.arch.test.ts` measures what belongs there |
+| The layer rules still bite | `tests/architecture/import-rules-bite.arch.test.ts` checks each override names a path that exists |
+
+- Every context on disk must appear in the boundary list, or it is skipped instead of held.
+- The layer rule covers type-only imports, dynamic imports and any depth of `../`.
+- A domain file may import `node:path` and `smol-toml`: both are pure.
+- The rule keeps I/O and human interaction out of the domain, not imports.
+
+## Domain models
+
+Manifest v6.
+
+| Model | Is |
+| --- | --- |
+| `SetupFlow` | Aggregate of all setup parameters: source, tools, plugin mode, interactive |
 | `MarketplaceSourceMode` | Value object: `remote()` or `local(path)` |
-| `MarketplaceEntry` | A registered marketplace (name, source, trustLevel) |
-| `MarketplaceCacheEntry` | Cached catalog fetch (marketplace name, fetchedAt, size) |
-| `Manifest` (v6) | Top-level schema: `version`, `tools`, `marketplaces`. Plugins live per-tool under `tools[id].plugins`. Stripped top-level fields: `docsDir`, `repo`, `mode`, `scripts`, `plugins`, `topPlugins`. Stored at `.aidd/manifest.json` |
-| `Plugin` | Installed plugin: id, source (marketplace + version), tool, files |
-| `PluginDistribution` | Capability files for a plugin as fetched from the source |
+| `Marketplace` | A registered marketplace: name, source, scope. Registry in `.aidd/marketplaces.json`, not in the manifest |
+| `MarketplaceCacheEntry` | A cached catalog fetch: marketplace name, fetchedAt, size |
+| `Manifest` | `version` and `tools`. Plugins live per tool under `tools[id].plugins`. Stored in `.aidd/manifest.json` |
+| `Plugin` | An installed plugin: id, source (marketplace and version), tool, files |
+| `PluginDistribution` | The capability files of a plugin, as fetched from its source |
 
-## Command Surface (noun-first)
+## Command grammar
 
-```
-aidd setup          — orchestrator: init + marketplace + tools + plugins
-aidd ai             — AI tool management (install/uninstall/list/status/update/sync/restore/doctor)
-aidd ide            — IDE tool management (install/uninstall/list/status/update/doctor)
-aidd plugin         — plugin management (create/remove/list/install/search/update/doctor)
-aidd marketplace    — marketplace management (add/list/remove/refresh/check)
-aidd status         — global drift view (delegates to ai + ide status)
-aidd doctor         — global integrity check (delegates to ai + ide doctor)
-aidd restore        — global file restore (delegates to ai restore)
-aidd sync           — global sync (delegates to ai sync)
-aidd update         — global update (delegates to ai + ide update)
-aidd clean          — remove all AIDD files
-aidd auth           — credential management
-aidd self-update    — update the CLI binary
-```
+| Form | Meaning | Commands |
+| --- | --- | --- |
+| Bare verb | An action now, on the CLI or the project | `setup`, `doctor`, `sync`, `translate`, `update`, `clean` |
+| Noun, then verb | A resource lifecycle | `framework`, `plugin`, `marketplace`, `auth`, `telemetry` |
 
-Legacy commands removed: `aidd cache`, `aidd config`, `aidd install` (top-level), `aidd uninstall` (top-level). Plugin browsing folded into `aidd plugin install` (no arg); marketplace cache managed via `aidd marketplace refresh --force`.
+Every command: [CLI reference](README.md#commands).
 
-## Plugin Architecture
+## Plugins
 
-Plugins are distributed via marketplace catalogs (Git repos with `marketplace.json` + `plugins/`). Each plugin provides capability files (agents, commands, hooks, mcp, rules, skills) per AI tool format. The CLI translates plugin distributions between tool formats using reverse + forward content rewriting (plugin sync pipeline).
+| Fact | Detail |
+| --- | --- |
+| Distribution | Marketplace catalogs: Git repos with `marketplace.json` and `plugins/` |
+| Capability files | Agents, commands, hooks, mcp, rules, skills, per AI tool format |
+| Translation | The CLI rewrites a plugin between tool formats, reverse then forward |
+| Memory files | `CLAUDE.md`, `AGENTS.md`, `copilot-instructions.md` belong to the `aidd-context` plugin, not the CLI binary |
 
-Memory ownership (CLAUDE.md, AGENTS.md, copilot-instructions.md) is delegated to the `aidd-context` plugin — not bundled in the CLI binary.
+## Translate
 
-## Framework Build (author-side)
+| Fact | Detail |
+| --- | --- |
+| Strategies | `MarketplaceBuildStrategy` and `FlatBuildStrategy` read a per-tool `ToolBuildContract`, with no per-tool branching |
+| Emitted | Skills, agents, mcp, hooks |
+| Skipped | Rules and commands, with a warning per plugin |
+| Targets and layouts | [CLI reference](README.md#translate) |
 
-`aidd framework build` translates a Claude-format framework source into a target-native distribution. Five targets (`claude`, `cursor`, `copilot`, `codex`, `opencode`) × two modes (`marketplace`, `flat`); `opencode` is flat-only, so 9 build cells. The orchestrators (`MarketplaceBuildStrategy`, `FlatBuildStrategy`) read a per-tool `ToolBuildContract` — no per-tool branching. **Scope:** skills, agents, mcp, and hooks are emitted; `rules` and `commands` are currently out of scope (warn + skip per plugin). See `README.md` → `aidd framework build` for the per-tool layout matrix.
+## Hook adaptation
 
-## Dependency Wiring
+OpenCode needs JS adapters.
 
-- `createDeps(projectRoot, globalOptions, output)` — full dep graph, memoized per project root
-- `createMenuDeps()` — pre-parse only (ManifestRepository + Prompter)
-- `deps.ts` assembles the entire adapter graph; commands never instantiate adapters directly
+| Owner | Owns |
+| --- | --- |
+| The CLI | The shared host protocol and each host's payload mapping |
+| Plugins | Hooks that read the neutral event |
 
-## Testing
+- The helper is delivered once, outside plugin discovery.
+- It is tracked as a tool file, and backfilled only when missing.
+- Installation never rewrites user configuration, and never claims an existing untracked helper.
+- `SessionStart` runs idempotently at host initialization.
+- Unsupported hooks and skipped surfaces are reported.
 
-- `*.unit.test.ts` — domain models, pure functions; no I/O
-- `*.integration.test.ts` — use-cases and adapters with real temp filesystem
-- `*.e2e.test.ts` — full CLI binary invocation via `runCli()`, temp dir per test
+Which tools run hooks: [Compatibility](../docs/COMPATIBILITY.md).
+
+<details>
+<summary>Plugin root per tool</summary>
+
+Hooks are authored with `${CLAUDE_PLUGIN_ROOT}`. The installer translates it per tool.
+
+| Tool | Plugin root | Note |
+| --- | --- | --- |
+| Claude Code | `${CLAUDE_PLUGIN_ROOT}` | Authoring spelling, nothing substituted |
+| Codex | `${PLUGIN_ROOT}` | Also expands `${CLAUDE_PLUGIN_ROOT}` |
+| GitHub Copilot | `${PLUGIN_ROOT}` | |
+| Cursor | `./` | Own hook format: the converter makes the root plugin-relative before token substitution |
+| OpenCode, Kilo Code | none | No hooks file: a generated bridge replays the hooks |
+
+Runtime contracts:
+
+- [Hook bridge](src/contexts/tools/domain/profiles/opencode/opencode-hooks-bridge.ts)
+- [Shared V2 adapter](assets/configs/opencode/opencode-events.js.txt)
+- The helper is `.opencode/hooks/opencode-events.js`.
+
+</details>
+
+## Dependency wiring
+
+| Function | Builds |
+| --- | --- |
+| `createDeps(projectRoot, globalOptions, output)` | The full dependency graph, memoized per project root |
+| `createMenuDeps()` | The pre-parse part only: `ManifestRepository` and `Prompter` |
+
+`deps.ts` assembles every adapter. Commands never instantiate adapters.
+
+## Tests
+
+| Suffix | Covers |
+| --- | --- |
+| `*.unit.test.ts` | Domain models and pure functions, no I/O |
+| `*.integration.test.ts` | Use cases and adapters, on a real temp filesystem |
+| `*.e2e.test.ts` | The full CLI binary through `runCli()`, one temp dir per test |

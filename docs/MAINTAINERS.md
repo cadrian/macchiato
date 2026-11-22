@@ -1,145 +1,94 @@
 # Maintainers guide
 
-How to operate this repository day to day. This file is the **Maintainer** playbook — it does not restate the others:
+- Who may do what: [Governance](../GOVERNANCE.md)
+- How contributors work: [Contributing](../CONTRIBUTING.md)
 
-- **Who** may do what + decision rules → [`GOVERNANCE.md`](../GOVERNANCE.md).
-- **How contributors work** → [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+## Your week
 
-## 🧩 The moving parts
+```mermaid
+flowchart LR
+  triage["Triage issues"] --> review["Review pull requests"] --> promote["Promote next to main"] --> release["Release<br/><i>automatic</i>"] --> backmerge["Back-merge<br/><i>automatic</i>"]
+  classDef manual fill:#e9ddff,stroke:#8250df,color:#3b1d78
+  classDef auto fill:#dafbe1,stroke:#1a7f37,color:#0f4d21
+  class triage,review,promote manual
+  class release,backmerge auto
+```
 
-| Thing | Where | Note |
-| ----- | ----- | ---- |
-| Published plugins | `.claude-plugin/marketplace.json` + `plugins/` | the only thing shipped in a release |
-| Live backlog & roadmap | [Project board #8](https://github.com/orgs/ai-driven-dev/projects/8) | single source of truth |
-| Roles → access | GitHub teams `trusted-partners` / `certified-members` / `core-team` | mapped to the role ladder |
-| Branch protection | ruleset "main protection" + `.github/rulesets/main.json` | `main` is PR-only |
-| Releases | release-please (`ci.yml`) + `release-please-config.json` | 8 packages (root + 7 plugins), auto |
-| Pre-commit checks | `lefthook.yml` + `scripts/` | json/yaml/schema/frontmatter/catalogs/counts |
-
-## 📅 Daily
-
-- **Triage issues.** New issues auto-add to board #8. The form already stamped the type. You give the issue a **milestone** or a **priority**, never both.
-- **Roadmap.** Priority = the community vote (mechanism in `GOVERNANCE.md`). Accepted items live on board #8 — keep `ROADMAP.md` a pointer, don't maintain a second list.
-- **Review PRs.** Approve as CODEOWNERS, then squash-merge (merge policy → [`GOVERNANCE.md`](../GOVERNANCE.md#-code-decisions-merging)).
-
-## 📋 Four axes, one board
-
-Each axis answers one question, and only `Status` lives on the board. Routing (`next`/`main`) is not an axis — it derives from the branch prefix ([routing table](../aidd_docs/memory/vcs.md#types)).
-
-| Axis | Lives in | Answers | Values |
-| --- | --- | --- | --- |
-| **Type** | issue type, stamped by the form | what kind of work | `Bug` · `Feature` · `Task` |
-| **Milestone** | repo milestone | *when* it ships | one theme, due a Friday |
-| **Priority** | org issue field | *in what order*, among what has no *when* | `Urgent` · `High` · `Medium` · `Low` |
-| **Status** | board field | where the work stands | `Ideation` · `Todo` · `In Progress` · `In review` · `Done` |
-
-Two rules keep the axes orthogonal:
-
-- **A milestone or a priority, never both.** The milestone decided when; the order no longer matters.
-- **The scope lives in the title**, conventional and queryable: `feat(aidd-pm): …`. No `Area` field, no scope label. Find work with `gh issue list --search 'aidd-pm in:title'`.
-
-Status automation (Project → ⋯ → Workflows); `In Progress` is the one manual move:
-
-| Trigger (built-in) | Status |
+| Task | How |
 | --- | --- |
-| Item added | `Todo` |
-| PR linked / ready for review | `In review` |
-| PR merged · item closed | `Done` |
+| Triage | New issues join the board. Give each a milestone or a priority. |
+| Review | Approve as a code owner, then squash-merge. Rules: [Governance](../GOVERNANCE.md#code-decisions). |
+| Dependencies | Patch and minor bumps merge on their own. For a major bump, review it, then `gh pr merge <n> --squash`. |
+| Promote | Run the **Promote next to main** workflow. Steps: [Release](../RELEASE.md). |
 
-The roadmap layout cannot read a milestone as a date, so the milestone view is a **Table view grouped by `Milestone`**. Its `No milestone` group is the backlog, ordered by `Priority`.
+## Where things live
 
-## 🏷️ Labels
+| Thing | Where |
+| --- | --- |
+| Plugins | `.claude-plugin/marketplace.json` and `plugins/` |
+| Backlog and roadmap | [Project board](https://github.com/orgs/ai-driven-dev/projects/8) |
+| Roles and access | GitHub teams `core-team`, `certified-members`, `trusted-partners` |
+| Branch protection | `.github/rulesets/main.json` |
+| Releases | `ci.yml` and `release-please-config.json` |
+| Pre-commit checks | `lefthook.yml` and `scripts/` |
+| Labels | `.github/labels.yml`, not synced: edit both by hand |
 
-Labels categorize nothing: the **issue type** does. A label in [`.github/labels.yml`](../.github/labels.yml) exists only when a bot or a human reads it — `good first issue`, `dependencies` (dependabot), `autorelease: *` (release-please).
+## Board fields
 
-Nothing syncs the file to GitHub. Create and delete by hand, then check they agree:
+The board and its fields live on the GitHub Project, not in the repository.
 
-```bash
-diff <(gh label list --repo ai-driven-dev/framework | cut -f1 | sort) \
-     <(yq e '.[].name' .github/labels.yml | sort)
-```
+| Field | Where | Answers | Values |
+| --- | --- | --- | --- |
+| Type | Issue | What kind | `Bug`, `Feature`, `Task` (set by the issue form) |
+| Milestone | Repository | When | A theme |
+| Priority | Project | In what order | `Urgent`, `High`, `Medium`, `Low` |
+| Status | Project | Where it stands | Listed in [Contributing](../CONTRIBUTING.md#1-propose) |
 
-## 🚀 Releases
+- A milestone or a priority, never both.
+- The scope goes in the title: `feat(aidd-pm): ...`.
 
-release-please opens/updates a `chore: release main` PR on each push to `main`.
+## If `main` turns red after a bad squash
 
-1. (Optional) Review the version bumps + changelog. Authored by the **aidd-bot** App, so its checks run normally.
-2. CI **auto-merges** it with the App token (`--squash --admin`); no human step needed. `--admin` is required because a plain `gh pr merge` is refused even for the bypass App.
-3. CI tags each bumped package, creates the GitHub Releases, and attaches the bundles:
-   - `aidd-framework-marketplace-X.Y.Z.zip` (`.claude-plugin/` + `plugins/`)
-   - `<plugin>-vX.Y.Z.zip`
-   - `aidd-framework-<tool>-<mode>-X.Y.Z.zip` - per-tool distributions (9 archives: 4 marketplace claude/cursor/copilot/codex + 5 flat incl. opencode), produced by the `build-per-tool` matrix job in `ci.yml` via `aidd-cli framework build`. **Pinned** to a specific `@ai-driven-dev/cli` version - bump it deliberately when adopting CLI build changes.
+An admin:
 
-Versions live in `.release-please-manifest.json`. Forcing a version / pre-release: `release-as` in `release-please-config.json` (remove it after the release ships).
+1. Disables the "main protection" ruleset.
+2. Force-pushes `main` back to the commit before the merge.
+3. Re-enables the ruleset, and runs **Promote** again.
 
-## 🔄 Promotion & recovery
+Release rules: [Release](../RELEASE.md#rules).
 
-The weekly `next` → `main` promotion **must rebase, never squash**:
+## Add to the framework
 
-- A squash collapses the batch's conventional commits into one subject from the PR title. If that title isn't a valid conventional type, `Commitlint` fails on `main` and **release-please is skipped** — no release.
-- release-please also reads each commit's type/scope to bump the right package, which a squash hides.
-- Use the **Promote next to main** workflow (it rebase-merges); merging by hand, pick **Rebase and merge**.
-- The Release PR release-please opens is its own single commit and is fine to squash.
+| I want to add | Run |
+| --- | --- |
+| A skill | `/aidd-context:04-skill-generate` |
+| An agent | `/aidd-context:06-agent-generate` |
+| A rule | `/aidd-context:05-rule-generate` |
+| A command | `/aidd-context:07-command-generate` |
+| A hook | [Hooks](ARCHITECTURE.md#hooks) |
 
-**Recovery** — a bad squashed promote turns `main` red on `Commitlint` and skips **Release Please**. An admin:
+## Create a plugin
 
-1. Temporarily disables the `main protection` ruleset (Settings → Rules).
-2. Force-pushes `main` back to the commit before the bad merge.
-3. Re-enables the ruleset, then re-runs **Promote**.
+1. Create `plugins/aidd-<name>/` ([layout](ARCHITECTURE.md#anatomy-of-a-plugin)).
+2. Add it to `.claude-plugin/marketplace.json`, with `strict: true` and `metadata: { "recommended": false }`.
+3. Add it to `release-please-config.json` and `.release-please-manifest.json`.
+4. Try it: `/plugin marketplace add ./`, then `/plugin install aidd-<name>@aidd-framework`.
+5. Run `pnpm exec lefthook run pre-commit`.
+6. Open a pull request titled `feat(aidd-<name>): ...`.
 
-## 📦 Dependencies (Dependabot)
+## When protection or the bot breaks
 
-- **Patch + minor bumps auto-merge** once checks pass (`.github/workflows/dependabot-auto-merge.yml`, via the aidd-bot App).
-- **Major bumps stay manual** — review, then `gh pr merge <n> --squash`.
-- Several lockfile bumps queued: the first merges and the rest re-base automatically (or comment `@dependabot rebase`).
+| Case | Do |
+| --- | --- |
+| The `aidd-bot` App breaks | Release and Dependabot pull requests stop merging. Check its secrets `AIDD_BOT_APP_ID` and `AIDD_BOT_PRIVATE_KEY`. |
+| Back-merge fails | It opens an issue. Resync with a `main` to `next` pull request. |
+| `next` is missing | `git push origin main:next` |
+| Change the protection | Edit `.github/rulesets/main.json`, then an admin runs `gh api -X PUT repos/ai-driven-dev/framework/rulesets/<id> --input .github/rulesets/main.json` |
 
-## 🔒 Branch protection & the bot bypass
+## Do not edit by hand
 
-The protection policy (PR-only, CODEOWNERS review, required checks) is defined in [`GOVERNANCE.md`](../GOVERNANCE.md#-code-decisions-merging); this is the ops.
-
-Two bypass actors (both `pull_request` mode, so neither can push directly to `main`):
-- the **aidd-bot GitHub App** (`Integration`) - release-please and the Dependabot auto-merge mint a token from it (`actions/create-github-app-token`), so their PRs trigger the required checks *and* the App merges them past the human-review rule.
-- the **`admin` team** - lead maintainers can merge their own PR without a second review. Everyone else needs a code-owner review.
-
-The App: ID in secret `AIDD_BOT_APP_ID`, key in `AIDD_BOT_PRIVATE_KEY`. If the App is broken/uninstalled, release and Dependabot PRs stop merging - fix the App rather than re-adding an admin bypass.
-
-Head branches are **not** auto-deleted on merge (`delete_branch_on_merge: false`):
-
-- The promote PR merges `next` into `main` without deleting `next`, so the back-merge that realigns `next` never hits a missing branch. **Do not re-enable** the setting.
-- The back-merge runs unattended (bot App `always` bypass on the `next` ruleset). If it can't push, it opens a tracking issue — resync with a `main` → `next` PR.
-- If `next` is ever missing, recreate it: `git push origin main:next`.
-
-To change protection, edit `.github/rulesets/main.json` (or `next.json`), then apply it live:
-```bash
-gh api -X PUT repos/ai-driven-dev/framework/rulesets/<id> --input .github/rulesets/main.json
-```
-Keep the file and the live ruleset in sync.
-
-## 👥 People
-
-Roles, promotion, and inactivity rules → [`GOVERNANCE.md`](../GOVERNANCE.md#-roles). Team mechanics only:
-
-- Maintainer ↔ `trusted-partners` team + `CODEOWNERS`.
-- Core Team / Certified Member ↔ `core-team` / `certified-members` teams.
-
-## 🛡️ Security
-
-- Vulnerabilities: GitHub Security Advisories (see `SECURITY.md`); never a public issue.
-- Secret scanning + push protection + Dependabot alerts are enabled. Push protection blocks new secret commits; it does not scan history, so never paste tokens.
-- Plugin-specific runtime risks (CI permissions, MCP servers) belong in that plugin's README, not here.
-
-## ✋ Do NOT hand-edit
-
-- **README counts** — the hero `N plugins · N skills · N agents` block (between the `counts:start`/`counts:end` markers) and each per-plugin `N skills` span — auto-generated by `scripts/sync-readme-counts.mjs` via lefthook.
-- **Per-plugin `CATALOG.md`** — auto-generated by `scripts/summarize-markdown.js` via lefthook.
-- **README contributors mosaic** — the contrib.rocks image updates itself.
-
-## 🛠️ Multi-tool
-
-- The marketplace is Claude Code native.
-- Other tools are served by per-release archives the `aidd-cli` builds; this repo stays Claude-authored and tool-agnostic in its prose.
-- Keep tool-specific detail in plugin READMEs.
-
-## 🧱 Build your own plugin
-
-See [`CREATE_PLUGIN.md`](CREATE_PLUGIN.md).
+| What | Generated by |
+| --- | --- |
+| Tables and plugin cards in the README, `COMPATIBILITY.md`, `CATALOG.md` | `node scripts/sync-generated-docs.mjs` |
+| Counts in the README | `scripts/sync-readme-counts.mjs` |
+| Each plugin's `CATALOG.md` | `scripts/summarize-markdown.js` |
