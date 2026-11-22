@@ -113,3 +113,13 @@ This prevents stale selections from surviving structural changes.
 
 - **Mouse-based selection**: Not implemented. A future shift+click extension could add this.
 - **Selection-dependent actions**: `Cut`, `Copy`, `Beam`, `Triplet`, etc. are still stubs. The next step is to enable them when `hasSelection()` is true.
+
+## Follow-up (2026-11-22)
+
+- This log's original "selected boolean" description is **stale**. Selection is
+  now range-based via `SelectionManager`; there is no per-element flag.
+  `MusicalElement.isSelected()` derives from the applied range.
+- The anchor/end boundary semantics documented above are the part the Ending
+  edit missed: for a single-step selection `|anchor - end| == 1` and the just
+  selected element is `end`.
+- Reference: `architecture/selection-model.md`.

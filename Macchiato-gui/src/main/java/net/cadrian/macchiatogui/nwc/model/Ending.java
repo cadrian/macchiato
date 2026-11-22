@@ -20,7 +20,12 @@ import java.util.List;
 
 public class Ending extends VisibleElement {
 
-	private final List<Integer> endings = new ArrayList<>();
+	private final List<String> endings = new ArrayList<>();
+	private String text;
+	private boolean nwcCompat;
+	private boolean closedBracket;
+	private int bracketHeight = 4;
+	private int verticalOffset;
 
 	public Ending() {
 	}
@@ -30,13 +35,53 @@ public class Ending extends VisibleElement {
 		visitor.visitEnding(this);
 	}
 
-	public List<Integer> getEndings() {
+	public List<String> getEndings() {
 		return endings;
 	}
 
-	public void setEndings(final List<Integer> endings) {
+	public void setEndings(final List<String> endings) {
 		this.endings.clear();
 		this.endings.addAll(endings);
+	}
+
+	public String getText() {
+		return text;
+	}
+
+	public void setText(final String text) {
+		this.text = text;
+	}
+
+	public boolean isNwcCompat() {
+		return nwcCompat;
+	}
+
+	public void setNwcCompat(final boolean nwcCompat) {
+		this.nwcCompat = nwcCompat;
+	}
+
+	public boolean isClosedBracket() {
+		return closedBracket;
+	}
+
+	public void setClosedBracket(final boolean closedBracket) {
+		this.closedBracket = closedBracket;
+	}
+
+	public int getBracketHeight() {
+		return bracketHeight;
+	}
+
+	public void setBracketHeight(final int bracketHeight) {
+		this.bracketHeight = bracketHeight;
+	}
+
+	public int getVerticalOffset() {
+		return verticalOffset;
+	}
+
+	public void setVerticalOffset(final int verticalOffset) {
+		this.verticalOffset = verticalOffset;
 	}
 
 }

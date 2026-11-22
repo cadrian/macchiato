@@ -11,7 +11,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 | `|Note|` | **Supported** | `Note` | **Supported** | Renders noteheads, accidentals, stems, flags, dots, beams, tuplets. |
 | `|Rest|` | **Supported** | `Rest` | **Supported** | Renders rest glyphs. |
 | `|Bar|` | **Supported** | `Bar` | **Supported** | Renders standard, double, section close, and ending bar styles. |
-| `|Ending|` | **Supported (parse + model + round-trip)** | `Ending` | **Missing** | Ignored. Special ending brackets are not drawn. |
+| `|Ending|` | **Supported** | `Ending` | **Supported** | Renders bracket + number over the first measure; `D` (D.S./D.C.) label muted in editor / hidden in viewer; not editable. |
 | `|RestMultiBar|` | **Supported** | `MultiRestBar` | **Supported** | Renders multi-measure rests. |
 | `|Clef|` | **Supported** | `Clef` | **Supported** | Renders Treble, Bass, Alto, Tenor clefs, including octave shifts. |
 | `|Key|` | **Supported** | `KeySignature` | **Supported** | Renders key signatures with sharps and flats. |
@@ -70,8 +70,9 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 *   **The Gap**: Floating annotations, title labels, and lyrics blocks are not visible.
 
 #### 4. Special Endings (`|Ending|`)
-*   **Current Parsing**: Parsed into the new `Ending` model and round-tripped through `.mgz` (2026-11-22).
-*   **The Gap**: Not rendered or editable; special ending brackets, numbering, and continuation lines are not drawn.
+*   **Status**: **PARTIAL** (2026-11-22)
+*   Parsed into the `Ending` model and round-tripped through `.mgz`. Rendered by `EndingElement` as a first-measure bracket anchored to the top of the reserved staff strip, with the number label drawn under the bracket. Left vertical hook always drawn; right vertical hook only when `ClosedBracket:Y` (closed ending). Loaded from nwctxt (`nwcCompat=true`) uses the NWC label convention (`1.2.3.4.`); otherwise modern engraving (single, en-dash range, or comma list). `D` for the default D.S./D.C. ending is muted/hidden. Optional non-NWC `text` override is round-tripped in `.mgz` only.
+*   **The Gap**: Insert/edit works (`S` inserts; `Alt+Enter` / `Ctrl+E` edits a single selected ending) via `SpecialEndingDialog`, including endings selection, closed ending, NWC compatibility flag, bracket height, vertical offset, and the optional `text` label. Playback iteration filtering still not implemented, and selected non-ending elements / multi-element selections are not handled by Properties yet.
 
 ---
 

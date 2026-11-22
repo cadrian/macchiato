@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
+import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -86,6 +87,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private SoundingElement lastSounding;
 	private PositionedMusicalElement lastElement;
 	private Boolean lastStemUp;
+	private EndingElement pendingEnding;
 
 	// Consecutive slurred notes merge into a single arc, from the first
 	// slurred element of the chain to the first unslurred one
@@ -638,7 +640,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitBar(final Bar standardBar) {
 		LOGGER.debug("    Standard Bar: {}", standardBar);
-		staffEditor.addElement(new BarElement(time, context, standardBar));
+		final BarElement barElement = new BarElement(time, context, standardBar);
+		staffEditor.addElement(barElement);
+		if (pendingEnding != null) {
+			pendingEnding.setNextBar(barElement);
+			pendingEnding = null;
+		}
 		bar = true;
 	}
 
@@ -691,6 +698,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitEnding(final Ending ending) {
 		LOGGER.debug("    Ending: {}", ending);
+		final EndingElement endingElement = new EndingElement(time, context, ending);
+		staffEditor.addElement(endingElement);
+		pendingEnding = endingElement;
 	}
 
 }

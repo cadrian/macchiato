@@ -2,11 +2,16 @@ package net.cadrian.macchiatogui.gui.action;
 
 import java.awt.event.ActionEvent;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 
 public abstract class EditorAction extends BaseAction {
 
 	private static final long serialVersionUID = 1L;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(EditorAction.class);
 
 	private ScoreEditor currentEditor;
 
@@ -30,6 +35,7 @@ public abstract class EditorAction extends BaseAction {
 
 	@Override
 	public final void actionPerformed(final ActionEvent e) {
+		LOGGER.debug("action {} performed: editor={}, enabled={}", getValue(NAME), currentEditor, isEnabled());
 		if (currentEditor != null && isEnabled()) {
 			actionPerformed(e, currentEditor);
 		}

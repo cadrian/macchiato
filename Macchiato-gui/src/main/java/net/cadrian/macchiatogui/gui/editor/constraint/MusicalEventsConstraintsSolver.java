@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
+import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -181,6 +182,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitSustainPedalElement(final SustainPedalElement sustainPedalElement) {
 		getComparableEventsFor("SustainPedal").add(sustainPedalElement);
+	}
+
+	@Override
+	public void visitEndingElement(final EndingElement endingElement) {
+		getComparableEventsFor("Ending").add(endingElement);
 	}
 
 	private List<MusicalEvent> getComparableEventsFor(final String key) {

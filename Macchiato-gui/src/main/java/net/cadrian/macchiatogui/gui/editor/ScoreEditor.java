@@ -66,8 +66,10 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -83,6 +85,7 @@ import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -342,6 +345,78 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
 		}
+		return edit;
+	}
+
+	public UndoableEdit insertSpecialEnding() {
+		LOGGER.debug("INSERT SPECIAL ENDING");
+		LOGGER.debug("focusedStaff={}, staves={}", focusedStaff, staves.size());
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			LOGGER.debug("no focused staff");
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final SpecialEndingDialog dialog = new SpecialEndingDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, staff.getModelStaff().getElementsCount()));
+		final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, null, dialog.getEnding(), true);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit editSelectedElementProperties() {
+		LOGGER.debug("EDIT SELECTED ELEMENT PROPERTIES");
+		LOGGER.debug("focusedStaff={}, staves={}", focusedStaff, staves.size());
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			LOGGER.debug("no focused staff");
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		LOGGER.debug("selection={}/{} anchor={} end={}", staff.hasSelection(), staff.getElementsCount(),
+				staff.getSelectionAnchor(), staff.getSelectionEnd());
+		if (!staff.hasSelection()) {
+			LOGGER.debug("no selection");
+			return null;
+		}
+		final int anchor = staff.getSelectionAnchor();
+		final int end = staff.getSelectionEnd();
+		final int selectedIndex;
+		if (anchor == end) {
+			selectedIndex = anchor;
+		} else if (Math.abs(anchor - end) == 1) {
+			selectedIndex = end;
+		} else {
+			LOGGER.debug("selection is not a single element: [{}..{}]", anchor, end);
+			return null;
+		}
+		LOGGER.debug("selected index={}", selectedIndex);
+		if (selectedIndex < 0 || selectedIndex >= staff.getElementsCount()) {
+			LOGGER.debug("selected index out of range");
+			return null;
+		}
+		LOGGER.debug("selected element={}", staff.getElement(selectedIndex).getClass().getSimpleName());
+		if (!(staff.getElement(selectedIndex) instanceof final EndingElement endingElement)) {
+			LOGGER.debug("selected element is not an ending");
+			return null;
+		}
+		final Ending existing = endingElement.getModelEnding();
+		final int modelIndex = staff.getModelStaff().indexOf(existing);
+		if (modelIndex < 0) {
+			return null;
+		}
+		final SpecialEndingDialog dialog = new SpecialEndingDialog(SwingUtilities.getWindowAncestor(this), existing);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, existing, dialog.getEnding(), false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
 		return edit;
 	}
 
@@ -671,7 +746,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
-	private void rebuild() {
+	void rebuild() {
 		if (score == null) {
 			return;
 		}

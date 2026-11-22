@@ -1049,11 +1049,24 @@ public class NwcModelBuilder {
 
 	private void parseEnding(final Staff staff, final NwcTextElement element) {
 		final Ending ending = new Ending();
+		ending.setNwcCompat(true);
 		final NwcTextValue endings = element.getValue("Endings");
 		if (endings != null) {
-			ending.setEndings(getIntegers(endings));
+			final List<NwcTextSpecial<?>> specials = getSpecials(endings);
+			final List<String> tokens = new ArrayList<>(specials.size());
+			for (final NwcTextSpecial<?> special : specials) {
+				if (!(special instanceof final NwcTextString string)) {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				tokens.add(string.getValue());
+			}
+			ending.setEndings(tokens);
 		}
 		parseVisibility(ending, element, false);
+		final NwcTextValue closedBracket = element.getValue("ClosedBracket");
+		if (closedBracket != null) {
+			ending.setClosedBracket(getBoolean(closedBracket));
+		}
 		staff.addElement(ending);
 	}
 

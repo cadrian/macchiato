@@ -42,5 +42,15 @@ public interface MusicalElement extends MusicalEvent {
 
 	double getWidth();
 
+	/**
+	 * Right edge used to draw the selection band. Defaults to the full drawn
+	 * extent; elements whose drawn content spans more than their selectable
+	 * anchor (e.g. a special ending bracket) override this to keep selection
+	 * honors to the anchor while still reporting the full extent for painting.
+	 */
+	default double getSelectionMaxX(final boolean viewerMode, final double zoom) {
+		return getDrawMaxX(viewerMode, zoom);
+	}
+
 	boolean isSelected();
 }

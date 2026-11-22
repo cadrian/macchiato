@@ -124,8 +124,7 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK)));
 		reg.register(new StubAction(ActionId.EDIT_LYRICS_EDITOR, "Lyrics Editor…").withMnemonic(KeyEvent.VK_L)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.EDIT_PROPERTIES, "Properties…").withMnemonic(KeyEvent.VK_P)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK)));
+		reg.register(new PropertiesAction());
 
 		// View stubs
 		reg.register(new StubAction(ActionId.VIEW_LABEL_PANEL, "Staff Labels").withMnemonic(KeyEvent.VK_L));
@@ -175,8 +174,7 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_K, 0)));
 		reg.register(new StubAction(ActionId.INSERT_PERFORMANCE_STYLE, "Performance Style…")
 				.withMnemonic(KeyEvent.VK_P).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0)));
-		reg.register(new StubAction(ActionId.INSERT_SPECIAL_ENDING, "Special Ending…").withMnemonic(KeyEvent.VK_E)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, 0)));
+		reg.register(new InsertSpecialEndingAction());
 		reg.register(new StubAction(ActionId.INSERT_SUSTAIN_PEDAL, "Sustain Pedal…").withMnemonic(KeyEvent.VK_U)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_U, 0)));
 		reg.register(new StubAction(ActionId.INSERT_TEMPO, "Tempo…").withMnemonic(KeyEvent.VK_T)

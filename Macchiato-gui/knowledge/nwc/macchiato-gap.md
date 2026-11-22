@@ -103,7 +103,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Ending bar styles | ✅ | ✅ | Closing bar fix done 2026-07-05 |
 | Transparent bar line | ✅ | ❌ | |
 | Repeat signs (start, end) | ✅ | 🟡 | Bar styles parsed; **playback repeat logic**: not implemented |
-| Special endings (1st/2nd time) | ✅ | ❌ | |
+| Special endings (1st/2nd time) | ✅ | 🟡 | Rendered + insert/edit (`S` / `Alt+Enter` / `Ctrl+E`); playback iteration logic deferred |
 | Force system break on bar | ✅ | ❌ | No page concept |
 | Bar number panel | ✅ | ✅ | Measure numbers rendered in header; muted note indicator done |
 | Exclude bar from measure counter | ✅ | ❌ | |

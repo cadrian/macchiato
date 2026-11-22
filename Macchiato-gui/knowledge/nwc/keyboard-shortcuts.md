@@ -291,12 +291,13 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `F11` (Viewer Mode) | ✅ Implemented |
 | `Ctrl+F` / `F3` | ❌ Not implemented |
 | `Ctrl+L` (Lyrics) | ❌ Not implemented |
+| `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 Special endings only (requires single selection) |
 | `F2` (Staff Properties) | ❌ No property dialogs |
-| `Alt+Enter` (Edit properties) | ❌ No property dialogs |
 | `K` (Insert Key) | ❌ Not implemented |
 | `R` (Rest) | ❌ Not implemented (stub) |
 | `.` (Dot) | ❌ Not implemented (stub) |
-| `S` / `A` (Staccato/Accent) | ❌ Not implemented |
+| `S` (Special Ending) | ✅ Implemented |
+| `A` (Accent) | ❌ Not implemented |
 | `;` / `/` (Slur/Tie) | ❌ Not implemented |
 | `Ctrl+B` (Beam) | ❌ Not implemented |
 | `Ctrl+T` (Tuplet) | ❌ Not implemented |

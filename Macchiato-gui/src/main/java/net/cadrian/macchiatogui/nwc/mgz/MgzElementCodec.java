@@ -178,10 +178,15 @@ public final class MgzElementCodec {
 			result.addProperty("type", "ending");
 			writeCommon(result, ending);
 			final JsonArray endings = new JsonArray();
-			for (final int value : ending.getEndings()) {
+			for (final String value : ending.getEndings()) {
 				endings.add(value);
 			}
 			result.add("endings", endings);
+			result.add("text", ending.getText() == null ? JsonNull.INSTANCE : new JsonPrimitive(ending.getText()));
+			result.addProperty("nwcCompat", ending.isNwcCompat());
+			result.addProperty("closedBracket", ending.isClosedBracket());
+			result.addProperty("bracketHeight", ending.getBracketHeight());
+			result.addProperty("verticalOffset", ending.getVerticalOffset());
 		}
 
 	}
@@ -367,11 +372,26 @@ public final class MgzElementCodec {
 	private static Ending readEnding(final JsonObject obj) {
 		final Ending result = new Ending();
 		readCommon(obj, result);
-		final List<Integer> endings = new ArrayList<>();
+		final List<String> endings = new ArrayList<>();
 		for (final JsonElement ending : obj.get("endings").getAsJsonArray()) {
-			endings.add(ending.getAsInt());
+			endings.add(ending.getAsString());
 		}
 		result.setEndings(endings);
+		if (obj.get("text") != null && !obj.get("text").isJsonNull()) {
+			result.setText(obj.get("text").getAsString());
+		}
+		if (obj.has("nwcCompat")) {
+			result.setNwcCompat(obj.get("nwcCompat").getAsBoolean());
+		}
+		if (obj.has("closedBracket")) {
+			result.setClosedBracket(obj.get("closedBracket").getAsBoolean());
+		}
+		if (obj.has("bracketHeight")) {
+			result.setBracketHeight(obj.get("bracketHeight").getAsInt());
+		}
+		if (obj.has("verticalOffset")) {
+			result.setVerticalOffset(obj.get("verticalOffset").getAsInt());
+		}
 		return result;
 	}
 

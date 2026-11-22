@@ -1179,7 +1179,7 @@ public class StaffEditor {
 		for (final MusicalEvent ev : last.getElementsToDraw()) {
 			if (ev instanceof final MusicalElement me) {
 				right = Math.max(right,
-						x + me.getPosition() + me.getDrawMaxX(viewerMode.get(), zoom) - me.getPosition());
+						x + me.getPosition() + me.getSelectionMaxX(viewerMode.get(), zoom) - me.getPosition());
 			}
 		}
 		return new Rectangle((int) left, (int) y, (int) Math.ceil(right - left), height);
