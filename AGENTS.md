@@ -1,131 +1,128 @@
-# Macchiato — Goose Orientation Notes
+# Macchiato — Repo Orientation
 
-This file is Goose's own memory/hints for the `macchiato/` repo (loaded as
-`AGENTS.md`-equivalent context; Goose reads `AGENTS.md`/`.goosehints` up the
-directory hierarchy from CWD to repo root). It complements, but does not
-replace, the mandatory reading rules already declared in
-`Macchiato-gui/AGENTS.md`. If anything here conflicts with
-`Macchiato-gui/AGENTS.md` or `Macchiato-gui/design.md`, those two win —
-this file is Goose-environment orientation, not project policy.
+Orientation hints for AI agents working in this repository. Topic-organized
+knowledge for the two sub-projects lives in each project's `knowledge/` folder
+(indexed by `knowledge/_index.md`):
 
-## Repo shape (this checkout)
+- `Macchiato-gui/` → `Macchiato-gui/knowledge/` — start via `Macchiato-gui/AGENTS.md`
+- `Macchiato/` → `Macchiato/knowledge/` — start via `Macchiato/AGENTS.md`
+
+Start there, not from this file. If anything here conflicts with a
+sub-project's `AGENTS.md` or `knowledge/`, the sub-project's docs win.
+
+## AIDD — mandatory
+
+`AIDD/AGENTS.md` **MUST** be read and followed. It defines the working
+discipline for this repo: behavior (stay critical, anti-sycophantic, verify
+claims against the actual state), communication (answer first, evidence over
+assertion, no preamble/recap), and action (surgical changes, don't commit or
+push unprompted, don't guess APIs — read the source). Read it before starting
+any work and obey it throughout.
+
+`AIDD/` is a git-subtree of `ai-driven-dev/framework`, updated via
+`update_aidd.sh`. Its `aidd_docs/memory/*.md` describe the AIDD framework
+itself (Node.js/pnpm/plugin marketplace), not Macchiato — load Macchiato facts
+from `Macchiato/knowledge/` and `Macchiato-gui/knowledge/`. AIDD's AGENTS.md
+discipline still applies.
+
+## Repo shape
 
 ```
-/home/cadrian/Workspace/Dev/Macchiato/          # not a git repo itself
-├── macchiato/                                  # git repo (remotes: public=github, private, aidd-upstream, clawd)
-│   ├── AIDD/                                   # git-subtree of ai-driven-dev/framework (pulled via update_aidd.sh)
-│   │   └── AGENTS.md                           # AIDD framework's own AGENTS.md — generic AI-pilot guidelines,
-│   │                                           #   NOT Macchiato-specific. Its memory files under aidd_docs/memory/
-│   │                                           #   describe the AIDD framework project, not Macchiato.
-│   ├── Macchiato/                               # MIDI filter/processor — production-ready, own DSL+interpreter
-│   ├── Macchiato-Eclipse/                       # Eclipse project scaffolding (empty-ish)
-│   ├── Macchiato-gui/                           # ACTIVE DEV — Swing NWC-replacement editor. Primary work area.
-│   ├── old/, resources/ (PMD ruleset, eclipse cleanup profile)
-│   ├── pom.xml                                  # parent POM, modules = [Macchiato, Macchiato-gui]
-│   ├── gui.sh / compile.sh / pkg.sh             # run / build-all / debian-package scripts
-│   └── update_aidd.sh                           # `git subtree pull --prefix=AIDD aidd-upstream main --squash`
-├── macchiato.wiki/                              # GitHub wiki clone: Design.md, Syntax.md, Semantics.md (Macchiato DSL docs)
-└── test/                                        # ad-hoc MIDI test fixtures (laboheme.mid, mid2wav.sh)
+Macchiato/                 (parent dir, not a git repo)
+├── macchiato/             ← this git repo (remotes: public, private, aidd-upstream, clawd)
+│   ├── AIDD/              git-subtree of ai-driven-dev/framework — read its AGENTS.md (mandatory)
+│   ├── Macchiato/         MIDI filter/processor (own DSL + interpreter)
+│   ├── Macchiato-gui/     ACTIVE DEV — Swing NWC-replacement editor
+│   ├── Macchiato-Eclipse/ Eclipse scaffolding (unused)
+│   ├── old/, resources/   legacy + PMD ruleset / Eclipse profiles
+│   ├── docs/              ad-hoc docs (e.g. superpowers plans)
+│   ├── pom.xml            parent POM, modules = [Macchiato, Macchiato-gui]
+│   └── gui.sh / compile.sh / pkg.sh / update_aidd.sh
+├── macchiato.wiki/        GitHub wiki clone — Macchiato DSL docs
+└── test/                  ad-hoc MIDI test fixtures
 ```
 
-`macchiato/` is the only git repository; `macchiato.wiki/` is a separate repo
-(GitHub wiki). The parent `Macchiato/` directory (capital M, no suffix) is a
-**different project** from `Macchiato-gui/` — don't confuse the two when a
-task mentions "Macchiato" ambiguously; ask or check context first.
+`macchiato/` is the only git repo here; `macchiato.wiki/` is a separate repo.
+The parent `Macchiato/` directory is a different project from `Macchiato-gui/` —
+when a task says "Macchiato" ambiguously, check which one is meant.
 
 ## The two sub-projects
 
 1. **`Macchiato/`** — MIDI file processor / "humanizer". Custom DSL (parser +
    two-stage interpreter: Simplify then Run) that rewrites MIDI files rule by
-   rule. Production-ready, used by real songs (Rex Potam). Grammar and
-   semantics documented in `macchiato.wiki/Syntax.md`, `Semantics.md`,
-   `Design.md`. Package: `net.cadrian.macchiato` (no `gui` suffix).
-   Maven artifact `net.cadrian.macchiato:Macchiato`.
+   rule. Production-ready. Package `net.cadrian.macchiato` (no `gui`).
+   Grammar/semantics: `macchiato.wiki/{Syntax,Semantics,Design}.md`.
+   Architecture, rules and logs: `Macchiato/knowledge/`.
 
-2. **`Macchiato-gui/`** — Swing desktop score editor, aiming to replace
-   NoteWorthy Composer (NWC) while staying `.nwctxt`-file-compatible. This is
-   where almost all current work happens. Full architecture is documented in
-   `Macchiato-gui/ARCHITECTURE.md` and living investigation history in
-   `Macchiato-gui/design.md`.
+2. **`Macchiato-gui/`** — Swing score editor replacing NoteWorthy Composer while
+   staying `.nwctxt`-compatible. This is where active work happens. Package
+   `net.cadrian.macchiatogui`. Architecture, rules, logs and plans live in
+   `Macchiato-gui/knowledge/`.
 
-## ⚠️ Stale-doc alert: package name
+## Packages
 
-`Macchiato-gui/ARCHITECTURE.md` and `Macchiato-gui/AGENTS.md` still say the
-main package is `net.cadrian.macchiato` — **this is out of date**. Commit
-`43853aa` ("Renamed Macchiato-gui parent package to avoid conflicts with
-Macchiato") moved everything to **`net.cadrian.macchiatogui`**. Verified on
-disk: 160 files under
-`Macchiato-gui/src/main/java/net/cadrian/macchiatogui/`, 0 under the old
-`net.cadrian.macchiato/` path. Main entry point is now
-`net.cadrian.macchiatogui.MacchiatoGui` (confirmed by `gui.sh`'s
-`-Dexec.mainClass=net.cadrian.macchiatogui.MacchiatoGui`).
+- `Macchiato-gui/` → `net.cadrian.macchiatogui` (main class
+  `net.cadrian.macchiatogui.MacchiatoGui`)
+- `Macchiato/` → `net.cadrian.macchiato`
 
-**When editing Java source or writing run commands, always use
-`net.cadrian.macchiatogui.*`**, and treat any doc snippet that says
-`net.cadrian.macchiato.*` (without the `gui`) for Macchiato-gui code as
-stale — verify against the actual file tree instead of trusting the doc
-literally. (This does not affect the separate `Macchiato/` MIDI-filter
-project, whose real package is `net.cadrian.macchiato` without `gui`.)
+Use the appropriate package when editing Java or writing run commands.
 
-## Build / run (verified working)
+## Build / run
 
 ```bash
 cd macchiato/
-mvn -pl Macchiato,Macchiato-gui -am clean install   # = ./pkg.sh's first half, or use ./compile.sh
-./gui.sh                                             # builds + runs the Swing app (AWT/Java2D flags tuned for Linux)
-mvn -pl Macchiato-gui test                           # run Macchiato-gui unit tests (JUnit; 9 test classes currently)
+mvn -pl Macchiato,Macchiato-gui -am clean install   # = ./compile.sh
+./gui.sh                                             # builds + runs the Swing app
+mvn -pl Macchiato-gui test                           # Macchiato-gui unit tests
 ```
 
-- Java 21 (verified: `/usr/lib/jvm/java-21-openjdk-amd64`, Maven 3.9.9 present in this env).
-- Parent POM enables a PMD ruleset (`resources/ruleset.xml`) but the `check`/`cpd-check` goals are commented out — PMD runs in `report` mode only, not enforced on build.
-- `Macchiato-gui` depends on `Macchiato` (module dependency) + FlatLaf (look&feel) + Gson.
-- Fonts: `Macchiato-gui/src/main/resources/fonts/{bravura,smufl}` are **git submodules** (Bravura SMuFL music font + SMuFL spec). If they appear empty after a fresh clone, run `git submodule update --init`.
+- Java 21+ / Maven. GUI runs with Linux AWT/Java2D flags tuned in `gui.sh`.
+- Parent POM configures a PMD ruleset (`resources/ruleset.xml`) but runs in
+  `report` mode only — not enforced on build.
+- `Macchiato-gui` depends on `Macchiato` (module) + FlatLaf + Gson.
+- Fonts (`Macchiato-gui/src/main/resources/fonts/{bravura,smufl}`) are git
+  submodules — if they appear empty after a clone, run
+  `git submodule update --init`.
 
-## Where the real design memory lives
+## Macchiato knowledge
 
-- **`Macchiato-gui/design.md`** (~1900 lines) — dated, chronological log of every bug investigation, root cause, and fix in the GUI editor (layout hangs, beam rendering, staff height, playback perf, clef/key cache, etc.). This is the single most important file for any Macchiato-gui task; read it before touching layout/constraint/beam/staff/parsing code, and **append to it, never rewrite it**, per the standing instruction "design.md is sent to the user immediately whenever it's modified."
-- **`Macchiato-gui/ARCHITECTURE.md`** — structural overview (package tree, layout-engine data flow, key classes). Good for orientation but has at least one stale detail (see package-name alert above) — cross-check against `analyze` tool output on the actual source tree rather than trusting line-for-line.
-- **`Macchiato-gui/notes.org`** — product vision / "what to keep from NWC" / feature backlog (org-mode).
-- **`Macchiato-gui/gap_analysis.md`** — NWC-vs-Macchiato-gui `.nwctxt` element compatibility matrix (what's parsed vs. rendered vs. missing: lyrics, dynamics, tempo, text, ties/slurs, page boundaries all currently unrendered/unparsed-stub).
-- **`Macchiato-gui/peon-plan/overview-done-*.md`** — dated plan documents from a prior planning agent ("Mistral Vibe" / "peon"), one per completed feature/fix, each with full design rationale, BDD test tables, and implementation steps. Useful as precedent for how this project likes plans structured (Context → Design decisions → Architecture → Affected files → Rules & constraints → BDD acceptance → Test strategy → Implementation steps → Open questions).
-- **`macchiato.wiki/`** — Macchiato (MIDI filter) DSL reference: `Syntax.md` (EBNF grammar, mirrored in `Macchiato-gui/notes.org` tail), `Semantics.md`, `Design.md` (parser = blended tokenizer/analyzer; interpreter = Simplify-then-Run).
+Macchiato (MIDI processor) knowledge lives under `Macchiato/knowledge/`. Start
+with `_index.md` (startup reading order + topic map). `Macchiato/AGENTS.md`
+holds the critical instructions and commands.
 
-## AIDD framework caveat
+- `context/` — project overview, purpose, users, status
+- `architecture/` — overview, parse/simplify/run pipeline, package map,
+  language summary
+- `rules/` — working agreement (design first, log discipline, coding style)
+- `log/` — dated investigation log (append after each fix; never rewrite)
+- `reference/` — file locations
 
-`macchiato/AIDD/` is a **git subtree import of an unrelated third-party
-project** (`ai-driven-dev/framework`, a generic multi-tool AI-assistant
-plugin marketplace: skills/agents/rules/memory for Claude Code, Cursor,
-Copilot, etc.). Its `AGENTS.md` and `aidd_docs/memory/*.md` describe *that
-framework's own* architecture (Node.js, pnpm, plugin marketplace) — they are
-**not** about Macchiato and must not be treated as Macchiato project memory,
-despite `Macchiato-gui/AGENTS.md` instructing to "always read `/AIDD/AGENTS.md`
-at the start of every discussion." That instruction appears to be a
-copy-paste artifact from AIDD's own project-init template (compare
-`AIDD/plugins/aidd-context/skills/02-project-memory/assets/templates/AGENTS.md`)
-rather than a deliberate Macchiato policy. Treat AIDD's generic guidelines
-(plan before code, small increments, evidence over assertion, etc.) as
-reasonable general practice, but get Macchiato-specific facts only from
-`Macchiato-gui/{AGENTS,design,ARCHITECTURE,notes.org}.md` and the source.
+`macchiato.wiki/` is the canonical Macchiato DSL reference (syntax, semantics,
+design).
 
-## Task-specific reading map (already defined in `Macchiato-gui/AGENTS.md` — do not duplicate/override, just index here)
+## Macchiato-gui knowledge
 
-| Task area | Primary files (in order) |
-|---|---|
-| Layout/positioning/constraint hangs | design.md ("layout"/"constraint"/"hang") → `ScoreLayout.java` → `MusicalEventsConstraintsSolver.java` → `TimeSlicesConstraintsSolver.java` → `ConstraintNode.java` → `TimeSlice.java` |
-| Beam rendering | design.md ("beam") → `NoteEditorBuider.java` → `PositionedMusicalElement.java` → `NoteHeadItem.java` |
-| Staff height/clipping | design.md ("staff height"/"clipping") → `ScoreLayout.java` → `StaffEditor.java` → `StaffProperties.java` |
-| File parsing/loading | design.md ("parser"/"loading") → `NwcTextParser.java` → `NwcModelBuilder.java` → `NoteEditorBuider.java` |
-| Infinite loop/hang | design.md ("hang"/"freeze") → the 2026-07-02 beam-rendering-investigation entry → `ScoreLayout.java` → `MusicalEventsConstraintsSolver.java` |
+All Macchiato-gui knowledge is organized under `Macchiato-gui/knowledge/`. Start
+with `_index.md` (startup reading order + topic map). `Macchiato-gui/AGENTS.md`
+holds the critical instructions and commands.
 
-All classes above live under
-`Macchiato-gui/src/main/java/net/cadrian/macchiatogui/` (see package-name
-alert). Use the `analyze` tool on that directory (or with `focus=<Symbol>`)
-for call-graph navigation instead of manually grepping — it's faster and
-gives call counts (functions called >3× are marked `•N`).
+- `context/` — vision, roadmap, NWC gap analysis
+- `architecture/` — overview, package map, layout engine, rendering/parsing
+  pipelines, action system
+- `rules/` — working agreement, coding style, solver safety, build gotchas,
+  task guides
+- `log/` — dated investigation log (append here after each fix; never rewrite)
+- `plans/` — active + completed plans
+- `reference/` — file locations, known issues
+- `nwc/` — NWC reference (what we emulate)
 
-## Working agreement (inherited from `Macchiato-gui/design.md` / `AGENTS.md`, restated for Goose)
+`Macchiato-gui/notes.org` is the product vision / backlog; `macchiato.wiki/` is
+the Macchiato (MIDI filter) DSL reference.
 
-- Design first → explicit user confirmation → implement. Never skip straight to code on non-trivial changes.
-- After any implementation with passing tests, immediately append a dated section to `Macchiato-gui/design.md` (don't wait to be asked) and tell the user design.md changed.
-- Use imports and simple class names; never use fully qualified class names in Java code. Match existing code style (Java 21, KISS/YAGNI).
-- Iteration caps (200) exist on all constraint-solver `while` loops by design — don't remove them; if touching solver loops, preserve or extend the cap+logging pattern.
+## Working agreement
+
+- Design first, get explicit confirmation, then implement.
+- After any implementation with passing tests, append a dated entry to
+  `Macchiato-gui/knowledge/log/` and tell the user it changed.
+- Java 21, KISS/YAGNI; imports + simple class names.
+- Constraint-solver loops carry an iteration cap by design — keep it.
