@@ -1,5 +1,44 @@
 # Changelog
 
+## [2.5.1](https://github.com/ai-driven-dev/framework/compare/aidd-vcs-v2.5.0...aidd-vcs-v2.5.1) (2026-11-13)
+
+
+### Bug Fixes
+
+* **aidd-vcs:** name the resolve-conflict skill after its folder ([#1148](https://github.com/ai-driven-dev/framework/issues/1148)) ([ef2dae4](https://github.com/ai-driven-dev/framework/commit/ef2dae421c89aeb7c52461539b78c6b53bfdf988))
+
+
+### Documentation
+
+* rewrite the documentation set by audience ([#1131](https://github.com/ai-driven-dev/framework/issues/1131)) ([b90bffa](https://github.com/ai-driven-dev/framework/commit/b90bffada166c69f4e3952dd5e56abfcad540264))
+
+## [2.5.0](https://github.com/ai-driven-dev/framework/compare/aidd-vcs-v2.4.0...aidd-vcs-v2.5.0) (2026-10-16)
+
+
+### Features
+
+* **aidd-vcs:** add conflict resolution skill ([#747](https://github.com/ai-driven-dev/framework/issues/747)) ([b03e64e](https://github.com/ai-driven-dev/framework/commit/b03e64e075f9c889825adfaf9b0c208df1454d31))
+
+
+### Bug Fixes
+
+* **aidd-vcs:** scope PR verification to changed behavior ([#982](https://github.com/ai-driven-dev/framework/issues/982)) ([60aab10](https://github.com/ai-driven-dev/framework/commit/60aab1059c2bd4d0f1f89ba3390c3d912a93a036))
+* **cli:** preserve noninteractive git fetches with simple-git v4 ([4ffbc0a](https://github.com/ai-driven-dev/framework/commit/4ffbc0a2f96a679b403d5eaa3f9c74c36bc5138e))
+
+## [2.4.0](https://github.com/ai-driven-dev/framework/compare/aidd-vcs-v2.3.2...aidd-vcs-v2.4.0) (2026-09-24)
+
+
+### Features
+
+* **aidd-vcs:** recover from scoped commit hook failures ([#743](https://github.com/ai-driven-dev/framework/issues/743)) ([552eda1](https://github.com/ai-driven-dev/framework/commit/552eda143e00bcb8516ced9b24710d5dcc7d3405))
+
+## [2.3.2](https://github.com/ai-driven-dev/framework/compare/aidd-vcs-v2.3.1...aidd-vcs-v2.3.2) (2026-09-09)
+
+
+### Miscellaneous
+
+* back-merge main into next (conflicts) ([#610](https://github.com/ai-driven-dev/framework/issues/610)) ([a923d56](https://github.com/ai-driven-dev/framework/commit/a923d5661bb63cccc53bad7e6744b27cbbdc0a05))
+
 ## [2.3.1](https://github.com/ai-driven-dev/framework/compare/aidd-vcs-v2.3.0...aidd-vcs-v2.3.1) (2026-08-07)
 
 

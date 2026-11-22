@@ -3,27 +3,26 @@ name: 02-implement
 description: Write an existing plan's code, phase by phase, until every acceptance criterion holds. Use when a plan exists and needs implementing. Do NOT use to write a plan, review a diff.
 argument-hint: plan
 ---
-
-# Skill: implement
-
-Run an existing plan to write its code, one phase at a time, until every acceptance criterion holds.
+# Implement
 
 ## Actions
 
-| #   | Action     | Role                                            | Input         |
-| --- | ---------- | ----------------------------------------------- | ------------- |
-| 01  | `prepare`  | Resolve the plan, branch, mark it in-progress   | a plan path   |
-| 02  | `execute`  | Loop the phases, code and assert each           | prepared plan |
-| 03  | `finalize` | Verify and mark the plan implemented            | coded phases  |
+```mermaid
+flowchart LR
+  prepare["prepare<br>actions/01-prepare.md"] --> execute["execute<br>actions/02-execute.md<br>script: scripts/validate-implement.cjs"]
+  execute -->|"a phase is not done"| execute
+  execute -->|"every phase is done"| finalize["finalize<br>actions/03-finalize.md<br>script: scripts/validate-implement.cjs"]
+  finalize --> done((done))
+  prepare -->|"no plan"| stop((stop))
+  execute -->|"human needed, or another scope"| stop
+  finalize -->|"human needed, or another scope"| stop
+```
 
-Run them in order, `01 → 03`.
-Before running an action, read its file in `actions/`, not only the table or assets.
+Read an action's file, then do what it says.
 
 ## Transversal rules
 
-- Status: drive the plan through `pending → in-progress → implemented` (or `blocked`), and each phase through `pending → in-progress → done`. The `in-progress` values are runtime markers; only `done` and `implemented` need to land in a commit.
-- Commits: one commit per phase, its code together with the phase reaching `done`, plus a final commit for the plan reaching `implemented`. Never leave the tree dirty at a phase boundary. Do not scatter separate `in-progress` status commits: one context now owns both code and status, so there is nothing to guard against.
-
-## References
-
-- `references/blocked.md`: the conditions that make a plan `blocked` and need a human.
+- Speak only to ask or to give the final reply; otherwise call tools.
+- Code only: the plan is never rewritten.
+- Push only when asked.
+- Do what a hook asks; never bypass one.

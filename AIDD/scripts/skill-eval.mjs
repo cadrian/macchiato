@@ -1,23 +1,8 @@
 #!/usr/bin/env node
-// Behavioral eval harness for the framework skills.
-//
-// Each case runs the skill for real through a headless `claude -p`, in an
-// isolated temp project where the skill is installed under a unique name as a
-// project skill (`.claude/skills/<evalName>/`). The unique name guarantees the
-// worktree copy runs, never a globally-installed plugin of the same name.
-//
-// Usage:
-//   node scripts/skill-eval.mjs                 # run every case (deterministic checks)
-//   node scripts/skill-eval.mjs --model=opus    # override the model (default: sonnet)
-//   node scripts/skill-eval.mjs --jobs=1        # run serially (default: 4 at a time)
-//   node scripts/skill-eval.mjs --repeat=3      # run each case 3 times, to measure flakiness
-//   node scripts/skill-eval.mjs --case=refresh  # run only cases whose name matches
-//   node scripts/skill-eval.mjs 03-shadow-areas # run cases for one skill
-//   node scripts/skill-eval.mjs --judge         # also run LLM-judge criteria (metered)
-//   node scripts/skill-eval.mjs --keep          # keep temp dirs for inspection
-//
-// Local / opt-in only: needs an authenticated `claude` CLI and spends tokens.
-// Not a CI gate.
+// Behavioral eval harness for the framework skills. Each case runs the skill for real
+// through a headless `claude -p`, in an isolated temp project where the skill is installed
+// under a unique name, so the worktree copy runs and never a globally-installed plugin of
+// the same name. Local and opt-in: it needs an authenticated `claude` and spends tokens.
 
 import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,7 +18,7 @@ const CASES = JSON.parse(readFileSync(join(HERE, "skill-eval", "cases.json"), "u
 const args = process.argv.slice(2);
 const JUDGE = args.includes("--judge");
 const KEEP = args.includes("--keep");
-const MODEL = (args.find((a) => a.startsWith("--model=")) || "--model=sonnet").split("=")[1];
+const MODEL = args.find((a) => a.startsWith("--model="))?.slice("--model=".length);
 const JOBS = Number((args.find((a) => a.startsWith("--jobs=")) || "--jobs=4").split("=")[1]);
 const filter = args.find((a) => !a.startsWith("--"));
 const REPEAT = Number((args.find((a) => a.startsWith("--repeat=")) || "--repeat=1").split("=")[1]);
@@ -55,7 +40,7 @@ function runClaude(prompt, cwd) {
     // settings (hooks, output modes) so results are reproducible across machines.
     const child = spawn(
       "claude",
-      ["-p", prompt, "--model", MODEL, "--setting-sources", "project,local", "--add-dir", cwd, "--dangerously-skip-permissions"],
+      ["-p", prompt, ...(MODEL ? ["--model", MODEL] : []), "--setting-sources", "project,local", "--add-dir", cwd, "--dangerously-skip-permissions"],
       { cwd, timeout: 600000 },
     );
     let out = "";
@@ -135,7 +120,6 @@ function setupCase(c) {
   // the sandbox matches an installed plugin rather than a skill copied alone.
   const hooks = join(ROOT, "plugins", c.plugin || "aidd-refine", "hooks");
   if (existsSync(hooks)) cpSync(hooks, join(skillDst, "hooks"), { recursive: true });
-  // Rewrite the frontmatter name so it matches the unique eval folder.
   const skillMd = join(skillDst, "SKILL.md");
   const rewritten = readFileSync(skillMd, "utf8").replace(/^name:.*$/m, `name: ${c.evalName}`);
   writeFileSync(skillMd, rewritten);
@@ -192,7 +176,7 @@ async function runAll(list, jobs) {
   return out;
 }
 
-console.log(`Running ${cases.length} case(s) on ${MODEL}, ${JOBS} at a time${JUDGE ? ", with --judge" : ""}.\n`);
+console.log(`Running ${cases.length} case(s) on ${MODEL || "the host default model"}, ${JOBS} at a time${JUDGE ? ", with --judge" : ""}.\n`);
 const results = await runAll(cases, JOBS);
 const failed = results.filter(({ checks }) => checks.some((k) => !k.ok)).length;
 

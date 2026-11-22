@@ -6,15 +6,18 @@ Where to look for each artifact type per AI tool. Scan-only: the paths and forma
 
 A tool is present only when one of its own mapped surfaces below holds a file. A shared parent directory is never a signal by itself.
 
+Resolve shared `.agents/` paths from declared tools or the AIDD manifest; otherwise report ambiguous ownership.
+
 ## AI quick map - content artifacts
 
 | AI             | Agents                      | Commands / Prompts                            | Rules                                    | Skills                                | Context file                      |
 | -------------- | --------------------------- | --------------------------------------------- | ---------------------------------------- | ------------------------------------- | --------------------------------- |
 | Claude Code    | `.claude/agents/`           | `.claude/commands/`                           | `.claude/rules/`                         | `.claude/skills/`                     | `CLAUDE.md`                       |
 | Cursor         | `.cursor/agents/`           | `.cursor/commands/`                           | `.cursor/rules/`                         | `.cursor/skills/`                     | `AGENTS.md`                       |
-| OpenCode       | `.opencode/agents/`         | `.opencode/commands/`                         | **Not supported** (fold into AGENTS.md)  | `.opencode/skills/`                   | `AGENTS.md`                       |
+| OpenCode       | `.opencode/agents/`         | `.opencode/commands/`                         | `aidd_docs/rules/` (canonical sources); shared `aidd_rules` contribution in root `AGENTS.md`  | `.opencode/skills/`                   | `AGENTS.md`                       |
 | GitHub Copilot | `.github/agents/*.agent.md` | `.github/prompts/*.prompt.md`                 | `.github/instructions/*.instructions.md` | `.github/skills/`                     | `.github/copilot-instructions.md` |
-| Codex CLI      | `.codex/agents/{name}.toml` | **Not supported**                             | Not supported                            | `.agents/skills/aidd-{name}/SKILL.md` | `AGENTS.md`                       |
+| Codex CLI      | `.codex/agents/{name}.toml` | **Not supported**                             | `aidd_docs/rules/` (canonical sources); shared `aidd_rules` contribution in root `AGENTS.md`, not execution policies | `.agents/skills/aidd-{name}/SKILL.md` | `AGENTS.md`                       |
+| Antigravity CLI | `.agents/agents/{name}/agent.md` | Not mapped                          | `.agents/rules/<slug>.md`, flat         | `.agents/skills/aidd-{name}/SKILL.md` | `AGENTS.md`                       |
 
 ## AI quick map - hooks, plugins
 
@@ -25,6 +28,7 @@ A tool is present only when one of its own mapped surfaces below holds a file. A
 | OpenCode       | JS/TS module under `.opencode/plugins/` (parse as JS, not JSON)                                | Not supported                |
 | GitHub Copilot | `.github/hooks/*.json` (workspace), `~/.copilot/hooks` (user), `<plugin>/hooks.json` or `<plugin>/hooks/hooks.json` (plugin) | `plugin.json` at plugin root |
 | Codex CLI      | `.codex/hooks.json` (project / user) OR `[hooks]` table in `.codex/config.toml`               | `.codex-plugin/plugin.json`  |
+| Antigravity CLI | `.agents/hooks.json` (project), keyed by hook name                                            | Not mapped |
 
 ## MCP config per tool
 
@@ -32,7 +36,7 @@ A tool is present only when one of its own mapped surfaces below holds a file. A
 | -------------- | ------------------------------------------------ | ------------- |
 | Claude Code    | `.mcp.json` (project root)                       | `mcpServers`  |
 | Cursor         | `.cursor/mcp.json`                               | `mcpServers`  |
-| OpenCode       | `opencode.json`                                  | `mcp`         |
+| OpenCode       | `opencode.json` or `opencode.jsonc`                                  | `mcp`         |
 | GitHub Copilot | `.vscode/mcp.json` (VS Code); `~/.copilot/mcp-config.json` (CLI) | `servers` (VS Code); `mcpServers` (CLI) |
 | Codex CLI      | `.codex/config.toml`                             | `[mcp_servers.*]` |
 
@@ -42,7 +46,7 @@ Rules and commands follow a two-layout scheme. Subdir-tools organize files under
 
 | Layout          | Surface   | Tools                                    | Example                                                        |
 | --------------- | --------- | ---------------------------------------- | -------------------------------------------------------------- |
-| Subdir          | Rules     | Claude Code, Cursor                      | `<rules root>/02-programming-languages/2-typescript-naming.md` |
+| Subdir          | Rules     | Claude Code, Cursor; canonical Codex/OpenCode sources                      | `<rules root>/02-programming-languages/2-typescript-naming.md` |
 | Subdir          | Commands  | Claude Code, Cursor, OpenCode            | `<commands root>/10_maintenance/fix-issue.md`                  |
 | Flat            | Both      | GitHub Copilot                           | `.github/instructions/02-typescript-naming.instructions.md`    |
 

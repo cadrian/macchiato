@@ -1,5 +1,97 @@
 # Changelog
 
+## [2.8.0](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.7.1...aidd-dev-v2.8.0) (2026-11-13)
+
+
+### Features
+
+* **aidd-context:** lint memory files and hand a write's own errors back to the model ([2e808b6](https://github.com/ai-driven-dev/framework/commit/2e808b6444aa7872383630a55d794d3dc8a41b9a))
+* **framework:** ship generic sub-agents across six hosts ([#1027](https://github.com/ai-driven-dev/framework/issues/1027)) ([7c67ca3](https://github.com/ai-driven-dev/framework/commit/7c67ca37a19dc30b8ba8933f7561f79e91736e2b))
+
+
+### Bug Fixes
+
+* **aidd-context:** report only what a shell write wrote, and list .cjs hooks ([4b1c773](https://github.com/ai-driven-dev/framework/commit/4b1c773eb8e128c350210715693aae2dd3582c57)), closes [#1141](https://github.com/ai-driven-dev/framework/issues/1141)
+* **aidd-dev:** check plan file operations across phases, not per phase ([4f9a04d](https://github.com/ai-driven-dev/framework/commit/4f9a04d466e760e1ab4cba7d6937381d505c142a))
+* **aidd-dev:** count a job skipped for want of input as not run ([b9450fe](https://github.com/ai-driven-dev/framework/commit/b9450fedffc95ed9eda88d8a2848a84ad16d13b8))
+* **aidd-dev:** drop the assert rule on skipped jobs, the exact command already prevents them ([bf4e3ca](https://github.com/ai-driven-dev/framework/commit/bf4e3ca2a53bb566572ceed965c1b58c492ad163))
+* **aidd-dev:** run assert checks in full and catch files recreated after deletion ([a9006cd](https://github.com/ai-driven-dev/framework/commit/a9006cdd166632487b7dd8bcece04c2500069a91))
+* **aidd-dev:** run each assert check exactly as written, counting skips as not run ([1e9d9cf](https://github.com/ai-driven-dev/framework/commit/1e9d9cf2263a413e13dc9f99e50a6dbfb5e0348f))
+
+
+### Documentation
+
+* rewrite the documentation set by audience ([#1131](https://github.com/ai-driven-dev/framework/issues/1131)) ([b90bffa](https://github.com/ai-driven-dev/framework/commit/b90bffada166c69f4e3952dd5e56abfcad540264))
+
+
+### Refactoring
+
+* **aidd-dev:** lean the implement skill for small models ([#1126](https://github.com/ai-driven-dev/framework/issues/1126)) ([6ec74db](https://github.com/ai-driven-dev/framework/commit/6ec74db56fc7060514ac38516e8472f9c0255a1b))
+* **aidd-dev:** make assert a judge and route sdlc through plan, implement and assert ([#1135](https://github.com/ai-driven-dev/framework/issues/1135)) ([65b54db](https://github.com/ai-driven-dev/framework/commit/65b54dbe0573da5542a20d5bd8abd380cfa70c03))
+* **aidd-dev:** make review three steps with its axes as references ([#1136](https://github.com/ai-driven-dev/framework/issues/1136)) ([6b1e091](https://github.com/ai-driven-dev/framework/commit/6b1e091d03188037af648d10e7568e039c5d3917))
+
+## [2.7.1](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.7.0...aidd-dev-v2.7.1) (2026-10-26)
+
+
+### Refactoring
+
+* **aidd-dev:** lean the plan skill for small models ([#1080](https://github.com/ai-driven-dev/framework/issues/1080)) ([b7763ea](https://github.com/ai-driven-dev/framework/commit/b7763ea7c87694ad48f6330176e57860edf50d37))
+
+## [2.7.0](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.6.0...aidd-dev-v2.7.0) (2026-10-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* the aidd telemetry commands, the aidd-telemetry hooks and skills, backlog-link.json and the AIDD-Session-Id commit trailer are removed; measurement returns, for Claude Code first, later on this branch.
+
+### Features
+
+* **aidd-dev:** rename todo to batch and report each agent's outcome ([#984](https://github.com/ai-driven-dev/framework/issues/984)) ([eeb9b21](https://github.com/ai-driven-dev/framework/commit/eeb9b2140578accfd09abe74c4f4d94f9ac987c2))
+* **telemetry:** deterministic claude code token measurement, release 1 ([#993](https://github.com/ai-driven-dev/framework/issues/993)) ([0a103e6](https://github.com/ai-driven-dev/framework/commit/0a103e6725cd9619a861d1ec3136b7534edabae3))
+
+
+### Bug Fixes
+
+* **aidd-dev:** a review appends a round and scores the whole plan ([#977](https://github.com/ai-driven-dev/framework/issues/977)) ([b25ae36](https://github.com/ai-driven-dev/framework/commit/b25ae36a9215d9fddc6dfb8b645b2be47e79d99f)), closes [#858](https://github.com/ai-driven-dev/framework/issues/858)
+* **aidd-dev:** a review never checks a runtime criterion from the code ([#995](https://github.com/ai-driven-dev/framework/issues/995)) ([3f91201](https://github.com/ai-driven-dev/framework/commit/3f91201402d0def02709f9f7ecaec6604e05119d)), closes [#976](https://github.com/ai-driven-dev/framework/issues/976)
+* **aidd-dev:** name one severity scale across assert, audit and refactor ([#997](https://github.com/ai-driven-dev/framework/issues/997)) ([3710dd3](https://github.com/ai-driven-dev/framework/commit/3710dd3446cf6182dd13f1d9d27bce1abbfe3f73))
+* **aidd-dev:** validate all CI failures before repushing ([d8ad9e6](https://github.com/ai-driven-dev/framework/commit/d8ad9e6a2237726fd2ddf113c60cd531e60efb82))
+* **aidd-dev:** validate all CI failures before repushing ([8ddd2cc](https://github.com/ai-driven-dev/framework/commit/8ddd2cc619772cc39379a37d58a7e1f596d91e5d))
+* **cli:** preserve noninteractive git fetches with simple-git v4 ([4ffbc0a](https://github.com/ai-driven-dev/framework/commit/4ffbc0a2f96a679b403d5eaa3f9c74c36bc5138e))
+* **framework:** leave model selection to the user ([#989](https://github.com/ai-driven-dev/framework/issues/989)) ([41e9169](https://github.com/ai-driven-dev/framework/commit/41e91691b5837a8c27475d0115725131bb53bf41))
+
+
+### Documentation
+
+* **aidd-dev:** simplify implementation rules and require workflow evidence ([#950](https://github.com/ai-driven-dev/framework/issues/950)) ([bad23d1](https://github.com/ai-driven-dev/framework/commit/bad23d1ea71301101a92ab0480a3f8a2706c7558))
+* delete the cost-report and metrics contracts and aidd_docs/runs/, rewrite ([0a103e6](https://github.com/ai-driven-dev/framework/commit/0a103e6725cd9619a861d1ec3136b7534edabae3))
+
+## [2.6.0](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.5.0...aidd-dev-v2.6.0) (2026-09-24)
+
+
+### Features
+
+* **aidd-qa:** create an implementation-independent QA plugin ([#917](https://github.com/ai-driven-dev/framework/issues/917)) ([ca7828d](https://github.com/ai-driven-dev/framework/commit/ca7828d995b9ca7369d8ca4c8da7dd540b82c986))
+* **framework:** refuse an AI edit that breaks a named architecture rule ([#885](https://github.com/ai-driven-dev/framework/issues/885)) ([822f178](https://github.com/ai-driven-dev/framework/commit/822f1786d7569770c08233d9104794078b10e489))
+
+## [2.5.0](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.4.1...aidd-dev-v2.5.0) (2026-09-09)
+
+
+### Features
+
+* **framework:** measurement that works on five tools, each proven by a session that ran ([#706](https://github.com/ai-driven-dev/framework/issues/706)) ([627408f](https://github.com/ai-driven-dev/framework/commit/627408fba964b30d22b57fc99241083da1e0f294))
+* **telemetry:** a skill says when it is done, because nothing else can ([#756](https://github.com/ai-driven-dev/framework/issues/756)) ([cf66c22](https://github.com/ai-driven-dev/framework/commit/cf66c22856d3b00ad9ecc69582ad7b37f93e4401))
+
+
+### Bug Fixes
+
+* **plugins:** a skill links only inside itself ([#772](https://github.com/ai-driven-dev/framework/issues/772)) ([1efb3d9](https://github.com/ai-driven-dev/framework/commit/1efb3d958897b88c9fde814d6e1e941f8978c519))
+
+
+### Miscellaneous
+
+* back-merge main into next (conflicts) ([#610](https://github.com/ai-driven-dev/framework/issues/610)) ([a923d56](https://github.com/ai-driven-dev/framework/commit/a923d5661bb63cccc53bad7e6744b27cbbdc0a05))
+
 ## [2.4.1](https://github.com/ai-driven-dev/framework/compare/aidd-dev-v2.4.0...aidd-dev-v2.4.1) (2026-08-07)
 
 

@@ -1,26 +1,27 @@
 # 02 - Write rule
 
-Build one canonical rule and write it for each supported tool.
+Write the approved result and verify it.
 
 ## Input
 
-From 01: the topic, category, slug, scope, and write mode.
+Approval: a user message approving the last displayed candidate unchanged.
+
+Capture: the approved capture and its request.
 
 ## Output
 
-One rule file per supported confirmed tool, the list of files written, and any skipped tool with its reason.
+The written files, verified, or the refusal.
 
 ## Process
 
-1. **Build.** Copy [rule-template.md](../assets/rule-template.md) into one canonical rule, concise. Strip the scaffold (comments + `<...>`).
-2. **Frontmatter.** Set the per-tool frontmatter from [tool-paths.md](../references/tool-paths.md). Drop a field a tool does not support.
-3. **Render.** Per the write mode ([tool-paths.md](../references/tool-paths.md)):
-   - **Host**: for each supported confirmed tool, write to its path and extension. Skip an unsupported tool, carrying its reason forward.
-   - **Plugin source**: write one canonical `.md` rule. No per-tool fan-out.
-4. **Split.** When examples warrant it, write several rule files rather than one crowded one.
-5. **Validate.** Run the write-target validation ([tool-paths.md](../references/tool-paths.md)).
+1. Match: for create/update, require that approval and compare body, fields, paths, resolution and evidence with the approved candidate. Without approval or on any difference, return to capture-rule, present the revision, end the turn, write nothing.
+2. Write the approved result.
+   - Host: run the writer by the absolute path resolved in capture-rule, with the approved request.
+   - Plugin: write or delete the approved source only.
+3. Verify: for a host, run the same absolute writer with `--check --publish`. Require no drift, deletions included.
+4. Report the written files. On refusal or drift, stop and quote it verbatim.
 
-## Test
+## Rules
 
-- Each rule file exists at its tool's rules path under the chosen scope.
-- The scope frontmatter matches the rule's reach, per [tool-paths.md](../references/tool-paths.md).
+- Leave generated files to the writer: canonical metadata and outputs are writer-owned, legacy rules unchanged.
+- Claim consumption only with matching and nonmatching file evidence from fresh host sessions.

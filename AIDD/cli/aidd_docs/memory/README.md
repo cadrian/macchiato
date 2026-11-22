@@ -1,31 +1,11 @@
 # memory/ - Project Memory
 
-Structured context the AI assistant reads at the start of a session, so it does not rediscover the project each time.
+The `cli/` bank. What a memory bank is: [`aidd_docs/memory/README.md`](../../../aidd_docs/memory/README.md).
 
 ## How it loads
 
 - The files at the root of `memory/` are referenced by the project memory block in the AI context file and load every session.
 - `internal/` and `external/` are listed there too, but load on demand, only when relevant.
-
-## Files
-
-The list below is refreshed automatically by the memory hook. Do not edit it by hand.
-
-<!-- files:start -->
-- [architecture.md](architecture.md)
-- [auth.md](auth.md)
-- [cli.md](cli.md)
-- [codebase-map.md](codebase-map.md)
-- [coding-assertions.md](coding-assertions.md)
-- [deployment.md](deployment.md)
-- [project-brief.md](project-brief.md)
-- [testing.md](testing.md)
-- [vcs.md](vcs.md)
-
-Read on demand:
-
-- [internal/decisions/self-update-version-source-npm.md](internal/decisions/self-update-version-source-npm.md)
-<!-- files:end -->
 
 ## How to maintain it
 

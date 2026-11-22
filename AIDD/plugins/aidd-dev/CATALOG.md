@@ -7,7 +7,6 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 ## Table of Contents
 
 - [`.claude-plugin`](#claude-plugin)
-- [`agents`](#agents)
 - [`skills`](#skills)
   - [`skills/01-plan`](#skills01-plan)
   - [`skills/02-implement`](#skills02-implement)
@@ -18,8 +17,7 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
   - [`skills/07-refactor`](#skills07-refactor)
   - [`skills/08-debug`](#skills08-debug)
   - [`skills/09-for-sure`](#skills09-for-sure)
-  - [`skills/10-todo`](#skills10-todo)
-  - [`skills/11-browser-qa`](#skills11-browser-qa)
+  - [`skills/10-batch`](#skills10-batch)
 
 ---
 
@@ -29,28 +27,22 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 |------|
 | [plugin.json](.claude-plugin/plugin.json) |
 
-### `agents`
-
-| File | Description |
-|------|---|
-| [checker.md](agents/checker.md) | `Judges finished work against its validator and the real need, leaving nothing unchecked. Use when code or a deliverable needs independent verification before it ships. Never edits the work, never implements the fix.` |
-| [executor.md](agents/executor.md) | `Turns a dispatched task into working, validated code that fits the project. Use when an approved scope must become code. Never plans, never judges its own work.` |
-
 ### `skills`
 
 #### `skills/01-plan`
 
 | Group | File | Description |
 |-------|------|---|
-| `actions` | [01-gather.md](skills/01-plan/actions/01-gather.md) | - |
+| `actions` | [01-capture.md](skills/01-plan/actions/01-capture.md) | - |
 | `actions` | [02-explore.md](skills/01-plan/actions/02-explore.md) | - |
-| `actions` | [03-wireframe.md](skills/01-plan/actions/03-wireframe.md) | - |
-| `actions` | [04-plan.md](skills/01-plan/actions/04-plan.md) | - |
+| `actions` | [03-conclude.md](skills/01-plan/actions/03-conclude.md) | - |
 | `assets` | [phase-template.md](skills/01-plan/assets/phase-template.md) | - |
 | `assets` | [plan-template.md](skills/01-plan/assets/plan-template.md) | - |
-| `references` | [plan-status.md](skills/01-plan/references/plan-status.md) | `Plan lifecycle status field - values, meaning, who writes each, and when.` |
+| `references` | [findings.md](skills/01-plan/references/findings.md) | - |
+| `references` | [plan-checks.md](skills/01-plan/references/plan-checks.md) | - |
 | `references` | [wireframe-conventions.md](skills/01-plan/references/wireframe-conventions.md) | - |
-| `-` | [SKILL.md](skills/01-plan/SKILL.md) | `Turn a request, ticket, or file into a phased implementation plan. Use to plan a feature before building, or to turn a ticket into phases. Do NOT use to write code or review a diff.` |
+| `scripts` | [validate-plan.cjs](skills/01-plan/scripts/validate-plan.cjs) | - |
+| `-` | [SKILL.md](skills/01-plan/SKILL.md) | `Turn a request, ticket, or file into a phased implementation plan. Use to plan a feature before building, or to turn a ticket into phases. Not for writing code or reviewing a diff.` |
 
 #### `skills/02-implement`
 
@@ -59,7 +51,10 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 | `actions` | [01-prepare.md](skills/02-implement/actions/01-prepare.md) | - |
 | `actions` | [02-execute.md](skills/02-implement/actions/02-execute.md) | - |
 | `actions` | [03-finalize.md](skills/02-implement/actions/03-finalize.md) | - |
-| `references` | [blocked.md](skills/02-implement/references/blocked.md) | `Conditions that make a plan blocked (needs a human).` |
+| `assets` | [run-template.md](skills/02-implement/assets/run-template.md) | - |
+| `references` | [commits.md](skills/02-implement/references/commits.md) | - |
+| `references` | [stop.md](skills/02-implement/references/stop.md) | - |
+| `scripts` | [validate-implement.cjs](skills/02-implement/scripts/validate-implement.cjs) | - |
 | `-` | [SKILL.md](skills/02-implement/SKILL.md) | `Write an existing plan's code, phase by phase, until every acceptance criterion holds. Use when a plan exists and needs implementing. Do NOT use to write a plan, review a diff.` |
 
 #### `skills/03-assert`
@@ -67,10 +62,8 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 | Group | File | Description |
 |-------|------|---|
 | `actions` | [01-assert.md](skills/03-assert/actions/01-assert.md) | - |
-| `actions` | [02-assert-architecture.md](skills/03-assert/actions/02-assert-architecture.md) | - |
-| `actions` | [03-assert-frontend.md](skills/03-assert/actions/03-assert-frontend.md) | - |
-| `assets` | [task-template.md](skills/03-assert/assets/task-template.md) | - |
-| `-` | [SKILL.md](skills/03-assert/SKILL.md) | `Assert the work behaves by iterating the project's coding assertions until they pass, plus optional architecture and frontend facets. Use to validate an implementation. Not for reviewing or writing tests.` |
+| `assets` | [assert-template.md](skills/03-assert/assets/assert-template.md) | - |
+| `-` | [SKILL.md](skills/03-assert/SKILL.md) | `Assert the work against the project's coding assertions into a pass or fail report. Use to verify an implementation. Not for fixing code, reviewing a diff, or writing tests.` |
 
 #### `skills/04-audit`
 
@@ -90,12 +83,15 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 
 | Group | File | Description |
 |-------|------|---|
-| `actions` | [01-review-code.md](skills/05-review/actions/01-review-code.md) | - |
-| `actions` | [02-review-functional.md](skills/05-review/actions/02-review-functional.md) | - |
-| `actions` | [03-review-relevancy.md](skills/05-review/actions/03-review-relevancy.md) | - |
+| `actions` | [01-prepare.md](skills/05-review/actions/01-prepare.md) | - |
+| `actions` | [02-review.md](skills/05-review/actions/02-review.md) | - |
+| `actions` | [03-conclude.md](skills/05-review/actions/03-conclude.md) | - |
 | `assets` | [review-template.md](skills/05-review/assets/review-template.md) | - |
-| `references` | [review-rubric.md](skills/05-review/references/review-rubric.md) | - |
-| `-` | [SKILL.md](skills/05-review/SKILL.md) | `Review a diff read-only on three axes, code, behavior versus the plan, and relevancy, into one verdict report. Use before shipping a change. Not for fixing findings or auditing a codebase.` |
+| `references` | [axis-code.md](skills/05-review/references/axis-code.md) | - |
+| `references` | [axis-functional.md](skills/05-review/references/axis-functional.md) | - |
+| `references` | [axis-relevancy.md](skills/05-review/references/axis-relevancy.md) | - |
+| `references` | [rubric.md](skills/05-review/references/rubric.md) | - |
+| `-` | [SKILL.md](skills/05-review/SKILL.md) | `Reviews work and says whether it is ready, naming each defect with its fix. Use when the user wants a change or diff reviewed. Not for fixing what the review finds, and not for auditing a whole codebase.` |
 
 #### `skills/06-test`
 
@@ -103,7 +99,7 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 |-------|------|---|
 | `actions` | [01-test.md](skills/06-test/actions/01-test.md) | - |
 | `actions` | [02-test-journey.md](skills/06-test/actions/02-test-journey.md) | - |
-| `-` | [SKILL.md](skills/06-test/SKILL.md) | `Write and iterate tests until they pass, or validate a user journey end to end in the browser. Use when the user wants to add coverage, find what's untested, or walk a flow. Not for auditing test health or debugging a failure.` |
+| `-` | [SKILL.md](skills/06-test/SKILL.md) | `Write and iterate developer-side tests until they pass, or validate a user journey end to end in the browser during implementation. Use when the user wants to add coverage, find what's untested, or walk a flow while building it. Do NOT use for independent acceptance QA or reviewer evidence, auditing test health, or debugging a failure.` |
 
 #### `skills/07-refactor`
 
@@ -138,22 +134,10 @@ Auto-generated index of skills, agents, references and assets shipped by the `ai
 | `references` | [autonomous-loop-log-format.md](skills/09-for-sure/references/autonomous-loop-log-format.md) | - |
 | `-` | [SKILL.md](skills/09-for-sure/SKILL.md) | `Run an iterative agent loop that retries until a runnable success condition passes. Use when the user says "for sure", "keep trying until", or wants guaranteed completion against a success command. Not for one-shot tasks or uncheckable goals.` |
 
-#### `skills/10-todo`
+#### `skills/10-batch`
 
 | Group | File | Description |
 |-------|------|---|
-| `actions` | [01-todo.md](skills/10-todo/actions/01-todo.md) | - |
-| `-` | [SKILL.md](skills/10-todo/SKILL.md) | `Split the user prompt into independent todos and run one executor agent per todo in parallel, then report a minimal table. Use when the user says "todo" or asks to fan out a multi-part request into parallel implementations.` |
-
-#### `skills/11-browser-qa`
-
-| Group | File | Description |
-|-------|------|---|
-| `actions` | [00-prerequisites.md](skills/11-browser-qa/actions/00-prerequisites.md) | - |
-| `actions` | [01-load-scope.md](skills/11-browser-qa/actions/01-load-scope.md) | - |
-| `actions` | [02-prepare-run.md](skills/11-browser-qa/actions/02-prepare-run.md) | - |
-| `actions` | [03-run-scenarios.md](skills/11-browser-qa/actions/03-run-scenarios.md) | - |
-| `assets` | [qa-report-template.md](skills/11-browser-qa/assets/qa-report-template.md) | - |
-| `references` | [run-scope-playwright-cli.md](skills/11-browser-qa/references/run-scope-playwright-cli.md) | - |
-| `-` | [SKILL.md](skills/11-browser-qa/SKILL.md) | `Run post-review browser QA and produce short named videos for a locked happy path and sourced browser edge cases. Use when the user wants concise reviewer evidence for a web journey. Not for API, CLI, automated tests, diff review, or application fixes.` |
+| `actions` | [01-batch.md](skills/10-batch/actions/01-batch.md) | - |
+| `-` | [SKILL.md](skills/10-batch/SKILL.md) | `Split a request into independent tasks, execute them in parallel, and summarize each agent's task, status, and result. Use when the user says "batch" or asks to execute a multi-part request in parallel.` |
 

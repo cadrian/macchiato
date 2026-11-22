@@ -1,0 +1,192 @@
+[
+  {
+    "invocation": "aidd",
+    "exitCode": 0,
+    "help": "Usage: aidd [options] [command]\n\nGenerate AI coding assistant configurations from the AIDD framework\n\nOptions:\n  -V, --version                 Show version number\n  --verbose                     Show detailed diagnostic output (default: false)\n  -h, --help                    display help for command\n\nCommands:\n  setup [options]               Set up or update the project to a correct state\n                                — bootstraps the whole project (marketplace,\n                                framework, tools, plugins); see `framework\n                                install`, which acts on the framework alone\n  framework                     Manage the framework's lifecycle on installed\n                                tools\n  translate [options] <source>  Convert an arbitrary source into a target-native\n                                plugin tree — records nothing (see `sync` for\n                                the manifest-driven, tracked version)\n  plugin                        Manage plugins for AI tools\n  marketplace                   Manage plugin marketplaces\n  auth                          Manage authentication\n  sync [options] [files...]     Rewrite owned files from what is already there —\n                                regenerate tracked files, driven by the manifest\n                                (see `translate`, which converts a source\n                                without recording anything)\n  update|upgrade [options]      Update the aidd CLI itself to the latest version\n  doctor [options]              Detected and equipped tools, plugins, drift, and\n                                problems — across all tools or one\n  clean [options]               Remove all AIDD-managed files from the project —\n                                retires every part of AIDD; see `framework\n                                remove`, which removes the framework only\n  telemetry                     Measure what Claude Code and Codex sessions\n                                consume, locally\n  help [command]                display help for command"
+  },
+  {
+    "invocation": "aidd auth",
+    "exitCode": 0,
+    "help": "Usage: aidd auth [options] [command]\n\nManage authentication\n\nOptions:\n  -h, --help       display help for command\n\nCommands:\n  login [options]  Authenticate with GitHub\n  logout           Remove stored authentication\n  status           Show authentication status"
+  },
+  {
+    "invocation": "aidd auth login",
+    "exitCode": 0,
+    "help": "Usage: aidd auth login [options]\n\nAuthenticate with GitHub\n\nOptions:\n  --gh                    Use GitHub CLI token (default: false)\n  --token <value>         Personal access token\n  --level <user|project>  Storage level (user or project)\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd auth logout",
+    "exitCode": 0,
+    "help": "Usage: aidd auth logout [options]\n\nRemove stored authentication\n\nOptions:\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd auth status",
+    "exitCode": 0,
+    "help": "Usage: aidd auth status [options]\n\nShow authentication status\n\nOptions:\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd clean",
+    "exitCode": 0,
+    "help": "Usage: aidd clean [options]\n\nRemove all AIDD-managed files from the project — retires every part of AIDD; see\n`framework remove`, which removes the framework only\n\nOptions:\n  --force          Confirm file removal (skip dry-run) (default: false)\n  --scope <scope>  project (default) cleans this project alone; user undoes the\n                   machine-wide registration setup --scope user wrote and purges\n                   the shared source itself\n  --global         act on the machine-wide install `setup --global` wrote, and\n                   purge the shared source\n  -h, --help       display help for command"
+  },
+  {
+    "invocation": "aidd doctor",
+    "exitCode": 0,
+    "help": "Usage: aidd doctor [options]\n\nDetected and equipped tools, plugins, drift, and problems — across all tools or\none\n\nOptions:\n  --tool <tool>    Limit to a specific AI or IDE tool\n  --plugin <name>  Limit plugin checks to a specific plugin\n  --scope <scope>  project (default) checks this project's own manifest; user\n                   checks the machine-wide manifest --scope user setup wrote\n  --global         act on the machine-wide install `setup --global` wrote\n  -h, --help       display help for command"
+  },
+  {
+    "invocation": "aidd framework",
+    "exitCode": 0,
+    "help": "Usage: aidd framework [options] [command]\n\nManage the framework's lifecycle on installed tools\n\nOptions:\n  -h, --help                             display help for command\n\nCommands:\n  install [options]                      Install a tool's runtime configuration from bundled assets — acts on the framework alone (see `setup`, which bootstraps the whole project)\n  remove [options]                       Remove a tool's generated configuration files — removes the framework only (see `clean`, which removes all of AIDD)\n  update [options]                       Re-install tool configs from bundled CLI assets, moving to a new version (all installed tools if --tool is omitted; see `marketplace refresh`, which re-fetches catalogs instead)\n  rules [options]                        List the rules installed in this project, across every AI tool\n  validate-recipes [options] [paths...]  Validate recipe structure, examples, and local links without changing files\n  help [command]                         display help for command"
+  },
+  {
+    "invocation": "aidd framework install",
+    "exitCode": 0,
+    "help": "Usage: aidd framework install [options]\n\nInstall a tool's runtime configuration from bundled assets — acts on the\nframework alone (see `setup`, which bootstraps the whole project)\n\nOptions:\n  --tool <tool>  AI or IDE tool ID\n  -f, --force    Overwrite already-installed tool (default: false)\n  --no-plugins   Skip propagation of already-installed plugins onto the new tool\n  -h, --help     display help for command"
+  },
+  {
+    "invocation": "aidd framework remove",
+    "exitCode": 0,
+    "help": "Usage: aidd framework remove [options]\n\nRemove a tool's generated configuration files — removes the framework only (see\n`clean`, which removes all of AIDD)\n\nOptions:\n  --tool <tool>  AI or IDE tool ID\n  -h, --help     display help for command"
+  },
+  {
+    "invocation": "aidd framework rules",
+    "exitCode": 0,
+    "help": "Usage: aidd framework rules [options]\n\nList the rules installed in this project, across every AI tool\n\nOptions:\n  --json      Print the inventory as JSON\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd framework update",
+    "exitCode": 0,
+    "help": "Usage: aidd framework update [options]\n\nRe-install tool configs from bundled CLI assets, moving to a new version (all\ninstalled tools if --tool is omitted; see `marketplace refresh`, which\nre-fetches catalogs instead)\n\nOptions:\n  --tool <tool>  Limit update to a specific AI or IDE tool\n  -f, --force    Overwrite modified files without prompting (default: false)\n  -h, --help     display help for command"
+  },
+  {
+    "invocation": "aidd framework validate-recipes",
+    "exitCode": 0,
+    "help": "Usage: aidd framework validate-recipes [options] [paths...]\n\nValidate recipe structure, examples, and local links without changing files\n\nOptions:\n  --all                  Include project recipes under aidd_docs/recipes\n                         (default: false)\n  --bundled <directory>  Include recipes from this skill asset directory\n  -h, --help             display help for command"
+  },
+  {
+    "invocation": "aidd marketplace",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace [options] [command]\n\nManage plugin marketplaces\n\nOptions:\n  -h, --help                     display help for command\n\nCommands:\n  add [options] [name] [source]  Register a plugin marketplace\n  list [options]                 List registered plugin marketplaces\n  remove [options] <name>        Remove a registered plugin marketplace\n  refresh [options] [name]       Refresh registered marketplaces — re-fetches\n                                 catalogs; see `framework update`, which moves\n                                 installed tools to a new version instead\n  check                          Report stale marketplaces and upstream-removed\n                                 plugins"
+  },
+  {
+    "invocation": "aidd marketplace add",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace add [options] [name] [source]\n\nRegister a plugin marketplace\n\nOptions:\n  --scope <user|project>  Registration scope (default: project) (default:\n                          \"project\")\n  --yes                   Skip the trust + cleanup prompts\n  --overwrite             Replace an existing marketplace with the same name\n  --token <value>         Auth token (host detected from source URL at fetch\n                          time)\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd marketplace check",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace check [options]\n\nReport stale marketplaces and upstream-removed plugins\n\nOptions:\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd marketplace list",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace list [options]\n\nList registered plugin marketplaces\n\nOptions:\n  --plugins   Also fetch and print all plugins from each marketplace catalog\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd marketplace refresh",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace refresh [options] [name]\n\nRefresh registered marketplaces — re-fetches catalogs; see `framework update`,\nwhich moves installed tools to a new version instead\n\nOptions:\n  --force     Clear cache before re-fetching\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd marketplace remove",
+    "exitCode": 0,
+    "help": "Usage: aidd marketplace remove [options] <name>\n\nRemove a registered plugin marketplace\n\nOptions:\n  --yes                   Skip the orphan-cleanup prompt\n  --scope <project|user>  Remove from project or user scope (default: \"project\")\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd plugin",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin [options] [command]\n\nManage plugins for AI tools\n\nOptions:\n  -h, --help                  display help for command\n\nCommands:\n  remove [options] <name>     Remove a plugin from one or all AI tools\n  list [options]              List installed plugins for one or all AI tools\n  install [options] [plugin]  Install a plugin (marketplace name, local path, or\n                              interactive pick)\n  search [options] <query>    Search registered marketplaces for plugins\n  update [options] [name]     Update one or all plugins for one or all AI tools"
+  },
+  {
+    "invocation": "aidd plugin install",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin install [options] [plugin]\n\nInstall a plugin (marketplace name, local path, or interactive pick)\n\nOptions:\n  --from <market>         Marketplace name (when multiple match)\n  --tool <toolId>         Target AI tool (default: all installed)\n  --token <value>         Auth token (host detected from source URL at fetch\n                          time)\n  --scope <user|project>  Install scope; must match the tool's supported scope\n  --yes                   Auto-resolve interactive prompts (CI mode)\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd plugin list",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin list [options]\n\nList installed plugins for one or all AI tools\n\nOptions:\n  --tool <toolId>  Target AI tool (default: all installed)\n  -h, --help       display help for command"
+  },
+  {
+    "invocation": "aidd plugin remove",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin remove [options] <name>\n\nRemove a plugin from one or all AI tools\n\nOptions:\n  --tool <toolId>         Target AI tool (default: all installed)\n  --scope <user|project>  Removal scope (default: project)\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd plugin search",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin search [options] <query>\n\nSearch registered marketplaces for plugins\n\nOptions:\n  --recommended         Show only recommended plugins\n  --marketplace <name>  Limit to a single marketplace\n  -h, --help            display help for command"
+  },
+  {
+    "invocation": "aidd plugin update",
+    "exitCode": 0,
+    "help": "Usage: aidd plugin update [options] [name]\n\nUpdate one or all plugins for one or all AI tools\n\nOptions:\n  --tool <toolId>         Target AI tool (default: all installed)\n  --scope <user|project>  Update scope (default: project)\n  -h, --help              display help for command"
+  },
+  {
+    "invocation": "aidd setup",
+    "exitCode": 0,
+    "help": "Usage: aidd setup [options]\n\nSet up or update the project to a correct state — bootstraps the whole project\n(marketplace, framework, tools, plugins); see `framework install`, which acts on\nthe framework alone\n\nOptions:\n  --source <mode>           Framework source: remote or local\n  --path <dir>              Absolute path to local framework (required with\n                            --source local)\n  --release <tag>           Marketplace release tag to fetch (e.g., v1.2.3)\n  --ide <ids>               Comma-separated tool IDs, or 'all' (e.g.,\n                            claude,vscode or all)\n  --plugins <mode>          Plugin install mode: none | all | recommended |\n                            comma-separated names\n  --no-default-marketplace  Skip auto-registering aidd-framework (no source\n                            prompt, no plugin install)\n  --yes                     Accept defaults without prompting\n  --global                  install for every project on this machine instead of\n                            into this project; see the requirements below\n  -h, --help                display help for command\n\nGlobal:\n  Pass --ide claude,codex,copilot,cursor,kilo,opencode (one or more, no editor) and --plugins all, recommended, none or names.\n  claude, codex, copilot enable the plugins through their own CLI, which must be on PATH.\n  codex gets their files in ~/.codex, cursor gets their files in ~/.cursor/plugins/local, kilo gets their files in ~/.config/kilo, opencode gets their files in ~/.config/opencode.\n  `aidd sync --global` refreshes them from the framework source."
+  },
+  {
+    "invocation": "aidd sync",
+    "exitCode": 0,
+    "help": "Usage: aidd sync [options] [files...]\n\nRewrite owned files from what is already there — regenerate tracked files,\ndriven by the manifest (see `translate`, which converts a source without\nrecording anything)\n\nArguments:\n  files            Limit sync to specific tracked files\n\nOptions:\n  -f, --force      Sync without prompting (default: false)\n  --tool <tool>    Limit sync to a specific tool\n  --plugin <name>  Limit sync to a specific plugin\n  --scope <scope>  project (default) resolves this project's own manifest; user\n                   resolves the machine-wide manifest --scope user setup wrote,\n                   restoring no project files\n  --global         act on the machine-wide install `setup --global` wrote,\n                   rebuilding its files from the framework source\n  -h, --help       display help for command"
+  },
+  {
+    "invocation": "aidd telemetry",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry [options] [command]\n\nMeasure what Claude Code and Codex sessions consume, locally\n\nOptions:\n  -h, --help               display help for command\n\nCommands:\n  on [options]             Measure this clone, and remove what the previous\n                           version left in it\n  off                      Stop measuring this clone; what was measured stays\n  forget [options]         Show everything measurement keeps on this machine, or\n                           remove it with --yes\n  ingest [options]         Read new transcripts into the local ledger, for\n                           clones that opted in\n  task [options] [name]    Declare the task the current work belongs to\n  status                   Show if this clone is measured, since when, and its\n                           task\n  report [options]         Show what the work consumed, split along one axis,\n                           after reading new transcripts\n  identity [options] [id]  Choose to be named on your own measurement, or show\n                           or remove that choice\n  help [command]           display help for command"
+  },
+  {
+    "invocation": "aidd telemetry forget",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry forget [options]\n\nShow everything measurement keeps on this machine, or remove it with --yes\n\nOptions:\n  --yes       Remove it, instead of only showing it (default: false)\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd telemetry identity",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry identity [options] [id]\n\nChoose to be named on your own measurement, or show or remove that choice\n\nOptions:\n  --off       Stop naming you and remove the identity (default: false)\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd telemetry ingest",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry ingest [options]\n\nRead new transcripts into the local ledger, for clones that opted in\n\nOptions:\n  --quiet     Print nothing on success (for hooks) (default: false)\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd telemetry off",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry off [options]\n\nStop measuring this clone; what was measured stays\n\nOptions:\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd telemetry on",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry on [options]\n\nMeasure this clone, and remove what the previous version left in it\n\nOptions:\n  --yes        Do not ask first (default: false)\n  --as <id>    Name you by this identifier on your own measurement\n  --anonymous  Name nobody on your own measurement (default: false)\n  -h, --help   display help for command"
+  },
+  {
+    "invocation": "aidd telemetry report",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry report [options]\n\nShow what the work consumed, split along one axis, after reading new transcripts\n\nOptions:\n  --from <date>            First day to include, as YYYY-MM-DD (UTC)\n  --to <date>              Last day to include, as YYYY-MM-DD (UTC)\n  --days <n>               The last n days, today included\n  --axis <axis>            What to split by (choices: \"total\", \"person\",\n                           \"session\", \"model\", \"agent\", \"day\", \"repository\",\n                           \"task\", \"ticket\", \"tool\", default: \"total\")\n  --task <name>            Only the calls of this task\n  --ticket <ref>           Only the calls of this ticket, as declared\n  --person <id>            Only the calls of this identity\n  --model <id>             Only the calls of this model\n  --agent <agent>          Only the calls of this agent (choices: \"main\",\n                           \"subagent\", \"advisor\")\n  --session <id>           Only the calls of this session, or a start of its id\n  --repository <id>        Only the calls of this repository, a start of its id,\n                           or . for the one here\n  --tool <tool>            Only the calls of this tool (choices: \"claude-code\",\n                           \"codex\")\n  --absent <axis>          Only the calls with no value on this axis (choices:\n                           \"person\", \"model\", \"ticket\")\n  --unattributed [reason]  Only the work with no task, for this reason (choices:\n                           \"no-binding\", \"declared-none\", \"any\", preset: \"any\")\n  --json                   Print a versioned JSON envelope instead of text\n                           (default: false)\n  -h, --help               display help for command"
+  },
+  {
+    "invocation": "aidd telemetry status",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry status [options]\n\nShow if this clone is measured, since when, and its task\n\nOptions:\n  -h, --help  display help for command"
+  },
+  {
+    "invocation": "aidd telemetry task",
+    "exitCode": 0,
+    "help": "Usage: aidd telemetry task [options] [name]\n\nDeclare the task the current work belongs to\n\nOptions:\n  --ticket <ref>  The ticket the task belongs to, kept as typed\n  --none          Declare that this work has no task (default: false)\n  -h, --help      display help for command"
+  },
+  {
+    "invocation": "aidd translate",
+    "exitCode": 0,
+    "help": "Usage: aidd translate [options] <source>\n\nConvert an arbitrary source into a target-native plugin tree — records nothing\n(see `sync` for the manifest-driven, tracked version)\n\nArguments:\n  source                   Path to the source framework directory\n\nOptions:\n  --to <target>            Conversion target (claude, cursor, copilot, codex,\n                           opencode, kilo, antigravity)\n  --out <dir>              Output directory (marketplace dist or project root)\n  --as <marketplace|flat>  Output layout (default: \"marketplace\")\n  --force                  Overwrite existing files at canonical paths under\n                           --out\n  -h, --help               display help for command"
+  },
+  {
+    "invocation": "aidd update",
+    "exitCode": 0,
+    "help": "Usage: aidd update|upgrade [options]\n\nUpdate the aidd CLI itself to the latest version\n\nOptions:\n  --check      Check if a newer version is available without installing\n               (default: false)\n  --dry-run    Preview the update without installing (default: false)\n  -f, --force  Reinstall even if already up to date (default: false)\n  -h, --help   display help for command"
+  }
+]

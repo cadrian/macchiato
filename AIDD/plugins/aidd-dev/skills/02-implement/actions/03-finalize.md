@@ -1,21 +1,20 @@
 # 03 - Finalize
 
-Run the validation and mark the plan implemented once every phase is done.
+Close the plan.
 
 ## Input
 
-A plan whose phases are all `status: done`, from `02-execute`.
-
-## Output
-
-The feature validated green with the plan frontmatter `status: implemented`.
+The plan, every phase `done`.
 
 ## Process
 
-1. **Verify.** Run the plan's validation commands and tests. Never format code, never run dev mode.
-2. **Mark.** Every phase done and validation green, set the plan `status: implemented` and commit it.
+1. Run the plan's validation commands and tests, starting the runtime when needed.
+2. If one fails, fix it and go back to step 1. If it needs a human or another scope, stop at once: follow [stop](../references/stop.md).
+3. Append a run to `run.md` beside the plan, from the [run template](../assets/run-template.md).
+4. Mark the plan `implemented`.
+5. Commit the plan with `run.md`, unless the project's [commit strategy](../references/commits.md) says otherwise.
+6. Run this skill's `scripts/validate-implement.cjs` with node on the feature folder, until it prints `OK`.
 
-## Test
+## Output
 
-- The validation commands exit zero.
-- The plan reads `status: implemented`, committed (`git status --short` shows it clean).
+The plan `implemented`, the run appended, and a reply quoting the script's last line, with the branch and what the run left undone.
