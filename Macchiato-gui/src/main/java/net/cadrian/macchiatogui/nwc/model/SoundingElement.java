@@ -101,6 +101,18 @@ public abstract class SoundingElement extends VisibleElement {
 		courtesyAccidentals.add(index, courtesyAccidental);
 	}
 
+	public int getTiesCount() {
+		return ties.size();
+	}
+
+	public int getAccidentalsCount() {
+		return accidentals.size();
+	}
+
+	public int getCourtesyAccidentalsCount() {
+		return courtesyAccidentals.size();
+	}
+
 	public StemDirection getStemDirection() {
 		return stemDirection;
 	}

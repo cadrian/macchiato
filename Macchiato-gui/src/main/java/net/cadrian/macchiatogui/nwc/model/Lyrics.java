@@ -61,6 +61,10 @@ public class Lyrics {
 		return null;
 	}
 
+	public int getLyricsCount() {
+		return lyrics.size();
+	}
+
 	public void setLyrics(final int i, final String text) {
 		while (lyrics.size() <= i) {
 			lyrics.add(null);

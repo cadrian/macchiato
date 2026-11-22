@@ -74,6 +74,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-08-10-better-accidental-computation-avoid-noteheads.md`
 - `2026-08-29-key-signature-cancel-naturals-fix.md`
 - `2026-09-02-stale-package-references.md`
+- `2026-11-22-native-mgz-format.md` — `.mgz` zipped-JSON codec/reader/writer implementation
 
 ### Playback & MIDI
 - `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
@@ -101,7 +102,7 @@ All past and future design investigations live here as individually loadable fil
 
 - `plans/active/` — Currently active plans awaiting implementation
 - `plans/completed/` — Finished plans with full design rationale
-- `plans/active/native-mgz-format.md` — `.mgz` native zipped-JSON format design (PLANNED)
+- `plans/active/native-mgz-format.md` — `.mgz` native zipped-JSON format design (IMPLEMENTED; see `2026-11-22-native-mgz-format.md`)
 
 ---
 

@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.nwc.model;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,6 +29,10 @@ public class Fonts {
 
 	public Font getFont(final String name) {
 		return fonts.computeIfAbsent(name, n -> new Font(n));
+	}
+
+	public Map<String, Font> getFonts() {
+		return Collections.unmodifiableMap(fonts);
 	}
 
 }

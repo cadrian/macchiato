@@ -1,0 +1,495 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.nwc.mgz;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.BeamPosition;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Clef;
+import net.cadrian.macchiatogui.nwc.model.ClefOctaveShift;
+import net.cadrian.macchiatogui.nwc.model.ClefType;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
+import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
+import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.SlurDirection;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TieDirection;
+import net.cadrian.macchiatogui.nwc.model.TimeSig;
+import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.Tonic;
+import net.cadrian.macchiatogui.nwc.model.TupletPosition;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
+import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
+public final class MgzElementCodec {
+
+	private MgzElementCodec() {
+	}
+
+	public static JsonObject toJson(final VisibleElement element) {
+		final JsonObject result = new JsonObject();
+		element.accept(new JsonWriter(result));
+		return result;
+	}
+
+	private static final class JsonWriter implements VisitableElementVisitor {
+
+		private final JsonObject result;
+
+		JsonWriter(final JsonObject result) {
+			this.result = result;
+		}
+
+		@Override
+		public void visitClef(final Clef clef) {
+			result.addProperty("type", "clef");
+			writeCommon(result, clef);
+			result.addProperty("clefType", clef.getType().name());
+			result.addProperty("octaveShift", clef.getOctaveShift().name());
+		}
+
+		@Override
+		public void visitKeySignature(final KeySignature keySignature) {
+			result.addProperty("type", "keySignature");
+			writeCommon(result, keySignature);
+			result.addProperty("tonic", keySignature.getTonic().name());
+			final JsonObject accidentals = new JsonObject();
+			accidentals.addProperty("B", keySignature.getB().name());
+			accidentals.addProperty("E", keySignature.getE().name());
+			accidentals.addProperty("A", keySignature.getA().name());
+			accidentals.addProperty("D", keySignature.getD().name());
+			accidentals.addProperty("G", keySignature.getG().name());
+			accidentals.addProperty("C", keySignature.getC().name());
+			accidentals.addProperty("F", keySignature.getF().name());
+			result.add("accidentals", accidentals);
+		}
+
+		@Override
+		public void visitNote(final Note note) {
+			result.addProperty("type", "note");
+			writeCommon(result, note);
+			writeSounding(result, note);
+		}
+
+		@Override
+		public void visitRest(final Rest rest) {
+			result.addProperty("type", "rest");
+			writeCommon(result, rest);
+			result.add("duration", duration(rest.getDuration()));
+		}
+
+		@Override
+		public void visitBar(final Bar bar) {
+			result.addProperty("type", "bar");
+			writeCommon(result, bar);
+			writeBar(result, bar);
+		}
+
+		@Override
+		public void visitMultiRestBar(final MultiRestBar multiRestBar) {
+			result.addProperty("type", "multiRestBar");
+			writeCommon(result, multiRestBar);
+			writeBar(result, multiRestBar);
+			result.addProperty("barCount", multiRestBar.getBarCount());
+			result.addProperty("printOnce", multiRestBar.isPrintOnce());
+			result.addProperty("showBars", multiRestBar.isShowBars());
+			result.addProperty("showRests", multiRestBar.isShowRests());
+		}
+
+		@Override
+		public void visitTimeSignature(final TimeSignature timeSignature) {
+			result.addProperty("type", "timeSignature");
+			writeCommon(result, timeSignature);
+			result.addProperty("sig", timeSignature.getSig().name());
+			result.addProperty("beats", timeSignature.getBeats());
+			result.addProperty("beatValue", timeSignature.getBeatValue().name());
+		}
+
+		@Override
+		public void visitChord(final Chord chord) {
+			result.addProperty("type", "chord");
+			writeCommon(result, chord);
+			writeSounding(result, chord);
+			writeSecondVoice(result, chord);
+		}
+
+		@Override
+		public void visitTempo(final Tempo tempo) {
+			result.addProperty("type", "tempo");
+			writeCommon(result, tempo);
+			result.addProperty("tempo", tempo.getTempo());
+			result.add("base", duration(tempo.getBase()));
+			result.add("text", tempo.getText() == null ? JsonNull.INSTANCE : new JsonPrimitive(tempo.getText()));
+		}
+
+		@Override
+		public void visitDynamic(final Dynamic dynamic) {
+			result.addProperty("type", "dynamic");
+			writeCommon(result, dynamic);
+			result.add("style", enumOrNull(dynamic.getStyle()));
+			result.add("velocity", dynamic.isDefaultVelocity() ? JsonNull.INSTANCE
+					: new JsonPrimitive(dynamic.getVelocity()));
+		}
+
+		@Override
+		public void visitSustainPedal(final SustainPedal sustainPedal) {
+			result.addProperty("type", "sustainPedal");
+			writeCommon(result, sustainPedal);
+			result.addProperty("status", sustainPedal.getStatus().name());
+		}
+
+	}
+
+	public static VisibleElement fromJson(final JsonObject obj) {
+		final String type = obj.get("type").getAsString();
+		return switch (type) {
+			case "note" -> readNote(obj);
+			case "chord" -> readChord(obj);
+			case "rest" -> readRest(obj);
+			case "bar" -> readBar(obj);
+			case "multiRestBar" -> readMultiRestBar(obj);
+			case "clef" -> readClef(obj);
+			case "keySignature" -> readKeySignature(obj);
+			case "timeSignature" -> readTimeSignature(obj);
+			case "dynamic" -> readDynamic(obj);
+			case "tempo" -> readTempo(obj);
+			case "sustainPedal" -> readSustainPedal(obj);
+			default -> throw new MgzFormatException("unknown element type " + type);
+		};
+	}
+
+	private static Note readNote(final JsonObject obj) {
+		final Note result = new Note();
+		readCommon(obj, result);
+		readSounding(obj, result);
+		return result;
+	}
+
+	private static Chord readChord(final JsonObject obj) {
+		final Chord result = new Chord();
+		readCommon(obj, result);
+		readSounding(obj, result);
+		readSecondVoice(obj, result);
+		return result;
+	}
+
+	private static Rest readRest(final JsonObject obj) {
+		final Rest result = new Rest();
+		readCommon(obj, result);
+		result.setDuration(duration(obj.get("duration")));
+		return result;
+	}
+
+	private static Bar readBar(final JsonObject obj) {
+		final Bar result = new Bar();
+		readCommon(obj, result);
+		readBar(obj, result);
+		return result;
+	}
+
+	private static MultiRestBar readMultiRestBar(final JsonObject obj) {
+		final MultiRestBar result = new MultiRestBar();
+		readCommon(obj, result);
+		readBar(obj, result);
+		result.setBarCount(obj.get("barCount").getAsInt());
+		result.setPrintOnce(obj.get("printOnce").getAsBoolean());
+		result.setShowBars(obj.get("showBars").getAsBoolean());
+		result.setShowRests(obj.get("showRests").getAsBoolean());
+		return result;
+	}
+
+	private static Clef readClef(final JsonObject obj) {
+		final Clef result = new Clef();
+		readCommon(obj, result);
+		result.setType(ClefType.valueOf(obj.get("clefType").getAsString()));
+		result.setOctaveShift(ClefOctaveShift.valueOf(obj.get("octaveShift").getAsString()));
+		return result;
+	}
+
+	private static KeySignature readKeySignature(final JsonObject obj) {
+		final KeySignature result = new KeySignature();
+		readCommon(obj, result);
+		result.setTonic(Tonic.valueOf(obj.get("tonic").getAsString()));
+		final JsonObject accidentals = obj.get("accidentals").getAsJsonObject();
+		result.setB(Accidental.valueOf(accidentals.get("B").getAsString()));
+		result.setE(Accidental.valueOf(accidentals.get("E").getAsString()));
+		result.setA(Accidental.valueOf(accidentals.get("A").getAsString()));
+		result.setD(Accidental.valueOf(accidentals.get("D").getAsString()));
+		result.setG(Accidental.valueOf(accidentals.get("G").getAsString()));
+		result.setC(Accidental.valueOf(accidentals.get("C").getAsString()));
+		result.setF(Accidental.valueOf(accidentals.get("F").getAsString()));
+		return result;
+	}
+
+	private static TimeSignature readTimeSignature(final JsonObject obj) {
+		final TimeSignature result = new TimeSignature();
+		readCommon(obj, result);
+		result.setSig(TimeSig.valueOf(obj.get("sig").getAsString()));
+		result.setBeats(obj.get("beats").getAsInt());
+		result.setBeatValue(NoteDuration.valueOf(obj.get("beatValue").getAsString()));
+		return result;
+	}
+
+	private static Dynamic readDynamic(final JsonObject obj) {
+		final Dynamic result = new Dynamic();
+		readCommon(obj, result);
+		if (obj.get("style") != null && !obj.get("style").isJsonNull()) {
+			result.setStyle(DynamicStyle.valueOf(obj.get("style").getAsString()));
+		}
+		if (obj.get("velocity") != null && !obj.get("velocity").isJsonNull()) {
+			result.setVelocity(obj.get("velocity").getAsInt());
+		}
+		return result;
+	}
+
+	private static Tempo readTempo(final JsonObject obj) {
+		final Tempo result = new Tempo();
+		readCommon(obj, result);
+		result.setTempo(obj.get("tempo").getAsInt());
+		result.setBase(duration(obj.get("base")));
+		if (obj.get("text") != null && !obj.get("text").isJsonNull()) {
+			result.setText(obj.get("text").getAsString());
+		}
+		return result;
+	}
+
+	private static SustainPedal readSustainPedal(final JsonObject obj) {
+		final SustainPedal result = new SustainPedal();
+		readCommon(obj, result);
+		result.setStatus(SustainPedal.Status.valueOf(obj.get("status").getAsString()));
+		return result;
+	}
+
+	private static void writeCommon(final JsonObject obj, final VisibleElement element) {
+		obj.add("visibility", enumOrNull(element.getVisibility()));
+		obj.addProperty("wide", element.isWide());
+		obj.add("color", element.getColor() == null ? JsonNull.INSTANCE : new JsonPrimitive(element.getColor()));
+		final JsonArray positions = new JsonArray();
+		for (int i = 0; i < element.getPositionCount(); i++) {
+			positions.add(element.getPosition(i));
+		}
+		obj.add("positions", positions);
+	}
+
+	private static void readCommon(final JsonObject obj, final VisibleElement element) {
+		if (obj.get("visibility") != null && !obj.get("visibility").isJsonNull()) {
+			element.setVisibility(Visibility.valueOf(obj.get("visibility").getAsString()));
+		}
+		element.setWide(obj.get("wide").getAsBoolean());
+		if (obj.get("color") != null && !obj.get("color").isJsonNull()) {
+			element.setColor(obj.get("color").getAsString());
+		}
+		readPositions(obj.get("positions"), element);
+	}
+
+	private static void readPositions(final JsonElement positions, final VisibleElement element) {
+		if (positions != null && positions.isJsonArray()) {
+			final JsonArray array = positions.getAsJsonArray();
+			for (int i = 0; i < array.size(); i++) {
+				element.setPosition(i, array.get(i).getAsFloat());
+			}
+		}
+	}
+
+	private static void writeSounding(final JsonObject obj, final SoundingElement element) {
+		obj.add("duration", duration(element.getDuration()));
+		final JsonArray articulations = new JsonArray();
+		for (final Articulation articulation : element.getArticulations()) {
+			articulations.add(articulation.name());
+		}
+		obj.add("articulations", articulations);
+		obj.add("ties", booleans(element.getTiesCount(), element::isTie));
+		obj.add("courtesyAccidentals", booleans(element.getCourtesyAccidentalsCount(),
+				element::isCourtesyAccidental));
+		obj.add("accidentals", accidentals(element));
+		obj.addProperty("stemDirection", element.getStemDirection().name());
+		obj.add("beamPosition", enumOrNull(element.getBeamPosition()));
+		obj.add("stemLength",
+				element.getStemLength() == null ? JsonNull.INSTANCE : new JsonPrimitive(element.getStemLength()));
+		obj.addProperty("slurDirection", element.getSlurDirection().name());
+		obj.addProperty("tieDirection", element.getTieDirection().name());
+		obj.addProperty("slur", element.isSlur());
+		obj.addProperty("tie", element.isTie());
+		obj.addProperty("extraNoteSpace", element.getExtraNoteSpace());
+		obj.addProperty("muted", element.isMuted());
+	}
+
+	private static void readSounding(final JsonObject obj, final SoundingElement element) {
+		element.setDuration(duration(obj.get("duration")));
+		for (final JsonElement articulation : obj.get("articulations").getAsJsonArray()) {
+			element.addArticulation(Articulation.valueOf(articulation.getAsString()));
+		}
+		final JsonArray ties = obj.get("ties").getAsJsonArray();
+		for (int i = 0; i < ties.size(); i++) {
+			element.setTie(i, ties.get(i).getAsBoolean());
+		}
+		final JsonArray courtesies = obj.get("courtesyAccidentals").getAsJsonArray();
+		for (int i = 0; i < courtesies.size(); i++) {
+			element.setCourtesyAccidental(i, courtesies.get(i).getAsBoolean());
+		}
+		final JsonArray accidentals = obj.get("accidentals").getAsJsonArray();
+		for (int i = 0; i < accidentals.size(); i++) {
+			final JsonElement accidental = accidentals.get(i);
+			element.setAccidental(i, accidental.isJsonNull() ? null : Accidental.valueOf(accidental.getAsString()));
+		}
+		element.setStemDirection(StemDirection.valueOf(obj.get("stemDirection").getAsString()));
+		if (obj.get("beamPosition") != null && !obj.get("beamPosition").isJsonNull()) {
+			element.setBeamPosition(BeamPosition.valueOf(obj.get("beamPosition").getAsString()));
+		}
+		if (obj.get("stemLength") != null && !obj.get("stemLength").isJsonNull()) {
+			element.setStemLength(obj.get("stemLength").getAsInt());
+		}
+		element.setSlurDirection(SlurDirection.valueOf(obj.get("slurDirection").getAsString()));
+		element.setTieDirection(TieDirection.valueOf(obj.get("tieDirection").getAsString()));
+		element.setSlur(obj.get("slur").getAsBoolean());
+		element.setTie(obj.get("tie").getAsBoolean());
+		element.setExtraNoteSpace(obj.get("extraNoteSpace").getAsFloat());
+		element.setMuted(obj.get("muted").getAsBoolean());
+	}
+
+	private static void writeSecondVoice(final JsonObject obj, final Chord chord) {
+		obj.add("duration2", duration(chord.getDuration2()));
+		final JsonArray positions = new JsonArray();
+		for (int i = 0; i < chord.getPosition2Count(); i++) {
+			positions.add(chord.getPosition2(i));
+		}
+		obj.add("positions2", positions);
+		obj.add("ties2", booleans(chord.getTies2Count(), chord::isTie2));
+		obj.add("courtesyAccidentals2", booleans(chord.getCourtesyAccidentals2Count(),
+				chord::isCourtesyAccidental2));
+		obj.add("accidentals2", accidentals2(chord));
+	}
+
+	private static void readSecondVoice(final JsonObject obj, final Chord chord) {
+		chord.setDuration2(duration(obj.get("duration2")));
+		final JsonElement positions = obj.get("positions2");
+		if (positions != null && positions.isJsonArray()) {
+			final JsonArray array = positions.getAsJsonArray();
+			for (int i = 0; i < array.size(); i++) {
+				chord.setPosition2(i, array.get(i).getAsFloat());
+			}
+		}
+		final JsonArray ties = obj.get("ties2").getAsJsonArray();
+		for (int i = 0; i < ties.size(); i++) {
+			chord.setTie2(i, ties.get(i).getAsBoolean());
+		}
+		final JsonArray courtesies = obj.get("courtesyAccidentals2").getAsJsonArray();
+		for (int i = 0; i < courtesies.size(); i++) {
+			chord.setCourtesyAccidental2(i, courtesies.get(i).getAsBoolean());
+		}
+		final JsonArray accidentals = obj.get("accidentals2").getAsJsonArray();
+		for (int i = 0; i < accidentals.size(); i++) {
+			final JsonElement accidental = accidentals.get(i);
+			chord.setAccidental2(i,
+					accidental.isJsonNull() ? null : Accidental.valueOf(accidental.getAsString()));
+		}
+	}
+
+	private static void writeBar(final JsonObject obj, final Bar bar) {
+		obj.addProperty("style", bar.getStyle().name());
+		obj.addProperty("sysBreak", bar.isSysBreak());
+		obj.addProperty("excludeFromBarCount", bar.isExcludeFromBarCount());
+	}
+
+	private static void readBar(final JsonObject obj, final Bar bar) {
+		bar.setStyle(BarStyle.valueOf(obj.get("style").getAsString()));
+		bar.setSysBreak(obj.get("sysBreak").getAsBoolean());
+		bar.setExcludeFromBarCount(obj.get("excludeFromBarCount").getAsBoolean());
+	}
+
+	@FunctionalInterface
+	private interface BooleanGetter {
+		boolean get(int index);
+	}
+
+	private static JsonArray booleans(final int count, final BooleanGetter getter) {
+		final JsonArray result = new JsonArray();
+		for (int i = 0; i < count; i++) {
+			result.add(getter.get(i));
+		}
+		return result;
+	}
+
+	private static JsonArray accidentals(final SoundingElement element) {
+		final JsonArray result = new JsonArray();
+		for (int i = 0; i < element.getAccidentalsCount(); i++) {
+			final Accidental accidental = element.getAccidental(i);
+			result.add(accidental == null ? JsonNull.INSTANCE : new JsonPrimitive(accidental.name()));
+		}
+		return result;
+	}
+
+	private static JsonArray accidentals2(final Chord chord) {
+		final JsonArray result = new JsonArray();
+		for (int i = 0; i < chord.getAccidentals2Count(); i++) {
+			final Accidental accidental = chord.getAccidental2(i);
+			result.add(accidental == null ? JsonNull.INSTANCE : new JsonPrimitive(accidental.name()));
+		}
+		return result;
+	}
+
+	static JsonObject duration(final Duration duration) {
+		final JsonObject result = new JsonObject();
+		if (duration == null) {
+			return result;
+		}
+		result.addProperty("duration", duration.getDuration().name());
+		result.addProperty("dotted", duration.getDotted());
+		result.addProperty("tupletDivisor", duration.getTupletDivisor());
+		result.add("tupletPosition", enumOrNull(duration.getTupletPosition()));
+		return result;
+	}
+
+	static Duration duration(final JsonElement element) {
+		final Duration result = new Duration();
+		if (element == null || element.isJsonNull()) {
+			return result;
+		}
+		final JsonObject obj = element.getAsJsonObject();
+		if (obj.get("duration") != null) {
+			result.setDuration(NoteDuration.valueOf(obj.get("duration").getAsString()));
+		}
+		result.setDotted(obj.get("dotted").getAsInt());
+		result.setTupletDivisor(obj.get("tupletDivisor").getAsInt());
+		if (obj.get("tupletPosition") != null && !obj.get("tupletPosition").isJsonNull()) {
+			result.setTupletPosition(TupletPosition.valueOf(obj.get("tupletPosition").getAsString()));
+		}
+		return result;
+	}
+
+	private static JsonElement enumOrNull(final Enum<?> value) {
+		return value == null ? JsonNull.INSTANCE : new JsonPrimitive(value.name());
+	}
+
+}
