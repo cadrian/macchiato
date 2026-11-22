@@ -64,10 +64,14 @@ public abstract class VisibleElement implements VisitableElement {
 		if (index >= maxPositionSize()) {
 			throw new IllegalStateException("too many positions");
 		}
-		while (positions.size() < index) {
+		while (positions.size() <= index) {
 			positions.add(0.0f);
 		}
-		positions.add(index, position);
+		positions.set(index, position);
+	}
+
+	public int getMaxPositionSize() {
+		return maxPositionSize();
 	}
 
 	public void removePosition(final int index) {

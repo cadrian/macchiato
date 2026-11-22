@@ -37,6 +37,8 @@ public abstract class SoundingElement extends VisibleElement {
 	private boolean tie;
 	private float extraNoteSpace;
 	private boolean muted;
+	private boolean articulationsOnStem;
+	private boolean lyricNever;
 
 	public Duration getDuration() {
 		return duration;
@@ -168,6 +170,22 @@ public abstract class SoundingElement extends VisibleElement {
 
 	public boolean isMuted() {
 		return muted;
+	}
+
+	public boolean isArticulationsOnStem() {
+		return articulationsOnStem;
+	}
+
+	public void setArticulationsOnStem(final boolean articulationsOnStem) {
+		this.articulationsOnStem = articulationsOnStem;
+	}
+
+	public boolean isLyricNever() {
+		return lyricNever;
+	}
+
+	public void setLyricNever(final boolean lyricNever) {
+		this.lyricNever = lyricNever;
 	}
 
 	public Integer getStemLength() {

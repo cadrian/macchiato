@@ -32,6 +32,7 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -450,6 +451,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play sustain pedal", e);
 		}
+	}
+
+	@Override
+	public void visitEnding(final Ending ending) {
+		// no musical effect
 	}
 
 }

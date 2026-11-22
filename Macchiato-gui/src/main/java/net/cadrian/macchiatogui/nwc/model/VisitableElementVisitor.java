@@ -42,4 +42,6 @@ public interface VisitableElementVisitor {
 
 	void visitSustainPedal(SustainPedal sustainPedal);
 
+	void visitEnding(Ending ending);
+
 }

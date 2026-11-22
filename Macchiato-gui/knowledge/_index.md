@@ -75,6 +75,8 @@ All past and future design investigations live here as individually loadable fil
 - `2026-08-29-key-signature-cancel-naturals-fix.md`
 - `2026-09-02-stale-package-references.md`
 - `2026-11-22-native-mgz-format.md` — `.mgz` zipped-JSON codec/reader/writer implementation
+- `2026-11-22-mgz-load-fixes.md` — `.mgz` reader tolerant of old files / position duplication
+- `2026-11-22-nwctxt-round-trip-articulations-on-stem.md` — import/round-trip of `ArticulationsOnStem`, `Lyric=Never`, `Ending`
 - `2026-11-22-mvc-model-as-source-save-load.md` — MVC model-as-source + `.mgz` load/save wiring
 - `2026-11-22-mvc-incremental-model-sync.md` — incremental model-sync (perf fix over full rebuild)
 - `2026-11-22-first-edit-warmup.md` — first-edit layout/glyph warm-up

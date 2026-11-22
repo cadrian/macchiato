@@ -15,6 +15,9 @@
  */
 package net.cadrian.macchiatogui.nwc.mgz;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
@@ -33,6 +36,7 @@ import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
+import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -169,6 +173,17 @@ public final class MgzElementCodec {
 			result.addProperty("status", sustainPedal.getStatus().name());
 		}
 
+		@Override
+		public void visitEnding(final Ending ending) {
+			result.addProperty("type", "ending");
+			writeCommon(result, ending);
+			final JsonArray endings = new JsonArray();
+			for (final int value : ending.getEndings()) {
+				endings.add(value);
+			}
+			result.add("endings", endings);
+		}
+
 	}
 
 	public static VisibleElement fromJson(final JsonObject obj) {
@@ -185,6 +200,7 @@ public final class MgzElementCodec {
 			case "dynamic" -> readDynamic(obj);
 			case "tempo" -> readTempo(obj);
 			case "sustainPedal" -> readSustainPedal(obj);
+			case "ending" -> readEnding(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -316,7 +332,8 @@ public final class MgzElementCodec {
 	private static void readPositions(final JsonElement positions, final VisibleElement element) {
 		if (positions != null && positions.isJsonArray()) {
 			final JsonArray array = positions.getAsJsonArray();
-			for (int i = 0; i < array.size(); i++) {
+			final int count = Math.min(array.size(), element.getMaxPositionSize());
+			for (int i = 0; i < count; i++) {
 				element.setPosition(i, array.get(i).getAsFloat());
 			}
 		}
@@ -343,6 +360,19 @@ public final class MgzElementCodec {
 		obj.addProperty("tie", element.isTie());
 		obj.addProperty("extraNoteSpace", element.getExtraNoteSpace());
 		obj.addProperty("muted", element.isMuted());
+		obj.addProperty("articulationsOnStem", element.isArticulationsOnStem());
+		obj.addProperty("lyricNever", element.isLyricNever());
+	}
+
+	private static Ending readEnding(final JsonObject obj) {
+		final Ending result = new Ending();
+		readCommon(obj, result);
+		final List<Integer> endings = new ArrayList<>();
+		for (final JsonElement ending : obj.get("endings").getAsJsonArray()) {
+			endings.add(ending.getAsInt());
+		}
+		result.setEndings(endings);
+		return result;
 	}
 
 	private static void readSounding(final JsonObject obj, final SoundingElement element) {
@@ -376,6 +406,12 @@ public final class MgzElementCodec {
 		element.setTie(obj.get("tie").getAsBoolean());
 		element.setExtraNoteSpace(obj.get("extraNoteSpace").getAsFloat());
 		element.setMuted(obj.get("muted").getAsBoolean());
+		if (obj.has("articulationsOnStem")) {
+			element.setArticulationsOnStem(obj.get("articulationsOnStem").getAsBoolean());
+		}
+		if (obj.has("lyricNever")) {
+			element.setLyricNever(obj.get("lyricNever").getAsBoolean());
+		}
 	}
 
 	private static void writeSecondVoice(final JsonObject obj, final Chord chord) {
@@ -459,11 +495,11 @@ public final class MgzElementCodec {
 		return result;
 	}
 
-	static JsonObject duration(final Duration duration) {
-		final JsonObject result = new JsonObject();
+	static JsonElement duration(final Duration duration) {
 		if (duration == null) {
-			return result;
+			return JsonNull.INSTANCE;
 		}
+		final JsonObject result = new JsonObject();
 		result.addProperty("duration", duration.getDuration().name());
 		result.addProperty("dotted", duration.getDotted());
 		result.addProperty("tupletDivisor", duration.getTupletDivisor());
@@ -473,15 +509,19 @@ public final class MgzElementCodec {
 
 	static Duration duration(final JsonElement element) {
 		final Duration result = new Duration();
-		if (element == null || element.isJsonNull()) {
+		if (element == null || element.isJsonNull() || !element.isJsonObject()) {
 			return result;
 		}
 		final JsonObject obj = element.getAsJsonObject();
-		if (obj.get("duration") != null) {
+		if (obj.get("duration") != null && !obj.get("duration").isJsonNull()) {
 			result.setDuration(NoteDuration.valueOf(obj.get("duration").getAsString()));
 		}
-		result.setDotted(obj.get("dotted").getAsInt());
-		result.setTupletDivisor(obj.get("tupletDivisor").getAsInt());
+		if (obj.get("dotted") != null && !obj.get("dotted").isJsonNull()) {
+			result.setDotted(obj.get("dotted").getAsInt());
+		}
+		if (obj.get("tupletDivisor") != null && !obj.get("tupletDivisor").isJsonNull()) {
+			result.setTupletDivisor(obj.get("tupletDivisor").getAsInt());
+		}
 		if (obj.get("tupletPosition") != null && !obj.get("tupletPosition").isJsonNull()) {
 			result.setTupletPosition(TupletPosition.valueOf(obj.get("tupletPosition").getAsString()));
 		}

@@ -38,6 +38,7 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Editor;
+import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Font;
 import net.cadrian.macchiatogui.nwc.model.Fonts;
@@ -540,6 +541,9 @@ public class NwcModelBuilder {
 		case "DynamicVariance":
 			parseDynamicVariance(staff, element);
 			break;
+		case "Ending":
+			parseEnding(staff, element);
+			break;
 		case "Instrument":
 			parseInstrument(staff, element);
 			break;
@@ -861,6 +865,15 @@ public class NwcModelBuilder {
 						case "XNoteSpace":
 							soundingElement.setExtraNoteSpace(getFloat(property.getValue()));
 							break;
+						case "Lyric":
+							final String lyric = getSpecial(property.getValue());
+							switch (lyric) {
+							case "Always" -> soundingElement.setLyricNever(false);
+							case "Never" -> soundingElement.setLyricNever(true);
+							default -> throw new ParserException(
+									property.getStartPosition().error(ERROR_INVALID_VALUE + ": " + lyric));
+							}
+							break;
 						default:
 							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
 						}
@@ -871,6 +884,9 @@ public class NwcModelBuilder {
 							break;
 						case "Muted":
 							soundingElement.setMuted(true);
+							break;
+						case "ArticulationsOnStem":
+							soundingElement.setArticulationsOnStem(true);
 							break;
 						default:
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -1029,6 +1045,16 @@ public class NwcModelBuilder {
 	private void parseUser(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
+	}
+
+	private void parseEnding(final Staff staff, final NwcTextElement element) {
+		final Ending ending = new Ending();
+		final NwcTextValue endings = element.getValue("Endings");
+		if (endings != null) {
+			ending.setEndings(getIntegers(endings));
+		}
+		parseVisibility(ending, element, false);
+		staff.addElement(ending);
 	}
 
 	private Duration parseDuration(final NwcTextElement element, final SoundingElement soundingElement,

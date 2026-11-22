@@ -47,6 +47,7 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -685,6 +686,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    SustainPedal: {}", sustainPedal);
 		staffEditor.addElement(new SustainPedalElement(time, context, sustainPedal));
 		bar = false;
+	}
+
+	@Override
+	public void visitEnding(final Ending ending) {
+		LOGGER.debug("    Ending: {}", ending);
 	}
 
 }
