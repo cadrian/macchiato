@@ -68,6 +68,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-09-01-clefkey-lookup-cache.md`
 - `2026-10-31-scrolling-paint-performance.md`
 - `2026-10-31-cursor-contrast-and-interactive-painting.md`
+- `2026-11-23-scroll-blit-scrolling.md` — robust blit scrolling (reminder overlay moved out of the blitted buffer; BACKINGSTORE scroll mode)
 
 ### Model & Parsing
 - `2026-07-11-chords-not-beaming-correctly-root-cause-parser-never-read-their-opts.md`

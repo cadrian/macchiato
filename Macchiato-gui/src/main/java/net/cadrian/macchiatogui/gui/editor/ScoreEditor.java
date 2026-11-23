@@ -858,27 +858,36 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 		}
 
-		final Rectangle visible = getVisibleRect();
-		if (visible != null) {
-			layered = false;
-			for (final StaffEditor staff : staves) {
-				final double sY = staff.getY();
-				final int sH = staff.getHeight();
-				if (!layered && (clip == null || sY < clip.y + clip.height && sY + sH > clip.y)) {
-					try {
-						staff.drawReminderOverlay(g2, visible.x, zoom);
-					} catch (final RuntimeException e) {
-						LOGGER.error("error drawing score", e);
-					}
-				}
-				layered = staff.isLayeredWithNext();
-			}
-		}
-
 		// TODO if clip...
 		cursor.draw(g2, zoom);
 
 		g2.dispose();
+	}
+
+	/**
+	 * Paints the sticky clef/key reminder overlay on top of the score. Called by
+	 * the enclosing viewport after the content is painted, so the overlay stays
+	 * viewport-fixed and is never part of the blitted backing store.
+	 */
+	void paintReminderOverlay(final Graphics2D g2) {
+		final Rectangle visible = getVisibleRect();
+		if (visible == null) {
+			return;
+		}
+		final Rectangle clip = g2.getClipBounds();
+		boolean layered = false;
+		for (final StaffEditor staff : staves) {
+			final double sY = staff.getY();
+			final int sH = staff.getHeight();
+			if (!layered && (clip == null || sY < clip.y + clip.height && sY + sH > clip.y)) {
+				try {
+					staff.drawReminderOverlay(g2, visible.x, zoom);
+				} catch (final RuntimeException e) {
+					LOGGER.error("error drawing score", e);
+				}
+			}
+			layered = staff.isLayeredWithNext();
+		}
 	}
 
 	// -- Staff groupings (brace, bracket, connected bars) --

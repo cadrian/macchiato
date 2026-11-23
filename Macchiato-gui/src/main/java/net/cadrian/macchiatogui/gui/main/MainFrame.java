@@ -82,6 +82,7 @@ import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
 import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
+import net.cadrian.macchiatogui.gui.editor.ScoreReminderViewport;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
@@ -467,8 +468,10 @@ public class MainFrame extends JFrame {
 
 		final JPanel noteEditorPanel = new JPanel();
 		noteEditorPanel.setLayout(new BorderLayout());
-		final JScrollPane noteEditorScroll = new JScrollPane(result);
-		noteEditorScroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+		final JScrollPane noteEditorScroll = new JScrollPane();
+		noteEditorScroll.setViewport(new ScoreReminderViewport());
+		noteEditorScroll.getViewport().setScrollMode(JViewport.BACKINGSTORE_SCROLL_MODE);
+		noteEditorScroll.setViewportView(result);
 		noteEditorScroll.setColumnHeaderView(result.getBarsHeader());
 		noteEditorScroll.setRowHeaderView(result.getStavesHeader());
 		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
