@@ -98,9 +98,23 @@ wrong keys for staccato/accent (`S`/`A` instead of `,`/`!`).
 - Added `TestScoreEditorEditing.slurArmedWhileActiveDrawsArcBetweenEnteredNotes`
   covering the `; Enter Enter` sequence.
 
+# Follow-up (same day): chord-member entry + partial ties
+
+- `ScoreEditor.enterChord()` now reads the toolbar slur/tie arm.
+- New `EditAddArticulatedChordNote` handles armed chord-member entry:
+  - tie arm sets the per-notehead tie of the newly added member (`replaceTie`),
+    leaving the other chord members untied;
+  - slur arm sets the chord-level slur (slurs are whole-chord in nwctxt).
+- Selection tie edits now use per-notehead state (`setAllTies` / `hasAnyTie` /
+  `isFullyTied`) and snapshot the full per-notehead tie state for undo, so a
+  partially-tied selected chord UNSETS instead of tying every member.
+- Armed chord-member addition on a lone `Note` now converts the model note to
+  a chord (`new Chord(note)`) and restores the original `Note` on undo.
+- `mvn -pl Macchiato-gui -am test` → `Tests run: 250, Failures: 0, Errors: 0`.
+
 # Wrap-up (same day)
 
 Slur/tie editing is complete. Selection consistency and non-preserve-width
 anchor rendering, which came up while testing the toolbar, are tracked in
 `2026-11-23-selection-consistency-shift-left-right.md` and
-`2026-11-23-non-wide-anchor-elements.md`. Final suite: `Tests run: 247`.
+`2026-11-23-non-wide-anchor-elements.md`. Final suite: `Tests run: 250`.

@@ -22,6 +22,7 @@ import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
 /**
@@ -29,19 +30,21 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
  *
  * <p>The view tree is rebuilt after each mutation so the
  * {@code NoteEditorBuider} relinks the slur/tie arcs from the updated model
- * flags. The selection is restored by view index (flag changes do not move
- * elements), avoiding the position-based preservation used by {@code rebuild()}
- * which runs before the rebuilt layout has recomputed element positions.</p>
+ * flags. For ties, every notehead (including chord members) is affected, and
+ * the full per-notehead state is snapshotted so partial ties survive undo.</p>
  */
 class EditSlurTie extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = -8738867426929425189L;
 
+	private record State(boolean slur, boolean[] primaryTies, boolean[] secondaryTies) {
+	}
+
 	private final ScoreEditor editor;
 	private final List<SoundingElement> elements;
 	private final boolean slur;
 	private final boolean newValue;
-	private final List<Boolean> oldValues = new ArrayList<>();
+	private final List<State> oldStates = new ArrayList<>();
 	private final int staffIndex;
 	private int selectionFrom;
 	private int selectionTo;
@@ -61,7 +64,7 @@ class EditSlurTie extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		for (int i = 0; i < elements.size(); i++) {
-			set(elements.get(i), oldValues.get(i));
+			restore(elements.get(i), oldStates.get(i));
 		}
 		editor.rebuild();
 		restoreSelection();
@@ -74,10 +77,10 @@ class EditSlurTie extends AbstractUndoableEdit {
 	}
 
 	void execute() {
-		oldValues.clear();
+		oldStates.clear();
 		for (final SoundingElement element : elements) {
-			oldValues.add(get(element));
-			set(element, newValue);
+			oldStates.add(capture(element));
+			apply(element, newValue);
 		}
 		editor.rebuild();
 		restoreSelection();
@@ -93,15 +96,40 @@ class EditSlurTie extends AbstractUndoableEdit {
 		}
 	}
 
-	private boolean get(final SoundingElement element) {
-		return slur ? element.isSlur() : element.isTie();
+	private State capture(final SoundingElement element) {
+		final boolean[] primaryTies = new boolean[element.getPositionCount()];
+		for (int i = 0; i < primaryTies.length; i++) {
+			primaryTies[i] = element.isTie(i);
+		}
+		final boolean[] secondaryTies;
+		if (element instanceof final Chord chord) {
+			secondaryTies = new boolean[chord.getPosition2Count()];
+			for (int i = 0; i < secondaryTies.length; i++) {
+				secondaryTies[i] = chord.isTie2(i);
+			}
+		} else {
+			secondaryTies = null;
+		}
+		return new State(element.isSlur(), primaryTies, secondaryTies);
 	}
 
-	private void set(final SoundingElement element, final boolean value) {
+	private void restore(final SoundingElement element, final State state) {
+		element.setSlur(state.slur());
+		for (int i = 0; i < state.primaryTies().length; i++) {
+			element.replaceTie(i, state.primaryTies()[i]);
+		}
+		if (state.secondaryTies() != null && element instanceof final Chord chord) {
+			for (int i = 0; i < state.secondaryTies().length; i++) {
+				chord.replaceTie2(i, state.secondaryTies()[i]);
+			}
+		}
+	}
+
+	private void apply(final SoundingElement element, final boolean value) {
 		if (slur) {
 			element.setSlur(value);
 		} else {
-			element.setTie(value);
+			element.setAllTies(value);
 		}
 	}
 

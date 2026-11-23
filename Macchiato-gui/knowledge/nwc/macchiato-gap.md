@@ -41,8 +41,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Stem direction (up/down/auto) | ✅ | 🟡 | Rendering rule matched; stem up/down edit actions still stubs |
 | Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
 | Split-stem chords | ✅ | ❌ | Not implemented |
-| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, 2026-11-23). Chord-member entry is not armed yet. |
-| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, 2026-11-23). Chord-member entry is not armed yet. |
+| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |
+| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
 | Beam groups | ✅ | 🟡 | Rendering complete; beam edit (`Ctrl+B`) still a stub. |
 | Tuplets | ✅ | 🟡 | Parsed and rendered; extreme cases may need tuning |
 | Multi-measure rests | ✅ | 🟡 | Parsed and rendered; insert/edit still a stub |

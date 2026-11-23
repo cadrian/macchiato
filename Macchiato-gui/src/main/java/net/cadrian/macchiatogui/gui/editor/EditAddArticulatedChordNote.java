@@ -1,0 +1,123 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.editor;
+
+import javax.swing.undo.AbstractUndoableEdit;
+import javax.swing.undo.CannotRedoException;
+import javax.swing.undo.CannotUndoException;
+
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
+/**
+ * Adds a notehead to a chord while the slur/tie entry-mode arm is active.
+ *
+ * <p>Because the slur/tie arcs are relinked from the model by
+ * {@link NoteEditorBuider}, this edit mutates the model and rebuilds the view
+ * tree, like {@link EditAddArticulatedNote}. The tie arm applies only to the
+ * newly added notehead; the slur arm is chord-level and slurs the whole
+ * chord.</p>
+ */
+class EditAddArticulatedChordNote extends AbstractUndoableEdit {
+
+	private static final long serialVersionUID = 549710143029430964L;
+
+	private final ScoreEditor editor;
+	private final Cursor cursor;
+	private final double zoom;
+	private final Staff modelStaff;
+	private final int modelIndex;
+	private final Chord modelChord;
+	private final VisibleElement originalModelElement;
+	private final int pos;
+	private final Accidental accidental;
+	private final boolean slur;
+	private final boolean tie;
+	private final int staffIndex;
+	private final double successorPosition;
+
+	private boolean oldSlur;
+	private int modelNoteIndex;
+
+	EditAddArticulatedChordNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor, final double zoom,
+			final Staff modelStaff, final int modelIndex, final VisibleElement modelElement, final int pos,
+			final Accidental accidental, final boolean slur, final boolean tie, final MusicalElement successor) {
+		this.editor = editor;
+		this.cursor = cursor;
+		this.zoom = zoom;
+		this.modelStaff = modelStaff;
+		this.modelIndex = modelIndex;
+		this.pos = pos;
+		this.accidental = accidental;
+		this.slur = slur;
+		this.tie = tie;
+		staffIndex = editor.getStaves().indexOf(staff);
+		successorPosition = successor != null ? successor.getPosition() : -1;
+
+		if (modelElement instanceof final Chord chord) {
+			modelChord = chord;
+			originalModelElement = null;
+		} else {
+			final Note note = (Note) modelElement;
+			modelChord = new Chord(note);
+			originalModelElement = note;
+		}
+	}
+
+	@Override
+	public void undo() throws CannotUndoException {
+		super.undo();
+		modelChord.removeFirstNote(modelNoteIndex);
+		modelChord.setSlur(oldSlur);
+		if (originalModelElement != null) {
+			modelStaff.removeElement(modelIndex);
+			modelStaff.insertElement(modelIndex, originalModelElement);
+		}
+		editor.rebuild(this::repositionAfterUndo);
+	}
+
+	@Override
+	public void redo() throws CannotRedoException {
+		super.redo();
+		execute();
+	}
+
+	void execute() {
+		if (originalModelElement != null) {
+			modelStaff.removeElement(modelIndex);
+			modelStaff.insertElement(modelIndex, modelChord);
+		}
+		oldSlur = modelChord.isSlur();
+		modelNoteIndex = modelChord.getPositionCount();
+		modelChord.addFirstNote((float) pos, accidental);
+		modelChord.replaceTie(modelNoteIndex, tie);
+		if (slur) {
+			modelChord.setSlur(true);
+		}
+		editor.rebuild(this::repositionAfterUndo);
+	}
+
+	private void repositionAfterUndo() {
+		if (successorPosition < 0 || staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
+			return;
+		}
+		cursor.setPosition(editor.getStaves().get(staffIndex), successorPosition, zoom);
+	}
+
+}

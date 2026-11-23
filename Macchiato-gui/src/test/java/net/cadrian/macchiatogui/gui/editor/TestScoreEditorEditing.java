@@ -26,6 +26,7 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
@@ -131,6 +132,26 @@ public class TestScoreEditorEditing {
 	}
 
 	@Test
+	public void partialChordTieSelectionActionUnsets() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0^,1\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 2); // the chord, skipping bar 0 and clef 1
+
+			final Chord chord = (Chord) editor.getScore().getStaff(0).getElement(1);
+			Assert.assertTrue(chord.isTie(0));
+			Assert.assertFalse(chord.isTie(1));
+			Assert.assertFalse(editor.isTieOnSelection());
+
+			Assert.assertNotNull(editor.toggleTieOnSelection());
+			Assert.assertFalse(chord.isTie(0));
+			Assert.assertFalse(chord.isTie(1));
+		});
+	}
+
+	@Test
 	public void tieSelectionTogglesNotesOffAndOn() throws Exception {
 		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
@@ -142,13 +163,13 @@ public class TestScoreEditorEditing {
 
 			Assert.assertNotNull(editor.toggleTieOnSelection());
 			for (int i = 1; i <= 3; i++) {
-				Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i)).isTie());
+				Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i)).isTie(0));
 			}
 			Assert.assertTrue(editor.isTieOnSelection());
 
 			Assert.assertNotNull(editor.toggleTieOnSelection());
 			for (int i = 1; i <= 3; i++) {
-				Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(i)).isTie());
+				Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(i)).isTie(0));
 			}
 			Assert.assertFalse(editor.isTieOnSelection());
 		});

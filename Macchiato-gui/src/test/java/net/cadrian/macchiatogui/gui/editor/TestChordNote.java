@@ -12,6 +12,7 @@ import org.junit.Test;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -37,6 +38,54 @@ public class TestChordNote {
 			final PositionedMusicalElement chord = (PositionedMusicalElement) staff.getElement(2);
 			Assert.assertEquals(3, chord.getNoteHeads().size());
 			Assert.assertTrue(chord.hasNoteHeadAt(2));
+		});
+	}
+
+	@Test
+	public void addNoteheadWithTieArmTiesOnlyThatMember() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			// [startBar, clef, chord(0,1), note(0), closingbar]
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, scoreEditor.getZoom(), false, true);
+			Assert.assertNotNull(edit);
+
+			final Chord chord = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertTrue(chord.isTie(2));
+			Assert.assertFalse(chord.isTie(0));
+			Assert.assertFalse(chord.isTie(1));
+			Assert.assertFalse(chord.isTie());
+		});
+	}
+
+	@Test
+	public void addNoteheadWithSlurArmToSingleNoteConvertsToChord() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			// [startBar, clef, note(0), closingbar] — cursor left of the closing bar
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, scoreEditor.getZoom(), true, false);
+			Assert.assertNotNull(edit);
+
+			final Chord chord = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertTrue(chord.isSlur());
+			Assert.assertEquals(2, chord.getPositionCount());
+
+			final StaffEditor rebuilt = scoreEditor.getStaves().get(0);
+			Assert.assertEquals(2, ((PositionedMusicalElement) rebuilt.getElement(2)).getNoteHeads().size());
 		});
 	}
 

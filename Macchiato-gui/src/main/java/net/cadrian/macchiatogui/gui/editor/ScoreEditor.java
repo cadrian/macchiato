@@ -341,7 +341,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (elements.isEmpty()) {
 			return false;
 		}
-		return elements.stream().allMatch(slur ? SoundingElement::isSlur : SoundingElement::isTie);
+		return elements.stream().allMatch(slur ? SoundingElement::isSlur : SoundingElement::isFullyTied);
 	}
 
 	public UndoableEdit toggleSlurOnSelection() {
@@ -365,8 +365,13 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (elements.isEmpty()) {
 			return null;
 		}
-		final boolean allSet = elements.stream().allMatch(slur ? SoundingElement::isSlur : SoundingElement::isTie);
-		final EditSlurTie edit = new EditSlurTie(this, staff, elements, slur, !allSet);
+		final boolean newValue;
+		if (slur) {
+			newValue = !elements.stream().allMatch(SoundingElement::isSlur);
+		} else {
+			newValue = !elements.stream().anyMatch(SoundingElement::hasAnyTie);
+		}
+		final EditSlurTie edit = new EditSlurTie(this, staff, elements, slur, newValue);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -420,7 +425,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor staff = staves.get(focusedStaff);
 		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
 				: Accidental.NATURAL;
-		final UndoableEdit edit = staff.enterChord(cursor, accidental, zoom);
+		final boolean slur = context.getToolBarActions().isSlur();
+		final boolean tie = context.getToolBarActions().isTie();
+		final UndoableEdit edit = staff.enterChord(cursor, accidental, zoom, slur, tie);
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);

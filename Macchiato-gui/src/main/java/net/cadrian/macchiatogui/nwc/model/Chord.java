@@ -29,6 +29,38 @@ public class Chord extends SoundingElement {
 	public Chord() {
 	}
 
+	/**
+	 * Builds a chord from a single note, preserving every note property that a
+	 * chord shares. Used when an edit turns a lone note into a two-note chord.
+	 */
+	public Chord(final Note note) {
+		copy(note); // visibility, color, positions
+		setDuration(note.getDuration());
+		for (final Articulation articulation : note.getArticulations()) {
+			addArticulation(articulation);
+		}
+		setStemDirection(note.getStemDirection());
+		setBeamPosition(note.getBeamPosition());
+		if (note.getStemLength() != null) {
+			setStemLength(note.getStemLength());
+		}
+		setSlurDirection(note.getSlurDirection());
+		setTieDirection(note.getTieDirection());
+		setSlur(note.isSlur());
+		setTie(note.isTie());
+		setExtraNoteSpace(note.getExtraNoteSpace());
+		setMuted(note.isMuted());
+		setArticulationsOnStem(note.isArticulationsOnStem());
+		setLyricNever(note.isLyricNever());
+
+		final int n = note.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			setTie(i, note.isTie(i));
+			setAccidental(i, note.getAccidental(i));
+			setCourtesyAccidental(i, note.isCourtesyAccidental(i));
+		}
+	}
+
 	@Override
 	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitChord(this);
@@ -103,6 +135,17 @@ public class Chord extends SoundingElement {
 
 	public void setTie2(final int index, final boolean tie) {
 		ties2.add(index, tie);
+	}
+
+	/**
+	 * Replaces the tie flag at an existing second-stem note position without
+	 * inserting.
+	 */
+	public void replaceTie2(final int index, final boolean tie) {
+		while (ties2.size() <= index) {
+			ties2.add(false);
+		}
+		ties2.set(index, tie);
 	}
 
 	public Accidental getAccidental2(final int index) {

@@ -78,6 +78,69 @@ public abstract class SoundingElement extends VisibleElement {
 		ties.add(index, tie);
 	}
 
+	/**
+	 * Replaces the tie flag at an existing note position without inserting
+	 * (unlike {@link #setTie(int, boolean)}, which is an insert helper).
+	 */
+	public void replaceTie(final int index, final boolean tie) {
+		while (ties.size() <= index) {
+			ties.add(false);
+		}
+		ties.set(index, tie);
+	}
+
+	public boolean hasAnyTie() {
+		final int n = ties.size();
+		for (int i = 0; i < n; i++) {
+			if (ties.get(i)) {
+				return true;
+			}
+		}
+		if (this instanceof final Chord chord) {
+			final int n2 = chord.getTies2Count();
+			for (int i = 0; i < n2; i++) {
+				if (chord.isTie2(i)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public boolean isFullyTied() {
+		final int n = getPositionCount();
+		if (n == 0) {
+			return false;
+		}
+		for (int i = 0; i < n; i++) {
+			if (!isTie(i)) {
+				return false;
+			}
+		}
+		if (this instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				if (!chord.isTie2(i)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	public void setAllTies(final boolean tie) {
+		final int n = getPositionCount();
+		for (int i = 0; i < n; i++) {
+			replaceTie(i, tie);
+		}
+		if (this instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				chord.replaceTie2(i, tie);
+			}
+		}
+	}
+
 	public Accidental getAccidental(final int index) {
 		return index < accidentals.size() ? accidentals.get(index) : null;
 	}

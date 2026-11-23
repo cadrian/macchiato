@@ -48,10 +48,13 @@ import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class StaffEditor {
 
@@ -865,10 +868,30 @@ public class StaffEditor {
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom) {
+		return enterChord(cursor, accidental, zoom, false, false);
+	}
+
+	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom, final boolean slur,
+			final boolean tie) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
+		}
+		if (slur || tie) {
+			final int viewIndex = indexOf(ctx.chord);
+			final int modelIndex = viewIndex - 1;
+			if (modelStaff == null || modelIndex < 0 || modelIndex >= modelStaff.getElementsCount()) {
+				return null;
+			}
+			final VisibleElement modelElement = modelStaff.getElement(modelIndex);
+			if (!(modelElement instanceof Note) && !(modelElement instanceof Chord)) {
+				return null;
+			}
+			final EditAddArticulatedChordNote result = new EditAddArticulatedChordNote(scoreEditor, this, cursor, zoom,
+					modelStaff, modelIndex, modelElement, cursor.getPos(), accidental, slur, tie, ctx.successor);
+			result.execute();
+			return result;
 		}
 		final NoteHeadItem existing = ctx.chord.getNoteHeads().get(0);
 		final NoteHeadItem noteHead = new NoteHeadItem(context, cursor.getPos(), copyDuration(ctx.chord), accidental,
