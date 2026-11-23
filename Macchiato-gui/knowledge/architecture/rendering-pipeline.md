@@ -1,6 +1,12 @@
-## Beam Rendering Architecture
+---
+type: Architecture
+title: "Macchiato-gui — Rendering Pipeline"
+description: "In NoteEditorBuider.analyzeBeamGroups():"
+---
 
-### Beam Group Detection
+# Beam Rendering Architecture
+
+## Beam Group Detection
 
 In `NoteEditorBuider.analyzeBeamGroups()`:
 - Scans staff elements for BeamPosition (FIRST, MIDDLE, END)
@@ -8,7 +14,7 @@ In `NoteEditorBuider.analyzeBeamGroups()`:
 - Resolves stem direction per group (furthest note from middle line wins)
 - Detects malformed groups (no END marker)
 
-### Beam Drawing
+## Beam Drawing
 
 In `PositionedMusicalElement.drawBeams()`:
 - Primary beam: connects all notes in beam group
@@ -16,7 +22,7 @@ In `PositionedMusicalElement.drawBeams()`:
 - Beam slope: Calculated and capped for extreme intervals
 - Beam positions: Adjusted via `straightenBeamPositions()`
 
-### Key Fixes Applied
+## Key Fixes Applied
 
 1. **Secondary Beam Overshoot**: Used last qualifying note, not disqualifying note
 2. **Stem Direction Unification**: One direction per beam group

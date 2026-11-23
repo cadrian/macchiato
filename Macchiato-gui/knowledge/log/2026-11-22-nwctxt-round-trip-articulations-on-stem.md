@@ -1,15 +1,20 @@
-# NWC import round-trip: ArticulationsOnStem / Lyric / Ending
+---
+type: Log
+title: "NWC import round-trip: ArticulationsOnStem / Lyric / Ending"
+description: "Status: DONE — 2026-11-22"
+---
+
 
 **Status: DONE — 2026-11-22**
 
-## Problem
+# Problem
 
 `test/Symphoman-0.nwctxt` (genuine NWC output) failed to import with
 `**** Invalid value` at the first chord carrying
 `Opts:...ArticulationsOnStem`. Two more importer gaps would have failed
 next.
 
-## What was missing
+# What was missing
 
 1. `ArticulationsOnStem` — a bare (valueless) chord/note option in `Opts`.
    `parseNoteOptions` only knew the bare flags `Beam` and `Muted`; everything
@@ -19,7 +24,7 @@ next.
 3. `Ending` — the NWC "Special Ending" staff element (`|Ending|Endings:n`) had
    no parser case (would throw `Unexpected element: Ending`) and no model.
 
-## Changes
+# Changes
 
 - `SoundingElement` gains `articulationsOnStem` and `lyricNever` flags.
 - `parseNoteOptions` handles `ArticulationsOnStem` (bare) and
@@ -31,7 +36,7 @@ next.
 - `.mgz` round-trip persists both new sounding flags (tolerant of old files)
   and the `Ending` element.
 
-## Verification
+# Verification
 
 - Import harness (`TestNwcModelBuilder`) on `test/Symphoman-0.nwctxt`:
   `Title: Symphoman`, 3 staves parsed, no exception.
@@ -40,7 +45,7 @@ next.
 - `mvn -pl Macchiato-gui test -Dtest=TestMgzScore,TestNwcTextParser,TestArticulationParsing,TestSlurTieParsing`
   → `Tests run: 11, Failures: 0, Errors: 0`.
 
-## Left for later (not part of this fix)
+# Left for later (not part of this fix)
 
 - `Ending`, `ArticulationsOnStem`, `Lyric=Never` are stored/round-tripped but
   not rendered or editable.

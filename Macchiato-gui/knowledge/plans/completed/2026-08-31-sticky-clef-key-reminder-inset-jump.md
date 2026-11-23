@@ -1,4 +1,9 @@
-# Sticky clef/key reminder + 2/3 jump inset
+---
+type: Plan
+title: "Sticky clef/key reminder + 2/3 jump inset"
+description: "Status: READY for implementation — decisions locked 2026-08-31."
+---
+
 
 **Status: READY for implementation** — decisions locked 2026-08-31.
 
@@ -8,24 +13,24 @@ Implementation agent: after tests pass, append a dated `design.md` section (proj
 
 ---
 
-## 1. Context
+# 1. Context
 
-### Goal
+## Goal
 
 When the score is scrolled right, keep the **in-force clef and key signature** visible at the left of the viewport, **semi-transparent** (MuseScore-style courtesy, but better: playing notes must not sit under it). The play auto-scroll **2/3 rule** must use viewport width **minus that strip**.
 
 From `notes.org`: “Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes).”
 
-### Confirmed scope (this story)
+## Confirmed scope (this story)
 
 - **In:** clef + key reminder overlay; clip music out of the strip; 2/3 jump inset by strip width.
 - **Out:** time signature (user 2026-08-31: clef + key only). Courtesy barline after the strip. Fade gradient. Print. Animated follow.
 
-### Why now
+## Why now
 
 Play jump (`PlayHighlight.inJumpZone` / `advancedViewX`) is `viewX + (visible.width * 2) / 3`. After a jump the trigger note lands at screen x ≈ 0. A left overlay would cover it — the MuseScore failure mode `notes.org` rejects.
 
-### Current code (facts)
+## Current code (facts)
 
 - Paint: `ScoreEditor.paintComponent` fills clip → all staff backgrounds → header → each `StaffEditor.drawContent` (staff lines, then elements, clip-culled). No `AlphaComposite`. Overlay does not exist.
 - Clef/key live **in** the staff element list (`NoteEditorBuider.visitClef` / `visitKeySignature`), not in `StaffHeader` (bar ticks/numbers only).
@@ -36,7 +41,7 @@ Play jump (`PlayHighlight.inJumpZone` / `advancedViewX`) is `viewX + (visible.wi
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -56,7 +61,7 @@ Play jump (`PlayHighlight.inJumpZone` / `advancedViewX`) is `viewX + (visible.wi
 | No scroll listener | Overlay reads `getVisibleRect()` during `paintComponent` / `flushPlaying` | `JScrollPane` already repaints on scroll. Jump uses `setViewPosition` which exposes a new left band. |
 | Dirty-rect | Unchanged. Overlay is at `viewX`; play dirty rects are note spans in the playable area. After a jump, viewport paint redraws the strip | Don’t union the strip into every play dirty rect. |
 
-### Descope (explicit)
+## Descope (explicit)
 
 - Time signature reminder.
 - Courtesy barline after the strip.
@@ -64,7 +69,7 @@ Play jump (`PlayHighlight.inJumpZone` / `advancedViewX`) is `viewX + (visible.wi
 - Caching overlay `ClefElement` instances across frames (construct/draw helpers are enough).
 - `ARCHITECTURE.md` rewrite — `design.md` after implement is enough.
 
-### Alternatives rejected
+## Alternatives rejected
 
 - Overlay **on top of notes** + only 2/3 inset: manual scroll still tucks notes under the strip.
 - Notes **on top of** overlay: playing noteheads would punch holes in the courtesy (noisy).
@@ -74,9 +79,9 @@ Play jump (`PlayHighlight.inJumpZone` / `advancedViewX`) is `viewX + (visible.wi
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
-### Data flow — paint
+## Data flow — paint
 
 ```
 ScoreEditor.paintComponent
@@ -108,7 +113,7 @@ if (drawOverlay):
 
 `ey` stays the existing staff-line anchor.
 
-### Data flow — play jump
+## Data flow — play jump
 
 ```
 flushPlaying
@@ -120,7 +125,7 @@ flushPlaying
   repaint(dirty)
 ```
 
-### Current-clef/key lookup (per staff)
+## Current-clef/key lookup (per staff)
 
 Walk `elements` in order (already left-to-right). Keep last `ClefElement` / `KeySignatureElement` with `getPosition() <= viewX - staff.getX()` (staff-local). Missing clef or empty key → that part contributes 0 width.
 
@@ -138,7 +143,7 @@ Geometry stays in `PlayHighlight` (still no Graphics2D):
 
 Old 2-arg overloads **go away** — every caller passes `reminderW` (0 in tests that mean “no strip”).
 
-### Clef/key draw helpers
+## Clef/key draw helpers
 
 - `ClefElement.drawReminder(g2, x, y, zoom)` — full-size glyphs from `getClef()` (same type/octave as `small=false` constructor), same `pos`/ottava rules as `draw`.
 - `ClefElement.getFullSizeWidth(zoom)` — `EditorUtils.getWidth` of those glyphs.
@@ -147,13 +152,13 @@ Old 2-arg overloads **go away** — every caller passes `reminderW` (0 in tests 
 
 Do **not** mutate `signatureGlyphs` / `small` on the in-score instances.
 
-### Unchanged
+## Unchanged
 
 Layout (`ScoreLayout`, solvers, `TimeSlice`), `NoteEditorBuider` element list, `StaffHeader`, player threading, dirty-rect policy, `PlayHighlight` clip-cull helpers.
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -178,7 +183,7 @@ Layout (`ScoreLayout`, solvers, `TimeSlice`), `NoteEditorBuider` element list, `
 
 If a `drawContent` test exists (none today), update the signature.
 
-### Optional width helper (keep PlayHighlight Swing-free)
+## Optional width helper (keep PlayHighlight Swing-free)
 
 ```java
 // PlayHighlight
@@ -196,7 +201,7 @@ static int playableWidth(int visibleW, int reminderW) {
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, match existing style, `import` over FQCN, KISS/YAGNI.
 - No layout / solver / model changes. Overlay is not a `MusicalEvent`.
@@ -212,11 +217,11 @@ static int playableWidth(int visibleW, int reminderW) {
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 Measurable goal: scrolled score shows a 0.55-alpha full-size in-force clef+key in a left strip; music is not painted in that strip; play jump uses `width - reminderW`.
 
-### Happy path
+## Happy path
 
 **GIVEN** viewport `visible.x > 0`, staff has treble + 2 sharps in force  
 **WHEN** `paintComponent`  
@@ -233,28 +238,28 @@ Test: `TestPlayHighlight.jumpUsesPlayableTwoThirds`
 **THEN** trigger note screen x = 220-160 = 60 = `reminderW` (not under strip)  
 Test: `TestPlayHighlight.jumpLandsAtReminderEdge`
 
-### Overlay hidden at origin
+## Overlay hidden at origin
 
 **GIVEN** `visible.x == 0`  
 **WHEN** paint  
 **THEN** no overlay; music unclipped; 2/3 still uses `reminderW` of the in-force start clef+key  
 Tests: `TestStaffReminder.noReminderAtOrigin`; `TestPlayHighlight.insetAppliesEvenAtOrigin`
 
-### Current pair updates after a change
+## Current pair updates after a change
 
 **GIVEN** bass clef at x=500, viewX=600  
 **WHEN** width/current lookup  
 **THEN** reminder uses bass, not the opening treble  
 Test: `TestStaffReminder.currentClefIsLastAtOrBeforeViewX`
 
-### Key without cancel naturals
+## Key without cancel naturals
 
 **GIVEN** previous G maj (1 sharp) → C maj (naturals in-score)  
 **WHEN** reminder for C maj  
 **THEN** reminder width 0 for key (no accidentals, no natural)  
 Test: `TestStaffReminder.cMajorReminderKeyWidthIsZero` (or reuse `computeSignatureGlyphs` via `getReminderWidth`)
 
-### No jump under strip / tiny viewport
+## No jump under strip / tiny viewport
 
 **GIVEN** start in left two-thirds of **playable**  
 **THEN** `shouldJump` false  
@@ -264,13 +269,13 @@ Test: `TestPlayHighlight.noJumpWhenStartInLeftPlayableTwoThirds`
 **THEN** `inJumpZone` false  
 Test: `TestPlayHighlight.noJumpWhenPlayableWidthZero`
 
-### Layer / clip regression
+## Layer / clip regression
 
 **GIVEN** existing cull tests  
 **THEN** still pass (helpers unchanged)  
 Tests: existing `TestStaffClipCulling`, `TestPlayHighlight` non-jump cases with `reminderW=0`
 
-### Failure / edge
+## Failure / edge
 
 **GIVEN** staff with no clef yet  
 **THEN** strip = inset + key (or inset only); no NPE  
@@ -282,7 +287,7 @@ Test: existing null guards + `reminderW` arg ignored
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **Unit (no font, no Swing paint):** `PlayHighlight` jump inset — this is the measurable play contract. Keep `TestPlayHighlight` as the home for jump/viewport geometry (do **not** split to a new class).
 - **Unit (geometry + width formula):** `TestStaffReminder` for `reminderStripWidth`, `shouldDrawReminder(viewX)`, last-at-or-before index. Fake clef/key widths as doubles — do not boot Bravura in this class if the formula is in `PlayHighlight`.
@@ -294,13 +299,13 @@ Test: existing null guards + `reminderW` arg ignored
 
 ---
 
-## 8. Open questions
+# 8. Open questions
 
 none
 
 ---
 
-## Implementation order (for the dev agent)
+# Implementation order (for the dev agent)
 
 1. `PlayHighlight` signature change + `reminderStripWidth` / `playableWidth`; fix `TestPlayHighlight`; add inset tests.
 2. `ClefElement` / `KeySignatureElement` reminder draw + width.

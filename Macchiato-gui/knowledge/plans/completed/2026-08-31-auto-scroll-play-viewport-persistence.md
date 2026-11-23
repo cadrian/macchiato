@@ -1,8 +1,13 @@
-# Auto-scroll on play + keep viewport on F11 / layering
+---
+type: Plan
+title: "Auto-scroll on play + keep viewport on F11 / layering"
+description: "Status: READY for implementation — decisions locked 2026-08-31."
+---
+
 
 **Status: READY for implementation** — decisions locked 2026-08-31.
 
-## 1. Context
+# 1. Context
 
 Previous story (2026-08-31 dirty-rect + clip) froze auto-scroll as a TODO on `ScoreEditor.flushPlaying` (after highlight apply, before dirty `repaint`). Playback coalesces MIDI times on the EDT and dirty-repaints flipped notes. It does **not** move the `JScrollPane` viewport, so long scores play off-screen.
 
@@ -14,9 +19,9 @@ Same relayout path: toolbar “Allow Layering in Edit Mode”.
 
 **Do not implement until this plan is confirmed.** Project rule: design first, explicit confirmation, then implement. Implementation agent: after tests pass, append a dated `design.md` section (project AGENTS.md) — this plan does not edit `design.md`.
 
-## 2. Design decisions
+# 2. Design decisions
 
-### Locked from 2026-08-31 freeze — do not reopen
+## Locked from 2026-08-31 freeze — do not reopen
 
 - One EDT `flushPlaying` is the only player→UI marshalling point.
 - Order: drain times → apply highlight → **then auto-scroll** → then `repaint(dirtyUnion)`.
@@ -26,7 +31,7 @@ Same relayout path: toolbar “Allow Layering in Edit Mode”.
 - Drain every timestamp in order (not latest-only). Jump **once** at the end of the flush, not per MIDI event.
 - Scroll on EDT only. No extra 16 ms timer. No viewport bitmap.
 
-### Play auto-scroll (locked)
+## Play auto-scroll (locked)
 
 **Policy:** emacs-style **fixed jump**, not NWC whole-page, not micro-nudge, not animated follow.
 
@@ -48,7 +53,7 @@ Vertical: **do not** change `viewY` on play. Focused staff is already the user�
 
 Stop: `stopPlaying` does **not** scroll.
 
-### F11 / layering viewport (locked)
+## F11 / layering viewport (locked)
 
 **Cause:** any `computePreferredSize` rebuilds staff Y. Horizontal note X does not change; vertical staff Y does. `ScoreLayout.setSizes` ends with `scoreEditor.setBounds(startx, starty, preferredWidth, preferredHeight)` at `(0,0)` — that plus `revalidate` is why the viewport jumps.
 
@@ -70,9 +75,9 @@ During play, F11 restore then a later `flushPlaying` may auto-scroll. Intended.
 
 File-load `computePreferredSize` with view at origin: restore is a no-op.
 
-## 3. Architecture
+# 3. Architecture
 
-### Play auto-scroll
+## Play auto-scroll
 
 ```
 PlayerLoop ──onEvent(t)──► enqueue + one invokeLater
@@ -92,7 +97,7 @@ EDT flushPlaying
 
 Do **not** call leftover `StaffEditor.playingAt(long)` (pre-dirty-rect, mutates without dirty/starts). Leave it unless it is already unused — then delete only if the compiler shows zero callers; do not spend a story on cleanup.
 
-### Relayout viewport restore
+## Relayout viewport restore
 
 ```
 computePreferredSize (EDT later)
@@ -104,7 +109,7 @@ computePreferredSize (EDT later)
     repaint()
 ```
 
-### New helpers (`PlayHighlight`)
+## New helpers (`PlayHighlight`)
 
 Package-visible statics. No Swing beyond `java.awt.Rectangle` / `Point` (already used).
 
@@ -137,7 +142,7 @@ final class PlayStart {
 
 YAGNI: do **not** introduce a `PlayCursor` type. A `PlayStart` (x + duration) is the minimum the jump needs.
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -160,7 +165,7 @@ YAGNI: do **not** introduce a `PlayCursor` type. A `PlayStart` (x + duration) is
 - `MusicalEvent.getDuration()` / `getPosition()` already exist — no model change.
 - Zoom (field is `final` `DEFAULT_ZOOM`) — not this story.
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, existing style, imports not FQCN, KISS/YAGNI.
 - Highlight apply and dirty `repaint` stay in **one** `flushPlaying`.
@@ -174,9 +179,9 @@ YAGNI: do **not** introduce a `PlayCursor` type. A `PlayStart` (x + duration) is
 - Logging: no per-note debug on the play path.
 - Docs: implementation agent appends dated `design.md` **after** tests pass and notifies the user (standing instruction).
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
-### Play — no jump in left two-thirds
+## Play — no jump in left two-thirds
 
 **GIVEN** visible `[0,0,300,200]`, longest starter x=100  
 **WHEN** `inJumpZone(100, visible)`  
@@ -184,7 +189,7 @@ YAGNI: do **not** introduce a `PlayCursor` type. A `PlayStart` (x + duration) is
 
 Test: `TestPlayHighlight.noJumpWhenStartInLeftTwoThirds`
 
-### Play — jump 2/3 when start is in the last third
+## Play — jump 2/3 when start is in the last third
 
 **GIVEN** visible `[0,0,300,200]`, longest starter x=210  
 **WHEN** jump  
@@ -192,7 +197,7 @@ Test: `TestPlayHighlight.noJumpWhenStartInLeftTwoThirds`
 
 Test: `TestPlayHighlight.jumpTwoThirdsWhenStartInRightThird`
 
-### Play — several notes start together, longest wins
+## Play — several notes start together, longest wins
 
 **GIVEN** 16th x=250 dur=1 and whole x=240 dur=16  
 **WHEN** `compareStarts`  
@@ -200,14 +205,14 @@ Test: `TestPlayHighlight.jumpTwoThirdsWhenStartInRightThird`
 
 Test: `TestPlayHighlight.longestStartingNoteIsAnchor`
 
-### Play — equal duration → leftmost
+## Play — equal duration → leftmost
 
 **GIVEN** two wholes x=210 and x=250, same dur  
 **THEN** x=210 wins  
 
 Test: `TestPlayHighlight.equalDurationPicksLeftmost`
 
-### Play — nothing starts
+## Play — nothing starts
 
 **THEN** no scroll (implementer: `started` empty → skip)  
 
@@ -223,21 +228,21 @@ static boolean shouldJump(PlayStart s, Rectangle visible)
 
 Test: `TestPlayHighlight.shouldJumpFalseWhenNothingStarts`
 
-### Play — already past the right edge
+## Play — already past the right edge
 
 **GIVEN** visible `[0,0,300,200]`, starter x=400  
 **THEN** `inJumpZone` true  
 
 Test: `TestPlayHighlight.jumpWhenAlreadyPastRightEdge`
 
-### Play — start of score already on screen
+## Play — start of score already on screen
 
 **GIVEN** starter x=10, visible `[0,0,300,200]`  
 **THEN** no jump  
 
 Test: `TestPlayHighlight.noScrollAtStartIfAlreadyVisible`
 
-### Play — clamp at end of score
+## Play — clamp at end of score
 
 **GIVEN** visible.x=800, width=300, prefW=1000  
 **WHEN** `clampView(advancedViewX = 1000, …)`  
@@ -245,14 +250,14 @@ Test: `TestPlayHighlight.noScrollAtStartIfAlreadyVisible`
 
 Test: `TestPlayHighlight.jumpClampsAtScoreEnd`
 
-### F11 — keep X and focused staff
+## F11 — keep X and focused staff
 
 **GIVEN** viewX=800, focused staff y=400, visible.y=420 → yInStaff=20; after layering staff.y=80  
 **THEN** restoreViewY = 100; viewX stays 800  
 
 Test: `TestPlayHighlight.restoreViewAfterLayeringYChange`
 
-### Failure — stop
+## Failure — stop
 
 **GIVEN** playing + auto-scroll  
 **WHEN** `stopPlaying`  
@@ -260,12 +265,12 @@ Test: `TestPlayHighlight.restoreViewAfterLayeringYChange`
 
 (no new stop test — do not call jump from `stopPlaying`)
 
-### Integration (manual)
+## Integration (manual)
 
 **GIVEN** `sol-score.nwctxt` play  
 **THEN** viewport jumps 2/3 when a long note (or any attack) starts in the last third; Play at t=0 does not jump; Stop does not jump; F11 mid-score keeps the same bar X and focused staff on screen; toggling F11 again restores the unlayered staff Y.
 
-## 7. Test strategy
+# 7. Test strategy
 
 - Geometry only in `PlayHighlight` (no Graphics2D, MIDI, EDT, font).
 - Do **not** construct `PositionedMusicalElement` / `StaffEditor`.
@@ -274,11 +279,11 @@ Test: `TestPlayHighlight.restoreViewAfterLayeringYChange`
 - No timeouts. Pure functions.
 - Manual after unit green: F11 at mid `sol-score.nwctxt`; play across a page boundary.
 
-## 8. Open questions
+# 8. Open questions
 
 none
 
-### Decision log (do not re-ask)
+## Decision log (do not re-ask)
 
 | Item | Choice |
 |---|---|
@@ -290,7 +295,7 @@ none
 | Cursor Y on play | unchanged |
 | Hidden in viewer | skip `!isVisible()` starters |
 
-## Implementation notes (for the dev agent)
+# Implementation notes (for the dev agent)
 
 1. Add `PlayStart` + helpers + tests **first** (red/green on geometry).
 2. Change `applyPlayingAt` to collect starts; wire `flushPlaying` jump; `stopPlaying` untouched.

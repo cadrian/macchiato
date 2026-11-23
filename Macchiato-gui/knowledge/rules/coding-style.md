@@ -1,4 +1,9 @@
-# Macchiato-gui — Coding Style
+---
+type: Rule
+title: "Macchiato-gui — Coding Style"
+description: "Java 21 coding conventions, import rules, KISS/YAGNI, and GPL header requirements for Macchiato-gui."
+---
+
 
 - Clean Java / standard conventions, KISS, YAGNI principles.
 - **Mandatory:** Use imports and simple class names; never use fully qualified class names in Java code.

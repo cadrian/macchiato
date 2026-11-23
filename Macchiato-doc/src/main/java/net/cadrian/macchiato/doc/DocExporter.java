@@ -96,6 +96,9 @@ public final class DocExporter {
 		.toc ul { list-style: none; padding-left: 1.2rem; margin: 0; }
 		.toc > ul { padding-left: 0; }
 		.toc li { margin: 0.15rem 0; }
+		.okf { margin: 1rem 0; }
+		.okf-title { margin-top: 0; }
+		.okf-description { color: #444; margin: 0.3rem 0 0.6rem; }
 		.foot { margin-top: 3rem; font-size: 0.85rem; color: #888;
 		        border-top: 1px solid #eee; padding-top: 0.5rem; }
 		""";
@@ -157,11 +160,16 @@ public final class DocExporter {
 			nameCounts.merge(basename(file[0]), Integer.valueOf(1), Integer::sum);
 		}
 		for (final String[] file : files) {
+			final String title = documentTitle(srcRoot.resolve(file[0]));
 			targets.byPath.put(file[0], file[1]);
+			targets.titles.put(file[0], title);
 			if (!file[0].equals("_index.md")) {
 				final String base = basename(file[0]);
 				if (nameCounts.get(base).intValue() == 1) {
 					targets.byName.put(base, file[1]);
+					if (title != null) {
+						targets.nameTitles.put(base, title);
+					}
 				}
 			}
 		}
@@ -239,14 +247,22 @@ public final class DocExporter {
 	private void convert(final Path src, final Path out, final List<String> segments, final List<Targets> targets)
 			throws IOException {
 		final String markdown = Files.readString(src, StandardCharsets.UTF_8);
-		final Node document = parser.parse(markdown);
+		final Frontmatter frontmatter = parseFrontmatter(markdown);
+		final String markdownBody = markdown.substring(frontmatter.bodyStart);
+		final Node document = parser.parse(markdownBody);
 		final Path outDir = outRoot.resolve(String.join("/", segments));
 		String body = rewriteHrefs(renderer.render(document), outDir, targets);
 		body = linkify(body, outDir, targets);
-		body = insertToc(body);
-		String title = title(markdown);
-		if (title.isEmpty()) {
+		body = insertToc(body, !frontmatter.isPresent());
+		String title = frontmatter.title;
+		if (title == null || title.isBlank()) {
+			title = title(markdownBody);
+		}
+		if (title == null || title.isBlank()) {
 			title = src.getFileName().toString();
+		}
+		if (frontmatter.isPresent()) {
+			body = okfHeader(title, frontmatter.description) + body;
 		}
 		write(out, page(title, body, segments));
 	}
@@ -273,8 +289,10 @@ public final class DocExporter {
 			if (href == null) {
 				matcher.appendReplacement(result, Matcher.quoteReplacement(token));
 			} else {
+				final String title = titleFor(token, targets);
+				final String label = title != null ? escape(title) : token;
 				matcher.appendReplacement(result,
-					Matcher.quoteReplacement("<a href=\"" + href + "\">" + token + "</a>"));
+					Matcher.quoteReplacement("<a href=\"" + href + "\">" + label + "</a>"));
 			}
 		}
 		matcher.appendTail(result);
@@ -366,14 +384,112 @@ public final class DocExporter {
 		return "";
 	}
 
-	private static String insertToc(final String body) {
+	private static String okfHeader(final String title, final String description) {
+		final StringBuilder result = new StringBuilder();
+		result.append("<header class=\"okf\">\n");
+		result.append("<h1 class=\"okf-title\">").append(escape(title)).append("</h1>\n");
+		if (description != null && !description.isBlank()) {
+			result.append("<p class=\"okf-description\">").append(escape(description)).append("</p>\n");
+		}
+		result.append("</header>\n");
+		return result.toString();
+	}
+
+	private static String titleFor(final String token, final List<Targets> targets) {
+		final String rel = normalize(token);
+		for (final Targets target : targets) {
+			String title = target.titles.get(rel);
+			if (title == null && !rel.contains("/")) {
+				title = target.nameTitles.get(rel);
+			}
+			if (title != null) {
+				return title;
+			}
+		}
+		return null;
+	}
+
+	private static String documentTitle(final Path path) throws IOException {
+		final String markdown = Files.readString(path, StandardCharsets.UTF_8);
+		final String frontmatterTitle = parseFrontmatter(markdown).title;
+		if (frontmatterTitle != null && !frontmatterTitle.isBlank()) {
+			return frontmatterTitle;
+		}
+		final String headingTitle = title(markdown);
+		return headingTitle.isBlank() ? null : headingTitle;
+	}
+
+	private static Frontmatter parseFrontmatter(final String markdown) {
+		if (!markdown.startsWith("---\n")) {
+			return Frontmatter.none();
+		}
+		final int closing = markdown.indexOf("\n---\n", 4);
+		if (closing < 0) {
+			return Frontmatter.none();
+		}
+
+		final Frontmatter frontmatter = new Frontmatter();
+		frontmatter.present = true;
+		frontmatter.bodyStart = closing + 5;
+		for (final String line : markdown.substring(4, closing).split("\n", -1)) {
+			final int colon = line.indexOf(':');
+			if (colon < 0) {
+				continue;
+			}
+			final String key = line.substring(0, colon).trim();
+			final String value = unquote(line.substring(colon + 1).trim());
+			switch (key) {
+			case "type" -> frontmatter.type = value;
+			case "title" -> frontmatter.title = value;
+			case "description" -> frontmatter.description = value;
+			case "okf_version" -> frontmatter.okfVersion = value;
+			case "license" -> frontmatter.license = value;
+			default -> {
+				// Extension keys are legal in OKF; consumers preserve them.
+			}
+			}
+		}
+		return frontmatter;
+	}
+
+	private static String unquote(final String value) {
+		if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+			return value.substring(1, value.length() - 1)
+				.replace("\\\"", "\"").replace("\\\\", "\\");
+		}
+		if (value.length() >= 2 && value.startsWith("'") && value.endsWith("'")) {
+			return value.substring(1, value.length() - 1).replace("''", "'");
+		}
+		return value;
+	}
+
+	private static final class Frontmatter {
+		private boolean present;
+		private int bodyStart;
+		private String type;
+		private String title;
+		private String description;
+		private String okfVersion;
+		private String license;
+
+		private static Frontmatter none() {
+			return new Frontmatter();
+		}
+
+		private boolean isPresent() {
+			return present;
+		}
+	}
+
+	private static String insertToc(final String body, final boolean titleInBody) {
 		final List<TocHeading> headings = new ArrayList<>();
 		final Matcher matcher = HEADING.matcher(body);
 		while (matcher.find()) {
 			headings.add(new TocHeading(matcher.start(), matcher.end(),
 				Integer.parseInt(matcher.group(1)), matcher.group(2), matcher.group(3)));
 		}
-		if (headings.size() < 2) {
+		final int tocStartIndex = titleInBody ? 1 : 0;
+		if (headings.isEmpty() || tocStartIndex >= headings.size()) {
 			return body;
 		}
 
@@ -382,13 +498,13 @@ public final class DocExporter {
 			heading.id = uniqueId(slugify(plainText(heading.innerHtml)), usedIds);
 		}
 
-		final String toc = buildToc(headings.subList(1, headings.size()));
+		final String toc = buildToc(headings.subList(tocStartIndex, headings.size()));
 		final StringBuilder result = new StringBuilder(body.length() + toc.length());
 		int last = 0;
 		for (int i = 0; i < headings.size(); i++) {
 			final TocHeading heading = headings.get(i);
 			result.append(body, last, heading.start);
-			if (i == 1) {
+			if (i == tocStartIndex) {
 				result.append(toc);
 			}
 			result.append(openTag(heading));
@@ -521,8 +637,10 @@ public final class DocExporter {
 					.append(escape(name)).append("/</a></li>\n");
 			} else if (name.endsWith(".md") && !name.equals("_index.md")) {
 				final String link = name.substring(0, name.length() - 3) + ".html";
+				final String title = documentTitle(child);
+				final String label = title != null ? title : name.substring(0, name.length() - 3);
 				body.append("<li><a href=\"").append(escape(link)).append("\">")
-					.append(escape(name.substring(0, name.length() - 3))).append("</a></li>\n");
+					.append(escape(label)).append("</a></li>\n");
 			}
 		}
 		body.append("</ul>\n");
@@ -598,6 +716,8 @@ public final class DocExporter {
 		private final Path root;
 		private final Map<String, String> byPath = new HashMap<>();
 		private final Map<String, String> byName = new HashMap<>();
+		private final Map<String, String> titles = new HashMap<>();
+		private final Map<String, String> nameTitles = new HashMap<>();
 
 		private Targets(final Path root) {
 			this.root = root;

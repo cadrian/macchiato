@@ -1,4 +1,9 @@
-# Macchiato — File Locations
+---
+type: Reference
+title: "Macchiato — File Locations"
+description: "Quick lookup of source, test, fixture, example, script, and logging paths for Macchiato."
+---
+
 
 | Purpose | Location |
 |---------|----------|
@@ -16,7 +21,7 @@
 | DSL reference (wiki) | `macchiato.wiki/{Syntax,Semantics,Design,Home,Usage,Installation}.md` |
 | Runtime fixtures | `Macchiato/local/` (ad-hoc MIDI test files, not committed artifacts) |
 
-## Notes
+# Notes
 
 - `Macchiato/src/bin/macchiato` is the shell launcher.
 - `macchiato.wiki/` is a separate git repo, not part of this repo.

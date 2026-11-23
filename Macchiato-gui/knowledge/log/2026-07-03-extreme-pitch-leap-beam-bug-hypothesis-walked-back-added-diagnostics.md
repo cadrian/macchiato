@@ -1,4 +1,9 @@
-## 2026-07-03 — Extreme-pitch-leap beam bug: hypothesis walked back, added diagnostics
+---
+type: Log
+title: "2026-07-03 — Extreme-pitch-leap beam bug: hypothesis walked back, added diagnostics"
+description: "Confirmed with user: the report is about bar 4 specifically (Pos:-2 beamed to Pos:8) — first note's stem starts ~one octave too high, and the beam sits at notehead level instead of extending to a proper stem tip. "
+---
+
 
 Confirmed with user: the report is about bar 4 specifically (`Pos:-2` beamed
 to `Pos:8`) — first note's stem starts ~one octave too high, and the beam

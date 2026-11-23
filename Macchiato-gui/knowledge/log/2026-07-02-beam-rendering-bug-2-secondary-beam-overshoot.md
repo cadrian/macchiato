@@ -1,11 +1,16 @@
-## 2026-07-02 — Beam rendering bug #2: secondary-beam overshoot
+---
+type: Log
+title: "2026-07-02 — Beam rendering bug #2: secondary-beam overshoot"
+description: "With the hang fixed, real beam rendering is now visible. "
+---
+
 
 With the hang fixed, real beam rendering is now visible. User confirms bars
 1-2 of `beam-test-bars1-4.nwctxt` (flat 2-note beam, ascending 4-note beam)
 look correct; bar 3 (mixed 16th/16th/8th/16th/16th — secondary-beam group)
 renders as a tangled/overlapping wedge (screenshot).
 
-### Root cause (confirmed by code reading, `PositionedMusicalElement.drawBeams()`)
+# Root cause (confirmed by code reading, `PositionedMusicalElement.drawBeams()`)
 
 `BeamPosition.n` = flag count for that note (1=8th, 2=16th, 3=32nd, ...),
 set from `flagCount` at the call site (line 275).
@@ -37,7 +42,7 @@ segment. Currently there's no beamlet logic at all — after fixing the
 overshoot alone, an isolated qualifying note (run length 1) would produce a
 zero-length (invisible) extra beam instead of a correct short stub.
 
-### Proposed fix — awaiting confirmation on scope
+# Proposed fix — awaiting confirmation on scope
 
 1. **Overshoot fix (confirmed bug, high confidence):** track the last
    qualifying `BeamPosition` seen in the run and use *that* as the segment
@@ -49,7 +54,7 @@ zero-length (invisible) extra beam instead of a correct short stub.
    if this isn't the first note in the beam group, else point toward the
    next note. Can be done now or as a follow-up after part 1 is verified.
 
-### Implemented — both parts together (confirmed by user)
+# Implemented — both parts together (confirmed by user)
 
 Rewrote `PositionedMusicalElement.drawBeams()`'s secondary-beam loop:
 - Tracks `runStart`/`runEnd` (indices into `beamPositions`) instead of a

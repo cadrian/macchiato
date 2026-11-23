@@ -1,8 +1,14 @@
-## Project Summary
+---
+type: Architecture
+title: "Macchiato-gui — Architecture Overview"
+description: "Macchiato-gui is a Java-based graphical music notation editor designed to replace NoteWorthy Composer (NWC), an old closed-source Windows tool. "
+---
+
+# Project Summary
 
 Macchiato-gui is a Java-based graphical music notation editor designed to replace NoteWorthy Composer (NWC), an old closed-source Windows tool. It provides a modern, cross-platform, FOSS alternative while maintaining compatibility with the NWC file format (`.nwctxt`).
 
-### Two Components
+## Two Components
 
 1. **Macchiato** (MIDI filter) - Already in production
    - Location: `Macchiato/` directory
@@ -16,9 +22,9 @@ Macchiato-gui is a Java-based graphical music notation editor designed to replac
 
 ---
 
-## Core Architecture
+# Core Architecture
 
-### Technology Stack
+## Technology Stack
 
 - **Language**: Java 21+
 - **Build**: Maven
@@ -26,7 +32,7 @@ Macchiato-gui is a Java-based graphical music notation editor designed to replac
 - **Font**: Bravura (SMuFL-compatible music font)
 - **Logging**: SLF4J
 
-### Key Dependencies
+## Key Dependencies
 
 ```xml
 <!-- From pom.xml -->
@@ -49,9 +55,9 @@ Macchiato-gui is a Java-based graphical music notation editor designed to replac
 
 ---
 
-## Data Flow
+# Data Flow
 
-### File Loading Pipeline
+## File Loading Pipeline
 
 ```
 .nwctxt file
@@ -69,7 +75,7 @@ ScoreLayout.solve()            → Computes positions via constraint solving
 Swing paintComponent()          → Renders to screen
 ```
 
-### Constraint-Solving Layout Engine
+## Constraint-Solving Layout Engine
 
 The layout engine uses a **three-level constraint relaxation approach**:
 
@@ -96,7 +102,7 @@ The layout engine uses a **three-level constraint relaxation approach**:
    - Called during both layout and painting
    - Loop: `while (solver.solve())` in PositionedMusicalElement.refreshLayout()
 
-### Known Layout Issues (Historical)
+## Known Layout Issues (Historical)
 
 1. **Infinite Loop Bug** (FIXED 2026-07-02)
    - Root cause: Two BarElements at same time position

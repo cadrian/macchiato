@@ -1,4 +1,9 @@
-## 2026-07-06 — Real-world multi-staff file hits the flagged soft-constraint bug
+---
+type: Log
+title: "2026-07-06 — Real-world multi-staff file hits the flagged soft-constraint bug"
+description: "User uploaded sol-score.nwctxt, a real 5-staff piano piece (Right/Left Hand + secondary voices + Pedal, grand-staff-grouped via WithNextStaff:Brace,ConnectBars,Layer). "
+---
+
 
 User uploaded `sol-score.nwctxt`, a real 5-staff piano piece (Right/Left
 Hand + secondary voices + Pedal, grand-staff-grouped via
@@ -7,7 +12,7 @@ Hand + secondary voices + Pedal, grand-staff-grouped via
 the safety net worked as intended (no freeze), but the underlying
 oscillation needed a real fix.
 
-### Root cause: the non-monotone soft constraint, flagged early this session, never revisited
+# Root cause: the non-monotone soft constraint, flagged early this session, never revisited
 
 Confirmed this is exactly the bug flagged in the very first investigation
 pass (before the beam-rendering work took over): `TimeSlicesConstraintLayout`
@@ -25,7 +30,7 @@ slice forward, a soft constraint from a different staff pair later shrinks
 it back, a hard constraint pushes it forward again, forever — the exact
 oscillation the iteration cap caught.
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 Made the soft constraint non-shrinking too — same monotone rule as the hard
 constraint (`Math.max`, only ever grow). Removed the `allowShrink` parameter
@@ -38,7 +43,7 @@ loose spacing is cosmetic, matching the "usable over pixel-perfect" priority.
 Patch: `soft-constraint-monotone-fix.patch`
 (`TimeSlicesConstraintLayout.java` only).
 
-### Fix didn't resolve it — need to know which loop is actually oscillating
+# Fix didn't resolve it — need to know which loop is actually oscillating
 
 User reports the bail-out still fires after the monotone soft-constraint
 fix. Realized both bail-out messages are currently identical text
@@ -54,7 +59,7 @@ capture will disambiguate immediately, instead of guessing a second time.
 
 Patch: `distinguish-bailout-source.patch` (`ScoreLayout.java` only).
 
-### Confirmed: musicalEventsSolver, not timeSlicesSolver
+# Confirmed: musicalEventsSolver, not timeSlicesSolver
 
 Log line: `BAILING OUT (musicalEventsSolver, slice t=595, time=1569960) after
 200 iterations`. So the previous fix (`TimeSlicesConstraintLayout`) was
@@ -74,7 +79,7 @@ monotonically creeping upward (just needs a higher cap).
 Patch: `sol-score-node-diagnostic.patch`
 (`MusicalEventsConstraintsSolver.java` only).
 
-### Implemented (user confirmed, robust fix + performance improvement)
+# Implemented (user confirmed, robust fix + performance improvement)
 
 **New:** `MusicalEventsConstraintGroupPosition` — replaces the pairwise
 `MusicalEventsConstraintSamePosition` (deleted). All members of a same-type
@@ -113,7 +118,7 @@ manually, patches can't delete files); `group-position-broadcast-fix.patch`
 (`MusicalEventsConstraintsSolver.java`, also removes the temporary
 node-position diagnostic now that the cause is confirmed and fixed).
 
-### Decisions made so far (continued)
+# Decisions made so far (continued)
 - Added temporary diagnostic prints to `PositionedMusicalElement.java`
   (`drawStem()`, `straightenBeamPositions()`) for the extreme-pitch-leap
   beam bug — not a fix, waiting on console output before proposing one.

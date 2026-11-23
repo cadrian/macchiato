@@ -1,8 +1,13 @@
-# MVC model-as-source + .mgz load/save wiring
+---
+type: Log
+title: "MVC model-as-source + .mgz load/save wiring"
+description: "Status: DONE — 2026-11-22 (edits, rebuild, load, save, save-as)"
+---
+
 
 **Status: DONE — 2026-11-22** (edits, rebuild, load, save, save-as)
 
-## What changed
+# What changed
 
 - `nwc.model.Score`/`Staff` are now the source of truth for editing:
   - added `Score.getStaves()`, `Staff.getElements/insertElement/removeElement/indexOf`
@@ -27,13 +32,13 @@
 - `MainFrame` keeps per-editor `Path`/`nwctxt` metadata and updates tab titles
   after Save As.
 
-## Verification
+# Verification
 
 - New `TestScoreEditorEditing` (2 tests): note insert reflects in model and
   undo/redo track it; remove-left reflects in model.
 - `mvn -pl Macchiato-gui test` → `Tests run: 232, Failures: 0, Errors: 0`.
 
-## Remaining
+# Remaining
 
 - Full-tree rebuild per edit is O(n); acceptable first, profile later as agreed.
 - Other future edit types must follow the same model-mutate-then-rebuild path.

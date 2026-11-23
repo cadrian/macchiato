@@ -1,4 +1,9 @@
-## 2026-07-05 — Ending bar: real fix, replacing the earlier band-aid
+---
+type: Log
+title: "2026-07-05 — Ending bar: real fix, replacing the earlier band-aid"
+description: "User pointed out NoteEditorBuider's if (!bar) guard (added early in this session to fix the original layout hang) has a real cost: it silently drops the ending bar's declared style (e.g. "
+---
+
 
 User pointed out `NoteEditorBuider`'s `if (!bar)` guard (added early in this
 session to fix the original layout hang) has a real cost: it silently drops
@@ -19,7 +24,7 @@ sequential, not meant to align) *and* `MinDistance` (correctly — they need
 space), a direct contradiction that never converges. That contradiction,
 not the mere existence of two bars, was the real cause of the original hang.
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 1. **`NoteEditorBuider.fillEditor()`**: reverted the `if (!bar)` guard —
    always calls `staff.getClosingBar().accept(this)`, matching NWC.
@@ -37,7 +42,7 @@ instead of risking the same hang.
 Patches: `always-add-closing-bar.patch` (`NoteEditorBuider.java`),
 `same-position-cross-staff-only.patch` (`MusicalEventsConstraintsSolver.java`).
 
-### Implemented (user confirmed, explicitly not aiming for pixel-exact NWC parity)
+# Implemented (user confirmed, explicitly not aiming for pixel-exact NWC parity)
 
 New class `MusicalEventsConstraintBarMinDistance`: same shape as the generic
 `MusicalEventsConstraintMinDistance`, but with a fixed, more generous gap
@@ -55,7 +60,7 @@ combination — unaffected.
 Patches: `MusicalEventsConstraintBarMinDistance.java` (new file),
 `bar-specific-min-distance.patch` (`MusicalEventsConstraintsSolver.java`).
 
-### Implemented (user confirmed both, outline also stretches to full width)
+# Implemented (user confirmed both, outline also stretches to full width)
 
 **Right side — staff background fills the viewport:**
 - `ScoreEditor` now implements `Scrollable`. `getScrollableTracksViewportWidth()`

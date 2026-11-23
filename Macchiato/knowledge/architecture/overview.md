@@ -1,6 +1,11 @@
-# Macchiato — Architecture Overview
+---
+type: Architecture
+title: "Macchiato — Architecture Overview"
+description: "Overview of the Macchiato MIDI processor: technology, parser/simplifier/interpreter layers, data flow, and key classes."
+---
 
-## Technology stack
+
+# Technology stack
 
 - **Language**: Java 21+
 - **Build**: Maven (module `Macchiato`, parent `net.cadrian.macchiato:Macchiato-all:0.0.1-SNAPSHOT`)
@@ -8,7 +13,7 @@
 - **Logging**: SLF4J + logback
 - **Runtime deps**: none beyond logging jars (see `Macchiato/src/bin/macchiato` classpath)
 
-## Three layers
+# Three layers
 
 ```
 macchiato.wiki (DSL spec)
@@ -29,7 +34,7 @@ RulesetParser ──► Ruleset (AST) ──► Interpreter ──► MIDI file 
    tracks and events, evaluates filters via visitor classes, and writes the
    emitted events to an output `Sequence`.
 
-## The two stages
+# The two stages
 
 Documented in `Design.md` as two interpreter stages:
 
@@ -41,7 +46,7 @@ Documented in `Design.md` as two interpreter stages:
    order. This is where `Event`, `next`, `emit`, and the `BEGIN/END
    SEQUENCE/TRACK` pseudo-filters take effect.
 
-## Data flow (Run stage)
+# Data flow (Run stage)
 
 ```
 MidiSystem.getSequence(in)
@@ -58,7 +63,7 @@ MidiSystem.write(sequenceOut, type, out)
 Output MIDI file type mirrors the input type when the stream is markable;
 otherwise guessed from track count (type 1 if >1 track, else 0).
 
-## Key classes
+# Key classes
 
 - `net.cadrian.macchiato.Run` — CLI entry (`main` → `run(args)`).
 - `net.cadrian.macchiato.Sandbox` — standalone MIDI dump utility (debugging).

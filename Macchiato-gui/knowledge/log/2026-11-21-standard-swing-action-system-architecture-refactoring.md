@@ -1,13 +1,18 @@
-## 2026-11-21 - Standard Swing Action System Architecture Refactoring
+---
+type: Log
+title: "2026-11-21 - Standard Swing Action System Architecture Refactoring"
+description: "The legacy action handling model in Macchiato-gui suffered from several design issues violating the Open-Closed Principle (OCP):"
+---
 
-### Problem
+
+# Problem
 The legacy action handling model in `Macchiato-gui` suffered from several design issues violating the Open-Closed Principle (OCP):
 1. **Monolithic interfaces**: Huge `*Actions` interfaces (`FileActions`, `EditActions`, `NotesActions`, `ViewActions`, `StaffActions`, `InsertActions`, `ToolsActions`, `HelpActions`, `KeyActions`). Adding any action required changing multiple files across the repository.
 2. **Growing God object**: `NoopGuiActions` implemented every single action interface with dozens of empty stubs just to satisfy component initialization.
 3. **Fragile wiring**: `ApplicationContext.installKeyboardActions` manually bound ~150 lines of KeyStrokes to string IDs and anonymous `AbstractAction` closures forwarding to `KeyActions`.
 4. **Boilerplate menu building**: Menus each contained hundreds of lines creating `JMenuItem`s, assigning mnemonics/accelerators, and wiring action listener callbacks manually.
 
-### Architecture & Solution
+# Architecture & Solution
 A modular, extensible action architecture adhering to standard Swing conventions was introduced in `net.cadrian.macchiatogui.gui.action`:
 
 1. **`ActionId`**: Centralized registry of action ID constants (preserving exact legacy string IDs such as `"cursorLeftBar"`, `"enterNote"`, `"noteDurationEight"` to guarantee 100% backward compatibility with tests like `TestCursorBar`).
@@ -36,13 +41,13 @@ A modular, extensible action architecture adhering to standard Swing conventions
    - Replaced `NoopGuiActions` with minimal `DefaultToolBarActions` (25 lines) to keep toolbar state queries (`isViewerMode()`) functional across `Cursor`, `ScoreEditor`, `StaffEditor`, and `MultiBarRestStartElement` without invasive changes.
    - Deleted all 10 obsolete monolithic action interfaces (`FileActions`, `EditActions`, `ViewActions`, `StaffActions`, `InsertActions`, `NotesActions`, `ToolsActions`, `HelpActions`, `KeyActions`, `NoopGuiActions`).
 
-### Verification
+# Verification
 - Added comprehensive unit tests in `net.cadrian.macchiatogui.gui.action.TestActionRegistry`: testing registration, lookup, missing action exceptions, stub disabled state, initializer completeness, `EditorAction` lifecycle enable/disable, and keybinding installation.
 - Ran full test suite via `./compile.sh` and targeted maven runs with `-DargLine="-Djava.io.tmpdir=..."`:
   - 219 tests executed across `Macchiato` and `Macchiato-gui`, 0 failures, 0 errors.
   - Backward compatibility verified with existing keyboard and cursor tests (`TestCursorBar`, `TestNoteInsert`, `TestNoteRemove`, `TestChordNote`).
 
-### Follow-up (same day): F11/F5/F6/ESC key bindings lost
+# Follow-up (same day): F11/F5/F6/ESC key bindings lost
 
 After the refactor, the `F11` (toggle Viewer Mode), `F5` (play/pause) and
 `F6`/`Esc` (stop) shortcuts silently stopped working.

@@ -1,14 +1,19 @@
-# NoteWorthy Composer — User Community & Ecosystem
+---
+type: NWC Reference
+title: "NoteWorthy Composer — User Community & Ecosystem"
+description: "Official NWC website, documentation, forum, and community resources that Macchiato-gui references."
+---
 
-## Official Resources
 
-### Website
+# Official Resources
+
+## Website
 - **Main**: https://noteworthycomposer.com
 - **Blog**: https://blog.noteworthycomposer.com
 - **Forum**: https://forum.noteworthycomposer.com
 - **Support email**: support@noteworthysoftware.com
 
-### Documentation
+## Documentation
 - Online Help (built into the program)
 - User Guides (PDF)
   - Tutorial (439 KB)
@@ -16,16 +21,16 @@
   - Keyboard Guide (257 KB)
 - FAQ — extensive searchable FAQ database
 
-### Free Viewer
+## Free Viewer
 - Downloads available as installer or zip archive
 - Can load, play, and print *.nwc and *.nwctxt files
 - Also plays *.mid files
 - License: free to distribute unmodified copies
 - Portable version available
 
-## Community
+# Community
 
-### Forum (https://forum.noteworthycomposer.com)
+## Forum (https://forum.noteworthycomposer.com)
 Active user community with thousands of posts:
 
 | Section | Posts | Topics |
@@ -42,34 +47,34 @@ Active user community with thousands of posts:
 
 **Total**: ~74,729 posts in 10,264 topics by 6,751+ members
 
-### User Pages / Scriptorium
+## User Pages / Scriptorium
 - Registered users' music pages with thousands of *.nwc files
 - Community-contributed content sharing
 
-### YouTube Channel
+## YouTube Channel
 - Video tutorials and demonstrations
 
-### Wish List
+## Wish List
 - Users can submit feature suggestions
 
-## Plugin Ecosystem
+# Plugin Ecosystem
 
-### Object Plugins (v2.75+)
+## Object Plugins (v2.75+)
 - Plugin API for creating custom notation objects
 - Drawing mechanism for custom notation rendering
 - Community plugins shared on the forum
 
-### User Tools
+## User Tools
 - Lua scripting support (v2.51+)
 - Process clip text representations
 - Examples: Retrograde, Show Note Names
 - NWC User Tool Starter Kit available for download
 
-### Instrument Trees
+## Instrument Trees
 - Custom instrument definitions
 - Shared by community members
 
-## File Sharing
+# File Sharing
 
 - Files shared as *.nwc (compressed binary) and *.nwctxt (text)
 - Free Viewer allows anyone to open shared files

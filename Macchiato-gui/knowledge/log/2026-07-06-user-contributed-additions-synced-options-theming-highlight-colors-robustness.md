@@ -1,4 +1,9 @@
-## 2026-07-06 — User-contributed additions synced (options, theming, highlight colors, robustness)
+---
+type: Log
+title: "2026-07-06 — User-contributed additions synced (options, theming, highlight colors, robustness)"
+description: "User implemented this round entirely themselves — a much larger set of changes than the left-bar-thickness fix discussed just before, but all coherent. "
+---
+
 
 User implemented this round entirely themselves — a much larger set of
 changes than the left-bar-thickness fix discussed just before, but all
@@ -98,7 +103,7 @@ it cleanly. Full file list synced: `ApplicationContext.java`,
 `HelpMenu.java`, `ToolsMenu.java`, `gui/options/*` (new package, 8 files),
 `SoundingElement.java`, `NwcModelBuilder.java`, `pom.xml`.
 
-### Implemented (user confirmed) — last unguarded loop closed
+# Implemented (user confirmed) — last unguarded loop closed
 
 Added the same iteration cap (200, `LOGGER.warn` on bail-out) to
 `ScoreLayout`'s `timeSlicesSolver` loop, matching the other two loops

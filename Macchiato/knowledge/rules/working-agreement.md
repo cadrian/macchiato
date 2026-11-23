@@ -1,4 +1,9 @@
-# Macchiato — Working Agreement
+---
+type: Rule
+title: "Macchiato — Working Agreement"
+description: "Applies to work on the Macchiato/ MIDI processor. "
+---
+
 
 Applies to work on the `Macchiato/` MIDI processor. Root `AGENTS.md` and
 `AIDD/AGENTS.md` (mandatory) govern behavior; this file holds sub-project
@@ -22,7 +27,7 @@ specifics.
     code carries `@SuppressWarnings("PMD...")` where intentional.
 - **Stage only what changed in the session.** Don't stage unrelated files.
 
-## Tests before/after
+# Tests before/after
 
 - `mvn -pl Macchiato test` runs `TestRun` (end-to-end `.ok`/`.ko` fixtures)
   and `TestParser` (syntax fixtures) from the module directory.
@@ -30,7 +35,7 @@ specifics.
   bytes; when changing behavior, update the `*.out` / `*.ref.mid` fixtures
   deliberately.
 
-## Build & run
+# Build & run
 
 ```bash
 cd Macchiato/

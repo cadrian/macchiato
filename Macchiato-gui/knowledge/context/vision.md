@@ -1,6 +1,11 @@
-# Macchiato-gui — Vision
+---
+type: Context
+title: "Macchiato-gui — Vision"
+description: "Emulate NoteWorthy Composer (NWC)'s behaviour."
+---
 
-## Main Objective
+
+# Main Objective
 
 Emulate NoteWorthy Composer (NWC)'s behaviour.
 
@@ -12,7 +17,7 @@ Be more FOSS than NWC (obviously), but also than MuseScore.
 
 Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Useful and powerful for composers and performers.
 
-## To Keep from NWC
+# To Keep from NWC
 
 - Free bar size
 - Hidden elements
@@ -20,12 +25,12 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - Keyboard control (which is ingrained in my fingers)
 - nwctxt format
 
-## Maybe Later
+# Maybe Later
 
 - Native binary nwc retro-engineering
 - Lua plugins
 
-## MIDI on Linux
+# MIDI on Linux
 
 To run on Linux with virtual MIDI devices, run:
 

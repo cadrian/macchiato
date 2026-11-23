@@ -1,12 +1,17 @@
-## 2026-08-10 — Better accidental computation: avoid noteheads
+---
+type: Log
+title: "2026-08-10 — Better accidental computation: avoid noteheads"
+description: "The previous ChordLayout implementation (2026-07-12) had a limitation: when accidentals appeared on notes that were a second apart (voicing threshold), the noteheads could collide with their accidentals. "
+---
 
-### Problem
+
+# Problem
 The previous ChordLayout implementation (2026-07-12) had a limitation: when
 accidentals appeared on notes that were a second apart (voicing threshold),
 the noteheads could collide with their accidentals. The static API also made
 it difficult to propagate extra note spacing from the parser through to the GUI.
 
-### Decision
+# Decision
 Refactored `ChordLayout` from a static utility method to an instance-based API
 that returns both stem position and side accidental space. This allows:
 
@@ -29,7 +34,7 @@ that returns both stem position and side accidental space. This allows:
    with accidentals are a second apart by accounting for the notehead X spacing
    in the column calculation.
 
-### API Change
+# API Change
 ```java
 // Before (static method):
 double stemX = ChordLayout.layout(items, noteheadWidth, zoom, up);
@@ -40,14 +45,14 @@ double stemX = layout.getStemX();
 double sideAccSpace = layout.getSideAccSpace();
 ```
 
-### New fields in ChordLayout
+# New fields in ChordLayout
 - `private final double stemX` — cached result, stem X position
 - `private final double sideAccSpace` — cached result, side accidental space
 
-### New fields in PositionedMusicalElementConstraintsSolver
+# New fields in PositionedMusicalElementConstraintsSolver
 - `private final double extraNoteSpace` — from parser, used to compute solver extra space
 
-### New fields in PositionedMusicalElement
+# New fields in PositionedMusicalElement
 - `private double solverStemUpX` — renamed from `stemUpX`
 - `private double solverStemDownX` — renamed from `stemDownX`
 - `private double solverExtraNoteSpace` — extra space computed by the solver
@@ -56,7 +61,7 @@ All drawing in `PositionedMusicalElement` (ledgers, noteheads, stems, rests,
 debug text) is now offset by `solverExtraNoteSpace`, ensuring consistent
 spacing across the entire chord.
 
-### Test updates
+# Test updates
 `TestChordLayout.java` updated to use the new instance-based API:
 - Changed all `ChordLayout.layout(...)` calls to `new ChordLayout(..., true/false)`
 - Updated assertions for `testStemXFromAllItemsStemUp` — stem X now accounts
@@ -64,7 +69,7 @@ spacing across the entire chord.
   alternation occurred)
 - Added `getStemX()` calls to retrieve results from the layout instance
 
-### Files changed
+# Files changed
 - `ChordLayout.java` — refactored to instance-based API with improved accidental
   column computation and voicing alternation detection
 - `PositionedMusicalElementConstraintsSolver.java` — updated to use new API

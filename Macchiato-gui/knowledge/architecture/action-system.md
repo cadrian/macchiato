@@ -1,10 +1,15 @@
-# Architecture: Action System
+---
+type: Architecture
+title: "Architecture: Action System"
+description: "The action system was refactored on 2026-11-21. "
+---
+
 
 The action system was refactored on 2026-11-21. See the detailed log entry:
 
 - `knowledge/log/2026-11-21-action-system-refactor.md`
 
-## Overview
+# Overview
 
 A modular, extensible action architecture adhering to standard Swing conventions, introduced in `net.cadrian.macchiatogui.gui.action`:
 
@@ -15,11 +20,11 @@ A modular, extensible action architecture adhering to standard Swing conventions
 - **Concrete Actions**: `CursorMoveAction`, `StaffNavigateAction`, `UndoAction`, `RedoAction`, `EnterNoteAction`, `EnterChordAction`, `SelectNoteDurationAction`, `SelectAccidentalAction`, `ZoomAction`, `PlayPauseScoreAction`, `StopScoreAction`, and frame actions (`NewFileAction`, `OpenFileAction`, etc.).
 - **`ActionRegistry`**: Central registry; manages editor focus lifecycle and installs keyboard shortcuts into Swing `InputMap`/`ActionMap`.
 
-## Streamlined Menus
+# Streamlined Menus
 
 All menus (`FileMenu`, `EditMenu`, `ViewMenu`, etc.) refactored to clean declarative lists directly adding registered actions.
 
-## Decoupling and Cleanup
+# Decoupling and Cleanup
 
 - Replaced monolithic action interfaces (`FileActions`, `EditActions`, etc.) and `NoopGuiActions` with minimal `DefaultToolBarActions`.
 - Deleted 10 obsolete monolithic action interfaces.

@@ -1,12 +1,17 @@
-# NoteWorthy Composer — Feature Inventory
+---
+type: NWC Reference
+title: "NoteWorthy Composer — Feature Inventory"
+description: "This file catalogs NWC features by category, derived from the official version history and product pages. "
+---
+
 
 This file catalogs NWC features by category, derived from the official version history and product pages. It serves as a compatibility checklist for Macchiato-gui.
 
 ---
 
-## 1. Notation Elements
+# 1. Notation Elements
 
-### Notes & Rests
+## Notes & Rests
 - Whole, half, quarter, eighth, sixteenth, thirty-second, sixty-fourth notes
 - Dotted notes (single and double dots)
 - Grace notes (small, slurred, stem direction defaults to up)
@@ -22,13 +27,13 @@ This file catalogs NWC features by category, derived from the official version h
 - Muted notes
 - Hidden notes/items (shown in editor in active/inactive colors)
 
-### Accidentals
+## Accidentals
 - Sharp, flat, natural
 - Double sharps and double flats
 - Courtesy accidentals (v2.75a)
 - Hidden accidentals for tied notes across bar lines
 
-### Articulations & Expressions
+## Articulations & Expressions
 - Staccato, accent, tenuto, marcato, staccatissimo
 - Fermata (inverted automatically when below staff center)
 - Breath mark
@@ -42,7 +47,7 @@ This file catalogs NWC features by category, derived from the official version h
 - Anchor symbols for non-width expressions
 - Lyricist field (separate from Author/Composer)
 
-### Chords
+## Chords
 - Notes aligned vertically, played simultaneously
 - Chord member selector (quick key "h" for popular combinations)
 - Secondary chord positions
@@ -51,9 +56,9 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 2. Staff & System Features
+# 2. Staff & System Features
 
-### Staff Properties
+## Staff Properties
 - Staff name and abbreviated label
 - Number of staff lines (not locked to 5)
 - Upper and lower boundaries (adds space above/below)
@@ -63,14 +68,14 @@ This file catalogs NWC features by category, derived from the official version h
 - Custom staff size / print size
 - Bar line style at staff end (repeat, double, section close, etc.)
 
-### Staff Connections & Groups
+## Staff Connections & Groups
 - Orchestral bracket (group staves)
 - Grand Staff brace
 - Connected bars across staves
 - Layer with Next Staff (true multi-voice / layered staves)
 - System separator mark in page setup
 
-### Clefs & Key/Time Signatures
+## Clefs & Key/Time Signatures
 - Treble, Bass, Alto, Tenor clefs
 - Percussion clef
 - Clef octave shifts
@@ -81,7 +86,7 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 3. Bar Lines & Repeats
+# 3. Bar Lines & Repeats
 
 - Standard, double, section close, ending bar styles
 - Transparent bar line style
@@ -95,7 +100,7 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 4. Lyrics
+# 4. Lyrics
 
 - Up to 8 lyric lines per staff
 - Syllable spacing controls
@@ -106,7 +111,7 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 5. MIDI & Playback
+# 5. MIDI & Playback
 
 - Playback via computer sound card or external MIDI setup
 - MIDI keyboard input (real-time and step-time recording)
@@ -128,7 +133,7 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 6. User Tools, Scripting & Plugins
+# 6. User Tools, Scripting & Plugins
 
 - **Lua user tool scripting** (v2.51+)
 - Built-in user tools: Retrograde, Show Note Names
@@ -141,9 +146,9 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 7. Editor & UI Features
+# 7. Editor & UI Features
 
-### Navigation & Editing
+## Navigation & Editing
 - Arrow keys, Page Up/Down, Home/End for navigation
 - Ctrl+Shift+Up/Down moves notes up/down on staff
 - Ctrl+Enter adds chord members
@@ -156,7 +161,7 @@ This file catalogs NWC features by category, derived from the official version h
 - Select whole staff (Home, Shift+End)
 - Persistent selection when changing active staff
 
-### Display & Printing
+## Display & Printing
 - Zoom in/out (down to 2 pixels)
 - Print Preview with zoom
 - Print whole score or selected staves
@@ -173,7 +178,7 @@ This file catalogs NWC features by category, derived from the official version h
 - Multiple document selector in status bar
 - File changed indicator in title bar
 
-### Toolbars
+## Toolbars
 - Customizable toolbars
 - Notes toolbar with full accidental and duration palette
 - Fast insert toolbar for dynamics, fermatas, etc.
@@ -182,7 +187,7 @@ This file catalogs NWC features by category, derived from the official version h
 
 ---
 
-## 8. File Management
+# 8. File Management
 
 - Native formats: *.nwc (binary/compressed), *.nwctxt (text)
 - Clipboard operations use nwctxt format (v2.75+)

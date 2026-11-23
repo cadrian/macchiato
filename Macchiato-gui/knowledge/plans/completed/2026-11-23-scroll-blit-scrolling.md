@@ -1,4 +1,9 @@
-# Score scroll-bar responsiveness — restore blit scrolling
+---
+type: Plan
+title: "Score scroll-bar responsiveness — restore blit scrolling"
+description: "Status: IMPLEMENTED (2026-11-23, user-confirmed). "
+---
+
 
 **Status: IMPLEMENTED** (2026-11-23, user-confirmed). Implemented via the custom
 `JViewport` fallback (see "Alternatives rejected"), not `JLayer`: the `JLayer`
@@ -10,12 +15,12 @@ and silently falls back to full repaint on Linux/XRender. See
 
 ---
 
-## 1. Problem
+# 1. Problem
 
 Dragging the horizontal scroll-bar thumb across the score feels heavy ("a
 100-pound steel bar"): the thumb lags the pointer and large jumps stutter.
 
-## 2. Root cause (evidence)
+# 2. Root cause (evidence)
 
 `MainFrame.createEditor` forces the viewport into the slowest scroll mode:
 
@@ -44,9 +49,9 @@ The reminder overlay is the **only** viewport-fixed element painted inside
 groupings/barlines are content-anchored). Removing it from the blitted buffer is
 therefore sufficient to enable blit scrolling cleanly.
 
-## 3. Design
+# 3. Design
 
-### Decision: move the reminder overlay out of the blitted view, then enable blit.
+## Decision: move the reminder overlay out of the blitted view, then enable blit.
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -57,7 +62,7 @@ therefore sufficient to enable blit scrolling cleanly.
 | Coordinate mapping in the layer | In `LayerUI.paint`, `g2.translate(vp.getX(), vp.getY())` then `g2.translate(-viewX, -viewY)` before calling `paintReminderOverlay` | Converts layer coords → viewport origin → view component origin, so the existing component-space drawing code works as-is. `getVisibleRect()` still yields the right `viewX`. |
 | Repaint propagation | Rely on the viewport's scroll repaint bubbling up through the scroll pane to the `JLayer` | Standard Swing; the layer repaints on every scroll tick and redraws the reminder at the correct fixed position. |
 
-### Data flow (after)
+## Data flow (after)
 
 ```
 user drags thumb
@@ -71,7 +76,7 @@ user drags thumb
     LayerUI.paint: translate -> ScoreEditor.paintReminderOverlay (fresh, correct)
 ```
 
-### Alternatives rejected
+## Alternatives rejected
 
 - **Keep `SIMPLE_SCROLL_MODE`, skip non-essential drawing during drag**
   (`valueIsAdjusting`): smaller win — notehead/glyph drawing is the bulk of the
@@ -87,7 +92,7 @@ user drags thumb
   (`2026-08-31-drawing-performance-dirty-rect-clip-no-full-score-bitmap.md`) for
   playback re-colouring; a large score bitmap is also memory-heavy. Out of scope.
 
-## 4. Affected files
+# 4. Affected files
 
 | Path | What |
 |---|---|
@@ -96,7 +101,7 @@ user drags thumb
 | `gui/editor/ScoreReminderLayerUI.java` (new) | `LayerUI<JScrollPane>` that translates and calls `paintReminderOverlay`; holds the `ScoreEditor` reference. |
 | `gui/editor/StaffEditor.java` | Unchanged (reuse `drawReminderOverlay`, `currentClefKeyAt`, `reminderWidthAt`). |
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, imports + simple class names, KISS/YAGNI.
 - Reminder show-condition, inset, alpha, and jump-width contract are **unchanged**;
@@ -104,7 +109,7 @@ user drags thumb
 - No layout / solver / model / `PlayHighlight` changes.
 - `paintReminderOverlay` must not expand or null the incoming clip.
 
-## 6. Verification
+# 6. Verification
 
 1. `mvn -pl Macchiato-gui clean test` — all existing tests green (incl.
    `TestStaffReminder`, `TestPlayHighlight`, `TestConnectedBarClipping`).
@@ -119,7 +124,7 @@ user drags thumb
 
 ---
 
-## Confirmation needed
+# Confirmation needed
 
 - Approve the `JLayer` overlay approach + `BLIT_SCROLL_MODE` (recommended), or
   prefer the custom-`JViewport` fallback.

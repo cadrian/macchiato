@@ -1,4 +1,9 @@
-## 2026-07-05 — User-contributed additions synced (theme switching, proper quit)
+---
+type: Log
+title: "2026-07-05 — User-contributed additions synced (theme switching, proper quit)"
+description: "User made these changes directly (not implemented by me) and shared the updated module; synced my copy to match. "
+---
+
 
 User made these changes directly (not implemented by me) and shared the
 updated module; synced my copy to match. Documenting for the record, no

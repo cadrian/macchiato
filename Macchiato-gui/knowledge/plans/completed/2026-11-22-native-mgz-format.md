@@ -1,9 +1,14 @@
-# Native Macchiato-gui format (.mgz) — design plan
+---
+type: Plan
+title: "Native Macchiato-gui format (.mgz) — design plan"
+description: "Status: DONE — 2026-11-22. "
+---
+
 
 **Status: DONE — 2026-11-22**. Implemented; see
 `knowledge/log/2026-11-22-native-mgz-format.md`.
 
-## Decisions (confirmed)
+# Decisions (confirmed)
 
 1. Extension: **`.mgz`** (dev only; external collisions irrelevant for now).
 2. Persist editor state: **caret, F11 (Viewer Mode) toggle, selection**.
@@ -11,12 +16,12 @@
    manifest.
 4. `formatVersion` stays **1** until further notice.
 
-## Extension note
+# Extension note
 
 `.mgz` is also used by FreeSurfer (MRI data) and Age of Empires II: HD
 (recorded games). Accepted for the dev phase; no action required.
 
-## File shape
+# File shape
 
 `.mgz` = ZIP with exactly one entry, `score.json`, UTF-8, deflate. The JSON is
 one object (envelope) whose `score` carries the domain model:
@@ -26,7 +31,7 @@ song.mgz
 └── score.json
 ```
 
-## Full JSON structure
+# Full JSON structure
 
 ```json
 {
@@ -236,7 +241,7 @@ song.mgz
 }
 ```
 
-## Notes on the JSON
+# Notes on the JSON
 
 - Enums are serialized by semantic name. The legacy domain typo
   `EndingBar.MASTER_REPEAST_CLOSE` maps to the clean enum name
@@ -253,7 +258,7 @@ song.mgz
   list entries); the example shows explicit `null` for clarity. Read is
   tolerant: missing fields fall back to Java defaults.
 
-## Element `type` map
+# Element `type` map
 
 | `type` | Model class | Extra fields vs `VisibleElement` |
 |---|---|---|
@@ -275,7 +280,7 @@ Common `VisibleElement` fields on every element: `visibility`, `wide`, `color`,
 `stemLength`, `slurDirection`, `tieDirection`, `slur`, `tie`,
 `extraNoteSpace`, `muted`.
 
-## Package layout
+# Package layout
 
 ```
 net.cadrian.macchiatogui.nwc.mgz
@@ -318,7 +323,7 @@ record MgzScore(MgzScoreProperties properties, List<MgzStaff> staves) {}
 polymorphic element array is mapped by `MgzElementCodec`, avoiding a Gson
 polymorphic adapter. `closingBar` is typed `MgzBar`.
 
-## DTO records (remainder)
+# DTO records (remainder)
 
 ```java
 record MgzScoreProperties(MgzEditor editor, MgzSongInfo songInfo, MgzPageSetup pageSetup) {}
@@ -355,7 +360,7 @@ with `Enum.valueOf`, except the two documented special cases
 (`EndingBar.MASTER_REPEAST_CLOSE` ↔ `"MASTER_REPEAT_CLOSE"`; `DynamicStyle` uses
 its lowercase `name()`).
 
-## Saver design (`MgzScoreWriter`)
+# Saver design (`MgzScoreWriter`)
 
 ```java
 public final class MgzScoreWriter {
@@ -389,7 +394,7 @@ public final class MgzScoreWriter {
 - Atomic write via temp file + `ATOMIC_MOVE`; a failed write never corrupts an
   existing `.mgz`.
 
-## Reader design (`MgzScoreReader`)
+# Reader design (`MgzScoreReader`)
 
 ```java
 public final class MgzScoreReader {
@@ -426,7 +431,7 @@ public final class MgzScoreReader {
   "Macchiato-gui"` because the model constructor requires a header and the
   header is no longer part of `.mgz`.
 
-## Codec field mapping
+# Codec field mapping
 
 Domain→DTO and back, one direction per section. Access relies on public getters
 and setters only (no JSON annotations on the model).
@@ -454,7 +459,7 @@ and setters only (no JSON annotations on the model).
 - `VisibleElement.visibility`, `color` strings and `wide` map directly;
   `positions` list preserved exactly.
 
-## `MgzElementCodec` switch
+# `MgzElementCodec` switch
 
 Write (`VisibleElement` → `JsonObject`):
 
@@ -476,7 +481,7 @@ Read is the same switch on `type`, constructing the corresponding model class
 and calling its setters. Unknown `type` throws `MgzFormatException` with the
 string and element index.
 
-## Error handling
+# Error handling
 
 - `MgzFormatException extends IllegalArgumentException`, constructed with the
   path and a one-line reason; IoExceptions stay IoExceptions. Callers already
@@ -484,7 +489,7 @@ string and element index.
 - Format gate is two checks: envelope + version. The polymorphic switch is the
   third gate; every rejection is loud (no silent drop).
 
-## Test plan
+# Test plan
 
 1. **DTO round-trip** — build a full `MgzFile` DTO, `toJson`, `fromJson`, assert
    record equality (records are structural).
@@ -500,7 +505,7 @@ string and element index.
 6. **Fixtures** — reuse the inline `.nwctxt` bodies already used by parser tests
    to seed a model, then assert `.mgz` preserves the supported subset.
 
-## Integration note (next stage, not this plan)
+# Integration note (next stage, not this plan)
 
 `ScoreEditor` must expose the `uiState` pieces (viewer mode, cursor, per-staff
 selection) for the writer and accept them on load; that is save/load-stage work

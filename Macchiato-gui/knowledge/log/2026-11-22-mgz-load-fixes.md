@@ -1,8 +1,13 @@
-# .mgz load fixes
+---
+type: Log
+title: ".mgz load fixes"
+description: "Status: DONE — 2026-11-22"
+---
+
 
 **Status: DONE — 2026-11-22**
 
-## Issues fixed
+# Issues fixed
 
 1. `VisibleElement.setPosition(index, value)` used `List.add(index, value)`,
    which **inserts** and shifts when index is already present. Some NWC parser
@@ -20,7 +25,7 @@
    voice; the duration reader assumed `dotted`/`tupletDivisor` keys were always
    present. The reader is now tolerant of missing/null duration fields.
 
-## Verification
+# Verification
 
 - New loading check against `test/sol-score.mgz` → `loaded staves=5`.
 - `mvn -pl Macchiato-gui clean test` → `Tests run: 232, Failures: 0, Errors: 0`.

@@ -1,11 +1,16 @@
-## 2026-07-03 — Beam rendering bug #3: fixed staff height clips extreme positions
+---
+type: Log
+title: "2026-07-03 — Beam rendering bug #3: fixed staff height clips extreme positions"
+description: "Secondary-beam fix confirmed good for bars 1-3 of beam-test-bars1-4.nwctxt. "
+---
+
 
 Secondary-beam fix confirmed good for bars 1-3 of `beam-test-bars1-4.nwctxt`.
 Bar 4 (the extreme-leap 2-note beam, `Pos:-2` to `Pos:8`) is still wrong —
 screenshot shows it cut off / clipped, unlike the secondary-beam "junk"
 looked before. Different bug, unrelated to the secondary-beam fix.
 
-### Root cause (confirmed by code reading, `ScoreLayout.setSizes()`)
+# Root cause (confirmed by code reading, `ScoreLayout.setSizes()`)
 
 ```java
 final int sh = (int) (2 * zoom + .5);
@@ -19,7 +24,7 @@ and happen to fit inside that fixed band; bar 4 goes well below (`Pos:-2`)
 and well above (`Pos:8`) the staff, so its content gets clipped by the
 component's reported bounds/viewport.
 
-### Proposed fix — awaiting confirmation
+# Proposed fix — awaiting confirmation
 
 `PositionedMusicalItem.getPositionY()` already exposes each note/rest's
 staff-position (used e.g. by `NoteHeadItem` for ledger-line placement), so a

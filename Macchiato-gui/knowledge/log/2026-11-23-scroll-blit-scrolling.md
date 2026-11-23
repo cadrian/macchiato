@@ -1,4 +1,9 @@
-## 2026-11-23 — Score scroll-bar responsiveness: robust blit scrolling
+---
+type: Log
+title: "2026-11-23 — Score scroll-bar responsiveness: robust blit scrolling"
+description: "The horizontal scroll-bar thumb lagged behind the mouse when dragged far (user report). "
+---
+
 
 The horizontal scroll-bar thumb lagged behind the mouse when dragged far (user
 report). Two changes, in order:

@@ -1,6 +1,12 @@
-## Constraint Solving Architecture
+---
+type: Architecture
+title: "Macchiato-gui — Layout Engine"
+description: "The layout engine must position musical elements such that:"
+---
 
-### Problem Space
+# Constraint Solving Architecture
+
+## Problem Space
 
 The layout engine must position musical elements such that:
 1. Elements at the same time position across staves are aligned
@@ -9,7 +15,7 @@ The layout engine must position musical elements such that:
 4. Beams connect notes correctly
 5. Staff height accommodates all content
 
-### Solution Approach
+## Solution Approach
 
 **Constraint Relaxation**: Iteratively apply constraints until convergence
 
@@ -26,14 +32,14 @@ do {
 } while (anyChange)
 ```
 
-### Constraint Types
+## Constraint Types
 
 1. **SamePositionConstraint**: Elements of same type across staves must align
 2. **MinDistanceConstraint**: Elements on same staff must maintain minimum distance
 3. **BarMinDistanceConstraint**: Bar lines need extra spacing
 4. **GroupPositionConstraint**: Cross-staff alignment for groups
 
-### Known Issues and Fixes
+## Known Issues and Fixes
 
 1. **Contradictory Constraints**
    - Two BarElements at same time position
@@ -51,9 +57,9 @@ do {
 
 ---
 
-## Staff Height Calculation
+# Staff Height Calculation
 
-### Current Implementation
+## Current Implementation
 
 In `ScoreLayout.computeStaffHeight()`:
 ```java
@@ -70,7 +76,7 @@ double declaredHeight = EditorUtils.getPosition(
 return (int) Math.max(fallback, declaredHeight + .5);
 ```
 
-### Source of Boundary Values
+## Source of Boundary Values
 
 From NWC file format:
 ```

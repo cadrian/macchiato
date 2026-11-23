@@ -1,8 +1,13 @@
-# Selection Model
+---
+type: Architecture
+title: "Selection Model"
+description: "Current as of 2026-11-22."
+---
+
 
 **Current as of 2026-11-22.**
 
-## Model
+# Model
 
 Selection is a per-staff contiguous range of element indices. It lives in
 `StaffEditor.SelectionManager`:
@@ -18,7 +23,7 @@ There is **no per-element `selected` flag** anymore. `MusicalElement.isSelected(
 asks its `StaffEditor`, which derives membership from `appliedFrom/appliedTo`
 via a binary search on element position.
 
-## Important gotchas
+# Important gotchas
 
 **`anchor` and `end` are boundary indices, not "the selected element".**
 
@@ -44,7 +49,7 @@ if (anchor == end) {
   single element selection; the selected index is `867` (`end`).
 - Do **not** test `anchor == end` to detect a single-element selection.
 
-## Painting
+# Painting
 
 `StaffEditor.selectionBandRect(from, to)` draws one contiguous band from the
 left edge of the first selected element to the right edge of the last selected
@@ -55,13 +60,13 @@ For elements whose selectable anchor is narrower than their drawn content
 description), `MusicalElement.getSelectionMaxX(...)` returns the anchor width;
 `getDrawMaxX(...)` keeps returning the full drawn extent for painting/culling.
 
-## Cross-staff preservation
+# Cross-staff preservation
 
 `previousStaff`/`nextStaff` capture the X positions of the first and last
 selected elements, clear the old staff, then call
 `StaffEditor.tryPreserveSelectionByPosition` to restore the selection by
 horizontal position on the target staff.
 
-## Mouse selection
+# Mouse selection
 
 Not implemented. Selection is keyboard-only for now.

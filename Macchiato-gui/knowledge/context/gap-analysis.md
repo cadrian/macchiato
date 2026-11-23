@@ -1,10 +1,15 @@
-# NoteWorthy Composer (NWC) vs. Macchiato Element Compatibility Gap Analysis
+---
+type: Context
+title: "NoteWorthy Composer (NWC) vs. Macchiato Element Compatibility Gap Analysis"
+description: "This document details the feature gaps between NoteWorthy Composer (NWC) .nwctxt specification and the current parsing and rendering capabilities of Macchiato-gui, focusing purely on read-only rendering compatibility."
+---
+
 
 This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctxt` specification and the current parsing and rendering capabilities of **Macchiato-gui**, focusing purely on **read-only rendering compatibility**.
 
 ---
 
-## 1. Summary of Object Gaps
+# 1. Summary of Object Gaps
 
 | NWCTXT Object Tag | Parser Status (`NwcModelBuilder`) | Model Representation | GUI Builder (`NoteEditorBuider`) | Drawing/Layout Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -34,48 +39,48 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 
 ---
 
-## 2. Detailed Gap Descriptions
+# 2. Detailed Gap Descriptions
 
-### A. Partial/Incomplete Notation Support
+## A. Partial/Incomplete Notation Support
 
-#### 1. Chord Rendition (`|Chord|`)
+### 1. Chord Rendition (`|Chord|`)
 *   **Status**: **RESOLVED** (2026-08-17)
 *   **Fix**: `NoteEditorBuider.java` now iterates over both primary positions (`getPositionCount()`) and secondary positions (`getPosition2Count()`), creating `NoteHeadItem` instances for all chord noteheads. The existing `ChordLayout` class handles horizontal voicing offsets (alternating notehead placement for seconds) and accidental collision avoidance automatically.
 *   **Model Support**: `Chord.java` added `getPosition2Count()` to expose the count of secondary pitches.
 
-#### 2. Note Articulations
+### 2. Note Articulations
 *   **Status**: **RESOLVED** (2026-09-03)
 *   Staccato, Staccatissimo, Tenuto, Accent, Marcato are parsed, rendered via `ArticulationItem` (SMuFL glyphs, Gould stacking order, stem-side placement rule), and played with the corresponding duration/velocity treatment. Grace notes remain deferred.
 
-#### 3. Slurs and Ties
+### 3. Slurs and Ties
 *   **Status**: **RESOLVED** (2026-09-02)
 *   Slurs and ties are parsed (`Opts:Slur`/`Opts:Tie` plus per-pitch `^` markers), linked in `NoteEditorBuider`, and drawn as tapered Bézier arcs in `SlurTieArc`; MIDI playback honors slur full-value and tie merging. Known limitation: no collision avoidance, arcs skipped under clip culling.
 
-#### 4. Additional Note/Chord Options
+### 4. Additional Note/Chord Options
 *   **Current Parsing**: `ArticulationsOnStem` (bare `Opts` flag) and `Lyric=Never` (keyed `Opts` value) are parsed into `SoundingElement` and round-tripped through `.mgz` (2026-11-22).
 *   **The Gap**: Both flags are stored but not acted upon — stem-side articulation placement and lyric-syllable suppression are not rendered or editable yet.
 
-### B. Completely Missing/Stubbed Features
+## B. Completely Missing/Stubbed Features
 
-#### 1. Lyrics System
+### 1. Lyrics System
 *   **Current Parsing**: Lyrics settings (`Lyrics`) and lines (`Lyric1` through `Lyric8`) are parsed and stored in `Staff`.
 *   **The Gap**: There is no layout step or text rendering mechanism in `ScoreEditor.java` or `StaffEditor.java` to measure, align, and draw lyrics lines below staff lines.
 
-#### 2. Dynamics & Tempo Markings
+### 2. Dynamics & Tempo Markings
 *   **Supported**: `|Dynamic|` (static dynamics ppp–fff) and `|Tempo|` (note glyph + BPM/text) are parsed, built, and drawn.
 *   **The Gap**: `|DynamicVariance|` (crescendo/decrescendo hairpins) and `|TempoVariance|` (*rit.*, *accel.*, fermatas/caesuras) are stubbed in `NwcModelBuilder` and never drawn.
 
-#### 3. Text Blocks
+### 3. Text Blocks
 *   **Current Parsing**: General `|Text|` elements are stubbed.
 *   **The Gap**: Floating annotations, title labels, and lyrics blocks are not visible.
 
-#### 4. Special Endings (`|Ending|`)
+### 4. Special Endings (`|Ending|`)
 *   **Status**: **PARTIAL** (2026-11-22)
 *   Parsed into the `Ending` model and round-tripped through `.mgz`. Rendered by `EndingElement` as a first-measure bracket anchored to the top of the reserved staff strip, with the number label drawn under the bracket. Left vertical hook always drawn; right vertical hook only when `ClosedBracket:Y` (closed ending). Loaded from nwctxt (`nwcCompat=true`) uses the NWC label convention (`1.2.3.4.`); otherwise modern engraving (single, en-dash range, or comma list). `D` for the default D.S./D.C. ending is muted/hidden. Optional non-NWC `text` override is round-tripped in `.mgz` only.
 *   **The Gap**: Insert/edit works (`S` inserts; `Alt+Enter` / `Ctrl+E` edits a single selected ending) via `SpecialEndingDialog`, including endings selection, closed ending, NWC compatibility flag, bracket height, vertical offset, and the optional `text` label. Playback iteration filtering still not implemented, and selected non-ending elements / multi-element selections are not handled by Properties yet.
 
 ---
 
-## 3. Score Layout & Formatting Gaps
+# 3. Score Layout & Formatting Gaps
 
 *   **Infinitely Horizontal Staves**: Currently, each staff editor renders its entire contents in a single, continuous horizontal row. Real NWC utilizes page margins and system/formatting breaks (`Boundary` elements) to break staves into multiple lines (systems) per page, similar to a physical sheet of paper.

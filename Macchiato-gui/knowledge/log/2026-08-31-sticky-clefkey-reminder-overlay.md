@@ -1,4 +1,9 @@
-## 2026-08-31 — Sticky clef/key reminder overlay
+---
+type: Log
+title: "2026-08-31 — Sticky clef/key reminder overlay"
+description: "The reminder strip was drawn during each staff-content pass and used its width to cull content on the left. "
+---
+
 
 ### Problem
 The reminder strip was drawn during each staff-content pass and used its width to cull content on the left. This removed legitimate bars, beams, ledger lines, and spanning/grouped elements. It also allowed later staff/layer passes to overpaint a reminder, and used viewport position rather than the source glyph's rendered right edge, duplicating partially visible or mid-system clef/key changes.

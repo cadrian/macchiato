@@ -1,39 +1,44 @@
-# NoteWorthy Composer — Score Objects Reference
+---
+type: NWC Reference
+title: "NoteWorthy Composer — Score Objects Reference"
+description: "This file documents the object types that appear in NWC scores. "
+---
+
 
 This file documents the object types that appear in NWC scores. It is derived from the gap analysis, version history, and FAQ pages.
 
 ---
 
-## Sounding Elements (Notes, Chords, Rests)
+# Sounding Elements (Notes, Chords, Rests)
 
-### `Note`
+## `Note`
 - **Properties**: Duration, Position (pitch staff position), Accidental, StemDirection, BeamPosition, Tie, Slur, Articulation, Muted, Color, Notehead, Dots, etc.
 - **Behavior**: Individual note with stem, flag, dot, accidental
 - **BeamPosition**: `First`, `Middle`, `End` (determines beam grouping)
 - **Tie**: `Up` or `Down`
 - **Slur**: `Up` or `Down`
 
-### `Chord`
+## `Chord`
 - **Properties**: Same as Note but with multiple Positions (primary and secondary)
 - **Behavior**: Multiple noteheads vertically aligned, played simultaneously
 - **Entry**: First note normally, then Ctrl+Enter for additional members
 - **Removal**: Ctrl+Backspace on chord member
 - **Stem**: One shared stem (direction determined by furthest note from middle line in beam group)
 
-### `Rest`
+## `Rest`
 - **Properties**: Duration, Position (vertical placement), Dots, Muted, Hidden
 - **Behavior**: Silent duration placeholder
 - **Variations**: Can be combined with notes in RestChord objects
 
-### `RestMultiBar`
+## `RestMultiBar`
 - **Properties**: Number of measures
 - **Behavior**: Multi-measure rest glyph
 
 ---
 
-## Bar Lines
+# Bar Lines
 
-### `Bar`
+## `Bar`
 - **Styles**: Standard, Double, Section Close, Ending (Repeat), Transparent
 - **Properties**: Force System Break, Exclude from measure counter
 - **Placement**: At measure boundaries
@@ -41,69 +46,69 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ---
 
-## Clefs & Signatures
+# Clefs & Signatures
 
-### `Clef`
+## `Clef`
 - **Types**: Treble, Bass, Alto, Tenor, Percussion
 - **Octave Shift**: Optional (e.g. Treble 8va)
 
-### `Key`
+## `Key`
 - **Properties**: Tonic, accidental count (sharps/flats)
 - **Behavior**: Affects accidentals on all notes until next key change
 - **Audit**: Tools→Audit Accidentals updates notes to match key
 
-### `TimeSig`
+## `TimeSig`
 - **Types**: Standard (e.g. 4/4), Common Time, Alla Breve (Cut Time)
 - **Behavior**: Defines measure boundaries for bar line audit
 
 ---
 
-## Expressions & Markings
+# Expressions & Markings
 
-### `Dynamic`
+## `Dynamic`
 - **Examples**: *p*, *f*, *mf*, *mp*, *pp*, *ff*, etc.
 - **Behavior**: Static volume marking
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `DynamicVariance`
+## `DynamicVariance`
 - **Examples**: Crescendo, Decrescendo hairpins
 - **Behavior**: Gradual volume change
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `Tempo`
+## `Tempo`
 - **Examples**: Quarter = 120, *Andante*
 - **Behavior**: Sets playback tempo
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `TempoVariance`
+## `TempoVariance`
 - **Examples**: *rit.*, *accel.*, Fermata, Caesura
 - **Behavior**: Gradual tempo change or pause
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `Text`
+## `Text`
 - **Properties**: Content, Font, Size, Style, Color, Scale, Placement, Preserve Width
 - **Behavior**: Free text annotation on score
 - **Preserve Width**: Controls whether text occupies staff width or sits on top (anchor mode)
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `SustainPedal`
+## `SustainPedal`
 - **Behavior**: Piano sustain pedal down/up markings
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `PerformanceStyle`
+## `PerformanceStyle`
 - **Behavior**: Performance/style annotations
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
-### `Marker`
+## `Marker`
 - **Purpose**: Greater control over articulation, slur, and triplet rendering (v2.75)
 - **Behavior**: Placement mark that affects adjacent notation
 - **Status in Macsthato**: Stubbed in parser, not rendered
 
 ---
 
-## Lyrics
+# Lyrics
 
-### `Lyrics` / `Lyric1`..`Lyric8`
+## `Lyrics` / `Lyric1`..`Lyric8`
 - **Properties**: Line count, syllable alignment, spacing
 - **Behavior**: Text sung with notes
 - **Entry**: Edit→Lyrics (Ctrl+L)
@@ -111,9 +116,9 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ---
 
-## Page & System Layout
+# Page & System Layout
 
-### `Boundary`
+## `Boundary`
 - **Types**: Boundary Change, Boundary Collapse, Boundary Change Staff Gap
 - **Purpose**: Page/system breaks, staff spacing changes, hiding parts
 - **Force System Break**: On bar lines in top staff
@@ -121,40 +126,40 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ---
 
-## MIDI & Controller
+# MIDI & Controller
 
-### `MPC` (Multi-point Controller)
+## `MPC` (Multi-point Controller)
 - **Purpose**: Volume sweeps, pitch bend, controller automation
 - **Properties**: Controller type, time offsets, values
 - **Empty time offsets**: Can reset sweeps (v2.75)
 - **Status in Macchiato**: Stubbed, not rendered
 
-### `Instrument`
+## `Instrument`
 - **Purpose**: Mid-staff instrument changes
 - **Properties**: Patch number, pitch bend range
 - **Status in Macchiato**: Stubbed, not rendered
 
 ---
 
-## Special / Stubbed Objects
+# Special / Stubbed Objects
 
-### `RestChord`
+## `RestChord`
 - **Purpose**: Chords composed of rests
 - **Show/Hide Rest**: Option available
 - **Status in Macchiato**: Stubbed, not rendered
 
-### `User`
+## `User`
 - **Purpose**: Custom user objects (plugin API)
 - **Status in Macchiato**: Stubbed, not rendered
 
-### `Hidden` flag
+## `Hidden` flag
 - Available on notes, rests, various items
 - Shown in editor in active/inactive colors for identification
 - Not printed
 
 ---
 
-## Object Plugin API Objects (v2.75+)
+# Object Plugin API Objects (v2.75+)
 
 Custom objects created via the Object Plugin API can extend NWC with new notation elements. These are not part of the standard object set and are defined by user-created plugins.
 

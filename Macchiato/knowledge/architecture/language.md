@@ -1,11 +1,16 @@
-# Macchiato Language — Summary
+---
+type: Architecture
+title: "Macchiato Language — Summary"
+description: "Orientation summary of the Macchiato DSL: program shape, modules, filters, and native tools; the wiki is canonical."
+---
+
 
 > **Canonical reference is the wiki** (`macchiato.wiki/`):
 > `Syntax.md` (constructs), `Semantics.md` (events, native tools, defs,
 > modules, OOP, existence), `Design.md` (formal grammar + design).
 > This page is an orientation summary only — the wiki wins on details.
 
-## Program shape
+# Program shape
 
 A ruleset file contains, in any order (but `import` must precede any filter):
 - `import alias "path.mac";` — import a module; access its public defs as
@@ -19,13 +24,13 @@ A ruleset file contains, in any order (but `import` must precede any filter):
 Comments: `# line`, `// line`, `/* block */`. Instructions usually end with
 `;`, optional where unambiguous.
 
-## Vocabulary
+# Vocabulary
 
 - **Visibility**: names starting uppercase are public across module boundaries;
   lowercase are private. Applies to defs, classes, and (for OOP) members.
 - Identifiers `[A-Za-z_][0-9A-Za-z]*`.
 
-## Instructions
+# Instructions
 
 block `{...}` · procedure call `name(e1,e2)` · assignment `x = e` (arrays and
 dictionaries auto-create on assignment) · `if e then {...} else {...}` (blocks
@@ -34,7 +39,7 @@ mandatory) · `while e {...} else {...}` · `for v in cont {...}` /
 `emit [e] [at tick];` · `next;` (skip current event; in `BEGIN TRACK`, skips
 the whole track).
 
-## Expressions & operators
+# Expressions & operators
 
 - Literals: integer number, `"string"`, `/pattern/`, `[array]`, `{k:v dict}`,
   `true`, `false`, identifier, `Result`.
@@ -43,7 +48,7 @@ the whole track).
   `>=` · `+` `-` `*` `/` `\` `^` (`+` also concatenates strings).
 - Unary: `+x` `-x` `not x`, prefix `old e` (for contracts).
 
-## Global variables
+# Global variables
 
 | Name | Meaning |
 |------|---------|
@@ -60,7 +65,7 @@ the whole track).
 functions (`NOTE_ON(channel, velocity, pitch)`, etc.). `CHANNEL_PREFIX` is not
 yet implemented.
 
-## Native tools
+# Native tools
 
 `System.*` functions: `Random(max)`, `GaussRandom(range)`, `Read(file)`,
 `Write(file, value)`, `ToString(value)`, `FromString(data)`, `Print(string)`.
@@ -73,14 +78,14 @@ Data-structure methods:
 - Pattern: `Matcher(str)`; Matcher: `Matches`, `Group(n|"name")`.
 - Function/Method object: `Invoke(args...)`.
 
-## Existence, not null
+# Existence, not null
 
 There is **no `null`**. Use the `exists` operator to test whether an array
 index, dict key, variable, or field has been assigned. Values, once assigned,
 can be reassigned but never unassigned. Non-existent values cannot be passed
 as arguments.
 
-## Contracts & OOP (Eiffel-influenced)
+# Contracts & OOP (Eiffel-influenced)
 
 - `def` contracts: `requires` (precondition) / `ensures` (postcondition) —
   booleans, arrays, or dicts that must all be true; anything else is an error.

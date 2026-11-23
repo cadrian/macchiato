@@ -1,4 +1,9 @@
-# Sticky clef/key reminder — overlay on top, visibility-gated (fix)
+---
+type: Plan
+title: "Sticky clef/key reminder — overlay on top, visibility-gated (fix)"
+description: "Status: READY for implementation — decisions locked 2026-08-31 (user review of first implementation)."
+---
+
 
 **Status: READY for implementation** — decisions locked 2026-08-31 (user review of first implementation).
 
@@ -10,9 +15,9 @@ This **replaces** the overlay/clip/show-condition parts of the previous reminder
 
 ---
 
-## 1. Context
+# 1. Context
 
-### Goal (user 2026-08-31, after seeing the first implementation)
+## Goal (user 2026-08-31, after seeing the first implementation)
 
 1. Clef/key reminder drawn **ABOVE** all other score elements, **semi-transparent**.
 2. Drawn **whenever the original in-force clef or key is no longer visible** (scrolled past the left clip) — not merely when `viewX > 0`.
@@ -20,7 +25,7 @@ This **replaces** the overlay/clip/show-condition parts of the previous reminder
 
 Scope still: **clef + key only**. No time signature, no fade, no print, no courtesy barline.
 
-### Why the first implementation fails (code facts)
+## Why the first implementation fails (code facts)
 
 `StaffEditor.drawContent` today:
 
@@ -34,13 +39,13 @@ Jump inset (`PlayHighlight.inJumpZone` / `advancedViewX` / `playableWidth`) and 
 
 `MainFrame.createEditor` wraps the editor in `new JScrollPane(result)` with default blit mode. No `setScrollMode`.
 
-### Why the clip-music design is overturned
+## Why the clip-music design is overturned
 
 Previous plan clipped music out of the strip so notes would not sit under the courtesy (notes.org: better than MuseScore hiding running notes). User now explicitly wants the courtesy **above** the music. Latest user instruction wins. Play 2/3 inset still lands attacks at the strip’s right edge so **play** does not hide noteheads; **manual** scroll can tuck notes under the 0.55 glyphs. Accept that. Do not reintroduce clip or skip.
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -58,7 +63,7 @@ Previous plan clipped music out of the strip so notes would not sit under the co
 | No new layout | Overlay remains paint-only. | Unchanged. |
 | Lookup | One helper on `StaffEditor`: current in-force pair at viewX. Used by width, show-condition, and draw. Stop walking the list twice in `drawContent`. | Current code scans in `reminderWidthAt` and again in `drawReminder`. |
 
-### Descope (explicit)
+## Descope (explicit)
 
 - Time signature reminder.
 - Courtesy barline / background wash.
@@ -67,7 +72,7 @@ Previous plan clipped music out of the strip so notes would not sit under the co
 - Changing jump formulas.
 - Graphics clip of music (overturned).
 
-### Alternatives rejected
+## Alternatives rejected
 
 - Keep skip/cull of strip music: missing elements; contradicts “above other elements.”
 - Per-staff overlay after that staff’s content: later staves cover it.
@@ -77,9 +82,9 @@ Previous plan clipped music out of the strip so notes would not sit under the co
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
-### Data flow — paint
+## Data flow — paint
 
 ```
 ScoreEditor.paintComponent
@@ -119,7 +124,7 @@ g2.dispose()
 
 Do **not** `setClip` away from the incoming clip. Overlay only paints where Swing asked.
 
-### Data flow — play jump (unchanged contract)
+## Data flow — play jump (unchanged contract)
 
 ```
 flushPlaying
@@ -131,7 +136,7 @@ flushPlaying
 
 `maxReminderWidth` still uses **full** strip (`reminderWidthAt`), not the maybe-smaller currently-shown overlay.
 
-### Visibility helper (PlayHighlight, unit-testable)
+## Visibility helper (PlayHighlight, unit-testable)
 
 ```
 static boolean glyphOffscreenLeft(double glyphX, double glyphW, double viewX) {
@@ -141,7 +146,7 @@ static boolean glyphOffscreenLeft(double glyphX, double glyphW, double viewX) {
 
 Right edge on the clip (`== viewX`) counts as gone. Straddling (`glyphX < viewX < glyphX+glyphW`) stays visible → no reminder for that glyph.
 
-### Current pair
+## Current pair
 
 Package-private on `StaffEditor`:
 
@@ -154,13 +159,13 @@ void drawReminderOverlay(Graphics g, double viewX, double zoom)
 
 Walk `elements` / `getElementsToDraw()` as today. Last matching `ClefElement` / `KeySignatureElement` with `getPosition() <= viewX - x`.
 
-### Unchanged
+## Unchanged
 
 Layout/solvers/`NoteEditorBuider`/`StaffHeader`/player/`PlayHighlight` culling helpers and jump math. `ClefElement.drawReminder` / `getFullSizeWidth`, `KeySignatureElement.drawReminder` / `getReminderWidth`.
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -181,7 +186,7 @@ No new production files. `CurrentClefKey` can be a nested record/class inside `S
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, existing style, `import` over FQCN, KISS/YAGNI.
 - No layout / solver / model changes.
@@ -196,18 +201,18 @@ No new production files. `CurrentClefKey` can be a nested record/class inside `S
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 Measurable goal: when the in-force clef and/or key has fully left the left clip, a 0.55 overlay of those glyphs is painted **after** all staff content; music in the strip is still painted; play jump still uses `width - reminderW`; scrolling does not blit overlay pixels into the score.
 
-### Overlay above content
+## Overlay above content
 
 **GIVEN** two staves stacked, `viewX` past both system-start clefs  
 **WHEN** `paintComponent`  
 **THEN** overlay runs after every `drawContent`; second staff’s lines do not cover the first staff’s reminder  
 Test: not an EDT paint. Logic: overlay is a separate ScoreEditor pass — `TestStaffReminder` does not paint; manual check. Code review: no `drawReminder` inside `drawContent`.
 
-### Original still visible → no overlay
+## Original still visible → no overlay
 
 **GIVEN** clef at x=10 width=40, `viewX=20` (straddles)  
 **WHEN** show-condition  
@@ -218,7 +223,7 @@ Test: `TestPlayHighlight.straddlingGlyphIsStillVisible`
 **THEN** offscreen → reminder  
 Test: `TestPlayHighlight.glyphFullyLeftOfViewIsOffscreen` (`10+40 <= 50`)
 
-### Key or clef independently
+## Key or clef independently
 
 **GIVEN** clef still visible, key fully left  
 **THEN** overlay shows key only (drawn at `viewX+inset`, not after a phantom clef)  
@@ -242,24 +247,24 @@ static boolean shouldShowReminder(boolean clefOff, boolean keyOff) {
 
 Yes — put that one-liner next to `glyphOffscreenLeft` so the “or” is tested.
 
-### Music not skipped
+## Music not skipped
 
 **GIVEN** element with `spanX1` inside the strip, `elementNeeded` true for the clip  
 **WHEN** `drawContent`  
 **THEN** it is drawn (no `spanX1 <= clipLeft` continue)  
 Test: existing `TestStaffClipCulling` / `TestPlayHighlight.elementNeeded*` still pass; add no new skip helper. Regression is “do not add a strip cull.”
 
-### Jump unchanged
+## Jump unchanged
 
 Keep `TestPlayHighlight.jumpUsesPlayableTwoThirds`, `jumpLandsAtReminderEdge`, `insetAppliesEvenAtOrigin`, `noJumpWhenPlayableWidthZero`.
 
-### Scroll mode
+## Scroll mode
 
 **GIVEN** editor tab created  
 **THEN** viewport scroll mode is `SIMPLE_SCROLL_MODE`  
 No unit test for MainFrame wiring (would need Swing). Manual: scroll right then left, overlay does not smear. Implementer must set the mode; plan step is explicit.
 
-### Failure / edge
+## Failure / edge
 
 **GIVEN** no clef yet  
 **THEN** no NPE; key-only or nothing  
@@ -275,7 +280,7 @@ Test: `TestPlayHighlight.glyphRightEdgeAtViewXIsOffscreen`
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **Unit:** `glyphOffscreenLeft` + `shouldShowReminder` in `TestPlayHighlight` (home for viewport geometry). Keep all existing jump tests.
 - **Unit:** `TestStaffReminder` strip-width / playable — keep. Remove any comments/tests that encode `viewX>0` as the show gate (there are none today that call a show function; don’t add one that uses `viewX>0`).
@@ -286,13 +291,13 @@ Test: `TestPlayHighlight.glyphRightEdgeAtViewXIsOffscreen`
 
 ---
 
-## 8. Open questions
+# 8. Open questions
 
 none
 
 ---
 
-## Implementation order (for the dev agent)
+# Implementation order (for the dev agent)
 
 1. `PlayHighlight.glyphOffscreenLeft` + `shouldShowReminder`; tests.
 2. `StaffEditor`: extract `currentClefKeyAt`; strip skip **out** of `drawContent`; overlay **out** of `drawContent`; add `drawReminderOverlay` using offscreen-left + independent glyphs + colour + create()/dispose().
@@ -302,7 +307,7 @@ none
 
 ---
 
-## What not to do
+# What not to do
 
 - Do not clip or skip music in the strip.
 - Do not draw the overlay inside `StaffEditor.drawContent`.

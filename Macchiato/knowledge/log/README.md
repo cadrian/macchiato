@@ -1,4 +1,9 @@
-# Investigation Log
+---
+type: Reference
+title: "Investigation Log"
+description: "Add one file per fix/investigation, named YYYY-MM-DD-.md."
+---
+
 
 Add one file per fix/investigation, named `YYYY-MM-DD-<description>.md`.
 

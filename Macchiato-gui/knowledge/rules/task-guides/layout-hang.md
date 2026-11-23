@@ -1,6 +1,11 @@
-# Task Guide: Layout or Positioning Issues
+---
+type: Task Guide
+title: "Task Guide: Layout or Positioning Issues"
+description: "Task guide for diagnosing layout hangs: reading order and key things to check."
+---
 
-## Read in this order
+
+# Read in this order
 
 1. `knowledge/log/` - Search for "layout", "constraint", "hang"
 2. `gui/editor/layout/ScoreLayout.java`
@@ -9,13 +14,13 @@
 5. `gui/editor/constraint/ConstraintNode.java`
 6. `gui/editor/layout/TimeSlice.java`
 
-## Key things to check
+# Key things to check
 
 - Iteration caps on `while` loops
 - Contradictory constraints
 - Monotonicity of constraints
 
-## Related log entries
+# Related log entries
 
 - `2026-07-02-layout-hang-duplicate-bar.md` — root cause of the infinite loop
 - `2026-07-06-multi-staff-soft-constraint.md` — non-monotone cross-staff constraints

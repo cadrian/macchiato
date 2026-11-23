@@ -1,12 +1,17 @@
-## 2026-07-12 — Chord notehead & accidental placement
+---
+type: Log
+title: "2026-07-12 — Chord notehead & accidental placement"
+description: "Reference: standard engraving (Gould-style conventions, not NWC parity). "
+---
 
-### Scope (confirmed with user)
+
+# Scope (confirmed with user)
 Reference: **standard engraving** (Gould-style conventions, not NWC
 parity). Priority: **usable over pixel-perfect** (consistent with
 earlier rounds). All four placement bugs in scope; ledger lines folded
 in (see below).
 
-### Root cause
+# Root cause
 Chord placement is computed **per-notehead independently**, but the four
 problems are inherently *coordinated* across noteheads — no per-item
 computation can solve them:
@@ -23,7 +28,7 @@ computation can solve them:
   (`PositionedMusicalElementConstraintsSolver:82-83,94-95`) → wrong once
   noteheads split sides.
 
-### Ledger lines (folded in, found during design)
+# Ledger lines (folded in, found during design)
 `NoteHeadItem.draw()` draws a `legerLine` glyph per notehead at the
 *unadjusted* `posx = x`. Three issues:
 
@@ -36,7 +41,7 @@ computation can solve them:
    engraving: a ledger extends ~half a notehead-width beyond the
    notehead on each side. (The Y math, `pos+3`/`pos+5`, is correct.)
 
-### Decision: one deterministic chord-layout pass (Approach B)
+# Decision: one deterministic chord-layout pass (Approach B)
 The placement problems are coordinated-by-nature, and an iterative
 solver risks the oscillation/hang class that bit this codebase earlier
 (the accidental constraint currently converges trivially in 1 pass only
@@ -45,7 +50,7 @@ monotone is fiddly). Decision: a **single deterministic pass** that sees
 the whole chord at once. Stem-direction partitioning stays in the
 solver; the per-item accidental constraint is removed.
 
-### Data model change (`NoteHeadItem`)
+# Data model change (`NoteHeadItem`)
 Keep the two existing fields, **redefine their semantics** (contained to
 this class):
 
@@ -62,7 +67,7 @@ accidental at `x + accidentalOffset`, no ledger — moved out),
 `AbstractPositionedMusicalItem.drawExtraGlyphs` already uses `position`
 — now correct.
 
-### The deterministic layout (new `ChordLayout`, one-shot)
+# The deterministic layout (new `ChordLayout`, one-shot)
 Runs after stem-direction partitioning, **per stem side**
 (`itemsUp` / `itemsDown`), in 4 steps:
 
@@ -99,7 +104,7 @@ aligned**; colliding accidentals **step left**.
 - `stemUpX   = max(position + noteheadW)` over `itemsUp`
 - `stemDownX = min(position)` over `itemsDown`
 
-### Ledger lines — moved to element level, drawn as rectangles
+# Ledger lines — moved to element level, drawn as rectangles
 `PositionedMusicalElement.draw()` computes, for the whole chord, the
 ledger Y values needed (union of every notehead with `|Pos| > 4`, even
 Y's only: `-6,-8,...` below, `6,8,...` above). For each ledger Y, one
@@ -114,7 +119,7 @@ Noteheads no longer draw their own ledgers
 (`AbstractPositionedMusicalItem.ledgerLineGlyphs` / the per-item loop in
 `NoteHeadItem.draw()` removed).
 
-### File changes
+# File changes
 1. **`NoteHeadItem.java`** — field semantics + `draw`/`getWidth`/
    `getStemPositionX`/`getNotePositionX` formulas; ledger loop removed.
 2. **`AbstractPositionedMusicalItem.java`** — remove
@@ -132,7 +137,7 @@ Noteheads no longer draw their own ledgers
 7. **`PositionedMusicalElement.draw()`** — add the element-level ledger
    rectangle pass before/after drawing items.
 
-### Single-note preservation
+# Single-note preservation
 N=1: no seconds, no stacking →
 `sideAccSpace = hasAccidental ? accWidth + gap : 0`,
 `position = sideAccSpace` — matches today's `accidentalOffset` exactly;
@@ -142,19 +147,19 @@ per ledger Y, spanning `position` to `position + noteheadW + extension`
 — visually equivalent to the single `legerLine` glyph, sized to the
 notehead.
 
-### Tunable constants (defaults, "usable over perfect")
+# Tunable constants (defaults, "usable over perfect")
 - `VOICING_SECOND_THRESHOLD = 1` (certain: `|ΔPos| == 1`)
 - `ACCIDENTAL_COLLIDE_THRESHOLD = 2` (a third or less → offset; tunable)
 - `baseGap = zoom/10` (matches existing convention)
 - `ledgerExtension = noteheadW / 2` (half a notehead each side)
 - `legerLineThickness` default `0.16` (matches stem/beam convention)
 
-### Out of scope
+# Out of scope
 Two-voice chords (`Pos2`/`Dur2`), cross-staff accidental collisions,
 pixel tuning against NWC, `RestItem` ledger handling (rests use a
 different path — `RestItem.draw()` lines 77-87 — unchanged).
 
-### Implemented (plan: docs/superpowers/plans/2026-07-12-chord-placement.md)
+# Implemented (plan: docs/superpowers/plans/2026-07-12-chord-placement.md)
 All four scope items + ledger lines, per the design above. Files touched:
 `NoteHeadItem.java` (field semantics, `getNoteheadWidth`, ledger loop
 removed), `AbstractPositionedMusicalItem.java` (`ledgerLineGlyphs`

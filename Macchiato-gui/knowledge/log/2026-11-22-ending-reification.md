@@ -1,14 +1,19 @@
-# Ending reification (GUI rendering)
+---
+type: Log
+title: "Ending reification (GUI rendering)"
+description: "Status: DONE — 2026-11-22"
+---
+
 
 **Status: DONE — 2026-11-22**
 
-## Problem
+# Problem
 
 After the load/round-trip fix, `Ending` was a real model element but a
 no-op in the GUI builder: special endings (1st/2nd time brackets) were
 parsed and saved but invisible.
 
-## NWC semantics (authoritative, from included help `MNU_ADDSPCLENDING.htm`)
+# NWC semantics (authoritative, from included help `MNU_ADDSPCLENDING.htm`)
 
 - An ending marks "this measure plays during specific iterations of a
   master repeat loop"; up to 7 numbered endings + a Default D.S./D.C.
@@ -30,7 +35,7 @@ User-provided specifics not in the help:
 - Optional non-NWC `text` attribute overrides the label when non-empty;
   it only exists in `.mgz`, never in nwctxt.
 
-## Changes
+# Changes
 
 - `Ending`: `endings` is now `List<String>` tokens (`"1"`..`"7"`, `"D"`),
   plus optional `text` override.
@@ -48,7 +53,7 @@ User-provided specifics not in the help:
   `MusicalEventsConstraintsSolver` (`Ending` comparable group) and
   `ScoreEditorBarsHeader` (no-op).
 
-## Verification
+# Verification
 
 - New `TestEndingParsing` (parse `1`, parse `1,D`, mgz round-trip of
   `text` override) → 3 tests, 0 failures.
@@ -56,7 +61,7 @@ User-provided specifics not in the help:
   staff) → 1 test, 0 failures.
 - `mvn -pl Macchiato-gui test` → `Tests run: 236, Failures: 0, Errors: 0`.
 
-## Left for later
+# Left for later
 
 - No edit actions (insert/remove ending) yet.
 - Bracket height/offset parsing + model fields once a real file carries
@@ -64,7 +69,7 @@ User-provided specifics not in the help:
 - Playback: ending-based repeat iteration filtering depends on
   master-repeat playback, still unimplemented.
 
-## Follow-up (same day): `nwcCompat` label convention
+# Follow-up (same day): `nwcCompat` label convention
 
 - `Ending` gains `nwcCompat`, set `true` by the nwctxt parser and
   persisted in `.mgz` (default `false` for new/future endings).
@@ -74,7 +79,7 @@ User-provided specifics not in the help:
 - Tests updated: `TestEndingParsing` asserts parse sets `nwcCompat` and
   mgz preserves it.
 
-## Follow-up (same day): bracket geometry
+# Follow-up (same day): bracket geometry
 
 - Bracket top now anchors to the top of the reserved staff strip
   (`StaffEditor.getY()`, the upper margin), not the staff's first line.
@@ -85,7 +90,7 @@ User-provided specifics not in the help:
   round-tripped in `.mgz`.
 - `mvn -pl Macchiato-gui test` → `Tests run: 237, Failures: 0, Errors: 0`.
 
-## Follow-up (same day): ending edit actions + dialog
+# Follow-up (same day): ending edit actions + dialog
 
 - `S` inserts a Special Ending at the caret (no selection allowed), opening
   the new `SpecialEndingDialog`; `Alt+Enter` / `Ctrl+E` edits the single
@@ -96,7 +101,7 @@ User-provided specifics not in the help:
   `EditSpecialEnding` adds undo/redo on the model + rebuild.
 - `mvn -pl Macchiato-gui test` → `Tests run: 239, Failures: 0, Errors: 0`.
 
-## Follow-up (same day): single-selection detection for Properties
+# Follow-up (same day): single-selection detection for Properties
 
 - `editSelectedElementProperties` used `anchor == end`; the real cursor
   selection stores `anchor`/`end` as boundaries, so one selected element
@@ -106,13 +111,13 @@ User-provided specifics not in the help:
 - `SpecialEndingDialog` exposes `NWC compatibility`; new endings default
   off, edited endings load their current flag.
 
-## Follow-up (same day): dialog NWC compatibility flag
+# Follow-up (same day): dialog NWC compatibility flag
 
 - `SpecialEndingDialog` exposes `NWC compatibility`; new endings default
   to off, edited endings load their current flag. `EndingElement` selects
   the NWC label convention (`1.2.3.4.`) only when the flag is on.
 
-## Follow-up (same day): selection honors the anchor
+# Follow-up (same day): selection honors the anchor
 
 - `MusicalElement` gains `getSelectionMaxX` (default = `getDrawMaxX`).
 - `EndingElement` overrides it so selecting a special ending highlights only

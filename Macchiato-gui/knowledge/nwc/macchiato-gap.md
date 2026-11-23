@@ -1,4 +1,9 @@
-# NWC vs Macchiato-gui — Honest Feature Gap Analysis
+---
+type: NWC Reference
+title: "NWC vs Macchiato-gui — Honest Feature Gap Analysis"
+description: "This is an unflinching comparison between NoteWorthy Composer 2.75a's full feature set and Macchiato-gui's current capabilities. "
+---
+
 
 This is an unflinching comparison between NoteWorthy Composer 2.75a's full feature set and Macchiato-gui's current capabilities. The goal is not shame but clarity: to know exactly what exists, what's stubbed, what's partially done, and what's entirely absent.
 
@@ -7,7 +12,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## Legend
+# Legend
 
 | Symbol | Meaning |
 |---|---|
@@ -19,9 +24,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 1. Notation Elements
+# 1. Notation Elements
 
-### Notes & Rests
+## Notes & Rests
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -40,7 +45,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Muted notes | ✅ | 🟡 | Parsed; indicator in bar number panel done; playback muting unclear |
 | Hidden notes/items | ✅ | 🟡 | Parsed; editor display in inactive color — not done |
 
-### Accidentals
+## Accidentals
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -51,7 +56,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Key-change cancel naturals | ✅ | ✅ | Fixed 2026-08-29; natural only if previous had accidental and current doesn't |
 | Accidental collision avoidance | ✅ | ✅ | `ChordLayout` handles this |
 
-### Articulations & Expressions
+## Articulations & Expressions
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -71,7 +76,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 2. Staff & System Features
+# 2. Staff & System Features
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -95,7 +100,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 3. Bar Lines & Repeats
+# 3. Bar Lines & Repeats
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -110,7 +115,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 4. Lyrics
+# 4. Lyrics
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -123,7 +128,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 5. MIDI & Playback
+# 5. MIDI & Playback
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -145,7 +150,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 6. User Tools, Scripting & Plugins
+# 6. User Tools, Scripting & Plugins
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -158,9 +163,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 7. Editor & UI
+# 7. Editor & UI
 
-### Navigation & Editing
+## Navigation & Editing
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -178,7 +183,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
 | Select whole staff | ✅ | 🟡 | Possible via Shift+Home/Shift+End; no single select-all or mouse-drag |
 
-### Display
+## Display
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -196,7 +201,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Multiple document tabs | ✅ | ✅ | Swing JTabbedPane |
 | File changed indicator | ✅ | ❌ | |
 
-### Toolbars
+## Toolbars
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -207,7 +212,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 8. File Management
+# 8. File Management
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -226,7 +231,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 9. Page & Score Layout
+# 9. Page & Score Layout
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -242,7 +247,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## 10. Keyboard Shortcuts Parity
+# 10. Keyboard Shortcuts Parity
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
@@ -262,7 +267,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## Summary by Category
+# Summary by Category
 
 | Category | NWC Features | Macchiato Done | % Complete |
 |---|---|---|---|
@@ -280,7 +285,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 ---
 
-## What Macchiato-gui Does Better Than NWC
+# What Macchiato-gui Does Better Than NWC
 
 - **FOSS**: Open source, cross-platform (Linux), no license cost
 - **Modern Java**: Runs on Java 21, not Windows-only
@@ -290,7 +295,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 - **Sticky clef/key reminder**: Overlay on scroll keeps context visible (2026-08-31)
 - **FlatLaf look & feel**: Modern UI theming
 
-## What Requires Significant Effort (No Near-Term Priority)
+# What Requires Significant Effort (No Near-Term Priority)
 
 These are large features that need dedicated design and implementation cycles. Nothing here is technically impossible — it's just work.
 
@@ -301,7 +306,7 @@ These are large features that need dedicated design and implementation cycles. N
 - **Recording from MIDI keyboard** — real-time MIDI input handling, quantization
 - **NWC binary (*.nwc) read support** — reverse-engineering or using a converter
 
-## Lua Plugins / Scripting
+# Lua Plugins / Scripting
 
 NWC's Lua user tool and Object Plugin API ecosystem is extensive. Macchiato-gui doesn't have a near-term path to emulate it directly, but two strategies exist:
 

@@ -1,4 +1,9 @@
-# Macchiato-gui — Working Agreement
+---
+type: Rule
+title: "Macchiato-gui — Working Agreement"
+description: "Design-first workflow, log discipline, and staging rules for Macchiato-gui work sessions."
+---
+
 
 - **Design first**, get explicit confirmation, *then* implement.
 - Every design decision gets recorded in `knowledge/log/YYYY-MM-DD-<description>.md` as we go.

@@ -1,11 +1,16 @@
-# MVC refactor: nwc.model as single source of truth
+---
+type: Plan
+title: "MVC refactor: nwc.model as single source of truth"
+description: "Status: DONE — 2026-11-22. "
+---
+
 
 **Status: DONE — 2026-11-22**. Implemented with incremental view-cache sync
 (instead of full rebuild) for performance; see
 `knowledge/log/2026-11-22-mvc-model-as-source-save-load.md` and
 `knowledge/log/2026-11-22-mvc-incremental-model-sync.md`.
 
-## Goal
+# Goal
 
 Make `nwc.model.Score` the only authoritative store of a score's musical
 content. The GUI (`ScoreEditor`, `StaffEditor`, element tree) becomes a view
@@ -14,7 +19,7 @@ elements, staves, bars, notes, chords, durations, articulations all live once,
 in the model. The `.mgz` codec then round-trips the model directly, and the
 save/load stage is trivial.
 
-## Current problem
+# Current problem
 
 - `NoteEditorBuider.fillEditor(score)` copies the parsed `Score` into an
   independent GUI element tree (`StaffEditor` list of `MusicalElement`).
@@ -24,7 +29,7 @@ save/load stage is trivial.
 - `Score`/`Staff` still contain some `final` fields from the editor's default
   style; those are not model invariants and become mutable.
 
-## Decision
+# Decision
 
 **One source of truth: `nwc.model.Score`.**
 
@@ -35,9 +40,9 @@ save/load stage is trivial.
   view layer and is restored after rebuild; it is never authoritative musical
   data.
 
-## Workstreams
+# Workstreams
 
-### 1. Model completion + mutability
+## 1. Model completion + mutability
 
 - Remove needless `final` on `nwc.model` fields where mutation is legitimate
   (`Score.header`, `Score.properties`, `Score.staves`, `Staff` collections,
@@ -51,7 +56,7 @@ save/load stage is trivial.
 - Keep enums/`Duration`/`SoundingElement` sets as the scalar model data they
   already are.
 
-### 2. Rebuild primitive
+## 2. Rebuild primitive
 
 - Add `ScoreEditor.rebuild(ViewModelAnchor anchor)`:
   - snapshot cursor (staff index, musical position+pitch, bar anchor), zoom,
@@ -62,7 +67,7 @@ save/load stage is trivial.
 - This is the single "model changed" entry point. Caches (layout, clef/key
   strips) are invalidated by the existing async layout pass.
 
-### 3. Actions mutate the model
+## 3. Actions mutate the model
 
 - `ScoreEditor` keeps a live `Score` reference.
 - `enterNote`, `enterChord`, `removeChordNote`, `removeLeftElement` are
@@ -73,13 +78,13 @@ save/load stage is trivial.
   - remove left element → model `Staff.removeElement(index)`
 - Each successful action calls `rebuild(anchor)`.
 
-### 4. Undo/redo
+## 4. Undo/redo
 
 - `UndoableEdit` classes call the model mutator in `redo()` and the inverse in
   `undo()`, then trigger `rebuild`. The `UndoManager` stack stays in
   `ScoreEditor`; the view no longer owns edit state changes.
 
-### 5. Load/save wiring
+## 5. Load/save wiring
 
 - Open dialog filters:
   - `.mgz` first/default — **"Macchiato-gui files"**
@@ -92,13 +97,13 @@ save/load stage is trivial.
   `.nwctxt` source.
 - View-only `uiState` is persisted/restored from the view layer, not the model.
 
-### 6. UI state
+## 6. UI state
 
 - Preserve or add view accessors for the `MgzUiState` fields (viewer mode,
   caret, selection) so the writer takes them from the rebuilt view; on load,
   they are re-applied after the first model build.
 
-## Files likely touched
+# Files likely touched
 
 - `nwc.model` — mutability methods, remove unneeded `final`
 - `gui.editor.ScoreEditor` — live `Score`, `rebuild`, thin action wrappers
@@ -108,7 +113,7 @@ save/load stage is trivial.
 - `gui.main.MainFrame` — `.mgz` filter/default, Save/Save-As branching
 - `gui.main` tab/dirty wiring — title updates on save-as
 
-## Verification
+# Verification
 
 - Full suite stays green; adapt existing note/remove tests to assert both model
   and view state, or move assertions to the model.
@@ -118,7 +123,7 @@ save/load stage is trivial.
   - `.nwctxt` open → Save performs Save As, source untouched;
   - `.mgz` save → reader returns the edited model.
 
-## Risks / notes
+# Risks / notes
 
 - Full-tree rebuild per keystroke is the obvious perf cost for large scores.
   Accept it first (KISS), then profile; an incremental rebuild can be added

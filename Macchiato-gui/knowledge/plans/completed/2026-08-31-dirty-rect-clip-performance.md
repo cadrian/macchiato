@@ -1,8 +1,13 @@
-# Drawing performance: dirty-rect + clip (no full-score bitmap)
+---
+type: Plan
+title: "Drawing performance: dirty-rect + clip (no full-score bitmap)"
+description: "Status: DONE — 2026-08-31"
+---
+
 
 **Status: DONE — 2026-08-31**
 
-## 1. Context
+# 1. Context
 
 Playback (`ScorePlayer.Listener.onEvent` → `ScoreEditor.playingAt`) currently mutates highlight state on the **player thread** and does `SwingUtilities.invokeLater(this::repaint)` on **every MIDI timestamp**. `paintComponent` then:
 
@@ -22,7 +27,7 @@ Out of scope (do not implement here):
 - Per-note beam color (beam is currently drawn by the **last** group member's color). Dirty-rect expansion still redraws the whole group.
 - Rewriting `drawStaff`'s last-tile flush loop (bounded; not the hot path once clipped).
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -37,9 +42,9 @@ Out of scope (do not implement here):
 | Stop button | `PlayPauseButton.onStop` and `onFinished` both call `editor.stopPlaying()` on the EDT | Pre-existing gap: user Stop never cleared highlights. Needed for dirty-rect stop to have anything to erase. |
 | Future auto-scroll | **Not implemented.** Same `flushPlaying` EDT pass is the only hook: apply highlight first, then (later) `scrollRectToVisible` on a dedicated play-cursor rect, then dirty `repaint`. | `scrollRectToVisible` must run on EDT; highlight state must already be updated so the newly exposed viewport paints the current notes. Dirty-rect stays independent of viewport motion — `JScrollPane` already issues its own clipped `repaint`s for the newly visible region. |
 
-## 3. Architecture
+# 3. Architecture
 
-### Current (slow)
+## Current (slow)
 
 ```
 PlayerLoop thread ──onEvent(t)──► ScoreEditor.playingAt(t)
@@ -51,7 +56,7 @@ EDT paintComponent
   for each staff: drawContent (all elements until staff right edge)
 ```
 
-### Target
+## Target
 
 ```
 PlayerLoop thread ──onEvent(t)──► enqueue t, schedule one EDT flush
@@ -74,7 +79,7 @@ Data flow of play highlight is unchanged (`AbstractTimedMusicalElement.playing` 
 
 `ScoreDrawContext` stays per-paint (transient `HashMap`), created once in `paintComponent`, shared across staves (same as today). Do not reuse across paints.
 
-### Clip culling rules (`StaffEditor.drawContent`)
+## Clip culling rules (`StaffEditor.drawContent`)
 
 Let `clip` = `g2.getClipBounds()` in component space. Staff origin `(sx, sy)`.
 
@@ -91,7 +96,7 @@ Let `clip` = `g2.getClipBounds()` in component space. Staff origin `(sx, sy)`.
 
 `StaffHeader.drawContent`: same X test on `barPositions` against clip, not `x+width`. Draw a bar number only if the interval `[position, nextPosition]` intersects clip X (today it draws whenever `position` is before `clipmax`). Skip the whole header if its Y-band misses clip.
 
-### Playback dirty-rect
+## Playback dirty-rect
 
 `StaffEditor.applyPlayingAt(long time)` (EDT only):
 
@@ -141,14 +146,14 @@ Do **not** take only the latest timestamp (short notes would never highlight).
 
 `stopPlaying()` from any thread: if already EDT, run; else `invokeLater`. Do not enqueue a play timestamp.
 
-### PlayPauseButton
+## PlayPauseButton
 
 - `onStop()` (already EDT): after `player.stop()`, call `editor.stopPlaying()`.
 - `onFinished` vs `player.stop`: `PlayerLoop` calls `onFinished` then sets `STOPPED`. Today `onFinished` does `stopButton.doClick()` from the **player thread**, which then calls `PlayerImpl.stop` (throws on STOPPED) plus `editor.stopPlaying()`. **Do not try to fix PlayerImpl state machine here.** Minimal change: `onFinished` → `SwingUtilities.invokeLater(() -> { setState(STOPPED); if (editor != null) editor.stopPlaying(); })` and do **not** `doClick`. Leave `player` as-is; loop is already finished. If `player != null`, set it to null without calling `stop()` when already finished.
 
 Keep this block tiny. Do not refactor the player.
 
-### Future auto-scroll (do not implement — freeze the hook)
+## Future auto-scroll (do not implement — freeze the hook)
 
 `ScoreEditor` already implements `Scrollable` and lives in a `JScrollPane` (`MainFrame`). Auto-scroll is `scrollRectToVisible` (or `viewport.setViewPosition`) on the **EDT**, after highlight state is updated.
 
@@ -170,13 +175,13 @@ Non-goals to leave as TODOs on `flushPlaying`, not as stubs that compile to no-o
 
 Place that comment on `ScoreEditor.flushPlaying` so the insertion point is obvious. Do not add a `PlayCursor` type or extra fields.
 
-### Background and trails
+## Background and trails
 
 `paintComponent` already `fillRect(clip)` with inactive background, then staff `drawBackground` overwrites the staff row with active/inactive color. With a small clip this erases the old glyph, then content redraws intersecting notes + staff-line tiles in that strip. Antialiased edges that bleed one pixel outside the element box are covered by `pad`.
 
 Do not call `g2.setClip` to expand; we **set** the dirty rect via `repaint(x,y,w,h)` so Swing's clip is already the union we computed. Expanding happens when computing that union (beam group), not during paint.
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -206,7 +211,7 @@ Do not call `g2.setClip` to expand; we **set** the dirty rect via `repaint(x,y,w
 - `PlayerLoop` / `PlayerImpl` — still call `listener.onEvent(t)` / `onFinished()` on the player thread; `ScoreEditor` / `PlayPauseButton` are the marshalling boundary.
 - `ScoreDrawContext`.
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, existing style, imports not FQCN, KISS/YAGNI.
 - `ScoreEditor` stays `setOpaque(true)`; still fills the clip itself.
@@ -223,9 +228,9 @@ Do not call `g2.setClip` to expand; we **set** the dirty rect via `repaint(x,y,w
 - Do not fix `PlayerImpl` state machine. Do not call `scrollRectToVisible` / change `Scrollable` in this story.
 - Freeze for later auto-scroll: highlight apply and dirty `repaint` stay in **one** `flushPlaying`; `PlayHighlight` span→`Rectangle` stays package-visible (auto-scroll reuses it); `playingElements` remains valid after flush; timestamps are drained in order and scroll (later) follows the last `t`. `JScrollPane` owns newly-exposed-region paints — do not expand dirty union to the new viewport.
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
-### Happy path — playback dirty-rect, not full repaint
+## Happy path — playback dirty-rect, not full repaint
 
 **GIVEN** a staff with timed notes A then B (unbeamed), A not playing  
 **WHEN** `applyPlayingAt(A.startTime)` runs  
@@ -233,7 +238,7 @@ Do not call `g2.setClip` to expand; we **set** the dirty rect via `repaint(x,y,w
 
 Test: `TestPlayHighlight.noteOnDirtiesOnlyThatNote`
 
-### Happy path — note off
+## Happy path — note off
 
 **GIVEN** A is playing  
 **WHEN** `applyPlayingAt(A.startTime + A.duration)`  
@@ -241,7 +246,7 @@ Test: `TestPlayHighlight.noteOnDirtiesOnlyThatNote`
 
 Test: `TestPlayHighlight.noteOffDirtiesThatNote`
 
-### Happy path — MIDI event with no sounding notes
+## Happy path — MIDI event with no sounding notes
 
 **GIVEN** no element with `startTime <= t < start+dur` and none currently playing  
 **WHEN** `applyPlayingAt(t)`  
@@ -249,7 +254,7 @@ Test: `TestPlayHighlight.noteOffDirtiesThatNote`
 
 Test: `TestPlayHighlight.tempoOrCcDoesNotDirty`
 
-### Beam group — dirty expansion
+## Beam group — dirty expansion
 
 **GIVEN** three beamed 8ths, middle note flips playing  
 **WHEN** dirty rect is computed  
@@ -257,7 +262,7 @@ Test: `TestPlayHighlight.tempoOrCcDoesNotDirty`
 
 Test: `TestPlayHighlight.beamGroupExpandsDirtyX`
 
-### Clip culling — off-screen element skipped
+## Clip culling — off-screen element skipped
 
 **GIVEN** clip `[100,0,50,100]` and an unbeamed element at x=10 width=20  
 **WHEN** `PlayHighlight.elementNeeded(span, groupSpanOrNull, clip)`  
@@ -265,7 +270,7 @@ Test: `TestPlayHighlight.beamGroupExpandsDirtyX`
 
 Test: `TestStaffClipCulling.skipsElementLeftOfClip`
 
-### Clip culling — beam member left of clip still needed
+## Clip culling — beam member left of clip still needed
 
 **GIVEN** beam notes at x=10 and x=120, clip `[100,…]` intersecting the second  
 **WHEN** needed-check for the first note with group span  
@@ -273,14 +278,14 @@ Test: `TestStaffClipCulling.skipsElementLeftOfClip`
 
 Test: `TestStaffClipCulling.beamMemberLeftOfClipStillNeeded`
 
-### Clip culling — break past clip
+## Clip culling — break past clip
 
 **GIVEN** element whose group/own span starts to the right of clip  
 **THEN** needed=false and it is a valid `break` candidate  
 
 Test: `TestStaffClipCulling.elementRightOfClipCanBreak`
 
-### Clip culling — spanning multi-bar rest
+## Clip culling — spanning multi-bar rest
 
 **GIVEN** start at x=10, `getDrawMaxX` = 500, clip at `[200,0,50,100]`
 **WHEN** needed-check with that span
@@ -288,14 +293,14 @@ Test: `TestStaffClipCulling.elementRightOfClipCanBreak`
 
 Test: `TestStaffClipCulling.spanningRestNeededWhenClipInMiddle`
 
-### Staff-line tiles
+## Staff-line tiles
 
 **GIVEN** clip local X range and tile width `dx`  
 **THEN** first tile index ≤ clipLeft, last tile index ≥ clipRight, and no tile starts more than `dx` left of clipLeft  
 
 Test: `TestStaffClipCulling.staffLineTileRange`
 
-### Failure — stop playing
+## Failure — stop playing
 
 **GIVEN** several playing notes  
 **WHEN** `stopPlaying`  
@@ -303,12 +308,12 @@ Test: `TestStaffClipCulling.staffLineTileRange`
 
 Test: `TestPlayHighlight.stopPlayingDirtiesAllActive`
 
-### Integration (manual / optional EDT)
+## Integration (manual / optional EDT)
 
 **GIVEN** `sol-score.nwctxt` playing  
 **THEN** highlight still tracks sounding notes; user Stop clears highlights; no trails; scrolling does not leave stale play color outside the viewport; multi-bar rest H-bar still visible when scrolled to its middle
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **No** `Graphics2D` / font / Bravura in unit tests. Extract geometry + set-diff into `PlayHighlight` (package `gui.editor`).
 - Do **not** construct `PositionedMusicalElement` (needs `ApplicationContext` / font). Use package-visible static methods on primitives: `boolean needed(double x0, double x1, Rectangle clip)`, `Rectangle unionSpan(...)`, flip detection via a stub `Timed { long start; long dur; boolean playing; }`.

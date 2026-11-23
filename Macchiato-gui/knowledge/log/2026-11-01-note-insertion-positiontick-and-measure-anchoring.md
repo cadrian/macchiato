@@ -1,4 +1,9 @@
-## 2026-11-01 - Note insertion: position→tick and measure anchoring
+---
+type: Log
+title: "2026-11-01 - Note insertion: position→tick and measure anchoring"
+description: "StaffEditor.insertNewNote was a rough stub: it mapped the cursor's x position to an element index and then derived the note's tick with broken formulas (tick = next element's tick, or a hard-coded 0 for mid-score insertions). "
+---
+
 
 `StaffEditor.insertNewNote` was a rough stub: it mapped the cursor's x position to an element *index* and then derived the note's tick with broken formulas (`tick = next element's tick`, or a hard-coded `0` for mid-score insertions). It also shifted the staff header when a note was inserted at the left, so the "left-most bar" moved and notes could be placed before it.
 

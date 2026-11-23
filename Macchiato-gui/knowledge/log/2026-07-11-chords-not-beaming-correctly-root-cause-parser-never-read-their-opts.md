@@ -1,12 +1,17 @@
-## 2026-07-11 — Chords not beaming correctly (root cause: parser never read their Opts)
+---
+type: Log
+title: "2026-07-11 — Chords not beaming correctly (root cause: parser never read their Opts)"
+description: "User reported (comparing against real NWC): \"more problems with beams. "
+---
 
-### Symptom
+
+# Symptom
 User reported (comparing against real NWC): "more problems with beams.
 Sometimes they are not properly strung together. Some have flags and go
 the other way." Confined to passages containing **chords** — single-note
 beam groups render correctly.
 
-### Wrong first hypothesis (corrected by user)
+# Wrong first hypothesis (corrected by user)
 I initially guessed that NWC leaves middle beam notes unmarked, so
 `NoteEditorBuider` skipped them. User corrected: a bare valueless `Beam`
 in `Opts` (e.g. `Opts:Stem=Up,Beam`) means "Middle" — already handled by
@@ -14,7 +19,7 @@ in `Opts` (e.g. `Opts:Stem=Up,Beam`) means "Middle" — already handled by
 (sets `BeamPosition.MIDDLE`). All beam notes *do* carry a `BeamPosition`.
 That theory was wrong.
 
-### Root cause
+# Root cause
 `NwcModelBuilder.parseChord()` never called `parseNoteOptions()`. Every
 `Opts:` field on a chord line — `Beam`, `Stem`, `StemLength`, `Slur`,
 `Tie`, `XNoteSpace`, `Muted` — was silently dropped. So a `|Chord|` with
@@ -43,7 +48,7 @@ Two more bugs found adjacent to the fix while reading the same code:
    notes too, but a single position never exposed it). Fixed by moving
    `index++` inside the loop body.
 
-### Why the drawing side needed no change
+# Why the drawing side needed no change
 `PositionedMusicalElement` was already designed for multiple noteheads —
 `items` is a list, `itemsUp`/`itemsDown` partition it, `minYup`/`maxYup`
 /`minYdown`/`maxYdown` compute stem bounds across all items, and beam
@@ -54,7 +59,7 @@ rest. The previous `visitChord` had a `// TODO For now, just display the
 first note` — it created exactly one `NoteHeadItem` from
 `chord.getPosition(0)` and dropped the rest.
 
-### Implemented (user confirmed to proceed)
+# Implemented (user confirmed to proceed)
 
 1. **`NwcModelBuilder.parseChord()`** — added `parseNoteOptions(element,
    chord)` between the position parsing and `parseVisibility`, and
@@ -90,7 +95,7 @@ first note` — it created exactly one `NoteHeadItem` from
 Files touched: `NwcModelBuilder.java`, `VisibleElement.java`,
 `NoteEditorBuider.java`.
 
-### Known limitations (not addressed now)
+# Known limitations (not addressed now)
 - Adjacent noteheads a second apart (e.g. positions -2 and -3) should be
   horizontally offset per standard engraving ("voicing"); currently
   they'd overlap. No such case in the test file.

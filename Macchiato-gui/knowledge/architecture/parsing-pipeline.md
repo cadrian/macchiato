@@ -1,13 +1,19 @@
-## File Reading Workflow
+---
+type: Architecture
+title: "Macchiato-gui — Parsing Pipeline"
+description: "How nwctxt files are read, parsed, modeled, and turned into editor elements."
+---
 
-### Startup Sequence
+# File Reading Workflow
+
+## Startup Sequence
 
 1. **Main Entry**: `MacchiatoGui.main()`
 2. **Look and Feel**: Installs FlatLaf (Light/Dark)
 3. **Context**: Creates `ApplicationContext`
 4. **Main Frame**: Creates and shows `MainFrame`
 
-### File Loading
+## File Loading
 
 1. User selects file via FileMenu
 2. `FileActions.openFile()` called
@@ -21,9 +27,9 @@
 
 ---
 
-## Important Code Patterns
+# Important Code Patterns
 
-### Visitor Pattern
+## Visitor Pattern
 
 Used extensively for processing musical elements:
 
@@ -50,7 +56,7 @@ public class Note implements VisitableElement {
 }
 ```
 
-### Constraint Pattern
+## Constraint Pattern
 
 ```java
 public interface Constraint<T> {

@@ -1,8 +1,13 @@
-# Dirty score flag: tab asterisk + quit/tab-close confirmation
+---
+type: Log
+title: "Dirty score flag: tab asterisk + quit/tab-close confirmation"
+description: "Status: DONE — 2026-11-22 (first step of the save infrastructure)"
+---
+
 
 **Status: DONE — 2026-11-22** (first step of the save infrastructure)
 
-## Context
+# Context
 
 The app already had edit operations and an undo stack, but no notion of
 "unsaved changes". Save actions were stubs and `MainFrame.closeApplication`
@@ -12,7 +17,7 @@ close button had a matching TODO.
 This step adds the **dirty** signal and the close/quit guard, in front of any
 real file writing.
 
-## Decisions
+# Decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -23,7 +28,7 @@ real file writing.
 | Red nuance | Two explicit values: light `0xC62828`, dark `0xEF5350` | High contrast on both tab backgrounds |
 | Close prompt | Per-editor **Save / Don't Save / Cancel** | Cancel always aborts the whole close/quit |
 
-## Implementation
+# Implementation
 
 - `ScoreEditor`: added `dirty`, `isDirty()`, `markDirty()`, `markClean()`,
   `addDirtyChangeListener(Runnable)`, and `getDirtyChangeListeners()`. A
@@ -44,7 +49,7 @@ real file writing.
   editor only after a successful discard. `saveEditor(editor)` marks the score
   clean (real file writing still TODO).
 
-## Verification
+# Verification
 
 - New `TestDirtyScore`: clean start, mark/clean transitions, undo clears the
   dirty flag at the saved point while redo marks it dirty again, and listener

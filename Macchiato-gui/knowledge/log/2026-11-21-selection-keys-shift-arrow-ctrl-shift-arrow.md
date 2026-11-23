@@ -1,15 +1,20 @@
-# Selection Keys — Shift+Arrow, Ctrl+Shift+Arrow
+---
+type: Log
+title: "Selection Keys — Shift+Arrow, Ctrl+Shift+Arrow"
+description: "Date: 2026-11-21 Status: Implemented, all 219 tests passing"
+---
+
 
 **Date**: 2026-11-21  
 **Status**: Implemented, all 219 tests passing
 
-## What was missing
+# What was missing
 
 Macchiato-gui had no selection system at all. The cursor could navigate and insert notes, but there was no way to highlight a group of elements for future operations (beam, triplet, cut, copy, etc.). NWC relies heavily on selection for many commands.
 
-## Design decisions
+# Design decisions
 
-### Selection model
+## Selection model
 
 - Each `MusicalElement` now carries a `selected` boolean (added to `AbstractMusicalElement`).
 - `StaffEditor` tracks two indices:
@@ -31,7 +36,7 @@ applySelection();                        // highlight [min, max], skip element 0
 
 No direction-aware logic. No special cases for leftward vs rightward. The cursor moves normally, and the highlighted region is simply everything from `selectionAnchor` to the element just left of wherever the cursor landed.
 
-### Visual feedback
+## Visual feedback
 
 - Added `ThemeColor.SELECTION` as semi-transparent background tints:
   - Light theme: `new Color(25, 118, 210, 60)` — blue at ~24% alpha
@@ -40,7 +45,7 @@ No direction-aware logic. No special cases for leftward vs rightward. The cursor
 - `AbstractMusicalElement.getColor()` was **not** changed — elements keep their normal foreground color when selected. Only the background tint distinguishes selection.
 - Playback highlight (`isPlaying()`) still renders in `ThemeColor.PLAY_HIGHLIGHT` on top of everything.
 
-### Keyboard bindings (matching NWC)
+## Keyboard bindings (matching NWC)
 
 | Shortcut | Action |
 |---|---|
@@ -55,7 +60,7 @@ No direction-aware logic. No special cases for leftward vs rightward. The cursor
 - Any plain (non-shift) cursor move, note entry, chord edit, element removal, or mouse click clears the selection.
 - Staff change via `Page Up` / `Page Down` **preserves** the selection when possible (see Cross-staff selection below).
 
-### Cross-staff selection preservation
+## Cross-staff selection preservation
 
 When changing staff with `Page Up` / `Page Down`:
 1. Capture the **start and end positions** of the current selection (the X positions of the first and last selected elements).
@@ -73,11 +78,11 @@ This is **position-based**, not index-based: staves with different element count
 | No element in the target staff is near the captured positions | `findClosestElementIndex` returns indices that fall entirely outside the valid selectable range after clamping. |
 | No selection existed on the old staff | Nothing to preserve. |
 
-### Core helper
+## Core helper
 
 `elementBeforeCursor(double position)` — returns the element index just to the left of the given cursor position. Used to compute both the anchor (on first shift+arrow) and the moving end (after every cursor move).
 
-### Implementation
+## Implementation
 
 New files:
 - `SelectRightAction.java`
@@ -97,7 +102,7 @@ Modified files:
 - `ScoreEditor.java` — delegates selection methods; `clearSelection()` on all cursor moves and mouse clicks; `previousStaff`/`nextStaff` preserve selection across staves when possible
 - `StaffEditor.java` — core selection logic; `drawContent()` draws contiguous selection rectangle; `findClosestElementIndex()` + `tryPreserveSelectionByPosition()` for position-based cross-staff preservation; all edits clear selection
 
-### Clearing selection on edits
+## Clearing selection on edits
 
 `clearSelection()` is called at the start of every edit path:
 - `StaffEditor.enterNote()`, `enterChord()`, `removeChordNote()`, `removeLeftElement()`
@@ -109,12 +114,12 @@ Modified files:
 
 This prevents stale selections from surviving structural changes.
 
-## Open questions / future work
+# Open questions / future work
 
 - **Mouse-based selection**: Not implemented. A future shift+click extension could add this.
 - **Selection-dependent actions**: `Cut`, `Copy`, `Beam`, `Triplet`, etc. are still stubs. The next step is to enable them when `hasSelection()` is true.
 
-## Follow-up (2026-11-22)
+# Follow-up (2026-11-22)
 
 - This log's original "selected boolean" description is **stale**. Selection is
   now range-based via `SelectionManager`; there is no per-element flag.

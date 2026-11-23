@@ -1,6 +1,11 @@
-# 2026-11-22 — Repo AGENTS.md clean-up
+---
+type: Log
+title: "2026-11-22 — Repo AGENTS.md clean-up"
+description: "The repo-root AGENTS.md had drifted after the knowledge base was reorganized into Macchiato-gui/knowledge/. "
+---
 
-## Context
+
+# Context
 
 The repo-root `AGENTS.md` had drifted after the knowledge base was reorganized
 into `Macchiato-gui/knowledge/`. It still referenced the pre-migration files
@@ -8,7 +13,7 @@ into `Macchiato-gui/knowledge/`. It still referenced the pre-migration files
 harness-specific wording, and pinned volatile hard facts (test counts, JDK patch
 paths, line counts).
 
-## Change
+# Change
 
 - Rewrote root `AGENTS.md` to be a durable, harness-agnostic repo-orientation
   file: AIDD as a mandatory top-level discipline, two-subproject distinction,
@@ -20,7 +25,7 @@ paths, line counts).
   at the deleted `Macchiato-gui/design.md`; now points at `knowledge/log/` and
   `knowledge/architecture/`.
 
-## Not fixed (flagged)
+# Not fixed (flagged)
 
 - `knowledge/_index.md` "Investigation Log" section has a few filename references
   that drift from actual log files. Left for a follow-up pass.

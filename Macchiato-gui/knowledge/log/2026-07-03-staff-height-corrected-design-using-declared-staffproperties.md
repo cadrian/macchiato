@@ -1,4 +1,9 @@
-## 2026-07-03 — Staff height: corrected design using declared StaffProperties
+---
+type: Log
+title: "2026-07-03 — Staff height: corrected design using declared StaffProperties"
+description: "User pointed out a much better approach than my original min/max-note- position proposal: nwctxt files already declare staff vertical extent via StaffProperties, e.g. "
+---
+
 
 User pointed out a much better approach than my original min/max-note-
 position proposal: nwctxt files already declare staff vertical extent via
@@ -10,7 +15,7 @@ Checked the model: `Staff.getProperties().getBoundaryTop()`/
 by the GUI layer. My original plan (compute height from note min/max
 position) is scrapped in favor of using this directly.
 
-### Revised design — awaiting confirmation
+# Revised design — awaiting confirmation
 
 1. `StaffEditor` (GUI layer) currently only copies the staff's `name` from
    the model (`staffEditor.setName(staff.getName())`) — add `boundaryTop`/
@@ -22,7 +27,7 @@ position) is scrapped in favor of using this directly.
    derived from `boundaryTop + boundaryBottom`, converted to pixels via the
    existing `EditorUtils.getPosition()`.
 
-### Open uncertainty
+# Open uncertainty
 - Units/reference point for `BoundaryTop`/`BoundaryBottom` assumed to match
   the same half-line-space position units as note `Pos` values (so directly
   usable via `EditorUtils.getPosition()`), each measured from the middle
@@ -32,7 +37,7 @@ position) is scrapped in favor of using this directly.
   fields, e.g. some of our own test fixtures) — falling back to the old
   `2 * zoom` minimum so minimal files don't regress to a collapsed staff.
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 **`StaffEditor.java`**: added `boundaryTop`/`boundaryBottom` fields +
 getters/setters, and a `getMusicFont()` getter (needed for the pixel
@@ -58,7 +63,7 @@ Patches: `staff-boundary-properties.patch` (`StaffEditor.java`),
 units as note `Pos`, usable directly via `EditorUtils.getPosition()`) — not
 yet visually verified against NWC.
 
-### Root cause of "no visible change" clarified, then TODO fixed
+# Root cause of "no visible change" clarified, then TODO fixed
 
 User confirmed: `beam-test-bars1-4.nwctxt` never had `StaffProperties` at
 all, so the fallback path was (correctly) taken — not a bug. Works fine
@@ -95,7 +100,7 @@ check.
 Patches: `staff-anchor-fix.patch` (`StaffEditor.java`),
 `staff-height-plus8-fix.patch` (`ScoreLayout.java`).
 
-### Correction — boundaries are likely measured from center, not the staff lines
+# Correction — boundaries are likely measured from center, not the staff lines
 
 User reports the staff space now looks too big compared to NWC with the
 `+8` version. Reconsidered the model: NWC primarily uses `BoundaryTop`/
@@ -116,7 +121,7 @@ Patches: `staff-boundary-center-reference-fix.patch` (`ScoreLayout.java`),
 `staff-anchor-center-reference-fix.patch` (`StaffEditor.java`). Still
 unconfirmed against NWC — awaiting user's next visual comparison.
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 Found and fixed another pre-existing marked hack (`StaffEditor.drawStaff()`
 had a `TODO to change when we deal with correct notes positionning.`
@@ -136,7 +141,7 @@ elements at all (defensive; shouldn't happen).
 
 Patch: `staff-line-end-fix.patch` (`StaffEditor.java` only).
 
-### Correction — target should be the right edge (width), not the left edge (position)
+# Correction — target should be the right edge (width), not the left edge (position)
 
 User reports: for the end-of-staff double/final bar (`SECTION_CLOSE`, a
 visibly wide thin+thick glyph), the five staff lines now stop too early —
@@ -153,14 +158,14 @@ target should stay the *right* edge of the last element
 Switching to the left edge (`position` alone) in the last round was an
 overcorrection.
 
-### Corrected fix — awaiting confirmation
+# Corrected fix — awaiting confirmation
 
 Revert `drawStaff()`'s target back to `width` (right edge, correct for both
 single and double bars), but keep the actual improvement: remove the
 hardcoded fudge factor, aligning the final line-tile so its right edge lands
 exactly at `width` with no magic-number adjustment.
 
-### Implemented (corrected version)
+# Implemented (corrected version)
 
 Reverted `drawStaff()`'s line-tiling target back to `width` (the last
 element's right edge — correct for both single and double/final bars),
@@ -170,7 +175,7 @@ while keeping the actual fix: the last tile is now placed at exactly
 Patch: `staff-line-end-fix-v2.patch` (`StaffEditor.java` only, supersedes
 the previous `staff-line-end-fix.patch`).
 
-### Implemented — one-pixel overshoot fix
+# Implemented — one-pixel overshoot fix
 
 User reported the line now overshoots by one pixel. Cause: `dx` is defined
 as `trueGlyphWidth - 1` (a 1px tiling-overlap adjustment), so the final

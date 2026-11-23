@@ -1,6 +1,12 @@
-## Build and Run
+---
+type: Rule
+title: "Macchiato-gui — Build Gotchas"
+description: "Build and run commands, Maven gotchas, and packaging tips for Macchiato-gui."
+---
 
-### Build
+# Build and Run
+
+## Build
 
 ```bash
 # Build entire project
@@ -13,7 +19,7 @@ mvn -pl Macchiato-gui clean compile
 mvn -pl Macchiato-gui exec:java -Dexec.mainClass="net.cadrian.macchiatogui.MacchiatoGui"
 ```
 
-### Run Scripts
+## Run Scripts
 
 ```bash
 ./gui.sh        # Linux/Mac script to run

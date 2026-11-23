@@ -1,4 +1,9 @@
-## 2026-07-03 — Build note (not a code bug): font failed to load via bare exec:java
+---
+type: Log
+title: "2026-07-03 — Build note (not a code bug): font failed to load via bare exec:java"
+description: "User hit IOException: Problem reading font data running the CLI Maven command from earlier. "
+---
+
 
 User hit `IOException: Problem reading font data` running the CLI Maven
 command from earlier. Diagnosed: the source `Bravura.otf` is fine (valid,
@@ -22,7 +27,7 @@ the first command already installed `Macchiato` core to the local repo) —
 `mvn -pl Macchiato-gui compile org.codehaus.mojo:exec-maven-plugin:...:java ...`
 targets only the one module.
 
-### Root cause confirmed via diagnostic output
+# Root cause confirmed via diagnostic output
 
 Bar 4 (`Pos:-2` beamed to `Pos:8`), from `beam-extreme-leap-diagnostic_out.txt`:
 
@@ -49,7 +54,7 @@ octave, so the full visual severity likely also comes from the mismatched
 stem directions themselves (one stem physically pointing up, one down,
 joined by a single beam), not this offset alone.
 
-### Proposed fix — awaiting confirmation
+# Proposed fix — awaiting confirmation
 
 The real fix is upstream of the drawing code: **a beam group must be
 assigned one stem direction for the whole group**, decided once, not derived
@@ -74,7 +79,7 @@ proceeding. Once this is fixed, the drawing-side `straightenBeamPositions()`
 code should no longer receive mismatched per-note `up` values at all, so no
 separate drawing-side patch should be needed for *this* bug.
 
-### Implemented (user confirmed convention #1, "furthest note wins")
+# Implemented (user confirmed convention #1, "furthest note wins")
 
 `NoteEditorBuider.java`:
 - Added `computeBeamGroupStemDirections(Staff)`: pre-scans a staff's
@@ -106,7 +111,7 @@ Patches: `beam-group-stem-direction-fix.patch` (`NoteEditorBuider.java`),
 is back to its state after the earlier secondary-beam fix, no diagnostic
 code left behind).
 
-### "Nothing changed" after applying the fix — likely stale build, not a logic bug
+# "Nothing changed" after applying the fix — likely stale build, not a logic bug
 
 User reported no visible change on bar 4 after applying
 `beam-group-stem-direction-fix.patch` and rebuilding. Their build log shows:
@@ -125,7 +130,7 @@ the patch actually landed, and (2) rerun with `clean compile` (forcing a
 full wipe of `target/`) instead of plain `compile`, before concluding the
 fix itself is wrong.
 
-### Stem-direction fix confirmed correct, but a separate bug remains
+# Stem-direction fix confirmed correct, but a separate bug remains
 
 User tested bar 4 after the fix: **both stems now point down**, matching
 NWC's own rendering direction — confirms the beam-group stem-direction fix
@@ -142,7 +147,7 @@ the bug from this reasoning alone — already got this specific bug wrong
 once (the "shared minYup/maxYup" theory), so re-instrumenting instead of
 guessing again.
 
-### Re-added diagnostics (more complete this time, user confirmed "proceed")
+# Re-added diagnostics (more complete this time, user confirmed "proceed")
 
 Added `[DIAG]` prints covering the *whole* chain in one pass, in
 `PositionedMusicalElement.java`:
@@ -158,7 +163,7 @@ Patch: `beam-full-chain-diagnostic.patch` (touches only
 stem-direction fix). All still marked temporary, to be removed once the real
 cause is found.
 
-### Correction — earlier stem-direction fix was dead code; found the real mechanism
+# Correction — earlier stem-direction fix was dead code; found the real mechanism
 
 New diagnostic output revealed the earlier `NoteEditorBuider` fix had **no
 actual effect**. Bar 2 (positions 0,2,4,6) showed all four notes unified to
@@ -183,7 +188,7 @@ matching what unification would have produced anyway. Bar 4 (-2, 8) exposed
 the truth: -2→up, 8→down per that independent per-item rule, unaffected by
 the earlier fix.
 
-### Corrected fix — awaiting confirmation
+# Corrected fix — awaiting confirmation
 
 1. Add a getter to `NoteHeadItem` exposing the already-computed
    `stemPosition` (`LEFT`/`RIGHT`/`null`).
@@ -197,7 +202,7 @@ the earlier fix.
 This makes `NoteEditorBuider`'s beam-group-aware decision (already
 implemented, just not reaching this code) actually take effect.
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 `NoteHeadItem.java`:
 - Added a `stemPosition` field (was previously a constructor parameter that
@@ -231,7 +236,7 @@ mechanism is confirmed).
 holding off until user confirms bar 4 actually renders correctly now, in
 case another round of diagnostics is needed.
 
-### Implemented (user confirmed both)
+# Implemented (user confirmed both)
 
 **1. Middle-line beam groups now default to stem-down** —
 `NoteEditorBuider.resolveBeamGroupStemDirection()`: changed
@@ -263,7 +268,7 @@ cap + full diagnostic removal combined).
 immediately whenever it's modified (added as a standing memory preference
 for this project, not just this session).
 
-### Implemented (user confirmed)
+# Implemented (user confirmed)
 
 User checked bar 1 against real NWC: those notes are **not beamed** in NWC
 — because the sequence ends on `Beam=Middle` with no proper `End` (my own

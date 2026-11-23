@@ -1,4 +1,9 @@
-# NoteWorthy Composer — Full Keyboard Keymap
+---
+type: NWC Reference
+title: "NoteWorthy Composer — Full Keyboard Keymap"
+description: "NWC is built around keyboard-centric editing. "
+---
+
 
 NWC is built around keyboard-centric editing. Most operations are faster via keyboard than mouse. This document is compiled from the official FAQ, help pages, and product documentation.
 
@@ -6,7 +11,7 @@ NWC is built around keyboard-centric editing. Most operations are faster via key
 
 ---
 
-## Note Entry (The Core Loop)
+# Note Entry (The Core Loop)
 
 These are the shortcuts you use hundreds of times per score.
 
@@ -25,7 +30,7 @@ These are the shortcuts you use hundreds of times per score.
 | `↑` / `↓` | Move cursor up/down by staff position (pitch) |
 | `←` / `→` | Move cursor left/right |
 
-### Chord Entry
+## Chord Entry
 
 | Key | Action |
 |---|---|
@@ -33,7 +38,7 @@ These are the shortcuts you use hundreds of times per score.
 | `Ctrl+Backspace` | Remove the note to the left (chord member or single note) |
 | `h` | Chord selector — pick popular chord combinations from a popup |
 
-### Articulations & Marks
+## Articulations & Marks
 
 | Key | Action |
 |---|---|
@@ -46,7 +51,7 @@ These are the shortcuts you use hundreds of times per score.
 
 ---
 
-## Selection Keys
+# Selection Keys
 
 Many NWC commands require a **selection** (highlighted items) before they activate. This is the foundation of the editing model.
 
@@ -61,7 +66,7 @@ Many NWC commands require a **selection** (highlighted items) before they activa
 
 > **Rule of thumb**: Place the insertion point just to the left of the first item you want to select, then `Shift+→` to highlight individual items. Add `Ctrl` (`Ctrl+Shift+→`) to snap the selection to the full measure boundary.
 
-### Selection-dependent commands
+## Selection-dependent commands
 
 These only work once something is selected:
 
@@ -73,7 +78,7 @@ These only work once something is selected:
 
 ---
 
-## Navigation
+# Navigation
 
 | Key | Action |
 |---|---|
@@ -90,7 +95,7 @@ These only work once something is selected:
 
 ---
 
-## Staff & Score Operations
+# Staff & Score Operations
 
 | Key | Action |
 |---|---|
@@ -104,7 +109,7 @@ These only work once something is selected:
 
 ---
 
-## File Operations
+# File Operations
 
 | Key | Action |
 |---|---|
@@ -117,7 +122,7 @@ These only work once something is selected:
 
 ---
 
-## Edit Operations
+# Edit Operations
 
 | Key | Action |
 |---|---|
@@ -136,7 +141,7 @@ These only work once something is selected:
 
 ---
 
-## Lyrics
+# Lyrics
 
 | Key | Action |
 |---|---|
@@ -146,7 +151,7 @@ These only work once something is selected:
 
 ---
 
-## Playback
+# Playback
 
 | Key | Action |
 |---|---|
@@ -158,7 +163,7 @@ These only work once something is selected:
 
 ---
 
-## Recording
+# Recording
 
 | Key | Action |
 |---|---|
@@ -167,7 +172,7 @@ These only work once something is selected:
 
 ---
 
-## View & Display
+# View & Display
 
 | Key | Action |
 |---|---|
@@ -177,7 +182,7 @@ These only work once something is selected:
 
 ---
 
-## Menu Quick Keys
+# Menu Quick Keys
 
 NWC menus use underlined letters. Press `Alt` + underlined letter to open a menu, then the underlined letter of the command.
 
@@ -189,7 +194,7 @@ NWC menus use underlined letters. Press `Alt` + underlined letter to open a menu
 
 ---
 
-## Dialog / Property Box Navigation
+# Dialog / Property Box Navigation
 
 When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
 
@@ -203,7 +208,7 @@ When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
 
 ---
 
-## Mouse Shortcuts
+# Mouse Shortcuts
 
 | Gesture | Action |
 |---|---|
@@ -217,7 +222,7 @@ When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
 
 ---
 
-## Selection Rules (See also "Selection Keys" above)
+# Selection Rules (See also "Selection Keys" above)
 
 A quick reminder of which commands are gated by selection:
 
@@ -227,7 +232,7 @@ A quick reminder of which commands are gated by selection:
 - **Properties** (`Alt+Enter`): Requires selecting a single item first
 - **Slur** (`;`) / **Tie** (`/`): Select notes first, then apply
 
-### Selecting with keyboard only:
+## Selecting with keyboard only:
 
 1. Place insertion point to the left of the item
 2. Hold `Shift` and press `→` to highlight it
@@ -236,9 +241,9 @@ A quick reminder of which commands are gated by selection:
 
 ---
 
-## Context-Specific Shortcuts
+# Context-Specific Shortcuts
 
-### When a note is selected:
+## When a note is selected:
 
 | Key | Action |
 |---|---|
@@ -246,7 +251,7 @@ A quick reminder of which commands are gated by selection:
 | Right click notehead | Tie, Color, Accidentals, Noteheads |
 | `Ctrl+Shift+↑/↓` | Move pitch up/down |
 
-### When text/expression is inserted (no Preserve Width):
+## When text/expression is inserted (no Preserve Width):
 
 The item has **no width** on the staff. An **anchor** (or custom pointer) appears to the left.
 
@@ -256,13 +261,13 @@ The item has **no width** on the staff. An **anchor** (or custom pointer) appear
 | `Ctrl+C` | Copy anchor |
 | `Alt+Enter` | Edit the text/expression via its anchor |
 
-### When text/expression IS Preserve Width:
+## When text/expression IS Preserve Width:
 
 The text itself is the focus (no anchor needed).
 
 ---
 
-## Derived / Inferred Shortcuts
+# Derived / Inferred Shortcuts
 
 These are not explicitly confirmed in scraped FAQ content but are implied by the NWC interface or Macchiato-gui action system:
 
@@ -276,7 +281,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 
 ---
 
-## Macchiato-gui Parity Status
+# Macchiato-gui Parity Status
 
 | NWC Shortcut | Macchiato Status |
 |---|---|
@@ -308,7 +313,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 
 ---
 
-## Sources & Limitations
+# Sources & Limitations
 
 **Compiled from**:
 - NWC FAQ pages (faq1.md, faq3.md, faq4.md, faq5.md, faq8.md, faq9.md, faq15.md, faq30.md, faq34.md, faq38.md, faq41.md, faq52.md, faq80.md, faq88.md, faq95.md, faq98.md, and others)

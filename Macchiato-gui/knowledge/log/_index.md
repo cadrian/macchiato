@@ -1,25 +1,30 @@
-# Investigation Log
+---
+type: Index
+title: "Investigation Log"
+description: "All past and future design investigations live here as individually loadable files, sorted by ISO date prefix."
+---
+
 
 All past and future design investigations live here as individually loadable files, sorted by ISO date prefix.
 
-### Layout & Constraints
+# Layout & Constraints
 - `2026-07-02-beam-rendering-investigation-hang-discovered.md`
 - `2026-07-03-correction-previous-report-was-about-bar-4-not-bar-1.md`
 - `2026-07-03-staff-height-corrected-design-using-declared-staffproperties.md`
 - `2026-07-05-ending-bar-real-fix-replacing-the-earlier-band-aid.md`
 - `2026-07-06-real-world-multi-staff-file-hits-the-flagged-soft-constraint-bug.md`
 
-### Beam Rendering
+# Beam Rendering
 - `2026-07-02-beam-rendering-bug-2-secondary-beam-overshoot.md`
 - `2026-07-03-extreme-pitch-leap-beam-bug-hypothesis-walked-back-added-diagnostics.md`
 - `2026-08-29-beam-clearance-for-interior-octave-chords.md`
 
-### Staff & Clipping
+# Staff & Clipping
 - `2026-07-03-beam-rendering-bug-3-fixed-staff-height-clips-extreme-positions.md`
 - `2026-08-31-sticky-clefkey-reminder-overlay.md`
 - `2026-09-04-staff-groupings-orchestral-bracket-grand-staff-brace-connected-bars.md`
 
-### Drawing Performance
+# Drawing Performance
 - `2026-08-29-performance-optimization-plan-partial.md`
 - `2026-08-31-drawing-performance-dirty-rect-clip-no-full-score-bitmap.md`
 - `2026-09-01-clefkey-lookup-cache.md`
@@ -28,7 +33,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-21-selection-performance-dirty-rect-and-selection-manager.md`
 - `log/2026-11-23-scroll-blit-scrolling.md`
 
-### Model & Parsing
+# Model & Parsing
 - `2026-07-11-chords-not-beaming-correctly-root-cause-parser-never-read-their-opts.md`
 - `2026-07-12-chord-notehead-accidental-placement.md`
 - `2026-08-10-better-accidental-computation-avoid-noteheads.md`
@@ -43,13 +48,13 @@ All past and future design investigations live here as individually loadable fil
 - `log/2026-11-22-native-mgz-format.md`
 - `2026-11-22-nwctxt-round-trip-articulations-on-stem.md`
 
-### Playback & MIDI
+# Playback & MIDI
 - `2026-09-02-rest-highlighting-during-midi-playback.md`
 - `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
 - `2026-09-03-articulations-display-playback-accent-staccato-staccatissimo-tenuto.md`
 - `2026-09-03-grace-notes-layout-zero-written-time-rendering-small-notes-nwc-like-playback.md`
 
-### Editing & Interaction
+# Editing & Interaction
 - `2026-10-31-early-edit-cursor-scrolling.md`
 - `2026-11-01-backspace-removes-the-element-left-of-the-cursor.md`
 - `2026-11-01-ctrlleft-bar-side-cursor-placement.md`
@@ -61,11 +66,11 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-21-standard-swing-action-system-architecture-refactoring.md`
 - `2026-11-22-dirty-score-flag.md`
 
-### Build & Tooling
+# Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
 - `2026-07-05-user-contributed-additions-synced-theme-switching-proper-quit.md`
 - `2026-07-06-user-contributed-additions-synced-options-theming-highlight-colors-robustness.md`
 
-### Housekeeping
+# Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`
 - `2026-11-22-repo-agents-md-cleanup.md`

@@ -1,6 +1,11 @@
-# Macchiato — Pipeline (Parse → Simplify → Run)
+---
+type: Architecture
+title: "Macchiato — Pipeline (Parse → Simplify → Run)"
+description: "RulesetParser(File relativeDirectory, String path) wraps a ParserBuffer over the file. "
+---
 
-## Stage 1: Parse
+
+# Stage 1: Parse
 
 `RulesetParser(File relativeDirectory, String path)` wraps a `ParserBuffer`
 over the file. Parsing is a recursive-descent analyzer that *drives* the
@@ -24,7 +29,7 @@ Entry path in `Run.java`:
 Ruleset ruleset = parser.parse().simplify();
 ```
 
-## Stage 2: Simplify
+# Stage 2: Simplify
 
 `Ruleset.simplify()` (and `simplify()` on `Def`/`Clazz`/`Filter`/expressions)
 rewrites the AST to a fixpoint, capped at 255 iterations. Current work is
@@ -34,7 +39,7 @@ minimal:
 
 No loop unrolling yet (documented as possible future work in `Design.md`).
 
-## Stage 3: Run
+# Stage 3: Run
 
 `Interpreter.run(in, out, args...)`:
 1. Reads input `Sequence` (and its MIDI file type if the stream is markable).
@@ -56,7 +61,7 @@ No loop unrolling yet (documented as possible future work in `Design.md`).
 `BoundFilterVisitor` handles the four pseudo-conditions `BEGIN SEQUENCE`,
 `END SEQUENCE`, `BEGIN TRACK`, `END TRACK`.
 
-## CLI contract (`Run.java`)
+# CLI contract (`Run.java`)
 
 ```
 Run <mac file> [<midi input file>] [<midi output file>] [-- <program args>]

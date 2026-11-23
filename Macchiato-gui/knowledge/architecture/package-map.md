@@ -1,4 +1,10 @@
-## Package Structure
+---
+type: Architecture
+title: "Macchiato-gui — Package Map"
+description: "Package tree and key classes of Macchiato-gui."
+---
+
+# Package Structure
 
 ```
 Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
@@ -149,9 +155,9 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 
 ---
 
-## Key Classes and Responsibilities
+# Key Classes and Responsibilities
 
-### Core GUI Classes
+## Core GUI Classes
 
 | Class | Responsibility | Key Methods |
 |-------|---------------|-------------|
@@ -161,7 +167,7 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 | `StaffEditor` | Staff-level editor | Manages musical elements per staff |
 | `StaffHeader` | Staff header rendering | Draws clefs, key signatures, etc. |
 
-### Domain Model Classes
+## Domain Model Classes
 
 | Class | Responsibility | Key Fields |
 |-------|---------------|------------|
@@ -175,7 +181,7 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 | `TimeSignature` | Time signature | Numerator, Denominator |
 | `KeySignature` | Key signature | Tonic, accidental count |
 
-### Layout Engine Classes
+## Layout Engine Classes
 
 | Class | Responsibility | Key Methods |
 |-------|---------------|-------------|
@@ -186,7 +192,7 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 | `TimeSlicesConstraintsSolver` | Inter-slice solver | `solve()` |
 | `PositionedMusicalElementConstraintsSolver` | Per-element solver | `solve()` |
 
-### Element Rendering Classes
+## Element Rendering Classes
 
 | Class | Responsibility | Key Methods |
 |-------|---------------|-------------|
@@ -197,7 +203,7 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 | `RestItem` | Rest rendering | `draw()` |
 | `ChordLayout` | Chord note head layout | Computes positions |
 
-### Parsing Classes
+## Parsing Classes
 
 | Class | Responsibility | Key Methods |
 |-------|---------------|-------------|

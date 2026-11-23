@@ -1,14 +1,19 @@
-## 2026-09-02 — Rest highlighting during MIDI playback
+---
+type: Log
+title: "2026-09-02 — Rest highlighting during MIDI playback"
+description: "During playback, rests (and multi-bar rests) were never highlighted. "
+---
 
-### Problem
+
+# Problem
 
 During playback, rests (and multi-bar rests) were never highlighted. The sequencer-based player drives GUI refresh via `META_UI_TRIGGER` meta events on the master track, but those were only emitted as a side-effect of real MIDI messages (`PlayerSequencerMessageVisitor.visitPlayerMidiMessage`): a timestamp got a UI trigger only if a note-on/off/program-change existed there. `ScorePlayerVisitor.visitRest` emits nothing, so no trigger fired during a rest (and a stale highlight could persist when nothing follows at the same tick).
 
-### Root cause confirmed
+# Root cause confirmed
 
 UI-refresh triggers were coupled to MIDI event presence; rests produce no MIDI events.
 
-### Fix applied
+# Fix applied
 
 Decoupled UI triggers from MIDI messages:
 

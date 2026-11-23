@@ -1,9 +1,14 @@
-## 2026-08-31 — Drawing performance: dirty-rect + clip (no full-score bitmap)
+---
+type: Log
+title: "2026-08-31 — Drawing performance: dirty-rect + clip (no full-score bitmap)"
+description: "Playback (ScorePlayer.Listener.onEvent → ScoreEditor.playingAt) mutated highlight state on the player thread and did SwingUtilities.invokeLater(this::repaint) on every MIDI timestamp. "
+---
 
-### Problem
+
+# Problem
 Playback (`ScorePlayer.Listener.onEvent` → `ScoreEditor.playingAt`) mutated highlight state on the **player thread** and did `SwingUtilities.invokeLater(this::repaint)` on **every MIDI timestamp**. `paintComponent` redrew **every** staff background, **all** Bravura `staff5LinesWide` tiles across the full staff width, and **every** element on every staff — ignoring the `Graphics` clip except for the initial `fillRect`. Scrolling painted off-screen content. Playback recolored only a few notes per tick but repainted everything.
 
-### Design decisions
+# Design decisions
 | Decision | Choice | Why |
 |---|---|---|
 | Cache strategy | **None.** Dirty-rect + clip. | Playback recolors notes in place; a static bitmap requires punching and re-compositing beams. Swing already double-buffers. |
@@ -14,14 +19,14 @@ Playback (`ScorePlayer.Listener.onEvent` → `ScoreEditor.playingAt`) mutated hi
 | Spanning glyphs | `MusicalEvent.getDrawMaxX(zoom)` default = `position + preferredWidth`; override on `MultiBarRestStartElement` to `end.position + end.preferredWidth` | One special case; avoids `instanceof` in the paint loop and missing the H-bar. |
 | Stop button | `PlayPauseButton.onStop` and `onFinished` both call `editor.stopPlaying()` on the EDT | Pre-existing gap: user Stop never cleared highlights. |
 
-### Architecture
+# Architecture
 **Player thread → EDT marshalling:** `ConcurrentLinkedQueue<Long> pendingPlayTimes` + `AtomicBoolean playFlushScheduled`. `onEvent` enqueues time, CAS-schedules one `invokeLater` for `flushPlaying()`. `flushPlaying()` drains all times, applies highlights, unions dirty rects, `repaint(union)`. Re-schedules if more times arrived during flush.
 
 **Clip culling** (`StaffEditor.drawContent`): walk elements in order; skip if span right of clip; break if past clip; force-draw whole beam/tuplet group if group span intersects clip. `drawStaff` tiles only within clip X-range.
 
 **PlayHighlight.java** (new): pure geometry helper — `elementNeeded`, `staffLineTileRange`, `unionSpan`, `paddedRect`. No Swing/font deps.
 
-### Files changed
+# Files changed
 - `MusicalEvent.java` — default `getDrawMaxX(zoom)` = `getPosition() + getPreferredWidth(zoom)`
 - `MultiBarRestStartElement.java` — override `getDrawMaxX` using `endElement.getPosition() + endElement.getPreferredWidth(zoom)`
 - `PlayHighlight.java` (new) — geometry helper for clip culling and dirty-rect computation
@@ -32,8 +37,8 @@ Playback (`ScorePlayer.Listener.onEvent` → `ScoreEditor.playingAt`) mutated hi
 - `TestPlayHighlight.java` (new) — flip detection, rect union, beam expansion, stop-playing
 - `TestStaffClipCulling.java` (new) — needed/break, staff-line tile range, multi-bar `getDrawMaxX` math
 
-### Unchanged
+# Unchanged
 Layout (`ScoreLayout`, solvers, `TimeSlice`), `ChordLayout`, `MusicalElementsGroup` (no new methods — `PlayHighlight` uses existing public API), `PlayerLoop`/`PlayerImpl`.
 
-### Verification
+# Verification
 All 60 tests pass (2 new test classes + 58 existing). Manual: `sol-score.nwctxt` playback highlights only sounding notes; user Stop clears highlights; scrolling does not leave stale play color outside viewport; multi-bar rest H-bar visible when scrolled to its middle.

@@ -1,6 +1,11 @@
-# Key-signature change: too many cancel naturals (sol-score bar 41)
+---
+type: Plan
+title: "Key-signature change: too many cancel naturals (sol-score bar 41)"
+description: "Goal: On a key change, draw only the naturals that cancel accidentals that no longer apply, then the new signature. "
+---
 
-## 1. Context
+
+# 1. Context
 
 **Goal:** On a key change, draw **only** the naturals that cancel accidentals that no longer apply, then the new signature. Today Macchiato paints a forest of naturals.
 
@@ -54,7 +59,7 @@ Bar 41 therefore gets **11 naturals + 2 flats** instead of **1 + 2**. The first 
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -74,7 +79,7 @@ Bar 41 therefore gets **11 naturals + 2 flats** instead of **1 + 2**. The first 
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
 **Data flow (unchanged except glyph list contents):**
 
@@ -99,7 +104,7 @@ draw / getPreferredWidth walk signatureGlyphs
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -116,7 +121,7 @@ draw / getPreferredWidth walk signatureGlyphs
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Design first is this plan. Implement **only** after explicit user confirmation.
 - Java 21, existing style, import not FQCN, KISS/YAGNI.
@@ -141,7 +146,7 @@ for i in 0..6:
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 Measurable goal: `computeSignatureGlyphs` returns the Gould/NWC cancel set, then the new signature, with treble (or given clef) positions.
 
@@ -211,7 +216,7 @@ Simpler: **`testCMajorFirstKey_noGlyphs`** (empty list). Width guard is a one-li
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **New class** `TestKeySignatureElement` — do not pile onto `TestChordLayout` / `TestBeamStraighter`.
 - Build `KeySignature` with setters (`setB(FLAT)` …). Pass `null` previous or another instance. No music font.
@@ -229,7 +234,7 @@ static KeySignature flats(char... letters) { ... set FLAT on those letters ... }
 
 ---
 
-## 8. Open questions
+# 8. Open questions
 
 None. Cancel-disappeared-only is locked by NWC at bar 41 (Ab only) and by the inverted predicate. Implementer must **not** emit naturals for letters that were already natural, and must **not** rewrite the position tables.
 

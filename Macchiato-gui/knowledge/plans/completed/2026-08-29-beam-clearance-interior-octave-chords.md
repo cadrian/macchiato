@@ -1,6 +1,11 @@
-# Beam clearance for interior octave chords (sol-score bars 36 & 40)
+---
+type: Plan
+title: "Beam clearance for interior octave chords (sol-score bars 36 & 40)"
+description: "Goal: Beamed groups must not draw the beam through an interior chord’s outer notehead. "
+---
 
-## 1. Context
+
+# 1. Context
 
 **Goal:** Beamed groups must not draw the beam through an interior chord’s outer notehead. In `sol-score.nwctxt` Right Hand **bar 36** and **bar 40**, the beam sits too low: the upper octave head (`Pos:12`) is painted **behind** the beam.
 
@@ -40,7 +45,7 @@ Z-order is not the fix: a beam through a head still looks wrong with the head on
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -60,7 +65,7 @@ Z-order is not the fix: a beam through a head still looks wrong with the head on
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
 **Data flow (draw path, only the straighten step changes):**
 
@@ -86,7 +91,7 @@ PositionedMusicalElement.draw
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -104,7 +109,7 @@ PositionedMusicalElement.draw
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Design first already in this plan. Implement **only** after explicit user confirmation.
 - Java 21, existing style, import not FQCN, KISS/YAGNI.
@@ -119,7 +124,7 @@ PositionedMusicalElement.draw
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 Measurable goal: after straighten, every adjusted stem tip lies on one line of the **existing** slope, and that line is on the outer side of **every** original tip.
 
@@ -188,7 +193,7 @@ Secondary beamlets, staff-line snapping, loading `sol-score.nwctxt`, ChordLayout
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **New class** `TestBeamStraighter` — feature is straighten, not `ChordLayout`. Do not add these cases to `TestChordLayout`.
 - Construct `BeamPosition` with **fake pixel coordinates** (not Bravura). Example: `pps = 10`, `beamWidth = 2`, x = 0,10,20,30. For the octave case set interior `posy1` 35px above first (3.5 staff spaces). No `ApplicationContext`.
@@ -201,7 +206,7 @@ Secondary beamlets, staff-line snapping, loading `sol-score.nwctxt`, ChordLayout
 
 ---
 
-## 8. Open questions
+# 8. Open questions
 
 None. Envelope-after-existing-slope is locked by the visual (flat beam too low, not wrong slope). Implementer must **not** retune slope cap, `DEFAULT_STEM_LENGTH`, or secondary beams.
 

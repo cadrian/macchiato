@@ -1,6 +1,11 @@
-# NoteWorthy Composer — File Formats
+---
+type: NWC Reference
+title: "NoteWorthy Composer — File Formats"
+description: "NWC file formats (.nwc, .nwctxt) and related MIDI/karaoke formats, with compatibility notes."
+---
 
-## Supported File Types
+
+# Supported File Types
 
 | Extension | Type | Description |
 |---|---|---|
@@ -9,7 +14,7 @@
 | `*.mid` | MIDI | Standard MIDI File (Type 0 and Type 1) import/export |
 | `*.kar` | Karaoke | MIDI with embedded lyrics (lyric text imported) |
 
-## *.nwc (Binary Format)
+# *.nwc (Binary Format)
 
 - Compressed by default (since v1.70)
 - Proprietary binary format
@@ -18,7 +23,7 @@
 - Version 2.75 saves cannot be opened in Version 1.x
 - Version 1.x files can be opened in Version 2.x
 
-## *.nwctxt (Text Format)
+# *.nwctxt (Text Format)
 
 - Human-readable, line-oriented text format
 - Used for all clipboard operations in v2.75+
@@ -26,7 +31,7 @@
 - Each element is represented as a text block with properties
 - **This is the primary format Macchiato-gui targets for compatibility**
 
-### nwctxt Structure (Inferred)
+## nwctxt Structure (Inferred)
 
 Based on gap analysis and FAQ references, nwctxt uses a pipe-delimited tag syntax:
 
@@ -42,7 +47,7 @@ Based on gap analysis and FAQ references, nwctxt uses a pipe-delimited tag synta
 
 Each element starts with `|Type|` followed by property-value pairs separated by pipes (`|`).
 
-### Known nwctxt Object Tags
+## Known nwctxt Object Tags
 
 From `gap_analysis.md` and NWC documentation:
 
@@ -71,7 +76,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|RestChord|` | Stub |
 | `|User|` | Stub |
 
-## Find / Filtered Properties Text Representation
+# Find / Filtered Properties Text Representation
 
 The editor uses the same text representation for Find and Filtered Properties commands:
 
@@ -84,7 +89,7 @@ The editor uses the same text representation for Find and Filtered Properties co
 
 This confirms that the pipe-delimited format is the canonical internal representation.
 
-## MIDI Import/Export
+# MIDI Import/Export
 
 - SMF Type 0 and Type 1 supported
 - Lyric events imported when opening MIDI files

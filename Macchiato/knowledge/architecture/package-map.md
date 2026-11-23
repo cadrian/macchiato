@@ -1,4 +1,9 @@
-# Macchiato — Package Map
+---
+type: Architecture
+title: "Macchiato — Package Map"
+description: "Fixture conventions in Macchiato/src/test/resources/:"
+---
+
 
 ```
 Macchiato/src/main/java/net/cadrian/macchiato/
@@ -121,7 +126,7 @@ Macchiato/src/main/java/net/cadrian/macchiato/
         └── PrintFunction.java
 ```
 
-## Tests
+# Tests
 
 ```
 Macchiato/src/test/java/net/cadrian/macchiato/

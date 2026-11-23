@@ -1,6 +1,11 @@
-## 2026-07-02 — Beam rendering investigation → hang discovered
+---
+type: Log
+title: "2026-07-02 — Beam rendering investigation → hang discovered"
+description: "Priority: make all elements display correctly (\"beams need some love\" — user's words). "
+---
 
-### Starting point
+
+# Starting point
 Priority: make all elements display correctly ("beams need some love" — user's words).
 A synthetic test file (`beam-test.nwctxt`, 6 bars exercising: flat 2-note beam,
 ascending 4-note beam, mixed 8th/16th secondary-beam group, an extreme-leap
@@ -8,12 +13,12 @@ ascending 4-note beam, mixed 8th/16th secondary-beam group, an extreme-leap
 both real NoteWorthy Composer (renders correctly, screenshot confirmed) and
 Macchiato-gui.
 
-### Observed
+# Observed
 Macchiato-gui does **not** render the file at all. The window shows almost
 nothing (one small blue dot, top-left) and CPU usage spikes ("CPU heats").
 This is not a cosmetic beam bug — it's a hang.
 
-### Diagnosis (static analysis only — no JDK available in my sandbox to attach
+# Diagnosis (static analysis only — no JDK available in my sandbox to attach
 a debugger or profiler, so this is a hypothesis, not a confirmed root cause)
 
 The GUI's layout engine is a hand-rolled constraint/relaxation solver with
@@ -66,7 +71,7 @@ either:
 I can't narrow this further without either running the code or getting a
 stack trace of the hang.
 
-### Next step — need your help to pin down the exact trigger
+# Next step — need your help to pin down the exact trigger
 Two options, either works, first one is faster if you're comfortable with it:
 
 **Option A (fast, precise):** while it's hung, grab a thread dump
@@ -78,7 +83,7 @@ smaller files (bar 1 only, bars 1-2, bars 1-3, ... bars 1-6) and you open each
 in increasing order until one hangs. That tells us which bar/beam pattern
 triggers it, and I take it from there.
 
-### Update — bisection result: even the minimal 1-bar file hangs
+# Update — bisection result: even the minimal 1-bar file hangs
 
 User confirmed: **all** cumulative bisection files hang, including
 `beam-test-bars1-1.nwctxt` (just bar 1: two same-pitch 8th notes with
@@ -87,7 +92,7 @@ one bar — good, but that bar itself has a bug in it (see below), so it
 doesn't yet tell us whether beaming in general is broken or just this
 malformed case.
 
-### Correction — "missing Beam=End" theory ruled out by code reading
+# Correction — "missing Beam=End" theory ruled out by code reading
 
 Checked `NoteEditorBuider` (lines ~133-144, ~228-239): the `Middle` and `End`
 cases both call `newNote.addToBeamGroup(currentBeamGroup)` identically — the
@@ -98,7 +103,7 @@ which reaches 2 either way. So the beam-drawing flush condition
 malformed marker. **The missing `Beam=End` is probably not the actual
 trigger** — don't want to chase a fix for the wrong bug.
 
-### Next diagnostic step — four more minimal fixtures, in order
+# Next diagnostic step — four more minimal fixtures, in order
 
 - `step0-single-note.nwctxt` — one plain quarter note, no beam at all.
   Sanity baseline: does *any* content render, or is loading itself broken?
@@ -113,7 +118,7 @@ trigger** — don't want to chase a fix for the wrong bug.
 
 Waiting on results from these before forming a fix design.
 
-### Update — beam hypothesis dead: even a single unbeamed note hangs
+# Update — beam hypothesis dead: even a single unbeamed note hangs
 
 User confirmed **all** of `step0`–`step3` hang, including
 `step0-single-note.nwctxt` (one plain quarter note, no beam, nothing else).
@@ -129,7 +134,7 @@ So the three unbounded loops flagged earlier are probably **not** actually
 where execution is stuck. Continuing to guess from static reading alone is
 no longer productive.
 
-### Real NWC-exported file received (`test_nwctxt.nwctxt`)
+# Real NWC-exported file received (`test_nwctxt.nwctxt`)
 
 Notable format details worth remembering once the hang is fixed (neither
 explains this hang, since it also happens on plain-LF synthetic files):
@@ -142,7 +147,7 @@ explains this hang, since it also happens on plain-LF synthetic files):
   previously-noted non-monotone multi-staff soft-constraint bug in
   `TimeSlicesConstraintLayout`, but not relevant to a single-staff hang.
 
-### Next step — need a real stack trace, static analysis has stalled
+# Next step — need a real stack trace, static analysis has stalled
 
 Asking the user to capture a thread dump while the app is hung on
 `step0-single-note.nwctxt` (the simplest reproducer):
@@ -156,7 +161,7 @@ Then share `hang.txt`. That will show exactly which method call is stuck
 (EDT thread, look for "AWT-EventQueue-0"), which turns this from guesswork
 into a two-minute fix.
 
-### Update — thread dump received, hang pinpointed
+# Update — thread dump received, hang pinpointed
 
 `hang7130.txt` (captured on `step0-single-note.nwctxt`, the one-note file)
 shows the EDT (`AWT-EventQueue-0`) with `cpu=38678.47ms` out of
@@ -188,7 +193,7 @@ something's position never settles, so `solve()` returns `true` forever.
 Not yet certain *which* value oscillates or why — need a targeted diagnostic
 rather than a fourth guess.
 
-### Proposed next step (diagnostic only, not a fix) — awaiting confirmation
+# Proposed next step (diagnostic only, not a fix) — awaiting confirmation
 
 Add temporary logging to `ScoreLayout.solve()`'s `while (musicalEventsSolver.solve())`
 loop (line 80): cap at ~20 iterations, print every node's object + position
@@ -197,7 +202,7 @@ which element's position is bouncing/growing, pinpointing the actual broken
 constraint. Will be clearly marked temporary and removed once we have the
 real fix.
 
-### Implemented — temporary diagnostic logging (confirmed by user)
+# Implemented — temporary diagnostic logging (confirmed by user)
 
 Added to `ScoreLayout.solve()`, wrapping the `while (musicalEventsSolver.solve())`
 loop at the confirmed hang site (was line 80, now ~83-98):
@@ -217,7 +222,7 @@ Not yet touched: the `timeSlicesSolver` loop (~line 106) has the same
 unbounded shape but is not the confirmed hang site, so left alone for now to
 keep this change minimal and targeted.
 
-### Root cause confirmed, via diagnostic log output
+# Root cause confirmed, via diagnostic log output
 
 `scorelayout-diagnostic_out.txt` shows two `BarElement`s at the same time
 slice (`time=5040`, same staff), with positions diverging by a constant
@@ -260,7 +265,7 @@ co-located `BarElement`, triggering the contradictory-constraint hang above.
 This is why *every* synthetic test file hung (they all end with `|Bar|`),
 while the real NWC file's first staff happens not to end with one.
 
-### Fix proposal — awaiting confirmation
+# Fix proposal — awaiting confirmation
 
 1. **Root-cause fix** (`NoteEditorBuider.fillEditor()`): guard the closing-bar
    visit with the existing `bar` flag:
@@ -277,7 +282,7 @@ while the real NWC file's first staff happens not to end with one.
 3. **Cleanup**: remove the temporary diagnostic logging block added earlier
    to `ScoreLayout.java`, once the fix is verified.
 
-### Fix applied (user-side), synced locally
+# Fix applied (user-side), synced locally
 
 User applied both changes directly and shared the diff:
 - `NoteEditorBuider.fillEditor()`: root-cause fix, `if (!bar) { staff.getClosingBar().accept(this); }`

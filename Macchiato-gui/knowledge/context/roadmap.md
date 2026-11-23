@@ -1,6 +1,11 @@
-# Macchiato-gui — Roadmap & Backlog
+---
+type: Context
+title: "Macchiato-gui — Roadmap & Backlog"
+description: "Macchiato-gui roadmap and backlog: current WIP, planned improvements, and backlog items."
+---
 
-## WIP: Next Steps
+
+# WIP: Next Steps
 
 - [X] Used devices: should not be ordered — because the device index is used for playback
 - [-] Staff groupings and labels
@@ -31,9 +36,9 @@
   - [ ] Read-only if the file cannot be written to
 - [X] REFACTOR the actions system to match Swing's way
 
-## Improvement Ideas
+# Improvement Ideas
 
-### UI
+## UI
 
 These should not impact NWC compatibility:
 
@@ -44,7 +49,7 @@ These should not impact NWC compatibility:
 - MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
 - Obviously native ability to use a Macchiato file for extra MIDI tuning
 
-### Features
+## Features
 
 These will impact the file format, hindering NWC compatibility:
 
@@ -59,12 +64,12 @@ These will impact the file format, hindering NWC compatibility:
 - Save Device by name instead of by number in the options list (allows reordering devices without modifying old scores)
 - More colors (keep the default values: Default, Highlightx — but allow the standard `#rrggbb` notation too)
 
-### Extra Features
+## Extra Features
 
 - Import/export to a standard file format such as MusicXML
 - Video sync
 
-## Agent Scrapbook
+# Agent Scrapbook
 
 Plan for edit cursor movements: currently the score moves when the cursor gets out of screen. That's annoying when editing big scores. I'd like the score to jump earlier: jump when reaching the last third of the screen, and in that case, position the cursor so that it is at the first third of the screen (and mirror the rules when moving the cursor backwards).
 

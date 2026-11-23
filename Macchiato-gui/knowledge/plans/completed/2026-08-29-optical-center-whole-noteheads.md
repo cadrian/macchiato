@@ -1,6 +1,11 @@
-# Optical-center whole noteheads (not bar-centering)
+---
+type: Plan
+title: "Optical-center whole noteheads (not bar-centering)"
+description: "Goal: Whole noteheads (noteheadWhole) are wider than black/half heads in Bravura. "
+---
 
-## 1. Context
+
+# 1. Context
 
 **Goal:** Whole noteheads (`noteheadWhole`) are wider than black/half heads in Bravura. `ChordLayout` left-aligns every head using a **single** `noteheadWidth` (first `NoteHeadItem`). A whole next to a quarter — in the **same chord** or on a **layered staff at the same TimeSlice** — looks right-shifted. Shift **only WHOLE** heads so ovals share an optical center with the black-head column.
 
@@ -16,7 +21,7 @@
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -37,7 +42,7 @@
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
 **Data flow (unchanged except the optical step):**
 
@@ -66,7 +71,7 @@ MusicalEventsConstraintsSolver GroupPosition: still left-edge of events
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 **Change**
 
@@ -87,7 +92,7 @@ MusicalEventsConstraintsSolver GroupPosition: still left-edge of events
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Design first already confirmed (user answered A). Implement this plan only; no extra features.
 - Java 21, existing style, import not FQCN, KISS/YAGNI.
@@ -103,7 +108,7 @@ MusicalEventsConstraintsSolver GroupPosition: still left-edge of events
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 Measurable goal: for any WHOLE head,  
 `left + wholeWidth/2 == columnLeft + referenceWidth/2`  
@@ -175,7 +180,7 @@ Bar-center (“just left of bar center”), `ScoreLayout`/`TimeSlice` edits, ext
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **Keep** all tests in `TestChordLayout` (feature lives there). Add a duration-aware factory: `newItem(position, accidental, NoteDuration)`.
 - Real `ApplicationContext` already loads Bravura in these tests. New cases **must** read `getNoteheadWidth(zoom)` / `getReferenceNoteheadWidth(zoom)` rather than `NOTEHEAD_W = 10`. Assert `wW > qW` once so a font swap cannot silently no-op the optical tests.
@@ -190,7 +195,7 @@ Bar-center (“just left of bar center”), `ScoreLayout`/`TimeSlice` edits, ext
 
 ---
 
-## 8. Open questions
+# 8. Open questions
 
 None. User locked A. Implementer must **not** re-open bar-centering or GroupPosition stem-align.
 

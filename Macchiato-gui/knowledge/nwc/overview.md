@@ -1,6 +1,11 @@
-# NoteWorthy Composer (NWC) — Overview
+---
+type: NWC Reference
+title: "NoteWorthy Composer (NWC) — Overview"
+description: "NoteWorthy Composer is a music composition and notation processor for Windows, developed by NoteWorthy Software™, Inc. "
+---
 
-## What It Is
+
+# What It Is
 
 NoteWorthy Composer is a **music composition and notation processor for Windows**, developed by NoteWorthy Software™, Inc. It allows users to create, record, edit, print, and play back musical scores in standard music notation.
 
@@ -10,13 +15,13 @@ NoteWorthy Composer is a **music composition and notation processor for Windows*
 - **Free demo**: Available for evaluation (cannot save/export)
 - **Free Viewer**: Available to open, play, and print *.nwc and *.nwctxt files
 
-## System Requirements
+# System Requirements
 
 - Microsoft Windows (Windows 11, 10, 8, 7, Vista, XP SP3)
 - Sound card or external MIDI setup for playback
 - The program itself is very lightweight (~1.75 MB installer)
 
-## Core Capabilities
+# Core Capabilities
 
 - Create, record, edit, print, and play back musical scores
 - Note entry via computer keyboard, mouse, on-screen piano, and/or MIDI instrument
@@ -26,7 +31,7 @@ NoteWorthy Composer is a **music composition and notation processor for Windows*
 - Publish songs on the Internet using the free NWC Viewer
 - Print whole scores (conductor view) or selected parts only
 
-## Key Design Philosophy (Why Users Love It)
+# Key Design Philosophy (Why Users Love It)
 
 - **Keyboard-centric workflow**: Most note and symbol entry is done via keyboard shortcuts
 - **Free bar size**: Measures are not locked to rigid widths
@@ -34,7 +39,7 @@ NoteWorthy Composer is a **music composition and notation processor for Windows*
 - **Lightweight and fast**: Minimal resource usage, snappy UI
 - **MIDI integration**: Direct playback to soundcard or external MIDI devices
 
-## Versions
+# Versions
 
 | Version | Release | Notable |
 |---|---|---|

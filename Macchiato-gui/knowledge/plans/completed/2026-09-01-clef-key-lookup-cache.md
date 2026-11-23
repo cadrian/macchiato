@@ -1,6 +1,11 @@
-# Clef/key lookup cache (`StaffEditor.currentClefKeyAt`)
+---
+type: Plan
+title: "Clef/key lookup cache (StaffEditor.currentClefKeyAt)"
+description: "Goal: Replace the linear scan in StaffEditor.currentClefKeyAt(double viewX) with a sorted snapshot array and Arrays.binarySearch, so sticky-clef/key reminder paint and play auto-scroll stay O(log k) in the number of clef/key changes."
+---
 
-## 1. Context
+
+# 1. Context
 
 **Goal:** Replace the linear scan in `StaffEditor.currentClefKeyAt(double viewX)` with a sorted snapshot array and `Arrays.binarySearch`, so sticky-clef/key reminder paint and play auto-scroll stay O(log k) in the number of clef/key changes instead of O(n) in all staff elements.
 
@@ -22,7 +27,7 @@ Reminder overlay already exists (design.md 2026-08-31). This is a perf-only chan
 
 ---
 
-## 2. Design decisions
+# 2. Design decisions
 
 **Snapshot array + `Arrays.binarySearch(double[], double)`, not `TreeMap`.**
 User asked for a sorted list of `CurrentClefKey` per position and `Arrays.binarySearch`. `TreeMap.floorEntry` is the same complexity and more idiomatic, but rejected to match the request.
@@ -63,7 +68,7 @@ Lookup allocates nothing (`Arrays.binarySearch` on `double[]`). `CurrentClefKey`
 
 ---
 
-## 3. Architecture
+# 3. Architecture
 
 ```
 paint / flushPlaying
@@ -93,7 +98,7 @@ Data flow unchanged outside `StaffEditor` + one invalidate call from `ScoreLayou
 
 ---
 
-## 4. Affected files
+# 4. Affected files
 
 | Path | Change |
 |------|--------|
@@ -106,7 +111,7 @@ Data flow unchanged outside `StaffEditor` + one invalidate call from `ScoreLayou
 
 ---
 
-## 5. Rules & constraints
+# 5. Rules & constraints
 
 - Java 21, existing style: imports over FQCN, no fully qualified names, match surrounding code.
 - `currentClefKeyAt` package-private signature **unchanged**: `CurrentClefKey currentClefKeyAt(double viewX)`.
@@ -154,11 +159,11 @@ Package-private so `ScoreLayout` can call it.
 
 ---
 
-## 6. BDD acceptance
+# 6. BDD acceptance
 
 All tests in `TestStaffReminder` (package `net.cadrian.macchiatogui.gui.editor`). Use real `ClefElement` / `KeySignatureElement` (`new ApplicationContext()`, `new Clef()`, `new KeySignature()`, `setPosition`). Static helpers only — **do not** construct `ScoreEditor`.
 
-### Happy
+## Happy
 
 | Scenario | Test name | GIVEN / WHEN / THEN |
 |----------|-----------|---------------------|
@@ -171,7 +176,7 @@ All tests in `TestStaffReminder` (package `net.cadrian.macchiatogui.gui.editor`)
 | After last | `clefKeyCacheAfterLastUsesLastSnapshot` | GIVEN last change at 100 WHEN lookup 1e9 THEN last state |
 | Same X merged | `clefKeyCacheSamePositionMergesClefAndKey` | GIVEN clef then key both at 10 WHEN lookup 10 THEN both non-null |
 
-### Edge
+## Edge
 
 | Scenario | Test name | GIVEN / WHEN / THEN |
 |----------|-----------|---------------------|
@@ -179,7 +184,7 @@ All tests in `TestStaffReminder` (package `net.cadrian.macchiatogui.gui.editor`)
 | Key without clef | `clefKeyCacheKeyOnly` | GIVEN only key at 5 WHEN lookup 5 THEN (null, key) |
 | Two keys | `clefKeyCacheLaterKeyReplaces` | GIVEN keyA@10, keyB@40 WHEN lookup 40 THEN keyB |
 
-### Failure / rebuild
+## Failure / rebuild
 
 | Scenario | Test name | GIVEN / WHEN / THEN |
 |----------|-----------|---------------------|
@@ -189,7 +194,7 @@ Parity: for a small list, `lookupClefKey(build(...), x)` equals a reference line
 
 ---
 
-## 7. Test strategy
+# 7. Test strategy
 
 - **No new test class** unless `TestStaffReminder` becomes unwieldy; prefer that file (already reminder-related, same package).
 - Unit tests only (no GUI, no `eclipseRunTests` plugin mode).
@@ -216,7 +221,7 @@ If an inner record is used, keep it package-private for tests.
 
 ---
 
-## 8. Implementation steps (impl agent)
+# 8. Implementation steps (impl agent)
 
 1. Read `design.md` sticky-reminder section (already at top) and this plan.
 2. `StaffEditor.java`: fields, `invalidateClefKeyCache`, `buildClefKeyCache`, `lookupClefKey`, switch `currentClefKeyAt`, dirty on add/remove. Preserve `staffLocalViewX = viewX - x`.
@@ -228,13 +233,13 @@ If an inner record is used, keep it package-private for tests.
 
 ---
 
-## 9. Open questions
+# 9. Open questions
 
 None. Invalidation hook = end of `ScoreLayout.solve()` (including empty early return). Lookup = floor via `Arrays.binarySearch` on `double[]`. Build = `TreeMap` then arrays.
 
 ---
 
-## 10. Consulting notes (not extra work)
+# 10. Consulting notes (not extra work)
 
 - `TreeMap.floorEntry` at lookup would drop the parallel arrays; user asked for `binarySearch` — do not switch.
 - Extracting `ClefKeyCache` to its own file is unnecessary at this size.

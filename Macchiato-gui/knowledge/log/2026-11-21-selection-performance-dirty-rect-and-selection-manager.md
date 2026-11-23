@@ -1,9 +1,14 @@
-# Selection Performance — Dirty-Rect Repaint + SelectionManager
+---
+type: Log
+title: "Selection Performance — Dirty-Rect Repaint + SelectionManager"
+description: "Date: 2026-11-21 Status: Implemented, all 222 tests passing"
+---
+
 
 **Date**: 2026-11-21  
 **Status**: Implemented, all 222 tests passing
 
-## Problem
+# Problem
 
 `Shift+Arrow` (and `Ctrl+Shift+Arrow`) selection felt sluggish during key
 repeat. Each keystroke:
@@ -18,7 +23,7 @@ repeat. Each keystroke:
 3. Issued a redundant paint pair: `cursor`'s small dirty repaint, immediately
    followed by the full repaint.
 
-## Root cause of the flag churn (and why the flag can go away)
+# Root cause of the flag churn (and why the flag can go away)
 
 `isSelected()` was **never read during drawing**. The selection is painted as a
 single rectangle in `StaffEditor.drawContent()` computed from the
@@ -28,7 +33,7 @@ boolean was write-only state — set to true/false in `applySelection` /
 contiguous index range already tracked by `StaffEditor` was the real source of
 truth.
 
-## Design decisions
+# Design decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -38,7 +43,7 @@ truth.
 | Repaint | `applySelection`/`clearSelection` compute the selection band rectangle (`selectionBandRect(from,to)`) and `repaint(union(oldBand, newBand))` via `repaint(Rectangle)` | Only the focused staff's selection band repaints; skips the staves-header repaint that the no-arg `repaint()` override triggers |
 | Band geometry | `selectionBandRect` is the single source for both drawing and dirty-rect math | The repaint region matches the painted fill exactly (including multi-bar/beam `getDrawMaxX` overhang) |
 
-## Architecture
+# Architecture
 
 - **`SelectionManager`** (new, package-private) — pure state: `anchor`, `end`,
   `appliedFrom`, `appliedTo`; `hasSelection()`, `isSelected(int)`, setters and
@@ -52,7 +57,7 @@ truth.
 - **`MusicalElement` / `MusicalElementQuery`** — `setSelected` removed from the
   interface and stub.
 
-## Files changed
+# Files changed
 
 - `gui/editor/SelectionManager.java` (new)
 - `gui/editor/MusicalElement.java` — drop `setSelected`
@@ -65,7 +70,7 @@ truth.
 - `gui/editor/TestSelectionManager.java` (new) — manager range membership,
   membership derived from range, shift+right extension
 
-## Open questions / future work
+# Open questions / future work
 
 - The cursor still issues its own small dirty repaint during `cursor.right`
   before `applySelection` repaints the band; both are valid dirty regions and
@@ -75,7 +80,7 @@ truth.
   per-element rendering is added later, provide an O(1) element→index map in
   the manager rather than per-element flags.
 
-## Follow-up: bars header NPE before first layout
+# Follow-up: bars header NPE before first layout
 
 Running the app surfaced a latent `NullPointerException` in
 `ScoreEditorBarsHeader.drawContent` (`barPositions.size()`). The header can be
@@ -87,7 +92,7 @@ Fix: initialize `barPositions = new ArrayList<>()` at the field declaration,
 so it is never null. Empty-list behavior matches the existing null guards
 (zero bars, `getBarPosition` returns 0). All 222 tests still pass.
 
-## Follow-up: cross-staff (Page Up/Down) focus repaint
+# Follow-up: cross-staff (Page Up/Down) focus repaint
 
 `setFocusedStaff` did a full `repaint()` on every staff change, so holding
 Page Up / Page Down (cross-staff selection preservation) redraw the entire

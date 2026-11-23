@@ -1,13 +1,19 @@
-## Known Limitations and Future Work
+---
+type: Reference
+title: "Macchiato-gui — Known Issues"
+description: "Known limitations, debugging tips, and future work for Macchiato-gui."
+---
 
-### Current Limitations
+# Known Limitations and Future Work
+
+## Current Limitations
 
 1. **Staff Height**: Uses declared boundaries, may need tuning
 2. **Beam Rendering**: Basic implementation, may need refinement
 3. **Performance**: Constraint solving can be slow for large scores
 4. **Features**: Many NWC features not yet implemented
 
-### Future Enhancements
+## Future Enhancements
 
 From `notes.org`:
 
@@ -35,9 +41,9 @@ From `notes.org`:
 ---
 
 
-## Debugging Tips
+# Debugging Tips
 
-### Common Issues
+## Common Issues
 
 1. **Infinite Loop / Hang**:
    - Check ScoreLayout.solve() loops
@@ -58,7 +64,7 @@ From `notes.org`:
    - Check StaffProperties.BoundaryTop/BoundaryBottom
    - Verify computeStaffHeight() logic
 
-### Logging
+## Logging
 
 The project uses SLF4J. Enable debug logging for:
 - `ScoreLayout` - Layout computation
@@ -66,7 +72,7 @@ The project uses SLF4J. Enable debug logging for:
 - `NoteEditorBuider` - Editor building
 - `PositionedMusicalElement` - Element rendering
 
-### Diagnostic Mode
+## Diagnostic Mode
 
 Temporary diagnostic logging can be added to:
 - Constraint solver loops (iteration counting)
