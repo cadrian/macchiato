@@ -22,6 +22,11 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | 📋 | **Planned / Roadmap** — noted in backlog or agent discussions |
 | 🚫 | **Out of scope** — intentionally not pursuing (or incompatible with FOSS goals) |
 
+> **Criterion updated 2026-11-23**: a feature keeps ✅ only when both its
+> rendering/parsing **and** its editing path work. Render-only features are now
+> 🟡 even when the notation itself renders correctly, with the missing edit
+> action named in the notes.
+
 ---
 
 # 1. Notation Elements
@@ -31,16 +36,16 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Basic notes (whole to 64th) | ✅ | ✅ | All durations render correctly |
-| Dotted notes (single, double) | ✅ | ✅ | |
+| Dotted notes (single, double) | ✅ | 🟡 | Parsed and rendered; dot insertion/edit not implemented |
 | Grace notes | ✅ | 🟡 | Layout (zero written time) + small rendering + playback done (2026-09-03) |
-| Stem direction (up/down/auto) | ✅ | ✅ | Per-note and per-beam-group (v2.75a furthest-note-wins rule matched) |
+| Stem direction (up/down/auto) | ✅ | 🟡 | Rendering rule matched; stem up/down edit actions still stubs |
 | Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
 | Split-stem chords | ✅ | ❌ | Not implemented |
-| Ties | ✅ | 🟡 | Parsed and stored in model. **Rendering**: bezier curves done (2026-09-02). **Playback**: done (2026-09-02). |
-| Slurs | ✅ | 🟡 | Parsed and stored in model. **Rendering**: bezier curves done (2026-09-02). **Playback**: done (2026-09-02). |
-| Beam groups | ✅ | ✅ | Primary + secondary beams, beamlets, overshoot fix, stem direction per group — all done |
+| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, 2026-11-23). Chord-member entry is not armed yet. |
+| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, 2026-11-23). Chord-member entry is not armed yet. |
+| Beam groups | ✅ | 🟡 | Rendering complete; beam edit (`Ctrl+B`) still a stub. |
 | Tuplets | ✅ | 🟡 | Parsed and rendered; extreme cases may need tuning |
-| Multi-measure rests | ✅ | ✅ | |
+| Multi-measure rests | ✅ | 🟡 | Parsed and rendered; insert/edit still a stub |
 | RestChords | ✅ | ❌ | Stubbed in parser |
 | Muted notes | ✅ | 🟡 | Parsed; indicator in bar number panel done; playback muting unclear |
 | Hidden notes/items | ✅ | 🟡 | Parsed; editor display in inactive color — not done |
@@ -80,21 +85,21 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Staff name | ✅ | ✅ | |
-| Staff abbreviated label | ✅ | ✅ | |
+| Staff name | ✅ | 🟡 | Rendered; no staff-property edit UI |
+| Staff abbreviated label | ✅ | 🟡 | Rendered; no staff-property edit UI |
 | Number of staff lines (not 5) | ✅ | ❌ | Hard-coded to 5 lines |
 | Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
 | Force system break | ✅ | ❌ | No page/system concept |
 | Staff line color | ✅ | ❌ | |
 | Custom staff size / print size | ✅ | ❌ | |
-| Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04 |
-| Grand Staff brace | ✅ | ✅ | Rendering done 2026-09-04 |
-| Connected bars across staves | ✅ | ✅ | Rendering done 2026-09-04 |
-| Layer with Next Staff | ✅ | ✅ | |
+| Orchestral bracket | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
+| Grand Staff brace | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
+| Connected bars across staves | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
+| Layer with Next Staff | ✅ | 🟡 | Rendered; no staff-property edit UI |
 | System separator mark | ✅ | ❌ | |
-| Treble, Bass, Alto, Tenor clefs | ✅ | ✅ | Including octave shifts |
+| Treble, Bass, Alto, Tenor clefs | ✅ | 🟡 | Rendered (including octave shifts); clef insert/edit still a stub |
 | Percussion clef | ✅ | ❌ | |
-| Common time / alla breve | ✅ | ✅ | |
+| Common time / alla breve | ✅ | 🟡 | Rendered; time-signature insert/edit still a stub |
 | Transpose function | ✅ | ❌ | |
 | Audit accidentals / enharmonic spelling | ✅ | ❌ | |
 
@@ -104,8 +109,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Standard, double, section close bars | ✅ | ✅ | |
-| Ending bar styles | ✅ | ✅ | Closing bar fix done 2026-07-05 |
+| Standard, double, section close bars | ✅ | 🟡 | Rendered; bar-line insert/edit still a stub |
+| Ending bar styles | ✅ | 🟡 | Rendering done; no edit UI |
 | Transparent bar line | ✅ | ❌ | |
 | Repeat signs (start, end) | ✅ | 🟡 | Bar styles parsed; **playback repeat logic**: not implemented |
 | Special endings (1st/2nd time) | ✅ | 🟡 | Rendered + insert/edit (`S` / `Alt+Enter` / `Ctrl+E`); playback iteration logic deferred |
