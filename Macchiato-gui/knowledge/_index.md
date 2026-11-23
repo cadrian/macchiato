@@ -40,6 +40,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `rules/coding-style.md` — Java 21, imports, KISS, GPL headers
 - `rules/build-gotchas.md` — exec:java chaining, fonts, PMD
 - `rules/solver-safety.md` — Iteration caps, monotonicity
+- `rules/knowledge-maintenance.md` — OKF frontmatter, headings, links, Mermaid, export
 
 ## 5. Task-Specific Guides
 - `rules/task-guides/layout-hang.md`

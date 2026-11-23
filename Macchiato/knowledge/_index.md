@@ -30,6 +30,7 @@ DSL itself.
 
 ## 3. Rules
 - `rules/working-agreement.md` — Design first, log discipline, coding style
+- `rules/knowledge-maintenance.md` — OKF frontmatter, headings, links, Mermaid, export
 
 ## 4. Reference
 - `reference/file-locations.md` — Quick lookup table
