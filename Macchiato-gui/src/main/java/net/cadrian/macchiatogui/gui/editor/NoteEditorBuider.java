@@ -150,6 +150,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				staff.getElement(e).accept(this);
 			}
 			staff.getClosingBar().accept(this);
+			flushSlurChainAtStaffEnd();
 		}
 	}
 
@@ -287,6 +288,23 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		slurChainStemUp = null;
 		slurChainElements.clear();
 		pendingGraceSlurs.clear();
+	}
+
+	/**
+	 * A slur chain whose last note is itself slurred (as when the slur entry
+	 * mode is still active) has no first unslurred note to trigger the normal
+	 * flush; emit the pending arc at the end of the staff instead.
+	 */
+	private void flushSlurChainAtStaffEnd() {
+		if (slurChainStart != null && lastElement != null && slurChainElements.size() > 1) {
+			final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR,
+					slurForcedAbove(slurChainSounding.getSlurDirection()), slurChainStemUp,
+					furthestPosition(slurChainSounding), null, slurChainStart,
+					new ArrayList<>(slurChainElements));
+			slurChainStart.addOutgoingSlurTie(arc);
+			lastElement.addIncomingSlurTie(arc);
+		}
+		resetSlurChain();
 	}
 
 	/**

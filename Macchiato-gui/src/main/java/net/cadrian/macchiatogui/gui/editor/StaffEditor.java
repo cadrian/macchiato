@@ -1134,6 +1134,7 @@ public class StaffEditor {
 			final Rectangle dirty = selectionBandRect(selection.getAppliedFrom(), selection.getAppliedTo());
 			selection.clear();
 			repaintDirty(dirty);
+			fireSelectionChanged();
 		}
 	}
 
@@ -1143,6 +1144,7 @@ public class StaffEditor {
 		selection.setRange(from, to);
 		selection.markApplied(from, to);
 		repaintDirty(null);
+		fireSelectionChanged();
 	}
 
 	public int getSelectionAnchor() {
@@ -1151,6 +1153,30 @@ public class StaffEditor {
 
 	public int getSelectionEnd() {
 		return selection.getEnd();
+	}
+
+	/**
+	 * First selectable element index in the current selection, clamped to the
+	 * same range actually painted (the synthetic start bar at index 0 is never
+	 * part of a selection). Returns {@code -1} when there is no selection.
+	 */
+	public int getSelectionFrom() {
+		if (!hasSelection()) {
+			return -1;
+		}
+		return Math.max(1, Math.min(getSelectionAnchor(), getSelectionEnd()));
+	}
+
+	/**
+	 * Last selectable element index in the current selection, clamped to the
+	 * same range actually painted. Returns {@code -1} when there is no
+	 * selection.
+	 */
+	public int getSelectionTo() {
+		if (!hasSelection()) {
+			return -1;
+		}
+		return Math.min(elements.size() - 1, Math.max(getSelectionAnchor(), getSelectionEnd()));
 	}
 
 	private void repaintDirty(final Rectangle dirty) {
@@ -1227,6 +1253,7 @@ public class StaffEditor {
 		}
 		selection.setRange(from, to);
 		selection.markApplied(from, to);
+		fireSelectionChanged();
 		return true;
 	}
 
@@ -1255,6 +1282,11 @@ public class StaffEditor {
 		final Rectangle newBand = selectionBandRect(from, to);
 
 		repaintDirty(PlayHighlight.union(oldBand, newBand));
+		fireSelectionChanged();
+	}
+
+	private void fireSelectionChanged() {
+		scoreEditor.selectionChanged();
 	}
 
 	public void selectRight(final Cursor cursor, final double zoom) {

@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.Box;
+import javax.swing.Icon;
 import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -65,6 +66,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
 import net.cadrian.macchiatogui.gui.action.OpenFileAction;
@@ -77,6 +79,7 @@ import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
 import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
+import net.cadrian.macchiatogui.gui.action.SlurTieAction;
 import net.cadrian.macchiatogui.gui.action.StopScoreAction;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
@@ -111,8 +114,15 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
 	private final ToggleIconButton layeringMode;
+	private final ToggleIconButton slur;
+	private final ToggleIconButton tie;
 	private final PlayPauseButton playPauseButton;
 	private final JButton stopButton;
+
+	private boolean slurArmed;
+	private boolean tieArmed;
+	private SlurTieAction slurAction;
+	private SlurTieAction tieAction;
 
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
@@ -208,6 +218,16 @@ public class MainFrame extends JFrame {
 					}
 				}));
 
+		slurAction = new SlurTieAction(SlurTieAction.Type.SLUR, ActionId.NOTE_ARTICULATION_SLUR, "Slur",
+				KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_SEMICOLON, 0), () -> slurArmed,
+				selected -> setSlurArmed(selected));
+		reg.register(slurAction);
+
+		tieAction = new SlurTieAction(SlurTieAction.Type.TIE, ActionId.NOTE_ARTICULATION_TIE, "Tie",
+				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0), () -> tieArmed,
+				selected -> setTieArmed(selected));
+		reg.register(tieAction);
+
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {
 				playPauseButton.doClick();
@@ -219,6 +239,38 @@ public class MainFrame extends JFrame {
 				stopButton.doClick();
 			}
 		}));
+	}
+
+	private void setSlurArmed(final boolean armed) {
+		slurArmed = armed;
+		slur.setSelected(armed);
+		if (slurAction != null) {
+			slurAction.syncState();
+		}
+	}
+
+	private void setTieArmed(final boolean armed) {
+		tieArmed = armed;
+		tie.setSelected(armed);
+		if (tieAction != null) {
+			tieAction.syncState();
+		}
+	}
+
+	private void refreshSlurTieButtons(final ScoreEditor editor) {
+		if (editor == null || !editor.hasSelection()) {
+			slur.setSelected(slurArmed);
+			tie.setSelected(tieArmed);
+		} else {
+			slur.setSelected(editor.isSlurOnSelection());
+			tie.setSelected(editor.isTieOnSelection());
+		}
+		if (slurAction != null) {
+			slurAction.syncState();
+		}
+		if (tieAction != null) {
+			tieAction.syncState();
+		}
 	}
 
 	private class ToolBarActionsImpl implements ToolBarActions {
@@ -254,6 +306,26 @@ public class MainFrame extends JFrame {
 		}
 
 		@Override
+		public void setSlur(final boolean selected) {
+			setSlurArmed(selected);
+		}
+
+		@Override
+		public boolean isSlur() {
+			return slurArmed;
+		}
+
+		@Override
+		public void setTie(final boolean selected) {
+			setTieArmed(selected);
+		}
+
+		@Override
+		public boolean isTie() {
+			return tieArmed;
+		}
+
+		@Override
 		public void refresh() {
 			// TODO Auto-generated method stub
 
@@ -269,6 +341,16 @@ public class MainFrame extends JFrame {
 
 			setFocusPainted(false);
 			setMargin(new Insets(2, 2, 2, 2));
+		}
+
+		ToggleIconButton(final Icon icon) {
+			super();
+			setIcon(icon);
+
+			setFocusPainted(false);
+			setMargin(new Insets(2, 2, 2, 2));
+			putClientProperty("JButton.buttonType", "toolBarButton");
+			setPreferredSize(new Dimension(26, 32));
 		}
 
 		@Override
@@ -375,10 +457,48 @@ public class MainFrame extends JFrame {
 		}
 		noteDurationButtons.setEnabled(false);
 
+		tools.add(new ToolSeparator());
+
+		slur = new ToggleIconButton(new SlurTieIcon(context.getMusicFont(), SlurTieIcon.Type.SLUR));
+		slur.setToolTipText("Slur (;)");
+		slur.setEnabled(false);
+		slur.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleSlurOnSelection();
+			} else {
+				slurArmed = slur.isSelected();
+			}
+			refreshSlurTieButtons(editor);
+		});
+		slur.setFocusable(false);
+		tools.add(slur);
+
+		tie = new ToggleIconButton(new SlurTieIcon(context.getMusicFont(), SlurTieIcon.Type.TIE));
+		tie.setToolTipText("Tie (/)");
+		tie.setEnabled(false);
+		tie.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleTieOnSelection();
+			} else {
+				tieArmed = tie.isSelected();
+			}
+			refreshSlurTieButtons(editor);
+		});
+		tie.setFocusable(false);
+		tools.add(tie);
+
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
 
 		initActions();
+		if (slurAction != null) {
+			slurAction.syncState();
+		}
+		if (tieAction != null) {
+			tieAction.syncState();
+		}
 
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
@@ -393,12 +513,15 @@ public class MainFrame extends JFrame {
 				viewerMode.setEnabled(true);
 				layeringMode.setEnabled(true);
 				muteStaff.setEnabled(true);
+				slur.setEnabled(true);
+				tie.setEnabled(true);
 				playPauseButton.setEnabled(true);
 				playPauseButton.setScoreEditor(editor);
 				noteDurationButtons.setEnabled(true);
 				noteAccidentalButtons.setEnabled(true);
 				currentEditor.set(editor);
 				context.getActionRegistry().setActiveEditor(editor);
+				refreshSlurTieButtons(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
 			} else {
@@ -408,6 +531,11 @@ public class MainFrame extends JFrame {
 				layeringMode.setEnabled(false);
 				muteStaff.setSelected(false);
 				muteStaff.setEnabled(false);
+				slurArmed = false;
+				tieArmed = false;
+				slur.setEnabled(false);
+				tie.setEnabled(false);
+				refreshSlurTieButtons(null);
 				playPauseButton.setSelected(false);
 				playPauseButton.setScoreEditor(null);
 				playPauseButton.setEnabled(false);
@@ -463,6 +591,7 @@ public class MainFrame extends JFrame {
 	private ScoreEditor createEditor(final String title, final Score score, final Path path, final boolean fromNwctxt) {
 		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
 				noteAccidentalButtons);
+		result.addSelectionListener(() -> refreshSlurTieButtons(result));
 
 		result.lockCompute();
 

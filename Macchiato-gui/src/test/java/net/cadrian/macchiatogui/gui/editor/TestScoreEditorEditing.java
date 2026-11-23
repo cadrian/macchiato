@@ -25,6 +25,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -62,6 +64,93 @@ public class TestScoreEditorEditing {
 			editor.cursorRight();
 			Assert.assertNotNull(editor.removeLeftElement());
 			Assert.assertEquals(before - 1, editor.getScore().getStaff(0).getElementsCount());
+		});
+	}
+
+	@Test
+	public void armedSlurAndTieApplyToNextEnteredNote() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			settings.context().getToolBarActions().setSlur(true);
+			settings.context().getToolBarActions().setTie(true);
+
+			Assert.assertNotNull(editor.enterNote());
+			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
+			Assert.assertTrue(inserted.isSlur());
+			Assert.assertTrue(inserted.isTie());
+
+			editor.undo();
+			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());
+		});
+	}
+
+	@Test
+	public void slurSelectionTogglesNotesOffAndOn() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 4); // the three notes, skipping bar 0 and clef 1
+			Assert.assertFalse(editor.isSlurOnSelection());
+
+			Assert.assertNotNull(editor.toggleSlurOnSelection());
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i)).isSlur());
+			}
+			Assert.assertTrue(editor.isSlurOnSelection());
+
+			Assert.assertNotNull(editor.toggleSlurOnSelection());
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(i)).isSlur());
+			}
+			Assert.assertFalse(editor.isSlurOnSelection());
+		});
+	}
+
+	@Test
+	public void slurArmedWhileActiveDrawsArcBetweenEnteredNotes() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n");
+		final ScoreEditor editor = settings.editor();
+		SwingUtilities.invokeAndWait(() -> {
+			settings.context().getToolBarActions().setSlur(true);
+			Assert.assertNotNull(editor.enterNote());
+		});
+		editor.awaitLayout();
+		SwingUtilities.invokeAndWait(() -> Assert.assertNotNull(editor.enterNote()));
+		editor.awaitLayout();
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			final PositionedMusicalElement first = (PositionedMusicalElement) staff.getElement(1);
+			final PositionedMusicalElement second = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(1, first.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, second.getIncomingSlurTies().size());
+		});
+	}
+
+	@Test
+	public void tieSelectionTogglesNotesOffAndOn() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 4); // the three notes, skipping bar 0 and clef 1
+			Assert.assertFalse(editor.isTieOnSelection());
+
+			Assert.assertNotNull(editor.toggleTieOnSelection());
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i)).isTie());
+			}
+			Assert.assertTrue(editor.isTieOnSelection());
+
+			Assert.assertNotNull(editor.toggleTieOnSelection());
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(i)).isTie());
+			}
+			Assert.assertFalse(editor.isTieOnSelection());
 		});
 	}
 

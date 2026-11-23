@@ -29,4 +29,12 @@ public interface ToolBarActions extends Actions {
 
 	boolean isLayeringMode();
 
+	void setSlur(boolean selected);
+
+	boolean isSlur();
+
+	void setTie(boolean selected);
+
+	boolean isTie();
+
 }

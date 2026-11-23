@@ -44,8 +44,8 @@ These are the shortcuts you use hundreds of times per score.
 |---|---|
 | `;` (semicolon) | Slur |
 | `/` (slash) | Tie |
-| `S` | Staccato |
-| `A` | Accent |
+| `,` (comma) | Staccato |
+| `!` (exclamation mark) | Accent |
 | `Ctrl+B` | Beam selected notes (requires selection of ≥2 flagged notes) |
 | `Ctrl+T` | Tuplet (triplet; requires valid note selection) |
 
@@ -74,7 +74,7 @@ These only work once something is selected:
 - **Triplet** (`Ctrl+T`) — needs a valid triplet-eligible note group
 - **Cut** (`Ctrl+X`), **Copy** (`Ctrl+C`) — any selection
 - **Properties** (`Alt+Enter`) — single item
-- **Slur** (`;`) / **Tie** (`/`) — select the notes first
+- **Slur** (`;`) / **Tie** (`/`) — select the notes to apply/toggle on the selection; without a selection they arm the next-note slur/tie mode
 
 ---
 
@@ -302,8 +302,9 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `R` (Rest) | ❌ Not implemented (stub) |
 | `.` (Dot) | ❌ Not implemented (stub) |
 | `S` (Special Ending) | ✅ Implemented |
-| `A` (Accent) | ❌ Not implemented |
-| `;` / `/` (Slur/Tie) | ❌ Not implemented |
+| `,` (Staccato) | ❌ Not implemented |
+| `!` (Accent) | ❌ Not implemented |
+| `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
 | `Ctrl+B` (Beam) | ❌ Not implemented |
 | `Ctrl+T` (Tuplet) | ❌ Not implemented |
 | `Ctrl+A` (New Staff) | ❌ Not implemented |

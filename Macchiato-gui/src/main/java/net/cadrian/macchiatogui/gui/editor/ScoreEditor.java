@@ -89,6 +89,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
@@ -130,6 +131,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final TrackedUndoManager undoManager = new TrackedUndoManager();
 
 	private final CopyOnWriteArrayList<Runnable> dirtyListeners = new CopyOnWriteArrayList<>();
+	private final CopyOnWriteArrayList<Runnable> selectionListeners = new CopyOnWriteArrayList<>();
 	private boolean dirty;
 	private UndoableEdit cleanUndoTop;
 
@@ -298,6 +300,96 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		staves.get(focusedStaff).selectToHome(cursor, zoom);
 	}
 
+	public boolean hasSelection() {
+		return focusedStaff >= 0 && focusedStaff < staves.size() && staves.get(focusedStaff).hasSelection();
+	}
+
+	public void addSelectionListener(final Runnable listener) {
+		if (listener != null) {
+			selectionListeners.add(listener);
+		}
+	}
+
+	public List<Runnable> getSelectionListeners() {
+		return Collections.unmodifiableList(selectionListeners);
+	}
+
+	void selectionChanged() {
+		for (final Runnable listener : selectionListeners) {
+			listener.run();
+		}
+	}
+
+	public boolean isSlurOnSelection() {
+		return isFlagOnSelection(true);
+	}
+
+	public boolean isTieOnSelection() {
+		return isFlagOnSelection(false);
+	}
+
+	private boolean isFlagOnSelection(final boolean slur) {
+		if (!hasSelection()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return false;
+		}
+		return elements.stream().allMatch(slur ? SoundingElement::isSlur : SoundingElement::isTie);
+	}
+
+	public UndoableEdit toggleSlurOnSelection() {
+		return toggleSoundingFlagOnSelection(true);
+	}
+
+	public UndoableEdit toggleTieOnSelection() {
+		return toggleSoundingFlagOnSelection(false);
+	}
+
+	private UndoableEdit toggleSoundingFlagOnSelection(final boolean slur) {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final boolean allSet = elements.stream().allMatch(slur ? SoundingElement::isSlur : SoundingElement::isTie);
+		final EditSlurTie edit = new EditSlurTie(this, staff, elements, slur, !allSet);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	private List<SoundingElement> selectedSoundingElements(final StaffEditor staff, final Staff model) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		final List<SoundingElement> result = new ArrayList<>();
+		if (from < 0 || to < from) {
+			return result;
+		}
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < model.getElementsCount()
+					&& model.getElement(modelIndex) instanceof final SoundingElement sounding) {
+				result.add(sounding);
+			}
+		}
+		return result;
+	}
+
 	public UndoableEdit enterNote() {
 		LOGGER.debug("ENTER NOTE");
 		final StaffEditor staff = staves.get(focusedStaff);
@@ -305,7 +397,17 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				: NoteDuration.QUARTER;
 		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
 				: Accidental.NATURAL;
-		final UndoableEdit edit = staff.enterNote(cursor, duration, accidental, zoom);
+		final boolean slur = context.getToolBarActions().isSlur();
+		final boolean tie = context.getToolBarActions().isTie();
+		final UndoableEdit edit;
+		if (slur || tie) {
+			final EditAddArticulatedNote result = new EditAddArticulatedNote(this, staff, cursor, duration, accidental,
+					slur, tie);
+			result.execute();
+			edit = result;
+		} else {
+			edit = staff.enterNote(cursor, duration, accidental, zoom);
+		}
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
@@ -747,6 +849,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	void rebuild() {
+		rebuild(null);
+	}
+
+	void rebuild(final Runnable afterLayout) {
 		if (score == null) {
 			return;
 		}
@@ -794,7 +900,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			cursor.setPos(keepPitch, zoom);
 			cursor.setPosition(staves.get(focus), keepPosition, zoom);
 		}
-		computePreferredSize();
+		computePreferredSize(afterLayout);
 	}
 
 	/**
