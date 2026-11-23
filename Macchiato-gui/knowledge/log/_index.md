@@ -1,0 +1,71 @@
+# Investigation Log
+
+All past and future design investigations live here as individually loadable files, sorted by ISO date prefix.
+
+### Layout & Constraints
+- `2026-07-02-beam-rendering-investigation-hang-discovered.md`
+- `2026-07-03-correction-previous-report-was-about-bar-4-not-bar-1.md`
+- `2026-07-03-staff-height-corrected-design-using-declared-staffproperties.md`
+- `2026-07-05-ending-bar-real-fix-replacing-the-earlier-band-aid.md`
+- `2026-07-06-real-world-multi-staff-file-hits-the-flagged-soft-constraint-bug.md`
+
+### Beam Rendering
+- `2026-07-02-beam-rendering-bug-2-secondary-beam-overshoot.md`
+- `2026-07-03-extreme-pitch-leap-beam-bug-hypothesis-walked-back-added-diagnostics.md`
+- `2026-08-29-beam-clearance-for-interior-octave-chords.md`
+
+### Staff & Clipping
+- `2026-07-03-beam-rendering-bug-3-fixed-staff-height-clips-extreme-positions.md`
+- `2026-08-31-sticky-clefkey-reminder-overlay.md`
+- `2026-09-04-staff-groupings-orchestral-bracket-grand-staff-brace-connected-bars.md`
+
+### Drawing Performance
+- `2026-08-29-performance-optimization-plan-partial.md`
+- `2026-08-31-drawing-performance-dirty-rect-clip-no-full-score-bitmap.md`
+- `2026-09-01-clefkey-lookup-cache.md`
+- `2026-10-31-cursor-contrast-and-interactive-painting.md`
+- `2026-10-31-scrolling-paint-performance.md`
+- `2026-11-21-selection-performance-dirty-rect-and-selection-manager.md`
+- `log/2026-11-23-scroll-blit-scrolling.md`
+
+### Model & Parsing
+- `2026-07-11-chords-not-beaming-correctly-root-cause-parser-never-read-their-opts.md`
+- `2026-07-12-chord-notehead-accidental-placement.md`
+- `2026-08-10-better-accidental-computation-avoid-noteheads.md`
+- `2026-08-29-key-signature-cancel-naturals-fix.md`
+- `log/2026-08-29-optical-center-whole-noteheads.md`
+- `2026-09-02-doc-fix-stale-netcadrianmacchiato-package-references.md`
+- `2026-11-22-ending-reification.md`
+- `2026-11-22-first-edit-warmup.md`
+- `2026-11-22-mgz-load-fixes.md`
+- `2026-11-22-mvc-incremental-model-sync.md`
+- `2026-11-22-mvc-model-as-source-save-load.md`
+- `log/2026-11-22-native-mgz-format.md`
+- `2026-11-22-nwctxt-round-trip-articulations-on-stem.md`
+
+### Playback & MIDI
+- `2026-09-02-rest-highlighting-during-midi-playback.md`
+- `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
+- `2026-09-03-articulations-display-playback-accent-staccato-staccatissimo-tenuto.md`
+- `2026-09-03-grace-notes-layout-zero-written-time-rendering-small-notes-nwc-like-playback.md`
+
+### Editing & Interaction
+- `2026-10-31-early-edit-cursor-scrolling.md`
+- `2026-11-01-backspace-removes-the-element-left-of-the-cursor.md`
+- `2026-11-01-ctrlleft-bar-side-cursor-placement.md`
+- `2026-11-01-ctrlright-bar-side-cursor-placement.md`
+- `2026-11-01-cursor-placement-after-preceding-elements.md`
+- `2026-11-01-mouse-cursor-placement.md`
+- `2026-11-01-note-insertion-positiontick-and-measure-anchoring.md`
+- `2026-11-21-selection-keys-shift-arrow-ctrl-shift-arrow.md`
+- `2026-11-21-standard-swing-action-system-architecture-refactoring.md`
+- `2026-11-22-dirty-score-flag.md`
+
+### Build & Tooling
+- `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
+- `2026-07-05-user-contributed-additions-synced-theme-switching-proper-quit.md`
+- `2026-07-06-user-contributed-additions-synced-options-theming-highlight-colors-robustness.md`
+
+### Housekeeping
+- `2026-07-11-housekeeping-two-open-items-closed.md`
+- `2026-11-22-repo-agents-md-cleanup.md`

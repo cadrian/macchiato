@@ -21,12 +21,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,6 +66,8 @@ public final class DocExporter {
 
 	private static final Pattern MD_REF = Pattern.compile("[A-Za-z0-9_./-]+\\.md");
 
+	private static final Pattern HEADING = Pattern.compile("<h([1-6])([^>]*)>(.*?)</h\\1>", Pattern.DOTALL);
+
 	private static final String CSS = """
 		body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 		       line-height: 1.55; color: #222; max-width: 60rem;
@@ -83,6 +90,12 @@ public final class DocExporter {
 		blockquote { margin: 0 0 1rem; padding: 0.2rem 1rem;
 		             border-left: 4px solid #ccc; color: #555; }
 		a { color: #0b5fff; }
+		.toc { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 6px;
+		       padding: 0.6rem 1rem; margin: 1rem 0; }
+		.toc-title { font-weight: 600; margin-bottom: 0.4rem; }
+		.toc ul { list-style: none; padding-left: 1.2rem; margin: 0; }
+		.toc > ul { padding-left: 0; }
+		.toc li { margin: 0.15rem 0; }
 		.foot { margin-top: 3rem; font-size: 0.85rem; color: #888;
 		        border-top: 1px solid #eee; padding-top: 0.5rem; }
 		""";
@@ -230,6 +243,7 @@ public final class DocExporter {
 		final Path outDir = outRoot.resolve(String.join("/", segments));
 		String body = rewriteHrefs(renderer.render(document), outDir, targets);
 		body = linkify(body, outDir, targets);
+		body = insertToc(body);
 		String title = title(markdown);
 		if (title.isEmpty()) {
 			title = src.getFileName().toString();
@@ -350,6 +364,137 @@ public final class DocExporter {
 			}
 		}
 		return "";
+	}
+
+	private static String insertToc(final String body) {
+		final List<TocHeading> headings = new ArrayList<>();
+		final Matcher matcher = HEADING.matcher(body);
+		while (matcher.find()) {
+			headings.add(new TocHeading(matcher.start(), matcher.end(),
+				Integer.parseInt(matcher.group(1)), matcher.group(2), matcher.group(3)));
+		}
+		if (headings.size() < 2) {
+			return body;
+		}
+
+		final Set<String> usedIds = new HashSet<>();
+		for (final TocHeading heading : headings) {
+			heading.id = uniqueId(slugify(plainText(heading.innerHtml)), usedIds);
+		}
+
+		final String toc = buildToc(headings.subList(1, headings.size()));
+		final StringBuilder result = new StringBuilder(body.length() + toc.length());
+		int last = 0;
+		for (int i = 0; i < headings.size(); i++) {
+			final TocHeading heading = headings.get(i);
+			result.append(body, last, heading.start);
+			if (i == 1) {
+				result.append(toc);
+			}
+			result.append(openTag(heading));
+			result.append(heading.innerHtml);
+			result.append("</h").append(heading.level).append('>');
+			last = heading.end;
+		}
+		result.append(body, last, body.length());
+		return result.toString();
+	}
+
+	private static String buildToc(final List<TocHeading> headings) {
+		final TocNode root = new TocNode(null);
+		final Deque<TocNode> stack = new ArrayDeque<>();
+		stack.push(root);
+		final int minLevel = headings.get(0).level;
+		for (final TocHeading heading : headings) {
+			final int depth = Math.max(0, heading.level - minLevel);
+			final TocNode node = new TocNode(heading);
+			while (stack.size() > depth + 1) {
+				stack.pop();
+			}
+			stack.peek().children.add(node);
+			stack.push(node);
+		}
+
+		final StringBuilder result = new StringBuilder();
+		result.append("<nav class=\"toc\">\n<div class=\"toc-title\">Contents</div>\n");
+		renderToc(root, result);
+		result.append("</nav>\n");
+		return result.toString();
+	}
+
+	private static void renderToc(final TocNode node, final StringBuilder result) {
+		if (node.children.isEmpty()) {
+			return;
+		}
+		result.append("<ul>\n");
+		for (final TocNode child : node.children) {
+			result.append("<li><a href=\"#").append(child.heading.id).append("\">")
+				.append(escape(plainText(child.heading.innerHtml))).append("</a>\n");
+			renderToc(child, result);
+			result.append("</li>\n");
+		}
+		result.append("</ul>\n");
+	}
+
+	private static String openTag(final TocHeading heading) {
+		return "<h" + heading.level + heading.attributes + " id=\"" + heading.id + "\">";
+	}
+
+	private static String uniqueId(final String base, final Set<String> used) {
+		final String start = base.isEmpty() ? "section" : base;
+		String candidate = start;
+		int suffix = 2;
+		while (!used.add(candidate)) {
+			candidate = start + "-" + suffix++;
+		}
+		return candidate;
+	}
+
+	private static String slugify(final String text) {
+		final String lower = text.toLowerCase(Locale.ROOT);
+		return lower.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
+	}
+
+	private static String plainText(final String html) {
+		return decodeEntities(html.replaceAll("<[^>]*>", "")).trim();
+	}
+
+	private static String decodeEntities(final String text) {
+		return text
+			.replace("&amp;", "&")
+			.replace("&lt;", "<")
+			.replace("&gt;", ">")
+			.replace("&quot;", "\"")
+			.replace("&#39;", "'")
+			.replace("&apos;", "'")
+			.replace("&nbsp;", " ");
+	}
+
+	private static final class TocHeading {
+		private final int start;
+		private final int end;
+		private final int level;
+		private final String attributes;
+		private final String innerHtml;
+		private String id;
+
+		private TocHeading(final int start, final int end, final int level, final String attributes,
+				final String innerHtml) {
+			this.start = start;
+			this.end = end;
+			this.level = level;
+			this.attributes = attributes;
+			this.innerHtml = innerHtml;
+		}
+	}
+
+	private static final class TocNode {
+		private final TocHeading heading;
+		private final List<TocNode> children = new ArrayList<>();
+
+		private TocNode(final TocHeading heading) {
+			this.heading = heading;
+		}
 	}
 
 	private String rootPage(final boolean wikiPresent) {
