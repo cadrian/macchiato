@@ -70,7 +70,9 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 			return;
 		}
 
-		final int posx = (int) (x + .5);
+		final boolean anchorMode = !viewerMode && !isWide();
+		final int anchorX = (int) (x + .5);
+		final int posx = anchorMode ? (int) (x + getAnchorWidth(zoom) + .5) : anchorX;
 		final double dy = EditorUtils.getPosition(pos, musicFont, zoom);
 		final int posy = (int) (y + .5 - dy);
 
@@ -85,12 +87,20 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 			g2.setFont(getItalicTextFont(zoom / 2.0));
 			g2.drawString(" [" + velocity + "]", (int) (posx + gv.getLogicalBounds().getWidth() + .5), posy);
 		}
+
+		if (!viewerMode && !isWide()) {
+			g2.setColor(getColor());
+			drawAnchor(g2, anchorX, posy, zoom);
+		}
 	}
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		if (!isWide() || viewerMode && !isVisible()) {
+		if (viewerMode && !isVisible()) {
 			return 0;
+		}
+		if (!isWide()) {
+			return viewerMode ? 0 : getAnchorWidth(zoom);
 		}
 
 		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom);

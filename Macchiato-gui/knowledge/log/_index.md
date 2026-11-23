@@ -65,6 +65,9 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-21-selection-keys-shift-arrow-ctrl-shift-arrow.md`
 - `2026-11-21-standard-swing-action-system-architecture-refactoring.md`
 - `2026-11-22-dirty-score-flag.md`
+- `2026-11-23-slur-tie-editing.md`
+- `2026-11-23-selection-consistency-shift-left-right.md`
+- `2026-11-23-non-wide-anchor-elements.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

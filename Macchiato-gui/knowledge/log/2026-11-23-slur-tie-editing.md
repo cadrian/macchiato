@@ -97,3 +97,10 @@ wrong keys for staccato/accent (`S`/`A` instead of `,`/`!`).
   several armed notes in a row.
 - Added `TestScoreEditorEditing.slurArmedWhileActiveDrawsArcBetweenEnteredNotes`
   covering the `; Enter Enter` sequence.
+
+# Wrap-up (same day)
+
+Slur/tie editing is complete. Selection consistency and non-preserve-width
+anchor rendering, which came up while testing the toolbar, are tracked in
+`2026-11-23-selection-consistency-shift-left-right.md` and
+`2026-11-23-non-wide-anchor-elements.md`. Final suite: `Tests run: 247`.

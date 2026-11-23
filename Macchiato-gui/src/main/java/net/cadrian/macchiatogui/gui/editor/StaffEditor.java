@@ -1200,15 +1200,20 @@ public class StaffEditor {
 		final double zoom = scoreEditor.getZoom();
 		final MusicalElement first = elements.get(from);
 		final MusicalElement last = elements.get(to);
-		double left = x + first.getPosition();
-		double right = x + last.getPosition();
+		final double contentLeft = x + first.getPosition();
+		double contentRight = x + last.getPosition();
 		for (final MusicalEvent ev : last.getElementsToDraw()) {
 			if (ev instanceof final MusicalElement me) {
-				right = Math.max(right,
+				contentRight = Math.max(contentRight,
 						x + me.getPosition() + me.getSelectionMaxX(viewerMode.get(), zoom) - me.getPosition());
 			}
 		}
-		return new Rectangle((int) left, (int) y, (int) Math.ceil(right - left), height);
+
+		// Pad the selection band by 1px on each side in pixel space so the
+		// padding is symmetric even for sub-pixel element positions.
+		final int contentLeftPx = (int) contentLeft;
+		final int contentRightPx = (int) Math.ceil(contentRight);
+		return new Rectangle(contentLeftPx - 1, (int) y, contentRightPx - contentLeftPx + 2, height);
 	}
 
 	/**
@@ -1270,6 +1275,17 @@ public class StaffEditor {
 		return Math.max(0, -index - 2);
 	}
 
+	/**
+	 * The element index at, or immediately to the right of, the given cursor
+	 * position — the element that Shift+Right is about to select.
+	 */
+	private int elementAtCursor(final double position) {
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = index >= 0 ? index : -index - 1;
+		return Math.max(1, Math.min(elements.size() - 1, insertIndex));
+	}
+
 	private void applySelection() {
 		if (elements.isEmpty()) {
 			return;
@@ -1289,21 +1305,76 @@ public class StaffEditor {
 		scoreEditor.selectionChanged();
 	}
 
+	private boolean cursorAfterSelection(final Cursor cursor) {
+		final int to = getSelectionTo();
+		return to >= 0 && elementBeforeCursor(cursor.getPosition()) == to;
+	}
+
+	private boolean cursorBeforeSelection(final Cursor cursor) {
+		final int from = getSelectionFrom();
+		return from >= 0 && elementAtCursor(cursor.getPosition()) == from;
+	}
+
+	private void setSelection(final int from, final int to) {
+		selection.setAnchor(from);
+		selection.setEnd(to);
+	}
+
 	public void selectRight(final Cursor cursor, final double zoom) {
-		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+		if (elements.isEmpty()) {
+			return;
 		}
+		if (!hasSelection()) {
+			final int first = elementAtCursor(cursor.getPosition());
+			cursor.right(zoom);
+			setSelection(first, first);
+			applySelection();
+			return;
+		}
+		final int from = getSelectionFrom();
+		final int to = getSelectionTo();
+		final boolean after = cursorAfterSelection(cursor);
+		final boolean before = cursorBeforeSelection(cursor);
 		cursor.right(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		if (after) {
+			setSelection(from, Math.min(elements.size() - 1, to + 1));
+		} else if (before) {
+			final int newFrom = from + 1;
+			if (newFrom > to) {
+				clearSelection();
+				return;
+			}
+			setSelection(newFrom, to);
+		}
 		applySelection();
 	}
 
 	public void selectLeft(final Cursor cursor, final double zoom) {
-		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+		if (elements.isEmpty()) {
+			return;
 		}
+		if (!hasSelection()) {
+			final int first = elementBeforeCursor(cursor.getPosition());
+			cursor.left(zoom);
+			setSelection(first, first);
+			applySelection();
+			return;
+		}
+		final int from = getSelectionFrom();
+		final int to = getSelectionTo();
+		final boolean after = cursorAfterSelection(cursor);
+		final boolean before = cursorBeforeSelection(cursor);
 		cursor.left(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		if (before) {
+			setSelection(Math.max(1, from - 1), to);
+		} else if (after) {
+			final int newTo = to - 1;
+			if (newTo < from) {
+				clearSelection();
+				return;
+			}
+			setSelection(from, newTo);
+		}
 		applySelection();
 	}
 
@@ -1312,10 +1383,10 @@ public class StaffEditor {
 			return;
 		}
 		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+			selection.setAnchor(elementAtCursor(cursor.getPosition()));
 		}
 		cursor.rightBar(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		selection.setEnd(elementBeforeCursor(cursor.getPosition()));
 		applySelection();
 	}
 
@@ -1324,10 +1395,10 @@ public class StaffEditor {
 			return;
 		}
 		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+			selection.setAnchor(elementBeforeCursor(cursor.getPosition()));
 		}
 		cursor.leftBar(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		selection.setEnd(elementAtCursor(cursor.getPosition()));
 		applySelection();
 	}
 
@@ -1336,10 +1407,10 @@ public class StaffEditor {
 			return;
 		}
 		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+			selection.setAnchor(elementAtCursor(cursor.getPosition()));
 		}
 		cursor.end(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		selection.setEnd(elementAtCursor(cursor.getPosition()));
 		applySelection();
 	}
 
@@ -1348,10 +1419,10 @@ public class StaffEditor {
 			return;
 		}
 		if (!hasSelection()) {
-			selection.setAnchor(Math.max(1, elementBeforeCursor(cursor.getPosition())));
+			selection.setAnchor(elementBeforeCursor(cursor.getPosition()));
 		}
 		cursor.home(zoom);
-		selection.setEnd(Math.max(0, elementBeforeCursor(cursor.getPosition())));
+		selection.setEnd(elementAtCursor(cursor.getPosition()));
 		applySelection();
 	}
 

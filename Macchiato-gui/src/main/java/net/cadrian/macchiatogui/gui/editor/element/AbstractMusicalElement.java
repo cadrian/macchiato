@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.gui.editor.element;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,6 +94,35 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 
 	public boolean isWide() {
 		return wide;
+	}
+
+	/**
+	 * Width reserved for a non-preserve-width mark in edit mode: the cursor width
+	 * plus a 2px margin, so the anchor is a little wider than the cursor.
+	 */
+	protected static double getAnchorWidth(final double zoom) {
+		final int cursorHeight = Math.max(1, (int) Math.round(zoom / 4.0));
+		final int cursorWidth = Math.max(2, (int) Math.round(cursorHeight / 3.0));
+		return cursorWidth + 2.0;
+	}
+
+	/**
+	 * Draws the small NWC-style ship anchor used in edit mode for marks that do
+	 * not preserve their width. The glyph is centered within the element's
+	 * reserved width, so the selection band covers the anchor and the mark is
+	 * drawn to its right.
+	 */
+	protected static void drawAnchor(final Graphics2D g2, final int posx, final int posy, final double zoom) {
+		final double reservedWidth = getAnchorWidth(zoom);
+		final Font anchorFont = new Font(Font.DIALOG, Font.PLAIN, (int) Math.max(8.0, zoom / 2.0));
+		final FontMetrics metrics = g2.getFontMetrics(anchorFont);
+		final String anchor = "\u2693";
+		final int glyphWidth = metrics.stringWidth(anchor);
+		final int x = posx + (int) ((reservedWidth - glyphWidth) / 2.0);
+		final int y = posy + metrics.getAscent() / 2;
+
+		g2.setFont(anchorFont);
+		g2.drawString(anchor, x, y);
 	}
 
 	@Override

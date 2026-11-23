@@ -108,6 +108,58 @@ public class TestSelectionManager {
 	}
 
 	@Test
+	public void shiftRightTwiceThenShiftLeftShrinksSelection() throws Exception {
+		final ApplicationContext context = new ApplicationContext();
+		final ScoreEditor editor = build(context, "|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			final Cursor cursor = new Cursor(context, editor);
+			cursor.setPosition(staff, staff.getElement(2).getPosition(), editor.getZoom());
+
+			staff.selectRight(cursor, editor.getZoom());
+			staff.selectRight(cursor, editor.getZoom());
+			Assert.assertEquals(2, countSelected(staff));
+			Assert.assertTrue(staff.getElement(2).isSelected());
+			Assert.assertTrue(staff.getElement(3).isSelected());
+
+			staff.selectLeft(cursor, editor.getZoom());
+			Assert.assertEquals(1, countSelected(staff));
+			Assert.assertTrue(staff.getElement(2).isSelected());
+			Assert.assertFalse(staff.getElement(3).isSelected());
+
+			staff.selectLeft(cursor, editor.getZoom());
+			Assert.assertEquals(0, countSelected(staff));
+		});
+	}
+
+	@Test
+	public void shiftRightAndShiftLeftSelectTheElementOnTheirSide() throws Exception {
+		final ApplicationContext context = new ApplicationContext();
+		final ScoreEditor editor = build(context, "|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+
+			final Cursor rightCursor = new Cursor(context, editor);
+			rightCursor.setPosition(staff, staff.getElement(3).getPosition(), editor.getZoom());
+			staff.selectRight(rightCursor, editor.getZoom());
+			Assert.assertEquals(1, countSelected(staff));
+			Assert.assertTrue(staff.getElement(3).isSelected());
+			Assert.assertFalse(staff.getElement(2).isSelected());
+
+			staff.clearSelection();
+
+			final Cursor leftCursor = new Cursor(context, editor);
+			leftCursor.setPosition(staff, staff.getElement(3).getPosition(), editor.getZoom());
+			staff.selectLeft(leftCursor, editor.getZoom());
+			Assert.assertEquals(1, countSelected(staff));
+			Assert.assertTrue(staff.getElement(2).isSelected());
+			Assert.assertFalse(staff.getElement(3).isSelected());
+		});
+	}
+
+	@Test
 	public void nextStaffPreservesSelectionByPosition() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"Upper\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|AddStaff|Name:\"Lower\"\n|Clef|Type:Treble\n"
