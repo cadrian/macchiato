@@ -59,20 +59,13 @@ Macchiato-gui is a Java-based graphical music notation editor designed to replac
 
 ## File Loading Pipeline
 
-```
-.nwctxt file
-    ↓
-NwcTextParser.parse()           → NwcText (intermediate representation)
-    ↓
-NwcModelBuilder.build()        → Score (domain model)
-    ↓
-NoteEditorBuider.fillEditor()   → StaffEditor with GUI elements
-    ↓
-ScoreEditor.computePreferredSize() → Triggers layout computation
-    ↓
-ScoreLayout.solve()            → Computes positions via constraint solving
-    ↓
-Swing paintComponent()          → Renders to screen
+```mermaid
+flowchart LR
+    A[".nwctxt file"] -->|parse| B[NwcText]
+    B -->|build| C[Score domain model]
+    C -->|fillEditor| D["ScoreEditor / StaffEditor"]
+    D -->|computePreferredSize| E["ScoreLayout.solve()"]
+    E -->|positions| F["Swing paintComponent()"]
 ```
 
 ## Constraint-Solving Layout Engine

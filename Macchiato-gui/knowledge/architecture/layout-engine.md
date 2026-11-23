@@ -32,6 +32,17 @@ do {
 } while (anyChange)
 ```
 
+```mermaid
+flowchart TD
+    A["ScoreLayout.solve()"] --> B{"changedIndex < nt?"}
+    B -->|yes| C["for each timeSlice"]
+    C --> D["while musicalEventsSolver.solve()"]
+    D --> E["while timeSlicesSolver.solve()"]
+    E --> F["positioned-element solvers"]
+    F --> B
+    B -->|no| G[layout complete]
+```
+
 ## Constraint Types
 
 1. **SamePositionConstraint**: Elements of same type across staves must align

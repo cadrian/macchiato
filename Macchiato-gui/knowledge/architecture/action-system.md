@@ -20,6 +20,16 @@ A modular, extensible action architecture adhering to standard Swing conventions
 - **Concrete Actions**: `CursorMoveAction`, `StaffNavigateAction`, `UndoAction`, `RedoAction`, `EnterNoteAction`, `EnterChordAction`, `SelectNoteDurationAction`, `SelectAccidentalAction`, `ZoomAction`, `PlayPauseScoreAction`, `StopScoreAction`, and frame actions (`NewFileAction`, `OpenFileAction`, etc.).
 - **`ActionRegistry`**: Central registry; manages editor focus lifecycle and installs keyboard shortcuts into Swing `InputMap`/`ActionMap`.
 
+```mermaid
+flowchart LR
+    AR[ActionRegistry] -->|installs shortcuts| IM["InputMap / ActionMap"]
+    AR -->|tracks active editor| SE[ScoreEditor]
+    UI["key / menu gesture"] --> IM
+    IM --> B["BaseAction / EditorAction"]
+    B -->|score-scoped| SE
+    B --> A["edit, navigate, playback, zoom actions"]
+```
+
 # Streamlined Menus
 
 All menus (`FileMenu`, `EditMenu`, `ViewMenu`, etc.) refactored to clean declarative lists directly adding registered actions.

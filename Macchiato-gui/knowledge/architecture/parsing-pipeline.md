@@ -25,6 +25,27 @@ description: "How nwctxt files are read, parsed, modeled, and turned into editor
 8. Layout results in preferred size being set
 9. Swing repaints the component
 
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant MF as MainFrame / FileMenu
+    participant FA as FileActions
+    participant P as NwcTextParser
+    participant B as NwcModelBuilder
+    participant E as NoteEditorBuider
+    participant S as ScoreEditor
+    U->>MF: selects file
+    MF->>FA: openFile()
+    FA->>P: new NwcTextParser(path)
+    P-->>FA: NwcText (parse)
+    FA->>B: build(NwcText)
+    B-->>FA: Score (domain model)
+    FA->>E: fillEditor(Score)
+    E->>S: populate elements
+    E->>S: computePreferredSize()
+    S->>S: layout + repaint
+```
+
 ---
 
 # Important Code Patterns

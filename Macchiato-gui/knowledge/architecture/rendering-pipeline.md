@@ -22,6 +22,17 @@ In `PositionedMusicalElement.drawBeams()`:
 - Beam slope: Calculated and capped for extreme intervals
 - Beam positions: Adjusted via `straightenBeamPositions()`
 
+```mermaid
+flowchart TD
+    A["NoteEditorBuider.analyzeBeamGroups()"] --> B["resolve stem direction"]
+    B --> C{"group valid?"}
+    C -->|valid| D["PositionedMusicalElement.drawBeams()"]
+    C -->|invalid| E["render as flagged notes"]
+    D --> F["primary beam"]
+    F --> G["secondary beams"]
+    G --> H["slope capping"]
+```
+
 ## Key Fixes Applied
 
 1. **Secondary Beam Overshoot**: Used last qualifying note, not disqualifying note

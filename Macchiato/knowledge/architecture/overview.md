@@ -15,12 +15,13 @@ description: "Overview of the Macchiato MIDI processor: technology, parser/simpl
 
 # Three layers
 
-```
-macchiato.wiki (DSL spec)
-        ↓ defines
-RulesetParser ──► Ruleset (AST) ──► Interpreter ──► MIDI file out
-                       │                  ▲
-                   simplify()          visitors (eval)
+```mermaid
+flowchart LR
+    W["macchiato.wiki (DSL spec)"] -->|defines| P[RulesetParser]
+    P -->|parse| R[Ruleset AST]
+    R -->|"simplify() (fixpoint)"| S[Simplified Ruleset]
+    S -->|"visitors (eval)"| I[Interpreter]
+    I -->|writes| M[MIDI file out]
 ```
 
 1. **Front-end (`ruleset/`)**: `RulesetParser` (hand-written recursive-descent,

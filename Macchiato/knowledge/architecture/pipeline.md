@@ -5,6 +5,17 @@ description: "RulesetParser(File relativeDirectory, String path) wraps a ParserB
 ---
 
 
+# Overview
+
+```mermaid
+flowchart LR
+    SRC[".mac ruleset"] -->|RulesetParser.parse| AST[Ruleset AST]
+    AST -->|"Ruleset.simplify() (fixpoint)"| SIM[Simplified AST]
+    MID[MIDI input] -->|Sequence| INT[Interpreter]
+    SIM --> INT
+    INT -->|writes Sequence| OUT[MIDI output]
+```
+
 # Stage 1: Parse
 
 `RulesetParser(File relativeDirectory, String path)` wraps a `ParserBuffer`
