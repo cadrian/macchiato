@@ -198,11 +198,12 @@ public class ScoreLayout {
 		final int boundaryTop = staff.getBoundaryTop();
 		final int boundaryBottom = staff.getBoundaryBottom();
 		final int fallback = (int) (2 * zoom + .5);
+		final double lyricsHeight = staff.getLyricsTopExtraHeight(zoom) + staff.getLyricsBottomExtraHeight(zoom);
 		if (boundaryTop == 0 && boundaryBottom == 0) {
-			return fallback;
+			return (int) Math.max(fallback, fallback + lyricsHeight + .5);
 		}
 		final double declaredHeight = EditorUtils.getPosition(boundaryTop + boundaryBottom, staff.getMusicFont(), zoom);
-		return (int) Math.max(fallback, declaredHeight + .5);
+		return (int) Math.max(fallback, declaredHeight + lyricsHeight + .5);
 	}
 
 	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {

@@ -23,11 +23,12 @@ public class Lyrics {
 	private LyricsPlacement placement = LyricsPlacement.BOTTOM;
 	private LyricsAlignment alignment = LyricsAlignment.STANDARD;
 	private int offset;
+	private int lineCount;
 
 	private final List<String> lyrics = new ArrayList<>();
 
-	Lyrics() {
-		// package only
+	public Lyrics() {
+		// public default
 	}
 
 	public LyricsPlacement getPlacement() {
@@ -54,6 +55,29 @@ public class Lyrics {
 		this.offset = offset;
 	}
 
+	public Lyrics copy() {
+		final Lyrics result = new Lyrics();
+		result.copyFrom(this);
+		return result;
+	}
+
+	public void copyFrom(final Lyrics source) {
+		placement = source.placement;
+		alignment = source.alignment;
+		offset = source.offset;
+		lineCount = source.lineCount;
+		lyrics.clear();
+		lyrics.addAll(source.lyrics);
+	}
+
+	public int getLineCount() {
+		return lineCount;
+	}
+
+	public void setLineCount(final int lineCount) {
+		this.lineCount = Math.max(0, Math.min(8, lineCount));
+	}
+
 	public String getLyrics(final int i) {
 		if (i >= 0 && i < lyrics.size()) {
 			return lyrics.get(i);
@@ -62,7 +86,7 @@ public class Lyrics {
 	}
 
 	public int getLyricsCount() {
-		return lyrics.size();
+		return Math.max(lineCount, lyrics.size());
 	}
 
 	public void setLyrics(final int i, final String text) {
@@ -70,6 +94,9 @@ public class Lyrics {
 			lyrics.add(null);
 		}
 		lyrics.set(i, text);
+		if (i >= lineCount) {
+			lineCount = Math.min(8, i + 1);
+		}
 	}
 
 }

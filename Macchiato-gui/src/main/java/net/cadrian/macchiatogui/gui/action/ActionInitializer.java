@@ -125,8 +125,7 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK)));
 		reg.register(new StubAction(ActionId.EDIT_GOTO_BAR, "Go to Bar…").withMnemonic(KeyEvent.VK_G)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.EDIT_LYRICS_EDITOR, "Lyrics Editor…").withMnemonic(KeyEvent.VK_L)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK)));
+		reg.register(new LyricsEditorAction());
 		reg.register(new PropertiesAction());
 
 		// View stubs

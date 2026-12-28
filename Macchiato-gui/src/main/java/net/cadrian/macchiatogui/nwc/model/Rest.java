@@ -19,7 +19,7 @@ public class Rest extends VisibleElement {
 
 	private Duration duration;
 	private SlurDirection slurDirection = SlurDirection.AUTO;
-	private boolean lyricNever;
+	private LyricSyllableMode lyricSyllableMode = LyricSyllableMode.DEFAULT;
 	private float extraDotSpacing;
 
 	public Rest() {
@@ -47,11 +47,19 @@ public class Rest extends VisibleElement {
 	}
 
 	public boolean isLyricNever() {
-		return lyricNever;
+		return lyricSyllableMode == LyricSyllableMode.NEVER;
 	}
 
 	public void setLyricNever(final boolean lyricNever) {
-		this.lyricNever = lyricNever;
+		this.lyricSyllableMode = lyricNever ? LyricSyllableMode.NEVER : LyricSyllableMode.DEFAULT;
+	}
+
+	public LyricSyllableMode getLyricSyllableMode() {
+		return lyricSyllableMode;
+	}
+
+	public void setLyricSyllableMode(final LyricSyllableMode mode) {
+		lyricSyllableMode = mode == null ? LyricSyllableMode.DEFAULT : mode;
 	}
 
 	public float getExtraDotSpacing() {
@@ -64,7 +72,7 @@ public class Rest extends VisibleElement {
 
 	@Override
 	public String toString() {
-		return "Rest [duration=" + duration + ", slurDirection=" + slurDirection + ", lyricNever=" + lyricNever
+		return "Rest [duration=" + duration + ", slurDirection=" + slurDirection + ", lyricMode=" + lyricSyllableMode
 				+ ", extraDotSpacing=" + extraDotSpacing + ", " + super.toString() + "]";
 	}
 

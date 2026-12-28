@@ -126,12 +126,12 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Lyric text (up to 8 lines) | ✅ | 🟡 | Parsed and stored in model. **Rendering**: not done. |
-| Syllable spacing | ✅ | ❌ | |
-| Syllable alignment | ✅ | ❌ | |
-| Underscore-to-space translation | ✅ | ❌ | |
-| Vertical sizing for lyrics | ✅ | ❌ | |
-| Note-to-syllable attachment control | ✅ | ❌ | |
+| Lyric text (up to 8 lines) | ✅ | ✅ | Parsed, attached with NWC rules, rendered above/below, saved, and editable via `Ctrl+L` / Lyrics dialog (2026-12-28) |
+| Syllable spacing | ✅ | ✅ | Lyric widths reserve horizontal spacing; hyphen spacing supported (2026-12-28) |
+| Syllable alignment | ✅ | ✅ | Standard Rules and Start of Accidental/Note (2026-12-28) |
+| Underscore-to-space translation | ✅ | 🟡 | Standalone `_` skips a note; optional shown-as-space toggle not implemented |
+| Vertical sizing for lyrics | ✅ | ✅ | Staff height/origin reserves room for lyric lines (2026-12-28) |
+| Note-to-syllable attachment control | ✅ | ✅ | Default rules plus Note/Rest `Default`/`Always`/`Never` (2026-12-28) |
 
 ---
 
@@ -273,7 +273,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | F11 Viewer Mode | ✅ | ✅ | Via toggle action |
 | Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none; Ctrl+E with no selection edits staff properties |
 | Ctrl+F Find | ✅ | ❌ | |
-| Ctrl+L Lyrics | ✅ | ❌ | |
+| Ctrl+L Lyrics | ✅ | ✅ | Opens LyricsDialog with Configuration + Lyric 1..8 tabs (2026-12-28) |
 | Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9) done; not full NWC parity |
 
 ---

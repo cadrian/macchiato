@@ -43,6 +43,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -124,6 +125,7 @@ public final class MgzElementCodec {
 			result.add("duration", duration(rest.getDuration()));
 			result.addProperty("slurDirection", rest.getSlurDirection().name());
 			result.addProperty("lyricNever", rest.isLyricNever());
+			result.addProperty("lyricMode", rest.getLyricSyllableMode().name());
 			result.addProperty("extraDotSpacing", rest.getExtraDotSpacing());
 		}
 
@@ -289,6 +291,9 @@ public final class MgzElementCodec {
 		if (obj.has("lyricNever")) {
 			result.setLyricNever(obj.get("lyricNever").getAsBoolean());
 		}
+		if (obj.has("lyricMode")) {
+			result.setLyricSyllableMode(LyricSyllableMode.valueOf(obj.get("lyricMode").getAsString()));
+		}
 		if (obj.has("extraDotSpacing")) {
 			result.setExtraDotSpacing(obj.get("extraDotSpacing").getAsFloat());
 		}
@@ -447,6 +452,7 @@ public final class MgzElementCodec {
 		obj.addProperty("muted", element.isMuted());
 		obj.addProperty("articulationsOnStem", element.isArticulationsOnStem());
 		obj.addProperty("lyricNever", element.isLyricNever());
+		obj.addProperty("lyricMode", element.getLyricSyllableMode().name());
 		obj.add("hairPin", enumOrNull(element.getHairPin()));
 	}
 
@@ -624,6 +630,9 @@ public final class MgzElementCodec {
 		}
 		if (obj.has("lyricNever")) {
 			element.setLyricNever(obj.get("lyricNever").getAsBoolean());
+		}
+		if (obj.has("lyricMode")) {
+			element.setLyricSyllableMode(LyricSyllableMode.valueOf(obj.get("lyricMode").getAsString()));
 		}
 		if (obj.has("hairPin") && !obj.get("hairPin").isJsonNull()) {
 			element.setHairPin(HairPin.valueOf(obj.get("hairPin").getAsString()));

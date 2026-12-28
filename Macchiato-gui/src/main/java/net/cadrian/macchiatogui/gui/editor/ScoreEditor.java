@@ -74,6 +74,7 @@ import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
 import net.cadrian.macchiatogui.gui.dialog.InstrumentChangeDialog;
 import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
+import net.cadrian.macchiatogui.gui.dialog.LyricsDialog;
 import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
 import net.cadrian.macchiatogui.gui.dialog.PageSetupDialog;
 import net.cadrian.macchiatogui.gui.dialog.NoteDialog;
@@ -112,6 +113,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -1224,6 +1226,35 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		return replaceElement(selected, dialog.getElement());
+	}
+
+	public UndoableEdit editLyrics() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final LyricsDialog dialog = new LyricsDialog(SwingUtilities.getWindowAncestor(this),
+				staff.getModelStaff().getLyrics());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return editLyrics(staff, dialog.getLyrics());
+	}
+
+	public UndoableEdit editLyrics(final Lyrics updated) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size() || updated == null) {
+			return null;
+		}
+		return editLyrics(staves.get(focusedStaff), updated);
+	}
+
+	private UndoableEdit editLyrics(final StaffEditor staff, final Lyrics updated) {
+		final Lyrics previous = staff.getModelStaff().getLyrics().copy();
+		final EditLyrics edit = new EditLyrics(staff, previous, updated);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
 	}
 
 	public UndoableEdit editStaffProperties() {

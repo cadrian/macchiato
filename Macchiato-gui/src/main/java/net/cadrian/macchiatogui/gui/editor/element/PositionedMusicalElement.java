@@ -43,6 +43,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -83,6 +84,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private String tupletGlyphs;
 	private List<Articulation> articulations = List.of();
 	private boolean grace;
+	private List<LyricSyllable> lyrics = List.of();
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
@@ -168,6 +170,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public List<SlurTieArc> getOutgoingSlurTies() {
 		return outgoingSlurTies;
+	}
+
+	public void setLyrics(final List<LyricSyllable> lyrics) {
+		this.lyrics = lyrics == null ? List.of() : List.copyOf(lyrics);
+	}
+
+	public List<LyricSyllable> getLyrics() {
+		return lyrics;
 	}
 
 	public void setArticulations(final Collection<Articulation> articulations) {
@@ -301,6 +311,27 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 		refreshLayout(zoom);
 
+		double result = getNotationWidth(viewerMode, zoom);
+		if (!lyrics.isEmpty() && getStaff() != null) {
+			final java.awt.Font font = getStaff().getScoreEditor().getScoreFonts()
+					.getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+			final java.awt.FontMetrics metrics = getStaff().getScoreEditor().getFontMetrics(font);
+			double lyricWidth = 0;
+			for (final LyricSyllable syllable : lyrics) {
+				if (!syllable.skip()) {
+					lyricWidth = Math.max(lyricWidth, metrics.stringWidth(syllable.text()));
+				}
+			}
+			result = Math.max(result, lyricWidth + zoom * 0.25);
+		}
+		return result + solverExtraNoteSpace;
+	}
+
+	public double getNotationWidth(final boolean viewerMode, final double zoom) {
+		if (viewerMode && !isVisible()) {
+			return 0;
+		}
+		refreshLayout(zoom);
 		double result = 0;
 		for (final PositionedMusicalItem item : items) {
 			result = Math.max(result, item.getWidth(zoom));

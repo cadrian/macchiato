@@ -173,7 +173,8 @@ public final class MgzScoreCodec {
 		for (int i = 0; i < lyrics.getLyricsCount(); i++) {
 			list.add(lyrics.getLyrics(i));
 		}
-		return new MgzLyrics(lyrics.getPlacement().name(), lyrics.getAlignment().name(), lyrics.getOffset(), list);
+		return new MgzLyrics(lyrics.getPlacement().name(), lyrics.getAlignment().name(), lyrics.getOffset(),
+				lyrics.getLineCount(), list);
 	}
 
 	private static MgzStaffProperties toStaffProperties(final StaffProperties properties) {
@@ -287,6 +288,7 @@ public final class MgzScoreCodec {
 		lyrics.setPlacement(LyricsPlacement.valueOf(dto.placement()));
 		lyrics.setAlignment(LyricsAlignment.valueOf(dto.alignment()));
 		lyrics.setOffset(dto.offset());
+		lyrics.setLineCount(dto.lineCount());
 		for (int i = 0; i < dto.lyrics().size(); i++) {
 			lyrics.setLyrics(i, dto.lyrics().get(i));
 		}

@@ -116,7 +116,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 - **Properties**: Line count, syllable alignment, spacing
 - **Behavior**: Text sung with notes
 - **Entry**: Edit→Lyrics (Ctrl+L)
-- **Status in Macchiato**: Parsed and stored in model, **not rendered**
+- **Status in Macchiato**: Supported; parsed, attached to eligible notes/chords, rendered above/below with alignment/offset, saved in `.mgz`, edited via `Ctrl+L` / `LyricsDialog` (2026-12-28)
 
 ---
 

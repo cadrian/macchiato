@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.nwc.model.BeamPosition;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
@@ -49,8 +50,8 @@ public class NoteDialog extends ElementDialog {
 	private final JCheckBox beamGroupStart = new JCheckBox("Beam group start");
 	private final JComboBox<LabeledValue<SlurDirection>> slurDirection;
 	private final JComboBox<LabeledValue<TieDirection>> tieDirection;
-	private final JComboBox<LabeledValue<Boolean>> lyric = DialogSupport.choiceCombo(
-			new LabeledValue<Boolean>(false, "Default"), new LabeledValue<>(true, "Never"));
+	private final JComboBox<LabeledValue<LyricSyllableMode>> lyric = DialogSupport.enumCombo(
+			LyricSyllableMode.values(), LyricSyllableMode::getLabel);
 	private final JCheckBox muted = new JCheckBox("Muted");
 	private final JCheckBox noLegerLines = new JCheckBox("No Leger Lines");
 	private final JCheckBox articulationsOnStem = new JCheckBox("Use stem for articulations");
@@ -72,7 +73,7 @@ public class NoteDialog extends ElementDialog {
 		if (existing == null) {
 			DialogSupport.select(slurDirection, SlurDirection.AUTO);
 			DialogSupport.select(tieDirection, TieDirection.AUTO);
-			DialogSupport.select(lyric, Boolean.FALSE);
+			DialogSupport.select(lyric, LyricSyllableMode.DEFAULT);
 			visibility.load(Visibility.DEFAULT, null);
 		} else {
 			load(existing);
@@ -107,7 +108,7 @@ public class NoteDialog extends ElementDialog {
 		beamGroupStart.setSelected(source.getBeamPosition() == BeamPosition.FIRST);
 		DialogSupport.select(slurDirection, source.getSlurDirection());
 		DialogSupport.select(tieDirection, source.getTieDirection());
-		DialogSupport.select(lyric, Boolean.valueOf(source.isLyricNever()));
+		DialogSupport.select(lyric, source.getLyricSyllableMode());
 		muted.setSelected(source.isMuted());
 		noLegerLines.setSelected(source.isNoLegerLines());
 		articulationsOnStem.setSelected(source.isArticulationsOnStem());
@@ -185,7 +186,7 @@ public class NoteDialog extends ElementDialog {
 		target.setNoteheadColor(source.getNoteheadColor());
 		target.setMuted(source.isMuted());
 		target.setArticulationsOnStem(source.isArticulationsOnStem());
-		target.setLyricNever(source.isLyricNever());
+		target.setLyricSyllableMode(source.getLyricSyllableMode());
 		target.setHairPin(source.getHairPin());
 	}
 
@@ -218,7 +219,7 @@ public class NoteDialog extends ElementDialog {
 		target.setNoteheadColor(noteheadColor.getColor());
 		target.setMuted(muted.isSelected());
 		target.setArticulationsOnStem(articulationsOnStem.isSelected());
-		target.setLyricNever(Boolean.TRUE.equals(DialogSupport.selected(lyric)));
+		target.setLyricSyllableMode(DialogSupport.selected(lyric));
 	}
 
 }

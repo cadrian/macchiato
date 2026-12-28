@@ -22,7 +22,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 | `|Key|` | **Supported** | `KeySignature` | **Supported** | Renders key signatures with sharps and flats; insert/edit via `KeySignatureDialog`. |
 | `|TimeSig|` | **Supported** | `TimeSignature` | **Supported** | Renders standard and common/cut-time signatures; insert/edit via `TimeSignatureDialog`. |
 | `|Chord|` | **Supported** | `Chord` | **Supported** | Renders all noteheads (primary and secondary) with proper voicing offsets and accidental collision avoidance via `ChordLayout`. |
-| `|Lyrics|`, `|Lyric1..8|` | **Supported** | `Lyrics` | **Missing** | Ignored by the GUI builder; lyrics text is not rendered. |
+| `|Lyrics|`, `|Lyric1..8|` | **Supported** | `Lyrics` | **Supported** | Renders up to 8 lyric lines with Top/Bottom placement, offset, Standard/Start alignment, hyphen spacing, staff-height reservation, and `Ctrl+L` editor; attachment honors rest/grace/tie/slur and Never/Always rules. |
 | `|Boundary|` | **Missing (Stub)** | None | **Missing** | Ignored. Visual page/system formatting boundaries are not displayed. |
 | `|Dynamic|` | **Supported** | `Dynamic` | **Supported** | Renders static dynamics (ppp–fff) as SMuFL glyphs; custom velocity/channel-volume overrides; insert/edit via `DynamicDialog`. |
 | `|DynamicVariance|` | **Supported** | `DynamicVariance` | **Supported** | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics; insert/edit (`Y`/`DynamicVarianceDialog`). |
@@ -75,8 +75,8 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 ## B. Completely Missing/Stubbed Features
 
 ### 1. Lyrics System
-*   **Current Parsing**: Lyrics settings (`Lyrics`) and lines (`Lyric1` through `Lyric8`) are parsed and stored in `Staff`.
-*   **The Gap**: There is no layout step or text rendering mechanism in `ScoreEditor.java` or `StaffEditor.java` to measure, align, and draw lyrics lines below staff lines.
+*   **Status**: **RESOLVED** (2026-12-28)
+*   Lyrics settings and lines parse, tokenize (hyphens, whitespace, `_` skips), attach to eligible notes/chords with Never/Always overrides, render above/below with offset and alignment, reserve staff height/width, save in `.mgz`, and edit through `Ctrl+L` / `LyricsDialog` with undo. MIDI/karaoke lyric import/export and title-page Lyricist layout remain out of scope.
 
 ### 2. Dynamics & Tempo Markings
 *   **Supported**: `|Dynamic|` (static dynamics ppp–fff) and `|Tempo|` (note glyph + BPM/text) are parsed, built, and drawn.

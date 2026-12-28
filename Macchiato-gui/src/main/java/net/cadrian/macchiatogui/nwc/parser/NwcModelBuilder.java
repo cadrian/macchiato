@@ -49,6 +49,7 @@ import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
+import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.Margins;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
@@ -936,13 +937,12 @@ public class NwcModelBuilder {
 							soundingElement.setNoteheadColor(parseColorValue(property.getValue()));
 							break;
 						case "Lyric":
-							final String lyric = getSpecial(property.getValue());
-							switch (lyric) {
-							case "Always" -> soundingElement.setLyricNever(false);
-							case "Never" -> soundingElement.setLyricNever(true);
-							default -> throw new ParserException(
-									property.getStartPosition().error(ERROR_INVALID_VALUE + ": " + lyric));
+							final LyricSyllableMode lyricMode = LyricSyllableMode
+									.of(getSpecial(property.getValue()));
+							if (lyricMode == null) {
+								throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
 							}
+							soundingElement.setLyricSyllableMode(lyricMode);
 							break;
 						default:
 							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -1006,13 +1006,12 @@ public class NwcModelBuilder {
 							rest.setSlurDirection(slurDirection);
 							break;
 						case "Lyric":
-							final String lyric = getSpecial(property.getValue());
-							switch (lyric) {
-							case "Always" -> rest.setLyricNever(false);
-							case "Never" -> rest.setLyricNever(true);
-							default -> throw new ParserException(
-									property.getStartPosition().error(ERROR_INVALID_VALUE + ": " + lyric));
+							final LyricSyllableMode restLyricMode = LyricSyllableMode
+									.of(getSpecial(property.getValue()));
+							if (restLyricMode == null) {
+								throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
 							}
+							rest.setLyricSyllableMode(restLyricMode);
 							break;
 						case "ExtraDotSpace", "XDotSpace":
 							rest.setExtraDotSpacing(getFloat(property.getValue()));

@@ -61,7 +61,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|Key|` | **Supported** |
 | `|TimeSig|` | **Supported** |
 | `|Chord|` | **Supported** |
-| `|Lyrics|`, `|Lyric1..8|` | Parsed; **not rendered** |
+| `|Lyrics|`, `|Lyric1..8|` | **Supported** (placement, alignment, offset, up to 8 lines; `_` skip token) |
 | `|Boundary|` | Stub |
 | `|Dynamic|` | **Supported** (velocity/volume overrides in `Opts`) |
 | `|DynamicVariance|` | **Supported** (styles, position, visibility) |

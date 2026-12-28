@@ -17,5 +17,5 @@ package net.cadrian.macchiatogui.nwc.mgz.dto;
 
 import java.util.List;
 
-public record MgzLyrics(String placement, String alignment, int offset, List<String> lyrics) {
+public record MgzLyrics(String placement, String alignment, int offset, int lineCount, List<String> lyrics) {
 }

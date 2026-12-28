@@ -42,7 +42,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private String noteheadColor;
 	private boolean muted;
 	private boolean articulationsOnStem;
-	private boolean lyricNever;
+	private LyricSyllableMode lyricSyllableMode = LyricSyllableMode.DEFAULT;
 	private HairPin hairPin;
 
 	public Duration getDuration() {
@@ -253,11 +253,19 @@ public abstract class SoundingElement extends VisibleElement {
 	}
 
 	public boolean isLyricNever() {
-		return lyricNever;
+		return lyricSyllableMode == LyricSyllableMode.NEVER;
 	}
 
 	public void setLyricNever(final boolean lyricNever) {
-		this.lyricNever = lyricNever;
+		this.lyricSyllableMode = lyricNever ? LyricSyllableMode.NEVER : LyricSyllableMode.DEFAULT;
+	}
+
+	public LyricSyllableMode getLyricSyllableMode() {
+		return lyricSyllableMode;
+	}
+
+	public void setLyricSyllableMode(final LyricSyllableMode mode) {
+		lyricSyllableMode = mode == null ? LyricSyllableMode.DEFAULT : mode;
 	}
 
 	public HairPin getHairPin() {

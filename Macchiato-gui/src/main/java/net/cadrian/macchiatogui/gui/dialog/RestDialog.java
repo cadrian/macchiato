@@ -21,6 +21,7 @@ import javax.swing.JComboBox;
 import javax.swing.JSpinner;
 
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
@@ -34,8 +35,8 @@ public class RestDialog extends ElementDialog {
 	private final JSpinner verticalOffset = DialogSupport.doubleSpinner(0.0, -1000.0, 1000.0, 0.5);
 	private final JSpinner extraDotSpacing = DialogSupport.doubleSpinner(0.0, -100.0, 100.0, 0.5);
 	private final JComboBox<LabeledValue<SlurDirection>> slurDirection;
-	private final JComboBox<LabeledValue<Boolean>> lyric = DialogSupport.choiceCombo(
-			new LabeledValue<Boolean>(false, "Default"), new LabeledValue<>(true, "Never"));
+	private final JComboBox<LabeledValue<LyricSyllableMode>> lyric = DialogSupport.enumCombo(
+			LyricSyllableMode.values(), LyricSyllableMode::getLabel);
 	private final VisibilityPanel visibility = new VisibilityPanel();
 	private final Rest existing;
 
@@ -51,13 +52,13 @@ public class RestDialog extends ElementDialog {
 		slurDirection = DialogSupport.enumCombo(SlurDirection.values(), DialogSupport::directionLabel);
 		if (existing == null) {
 			DialogSupport.select(slurDirection, SlurDirection.AUTO);
-			DialogSupport.select(lyric, Boolean.FALSE);
+			DialogSupport.select(lyric, LyricSyllableMode.DEFAULT);
 			visibility.load(Visibility.DEFAULT, null);
 		} else {
 			verticalOffset.setValue(Double.valueOf(existing.getPosition(0)));
 			extraDotSpacing.setValue(Double.valueOf(existing.getExtraDotSpacing()));
 			DialogSupport.select(slurDirection, existing.getSlurDirection());
-			DialogSupport.select(lyric, Boolean.valueOf(existing.isLyricNever()));
+			DialogSupport.select(lyric, existing.getLyricSyllableMode());
 			visibility.load(existing);
 		}
 
@@ -91,7 +92,7 @@ public class RestDialog extends ElementDialog {
 		result.setPosition(0, ((Number) verticalOffset.getValue()).floatValue());
 		result.setExtraDotSpacing(((Number) extraDotSpacing.getValue()).floatValue());
 		result.setSlurDirection(DialogSupport.selected(slurDirection));
-		result.setLyricNever(Boolean.TRUE.equals(DialogSupport.selected(lyric)));
+		result.setLyricSyllableMode(DialogSupport.selected(lyric));
 		visibility.applyTo(result);
 		if (existing != null) {
 			result.setWide(existing.isWide());

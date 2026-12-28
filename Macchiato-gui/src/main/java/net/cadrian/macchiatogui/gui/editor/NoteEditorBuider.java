@@ -34,6 +34,7 @@ import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
@@ -58,6 +59,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
@@ -121,6 +123,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private TimeSignature currentTimeSignature = new TimeSignature();
+	private Map<VisibleElement, List<LyricSyllable>> lyricPlan = Map.of();
 
 	private Float lastControlPos;
 	private HairPin currentHairpin;
@@ -158,6 +161,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			staffEditor.setLabelAddr(staff.getLabelAbbr());
 			staffEditor.setGroup(staff.getGroup());
 			staffEditor.setProperties(staff.getProperties());
+			staffEditor.setLyrics(staff.getLyrics());
+			lyricPlan = LyricPlanner.plan(staff);
 			beamGroupStemUp = new IdentityHashMap<>();
 			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
 			analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
@@ -510,6 +515,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace(),
 				chord.getExtraAccidentalSpace(), chord.isNoLegerLines());
 		newNote.setModelElement(chord);
+		newNote.setLyrics(lyricPlan.get(chord));
 		final boolean grace = chord.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
@@ -624,6 +630,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace(),
 				note.getExtraAccidentalSpace(), note.isNoLegerLines());
 		newNote.setModelElement(note);
+		newNote.setLyrics(lyricPlan.get(note));
 		final boolean grace = note.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
@@ -709,6 +716,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
 		newRest.setModelElement(rest);
+		newRest.setLyrics(lyricPlan.get(rest));
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);

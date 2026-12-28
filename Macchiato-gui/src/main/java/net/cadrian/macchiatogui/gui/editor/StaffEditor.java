@@ -18,6 +18,8 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -43,6 +45,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -51,6 +54,10 @@ import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
+import net.cadrian.macchiatogui.nwc.model.Lyrics;
+import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
+import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Staff;
@@ -92,6 +99,7 @@ public class StaffEditor {
 	private String labelAbbr;
 	private String group;
 	private StaffProperties properties;
+	private Lyrics lyrics;
 	private Staff modelStaff;
 	private int index;
 	private boolean focused;
@@ -165,6 +173,14 @@ public class StaffEditor {
 	public void setProperties(final StaffProperties properties) {
 		this.properties = properties;
 		refresh();
+	}
+
+	public void setLyrics(final Lyrics lyrics) {
+		this.lyrics = lyrics;
+	}
+
+	public Lyrics getLyrics() {
+		return lyrics;
 	}
 
 	private void refresh() {
@@ -283,13 +299,34 @@ public class StaffEditor {
 		final int boundaryTop = getBoundaryTop();
 		final int boundaryBottom = getBoundaryBottom();
 		final double zoom = scoreEditor.getZoom();
+		final double lyricsTop = getLyricsTopExtraHeight(zoom);
 		if (boundaryTop == 0 && boundaryBottom == 0) {
 			if (getLines() == 5) {
-				return y + height * 3 / 4;
+				return y + lyricsTop + height * 3 / 4;
 			}
-			return y + height / 2.0 + EditorUtils.getPosition(4, musicFont, zoom);
+			return y + lyricsTop + height / 2.0 + EditorUtils.getPosition(4, musicFont, zoom);
 		}
-		return y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+		return y + lyricsTop + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+	}
+
+	public double getLyricsTopExtraHeight(final double zoom) {
+		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.TOP) {
+			return 0;
+		}
+		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35;
+	}
+
+	public double getLyricsBottomExtraHeight(final double zoom) {
+		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.BOTTOM) {
+			return 0;
+		}
+		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35;
+	}
+
+	private double getLyricsLineHeight(final double zoom) {
+		final Font font = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+		final FontMetrics metrics = scoreEditor.getFontMetrics(font);
+		return metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
 	}
 
 	/**
@@ -479,8 +516,57 @@ public class StaffEditor {
 				hairpin.draw(g2, sx, ey, zoom);
 			}
 		}
+		drawLyrics(g2, sx, zoom, clip);
 
 		g2.dispose();
+	}
+
+	private void drawLyrics(final Graphics2D g2, final double sx, final double zoom, final Rectangle clip) {
+		if (lyrics == null || lyrics.getLyricsCount() == 0) {
+			return;
+		}
+		final Font font = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+		final FontMetrics metrics = g2.getFontMetrics(font);
+		final double lineHeight = metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
+		final double gap = zoom * 0.2;
+		final double offset = EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
+		final double topY = getStaffTopY();
+		final double bottomY = getStaffBottomY();
+		final boolean top = lyrics.getPlacement() == LyricsPlacement.TOP;
+		final boolean startAlignment = lyrics.getAlignment() == LyricsAlignment.START;
+		record Draw(String text, double x, double baseline, boolean hyphenAfter, int line) {
+		}
+		final List<Draw> draws = new ArrayList<>();
+		g2.setFont(font);
+		g2.setColor(getColor());
+		for (final MusicalElement element : elements) {
+			if (!(element instanceof final PositionedMusicalElement positioned)) {
+				continue;
+			}
+			for (final LyricSyllable syllable : positioned.getLyrics()) {
+				if (syllable.skip() || syllable.text().isBlank()) {
+					continue;
+				}
+				final double anchorX = sx + positioned.getPosition();
+				final double centerX = anchorX + positioned.getNotationWidth(viewerMode.get(), zoom) / 2.0;
+				final double textWidth = metrics.stringWidth(syllable.text());
+				final double x = startAlignment ? anchorX : centerX - textWidth / 2.0;
+				final double baseline = top
+						? topY - offset - metrics.getDescent() - gap - syllable.line() * lineHeight
+						: bottomY + offset + metrics.getAscent() + gap + syllable.line() * lineHeight;
+				if (clip == null || x + textWidth >= clip.x && x <= clip.x + clip.width) {
+					draws.add(new Draw(syllable.text(), x, baseline, syllable.hyphenAfter(), syllable.line()));
+				}
+			}
+		}
+		for (int i = 0; i < draws.size(); i++) {
+			final Draw draw = draws.get(i);
+			g2.drawString(draw.text(), (float) (draw.x() + .5), (float) (draw.baseline() + .5));
+			if (draw.hyphenAfter()) {
+				final double endX = draw.x() + metrics.stringWidth(draw.text()) + gap;
+				g2.drawString("-", (float) (endX + .5), (float) (draw.baseline() + .5));
+			}
+		}
 	}
 
 	void drawReminderOverlay(final Graphics g, final double viewX, final double zoom) {
