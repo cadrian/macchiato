@@ -77,3 +77,7 @@ description: "One-sentence summary."
 - After any knowledge change, run `bin/export_doc.sh`.
 - Sanity checks: no raw frontmatter in HTML, no raw `.md` link labels, and no
   broken internal links or duplicate heading ids.
+
+## Documentation conventions
+
+- Do not put dates in gap-analysis titles; git history records when changes happened.

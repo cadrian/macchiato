@@ -99,7 +99,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 *   **Infinitely Horizontal Staves**: Currently, each staff editor renders its entire contents in a single, continuous horizontal row. Real NWC utilizes page margins and system/formatting breaks (`Boundary` elements) to break staves into multiple lines (systems) per page, similar to a physical sheet of paper.
 
 
-# 4. Playback, MIDI Options and Ports (2026-12-28)
+# 4. Playback, MIDI Options and Ports
 
 *   **Start-point configuration**: `PlayFrom` supports `from beginning`, `from insertion point`, `from current measure`, and `from 1/2/3 measures back`; `ScoreEditor.getPlaybackStartTick` resolves the focused cursor/measure ticks and `PlaybackStartResolver` clamps at the staff start.
 *   **Start countdown**: `PlayPauseButton` delays initial playback by the configured seconds; pause/stop cancels it; resume continues from the saved tick without a new countdown.
@@ -109,7 +109,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 *   **MIDI dynamics/automation**: Dynamic velocity/volume overrides and `DynamicVariance`/graphic hairpin ramps feed the existing `AutomationTimeline`/`DynamicAutomationPlanner` playback path. `Rinforzando`/`Sforzando` render and parse but do not create MIDI ramps; `TempoVariance`, MPC, MIDI import/export, recording/echo, and a note-chase disable option remain unimplemented.
 
 
-# 5. Page Setup, Bundled Fonts and Text (2026-12-28)
+# 5. Page Setup, Bundled Fonts and Text
 
 *   **Page Setup**: `File > Page Setup…` (`PageSetupAction`) edits a working copy with Contents, Fonts, Options, and Margins tabs; OK commits via undoable `EditPageSetup`, Cancel/Escape discards. No printing or Preview tab.
 *   **Model/persistence**: `PageSetup` gained `allowLayering`, `notationTypeface`, `marginUnits`; all 12 font styles are populated with bundled defaults; nwctxt parses `AllowLayering`; `.mgz` round-trips all fields including `Text`.
