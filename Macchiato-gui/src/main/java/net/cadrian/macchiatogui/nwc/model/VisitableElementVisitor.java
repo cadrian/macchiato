@@ -46,4 +46,6 @@ public interface VisitableElementVisitor {
 
 	void visitEnding(Ending ending);
 
+	void visitText(Text text);
+
 }

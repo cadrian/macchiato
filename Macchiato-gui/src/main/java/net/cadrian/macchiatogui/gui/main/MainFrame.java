@@ -1058,6 +1058,7 @@ public class MainFrame extends JFrame {
 				noteAccidentalButtons.setEnabled(true);
 				currentEditor.set(editor);
 				context.getActionRegistry().setActiveEditor(editor);
+				editor.syncNotationTypeface();
 				refreshSlurTieButtons(editor);
 				refreshNoteAttributeButtons(editor);
 				refreshStemDirectionButtons(editor);

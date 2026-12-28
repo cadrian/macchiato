@@ -43,6 +43,7 @@ import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
+import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
@@ -64,6 +65,7 @@ import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
@@ -786,6 +788,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final EndingElement endingElement = new EndingElement(time, context, ending);
 		staffEditor.addElement(endingElement);
 		pendingEnding = endingElement;
+	}
+
+	@Override
+	public void visitText(final Text text) {
+		LOGGER.debug("    Text: {}", text);
+		staffEditor.addElement(new TextElement(time, context, text));
+		bar = false;
 	}
 
 }

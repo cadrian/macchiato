@@ -47,6 +47,7 @@ import net.cadrian.macchiatogui.nwc.model.Font;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
+import net.cadrian.macchiatogui.nwc.model.MarginUnits;
 import net.cadrian.macchiatogui.nwc.model.Margins;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -109,7 +110,9 @@ public final class MgzScoreCodec {
 				pageSetup.isJustifyVertically(), pageSetup.isPrintSystemSeparatorMark(),
 				pageSetup.isExtendLastSystem(), pageSetup.isDurationPadding(), pageSetup.getPageNumbers(),
 				pageSetup.getStaffLabels().name(), pageSetup.getBarNumbers().name(), pageSetup.getStartingBar(),
-				toMargins(pageSetup.getMargins()), fonts);
+				toMargins(pageSetup.getMargins()), fonts, pageSetup.isAllowLayering(),
+				pageSetup.getNotationTypeface(), pageSetup.getMarginUnits().name(),
+				pageSetup.isProportionallyScaleStaffFonts());
 	}
 
 	private static MgzFont toFont(final Font font) {
@@ -235,6 +238,16 @@ public final class MgzScoreCodec {
 		pageSetup.setStaffLabels(StaffLabels.valueOf(dto.staffLabels()));
 		pageSetup.setBarNumbers(BarNumbers.valueOf(dto.barNumbers()));
 		pageSetup.setStartingBar(dto.startingBar());
+		if (dto.allowLayering() != null) {
+			pageSetup.setAllowLayering(dto.allowLayering());
+		}
+		pageSetup.setNotationTypeface(dto.notationTypeface());
+		if (dto.marginUnits() != null) {
+			pageSetup.setMarginUnits(MarginUnits.valueOf(dto.marginUnits()));
+		}
+		if (dto.proportionallyScaleStaffFonts() != null) {
+			pageSetup.setProportionallyScaleStaffFonts(dto.proportionallyScaleStaffFonts());
+		}
 		fillMargins(pageSetup.getMargins(), dto.margins());
 		for (final Map.Entry<String, MgzFont> entry : dto.fonts().entrySet()) {
 			final Font font = pageSetup.getFonts().getFont(entry.getKey());

@@ -25,8 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
-import net.cadrian.macchiatogui.gui.editor.element.AbstractMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
 public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 
@@ -62,6 +62,9 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 			labels.add(null);
 		}
 
+		if (!staff.isStaffVisible()) {
+			return 0.0;
+		}
 		final String label = staff.getLabel();
 		final String labelAbbr = staff.getLabelAbbr();
 		if (label == null && labelAbbr == null) {
@@ -96,7 +99,7 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 	}
 
 	public Font getTextFont(final double zoom) {
-		return AbstractMusicalElement.getBoldTextFont(zoom / 2.0);
+		return scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_BOLD, 1.0, zoom);
 	}
 
 	@Override

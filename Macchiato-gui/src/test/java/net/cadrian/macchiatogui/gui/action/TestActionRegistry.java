@@ -138,6 +138,12 @@ public class TestActionRegistry {
 	}
 
 	@Test
+	public void pageSetupActionUsesGFileMenuMnemonic() {
+		final PageSetupAction action = new PageSetupAction();
+		Assert.assertEquals(KeyEvent.VK_G, action.getValue(Action.MNEMONIC_KEY));
+	}
+
+	@Test
 	public void testCursorMoveActionProperties() {
 		final CursorMoveAction action = new CursorMoveAction(CursorMoveAction.Direction.LEFT_BAR);
 

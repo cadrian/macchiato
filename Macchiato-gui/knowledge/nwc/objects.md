@@ -82,7 +82,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 ## `Tempo`
 - **Examples**: Quarter = 120, *Andante*
 - **Behavior**: Sets playback tempo
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Status in Macchiato**: Supported; parsed, rendered, saved, insert/edit via `TempoDialog`, and played
 
 ## `TempoVariance`
 - **Examples**: *rit.*, *accel.*, Fermata, Caesura
@@ -93,7 +93,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 - **Properties**: Content, Font, Size, Style, Color, Scale, Placement, Preserve Width
 - **Behavior**: Free text annotation on score
 - **Preserve Width**: Controls whether text occupies staff width or sits on top (anchor mode)
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Status in Macchiato**: Supported; parsed, rendered with Page Setup fonts, saved in `.mgz`, insert via `X`, edit via Properties
 
 ## `SustainPedal`
 - **Behavior**: Piano sustain pedal down/up markings

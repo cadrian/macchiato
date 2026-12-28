@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
 public class DynamicElement extends AbstractTimelessMusicalElement {
 
@@ -86,7 +87,7 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 
 		if (!viewerMode && !defaultVelocity) {
 			g2.setColor(invisibleColor());
-			g2.setFont(getItalicTextFont(zoom / 2.0));
+			g2.setFont(getConfiguredTextFont(FontStyle.STAFF_ITALIC.getKey(), 1.0, zoom));
 			g2.drawString(" [" + velocity + "]", (int) (posx + gv.getLogicalBounds().getWidth() + .5), posy);
 		}
 
@@ -115,7 +116,7 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 		// Don't know if it's a good idea, keeping the code for later reference
 		final double textSize;
 		if (!viewerMode && !defaultVelocity) {
-			final Font textFont = getItalicTextFont(zoom / 2.0);
+			final Font textFont = getConfiguredTextFont(FontStyle.STAFF_ITALIC.getKey(), 1.0, zoom);
 			final AffineTransform affinetransform = new AffineTransform();
 			final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
 

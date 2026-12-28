@@ -186,9 +186,15 @@ public class StaffEditor {
 		refreshToolBar();
 	}
 
+	public boolean isStaffVisible() {
+		return properties == null || properties.isVisible();
+	}
+
 	public boolean isLayeredWithNext() {
 		final boolean result;
-		if (viewerMode.get() || layeringMode.get()) {
+		if (!scoreEditor.getPageSetup().isAllowLayering()) {
+			result = false;
+		} else if (viewerMode.get() || layeringMode.get()) {
 			result = properties.getWithNextStaff().isLayer();
 		} else {
 			result = false;
@@ -301,11 +307,14 @@ public class StaffEditor {
 		return result;
 	}
 
-	ScoreEditor getScoreEditor() {
+	public ScoreEditor getScoreEditor() {
 		return scoreEditor;
 	}
 
 	void drawBackground(final Graphics g, final boolean fill) {
+		if (!isStaffVisible()) {
+			return;
+		}
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
@@ -409,6 +418,9 @@ public class StaffEditor {
 	}
 
 	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
+		if (!isStaffVisible()) {
+			return;
+		}
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
 		final boolean viewerMode = this.viewerMode.get();
@@ -472,6 +484,9 @@ public class StaffEditor {
 	}
 
 	void drawReminderOverlay(final Graphics g, final double viewX, final double zoom) {
+		if (!isStaffVisible()) {
+			return;
+		}
 		final CurrentClefKey current = currentClefKeyAt(viewX);
 		final ClefElement clef = current.clef();
 		final KeySignatureElement key = current.key();

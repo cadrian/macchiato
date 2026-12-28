@@ -12,6 +12,7 @@ public final class ActionId {
 	public static final String FILE_SAVE_AS = "file.saveAs";
 	public static final String FILE_SAVE_ALL = "file.saveAll";
 	public static final String FILE_INFO = "file.info";
+	public static final String FILE_PAGE_SETUP = "file.pageSetup";
 	public static final String FILE_HISTORY = "file.history";
 	public static final String FILE_QUIT = "file.quit";
 
@@ -138,6 +139,7 @@ public final class ActionId {
 	public static final String INSERT_INSTRUMENT_CHANGE = "insert.instrumentChange";
 	public static final String INSERT_MPC = "insert.mpc";
 	public static final String INSERT_OBJECT = "insert.object";
+	public static final String INSERT_TEXT = "insert.text";
 
 	// Tools
 	public static final String TOOLS_MUTE_LIST = "tools.muteList";

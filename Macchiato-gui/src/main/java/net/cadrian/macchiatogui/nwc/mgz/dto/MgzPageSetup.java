@@ -19,5 +19,6 @@ import java.util.Map;
 
 public record MgzPageSetup(float staffSize, int zoom, boolean titlePage, boolean justifyVertically,
 		boolean printSystemSeparatorMark, boolean extendLastSystem, boolean durationPadding, int pageNumbers,
-		String staffLabels, String barNumbers, int startingBar, MgzMargins margins, Map<String, MgzFont> fonts) {
+		String staffLabels, String barNumbers, int startingBar, MgzMargins margins, Map<String, MgzFont> fonts,
+		Boolean allowLayering, String notationTypeface, String marginUnits, Boolean proportionallyScaleStaffFonts) {
 }

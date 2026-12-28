@@ -24,7 +24,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -40,16 +43,33 @@ public class MusicFont {
 
 	private static final GlyphImpl NULL_GLYPH = new GlyphImpl('\u0000', 0.0f);
 
-	private final Font font;
+	public static final String DEFAULT_TYPEFACE = "Bravura";
+	public static final String BRAVURA_TEXT_TYPEFACE = "Bravura Text";
+
+	private final Font bravuraFont;
+	private final Font bravuraTextFont;
+	private final Set<String> systemFamilies = new HashSet<>();
+	private Font activeFont;
+	private String typeface = DEFAULT_TYPEFACE;
 	private final Map<Double, Font> fontCache = new HashMap<>();
 	private final Map<String, GlyphImpl> glyphMap = new HashMap<>();
 	private final Map<String, Double> engravingDefaults = new HashMap<>();
 
 	public MusicFont() {
 		try (InputStream otf = getClass().getResourceAsStream("/fonts/bravura/redist/otf/Bravura.otf")) {
-			font = Font.createFont(Font.TRUETYPE_FONT, otf);
+			bravuraFont = Font.createFont(Font.TRUETYPE_FONT, otf);
 		} catch (FontFormatException | IOException e) {
 			throw new IllegalStateException("Failed to load music font", e);
+		}
+		try (InputStream otf = getClass().getResourceAsStream("/fonts/bravura/redist/otf/BravuraText.otf")) {
+			bravuraTextFont = Font.createFont(Font.TRUETYPE_FONT, otf);
+		} catch (FontFormatException | IOException e) {
+			throw new IllegalStateException("Failed to load Bravura Text font", e);
+		}
+		activeFont = bravuraFont;
+		for (final String family : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+				.getAvailableFontFamilyNames()) {
+			systemFamilies.add(family.toLowerCase(Locale.ENGLISH));
 		}
 
 		final Map<String, Character> codepoints = new HashMap<>();
@@ -61,7 +81,7 @@ public class MusicFont {
 				final JsonObject glyphData = entry.getValue().getAsJsonObject();
 				final String codepointHex = glyphData.get("codepoint").getAsString();
 				final char codepoint = (char) Integer.parseInt(codepointHex.substring(2), 16);
-				if (font.canDisplay(codepoint)) {
+				if (bravuraFont.canDisplay(codepoint)) {
 					codepoints.put(glyphName, codepoint);
 				}
 			}
@@ -98,7 +118,7 @@ public class MusicFont {
 					final String alternateName = alternate.get("name").getAsString();
 					final String alternateCodepointHex = alternate.get("codepoint").getAsString();
 					final char alternateCodepoint = (char) Integer.parseInt(alternateCodepointHex.substring(2), 16);
-					if (font.canDisplay(alternateCodepoint)) {
+					if (bravuraFont.canDisplay(alternateCodepoint)) {
 						final float width = glyphAdvanceWidths.get(glyphName).getAsFloat();
 						glyphMap.putIfAbsent(alternateName, new GlyphImpl(alternateCodepoint, width));
 					}
@@ -111,7 +131,7 @@ public class MusicFont {
 				final JsonObject glyph = optionalGlyphs.getAsJsonObject(glyphName);
 				final String codepointHex = glyph.get("codepoint").getAsString();
 				final char codepoint = (char) Integer.parseInt(codepointHex.substring(2), 16);
-				if (font.canDisplay(codepoint)) {
+				if (bravuraFont.canDisplay(codepoint)) {
 					final JsonElement alternateFor = glyph.get("alternateFor");
 					final String alternateForName = alternateFor == null ? null : alternateFor.getAsString();
 					final float width = glyphAdvanceWidths.get(glyphName).getAsFloat();
@@ -164,7 +184,43 @@ public class MusicFont {
 	}
 
 	public Font getFont(final double size) {
-		return fontCache.computeIfAbsent(size, s -> font.deriveFont(s.floatValue()));
+		return fontCache.computeIfAbsent(size, s -> activeFont.deriveFont(s.floatValue()));
+	}
+
+	public String getTypeface() {
+		return typeface;
+	}
+
+	/**
+	 * Switch the active SMuFL notation typeface. Unknown or non-SMuFL names fall
+	 * back to the bundled Bravura font.
+	 *
+	 * @return true if the active font changed
+	 */
+	public boolean setTypeface(final String requested) {
+		final String target = requested == null || requested.isBlank() ? DEFAULT_TYPEFACE : requested.trim();
+		if (target.equalsIgnoreCase(typeface)) {
+			return false;
+		}
+		final Font resolved;
+		if (BRAVURA_TEXT_TYPEFACE.equalsIgnoreCase(target)) {
+			resolved = bravuraTextFont;
+		} else if (DEFAULT_TYPEFACE.equalsIgnoreCase(target)) {
+			resolved = bravuraFont;
+		} else if (systemFamilies.contains(target.toLowerCase(Locale.ENGLISH))) {
+			final Font candidate = new Font(target, Font.PLAIN, 1);
+			resolved = candidate.canDisplay('\uE050') && candidate.canDisplay('\uE1D5') ? candidate : bravuraFont;
+		} else {
+			resolved = bravuraFont;
+		}
+		if (resolved == activeFont) {
+			return false;
+		}
+		activeFont = resolved;
+		typeface = resolved == bravuraTextFont ? BRAVURA_TEXT_TYPEFACE
+				: resolved == bravuraFont ? DEFAULT_TYPEFACE : target;
+		fontCache.clear();
+		return true;
 	}
 
 	public Glyph getGlyph(final String glyphName) {

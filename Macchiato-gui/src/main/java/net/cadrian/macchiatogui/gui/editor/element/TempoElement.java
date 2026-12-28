@@ -28,6 +28,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 
 public class TempoElement extends AbstractTimelessMusicalElement {
@@ -88,7 +89,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 		g2.setColor(getColor());
 
-		final Font textFont = getBoldTextFont(zoom / 3.0);
+		final Font textFont = getConfiguredTextFont(FontStyle.STAFF_BOLD.getKey(), 1.0, zoom);
 
 		// Prepare note glyph
 		final Font musicFont = this.musicFont.getFont(zoom / 2.5);
@@ -131,7 +132,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 
 		final double glyphSize = EditorUtils.getWidth(glyphs, musicFont, zoom / 2.5);
 
-		final Font textFont = getBoldTextFont(zoom / 3.0);
+		final Font textFont = getConfiguredTextFont(FontStyle.STAFF_BOLD.getKey(), 1.0, zoom);
 		final AffineTransform affinetransform = new AffineTransform();
 		final FontRenderContext frc = new FontRenderContext(affinetransform, true, true);
 		final double textSize;

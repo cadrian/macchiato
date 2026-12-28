@@ -16,19 +16,50 @@
 package net.cadrian.macchiatogui.nwc.model;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class Fonts {
 
-	private final Map<String, Font> fonts = new HashMap<>();
+	private final Map<String, Font> fonts = new LinkedHashMap<>();
 
 	Fonts() {
-		// package only
+		for (final FontStyle style : FontStyle.values()) {
+			final Font font = new Font(style.getKey());
+			font.applyDefaults(style);
+			fonts.put(style.getKey(), font);
+		}
+	}
+
+	public void copyFrom(final Fonts source) {
+		fonts.clear();
+		for (final Map.Entry<String, Font> entry : source.fonts.entrySet()) {
+			final Font copy = new Font(entry.getKey());
+			copy.copyFrom(entry.getValue());
+			fonts.put(entry.getKey(), copy);
+		}
+		for (final FontStyle style : FontStyle.values()) {
+			if (!fonts.containsKey(style.getKey())) {
+				final Font font = new Font(style.getKey());
+				font.applyDefaults(style);
+				fonts.put(style.getKey(), font);
+			}
+		}
 	}
 
 	public Font getFont(final String name) {
-		return fonts.computeIfAbsent(name, n -> new Font(n));
+		return fonts.computeIfAbsent(name, n -> {
+			final Font font = new Font(n);
+			final FontStyle style = FontStyle.of(n);
+			if (style != null) {
+				font.applyDefaults(style);
+			}
+			return font;
+		});
+	}
+
+	public Font getFont(final FontStyle style) {
+		return getFont(style.getKey());
 	}
 
 	public Map<String, Font> getFonts() {

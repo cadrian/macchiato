@@ -43,6 +43,7 @@ import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
 
@@ -486,6 +487,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitEnding(final Ending ending) {
 		// no musical effect
+	}
+
+	@Override
+	public void visitText(final Text text) {
+		// no musical effect, timeless
 	}
 
 }

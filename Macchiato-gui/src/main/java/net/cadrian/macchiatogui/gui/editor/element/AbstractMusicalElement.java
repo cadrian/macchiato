@@ -169,6 +169,14 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		return FONT_ITALIC.deriveFont((float) zoom);
 	}
 
+	protected final Font getConfiguredTextFont(final String styleKey, final double scaleFactor, final double zoom) {
+		final StaffEditor current = getStaff();
+		if (current != null) {
+			return current.getScoreEditor().getScoreFonts().getFont(styleKey, scaleFactor, zoom);
+		}
+		return FONT_ITALIC.deriveFont((float) (zoom * scaleFactor));
+	}
+
 	@Override
 	public int getAccidentalOffset() {
 		return 0;

@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
 public class EndingElement extends AbstractTimelessMusicalElement {
 
@@ -141,7 +142,7 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 		final double endX = nextBar == null ? x + 2 * pps : x + nextBar.getPosition() - getPosition();
 		final double dropY = bracketY + EditorUtils.getPosition(bracketHeight, musicFont, zoom);
 
-		final Font labelFont = getItalicTextFont(zoom / 3.0);
+		final Font labelFont = getConfiguredTextFont(FontStyle.STAFF_BOLD.getKey(), 1.0, zoom);
 		g2.setFont(labelFont);
 		final FontMetrics fm = g2.getFontMetrics(labelFont);
 		final int labelBaseline = (int) (bracketY + fm.getAscent() + 0.25 * pps + .5);
@@ -172,7 +173,7 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getSelectionMaxX(final boolean viewerMode, final double zoom) {
-		final Font labelFont = getItalicTextFont(zoom / 3.0);
+		final Font labelFont = getConfiguredTextFont(FontStyle.STAFF_BOLD.getKey(), 1.0, zoom);
 		final AffineTransform affineTransform = new AffineTransform();
 		final FontRenderContext frc = new FontRenderContext(affineTransform, true, true);
 		double width = labelFont.getStringBounds(label, frc).getWidth();

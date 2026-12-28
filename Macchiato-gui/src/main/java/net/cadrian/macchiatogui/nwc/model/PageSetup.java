@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.nwc.model;
 
 public class PageSetup {
 
+	public static final String DEFAULT_NOTATION_TYPEFACE = "Bravura";
+
 	private float staffSize;
 	private int zoom;
 	private boolean titlePage;
@@ -30,9 +32,33 @@ public class PageSetup {
 	private int startingBar;
 	private final Margins margins = new Margins();
 	private final Fonts fonts = new Fonts();
+	private boolean allowLayering = true;
+	private String notationTypeface = DEFAULT_NOTATION_TYPEFACE;
+	private MarginUnits marginUnits = MarginUnits.CENTIMETERS;
+	private boolean proportionallyScaleStaffFonts = true;
 
 	PageSetup() {
 		// package only
+	}
+
+	public void copyFrom(final PageSetup source) {
+		staffSize = source.staffSize;
+		zoom = source.zoom;
+		titlePage = source.titlePage;
+		justifyVertically = source.justifyVertically;
+		printSystemSeparatorMark = source.printSystemSeparatorMark;
+		extendLastSystem = source.extendLastSystem;
+		durationPadding = source.durationPadding;
+		pageNumbers = source.pageNumbers;
+		staffLabels = source.staffLabels;
+		barNumbers = source.barNumbers;
+		startingBar = source.startingBar;
+		allowLayering = source.allowLayering;
+		notationTypeface = source.notationTypeface;
+		marginUnits = source.marginUnits;
+		proportionallyScaleStaffFonts = source.proportionallyScaleStaffFonts;
+		margins.copyFrom(source.margins);
+		fonts.copyFrom(source.fonts);
 	}
 
 	public float getStaffSize() {
@@ -129,5 +155,44 @@ public class PageSetup {
 
 	public Fonts getFonts() {
 		return fonts;
+	}
+
+	public PageSetup copy() {
+		final PageSetup result = new PageSetup();
+		result.copyFrom(this);
+		return result;
+	}
+
+	public boolean isAllowLayering() {
+		return allowLayering;
+	}
+
+	public void setAllowLayering(final boolean allowLayering) {
+		this.allowLayering = allowLayering;
+	}
+
+	public String getNotationTypeface() {
+		return notationTypeface;
+	}
+
+	public void setNotationTypeface(final String notationTypeface) {
+		this.notationTypeface = notationTypeface == null || notationTypeface.isBlank() ? DEFAULT_NOTATION_TYPEFACE
+				: notationTypeface;
+	}
+
+	public MarginUnits getMarginUnits() {
+		return marginUnits;
+	}
+
+	public void setMarginUnits(final MarginUnits marginUnits) {
+		this.marginUnits = marginUnits == null ? MarginUnits.CENTIMETERS : marginUnits;
+	}
+
+	public boolean isProportionallyScaleStaffFonts() {
+		return proportionallyScaleStaffFonts;
+	}
+
+	public void setProportionallyScaleStaffFonts(final boolean proportionallyScaleStaffFonts) {
+		this.proportionallyScaleStaffFonts = proportionallyScaleStaffFonts;
 	}
 }

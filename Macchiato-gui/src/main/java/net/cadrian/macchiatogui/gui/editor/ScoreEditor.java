@@ -74,12 +74,14 @@ import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
 import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
 import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
+import net.cadrian.macchiatogui.gui.dialog.PageSetupDialog;
 import net.cadrian.macchiatogui.gui.dialog.NoteDialog;
 import net.cadrian.macchiatogui.gui.dialog.RestDialog;
 import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
 import net.cadrian.macchiatogui.gui.dialog.StaffPropertiesDialog;
 import net.cadrian.macchiatogui.gui.dialog.SustainPedalDialog;
 import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
+import net.cadrian.macchiatogui.gui.dialog.TextDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
@@ -110,6 +112,7 @@ import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
@@ -118,6 +121,7 @@ import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
@@ -147,6 +151,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private volatile double zoom = DEFAULT_ZOOM;
+	private volatile double baseZoom = DEFAULT_ZOOM;
+	private ScoreFonts scoreFonts;
 
 	private final ScoreEditorBarsHeader barsHeader;
 	private final ScoreEditorStavesHeader stavesHeader;
@@ -1019,6 +1025,49 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertText() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final TextDialog dialog = new TextDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertText(dialog.getElement());
+	}
+
+	public UndoableEdit insertText(final Text text) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size() || text == null) {
+			return null;
+		}
+		return insertElement(text);
+	}
+
+	public UndoableEdit editPageSetup() {
+		final PageSetupDialog dialog = new PageSetupDialog(SwingUtilities.getWindowAncestor(this), score);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return editPageSetup(dialog.getPageSetup(), dialog.getStaffVisibility());
+	}
+
+	public UndoableEdit editPageSetup(final PageSetup updated, final boolean[] visible) {
+		if (updated == null) {
+			return null;
+		}
+		final PageSetup previous = score.getProperties().getPageSetup().copy();
+		final boolean[] previousVisible = new boolean[score.getStaffCount()];
+		for (int i = 0; i < score.getStaffCount(); i++) {
+			previousVisible[i] = score.getStaff(i).getProperties().isVisible();
+		}
+		final boolean[] newVisible = visible == null ? previousVisible : visible;
+		final EditPageSetup edit = new EditPageSetup(this, score, previous, updated, previousVisible, newVisible);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit insertTempo() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -1205,6 +1254,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private ElementDialog createElementDialog(final VisibleElement modelElement) {
 		final Window parent = SwingUtilities.getWindowAncestor(this);
+		if (modelElement instanceof final Text text) {
+			return new TextDialog(parent, text);
+		}
 		if (modelElement instanceof final Ending ending) {
 			return new SpecialEndingDialog(parent, ending);
 		}
@@ -1314,7 +1366,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void resetZoom() {
-		setZoom(DEFAULT_ZOOM);
+		setZoom(baseZoom);
 	}
 
 	public NoteDurationButtons getNoteDurationButtons() {
@@ -1330,6 +1382,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final NoteAccidentalButtons noteAccidentalButtons) {
 		this.context = context;
 		this.score = score != null ? score : newBlankScore();
+		scoreFonts = new ScoreFonts(this.score.getProperties().getPageSetup());
+		baseZoom = scoreFonts.getBaseZoom();
+		zoom = baseZoom;
 		barsHeader = new ScoreEditorBarsHeader(context, this);
 		stavesHeader = new ScoreEditorStavesHeader(context, this);
 		cursor = new Cursor(context, this);
@@ -1386,6 +1441,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public Score getScore() {
 		return score;
+	}
+
+	public ScoreFonts getScoreFonts() {
+		return scoreFonts;
+	}
+
+	public double getBaseZoom() {
+		return baseZoom;
+	}
+
+	public PageSetup getPageSetup() {
+		return score.getProperties().getPageSetup();
 	}
 
 	/**
@@ -1457,6 +1524,25 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		for (final MgzSelection selection : state.selection()) {
 			final int index = Math.max(0, Math.min(selection.staff(), staves.size() - 1));
 			staves.get(index).restoreSelection(selection.anchor(), selection.end());
+		}
+	}
+
+	public void applyPageSetupChange() {
+		final double factor = baseZoom <= 0 ? 1.0 : zoom / baseZoom;
+		context.getMusicFont().setTypeface(getPageSetup().getNotationTypeface());
+		scoreFonts = new ScoreFonts(score.getProperties().getPageSetup());
+		baseZoom = scoreFonts.getBaseZoom();
+		zoom = baseZoom * factor;
+		rebuild();
+	}
+
+	/**
+	 * Apply this score's notation typeface to the shared music font when this
+	 * editor becomes active. Rebuilds layout only when the font actually changes.
+	 */
+	public void syncNotationTypeface() {
+		if (context.getMusicFont().setTypeface(getPageSetup().getNotationTypeface())) {
+			rebuild();
 		}
 	}
 

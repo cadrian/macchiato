@@ -44,9 +44,12 @@ import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
+import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.BarNumbers;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
 public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
@@ -116,6 +119,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
 			@Override
 			public void visitEndingElement(final EndingElement endingElement) {
+			}
+
+			@Override
+			public void visitTextElement(final TextElement textElement) {
 			}
 
 			@Override
@@ -189,33 +196,41 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 		}
 
 		// Draw bar numbers
-		final Font barnumFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD);
+		final BarNumbers barNumberStyle = scoreEditor.getPageSetup().getBarNumbers();
+		if (barNumberStyle == BarNumbers.NONE) {
+			g2.dispose();
+			return;
+		}
+		final Font barnumFont = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_BOLD, 1.0, zoom);
 		g2.setFont(barnumFont);
 		final FontRenderContext frc = g2.getFontRenderContext();
-		for (int barnum = 0; barnum < size; barnum++) {
+		final int numberOffset = Math.max(0, scoreEditor.getPageSetup().getStartingBar() - 1);
+		for (int barnum = 1; barnum < size - 1; barnum++) {
 			final double position = barPositions.get(barnum);
 			if (position > 0) {
 				if (position > clipRight) {
 					break;
 				}
-				if (barnum < size - 1) {
-					final double nextPosition = barPositions.get(barnum + 1);
-					// Only draw number if the interval [position, nextPosition] intersects clip
-					if (clip != null && (nextPosition < clip.x || position > clipRight)) {
-						continue;
+				final double nextPosition = barPositions.get(barnum + 1);
+				if (clip != null && (nextPosition < clip.x || position > clipRight)) {
+					continue;
+				}
+				final String text = Integer.toString(barnum + numberOffset);
+				final TextLayout layout = new TextLayout(text, barnumFont, frc);
+				final Rectangle2D bounds = layout.getBounds();
+				final double textWidth = bounds.getWidth();
+				final double textHeight = layout.getAscent() + layout.getDescent();
+				try {
+					final int x = (int) ((position + nextPosition - textWidth) / 2.0 + 0.5);
+					final int y = (int) (height - textHeight / 2 + 0.5);
+					g2.drawString(text, x, y);
+					if (barNumberStyle == BarNumbers.CIRCLED) {
+						g2.drawOval(x - 2, y - (int) textHeight - 1, (int) textWidth + 4, (int) textHeight + 2);
+					} else if (barNumberStyle == BarNumbers.BOXED) {
+						g2.drawRect(x - 2, y - (int) textHeight - 1, (int) textWidth + 4, (int) textHeight + 2);
 					}
-					final String text = Integer.toString(barnum);
-
-					final TextLayout layout = new TextLayout(text, barnumFont, frc);
-
-					// Get visual bounds (more accurate than stringWidth for specific glyphs)
-					final Rectangle2D bounds = layout.getBounds();
-
-					final double textWidth = bounds.getWidth();
-					final double textHeight = layout.getAscent() + layout.getDescent();
-
-					g2.drawString(text, (int) ((position + nextPosition - textWidth) / 2.0 + 0.5),
-							(int) (height - textHeight / 2 + 0.5));
+				} catch (final NullPointerException e) {
+					// current font cannot layout this number; skip
 				}
 			}
 		}

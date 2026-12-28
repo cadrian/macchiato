@@ -28,6 +28,22 @@ public class Font {
 		this.name = name;
 	}
 
+	public void copyFrom(final Font source) {
+		typeface = source.typeface;
+		size = source.size;
+		bold = source.bold;
+		italic = source.italic;
+		charSet = source.charSet;
+	}
+
+	public void applyDefaults(final FontStyle style) {
+		typeface = style.getDefaultTypeface();
+		size = style.getDefaultSize();
+		bold = style.isDefaultBold();
+		italic = style.isDefaultItalic();
+		charSet = 0;
+	}
+
 	public String getName() {
 		return name;
 	}

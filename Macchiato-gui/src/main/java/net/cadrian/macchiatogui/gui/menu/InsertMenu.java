@@ -39,6 +39,7 @@ public class InsertMenu extends JMenu {
 		add(reg.get(ActionId.INSERT_TEMPO));
 		add(reg.get(ActionId.INSERT_TEMPO_VARIANCE));
 		add(reg.get(ActionId.INSERT_TIME_SIGNATURE));
+		add(reg.get(ActionId.INSERT_TEXT));
 		addSeparator();
 		add(reg.get(ActionId.INSERT_INSTRUMENT_CHANGE));
 		add(reg.get(ActionId.INSERT_MPC));

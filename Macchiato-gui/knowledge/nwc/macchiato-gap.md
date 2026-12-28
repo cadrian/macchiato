@@ -7,7 +7,7 @@ description: "This is an unflinching comparison between NoteWorthy Composer 2.75
 
 This is an unflinching comparison between NoteWorthy Composer 2.75a's full feature set and Macchiato-gui's current capabilities. The goal is not shame but clarity: to know exactly what exists, what's stubbed, what's partially done, and what's entirely absent.
 
-**Assessment date**: 2026-11-22
+**Assessment date**: 2026-12-28
 **NWC reference version**: 2.75a (current as of 2026)
 
 ---
@@ -35,7 +35,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Basic notes (whole to 64th) | ✅ | ✅ | All durations render correctly |
+| Basic notes (whole to 64th) | ✅ | ✅ | All durations render; `Enter` directly inserts a note from toolbar/cursor context |
 | Dotted notes (single, double) | ✅ | ✅ | Parsed/rendered; `.` cycles, toolbar buttons and selection edits toggle dots (double-dot rendering fixed 2026-12-28) |
 | Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
@@ -45,7 +45,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
 | Beam groups | ✅ | 🟡 | Rendering complete; beam edit (`Ctrl+B`) still a stub. |
 | Tuplets | ✅ | 🟡 | Parsed and rendered; extreme cases may need tuning |
-| Multi-measure rests | ✅ | 🟡 | Parsed and rendered; insert/edit still a stub |
+| Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
 | RestChords | ✅ | ❌ | Stubbed in parser |
 | Muted notes | ✅ | 🟡 | Parsed; indicator in bar number panel done; playback muting unclear |
 | Hidden notes/items | ✅ | 🟡 | Parsed; editor display in inactive color — not done |
@@ -65,17 +65,17 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Staccato, accent, tenuto | ✅ | 🟡 | Parsed and stored. **Display**: accent + staccato + staccatissimo + tenuto rendered (2026-09-03). **Playback**: accent/staccato/staccatissimo/tenuto playback done (2026-09-03). |
-| Marcato | ✅ | ❌ | Not rendered / not in playback |
+| Staccato, accent, tenuto | ✅ | ✅ | Parsed, rendered, played; toolbar buttons and shortcuts `,` `_` `!` toggle selection/entry state (2026-12-28); Staccatissimo/Marcato rendered+played but no dedicated edit action yet |
+| Marcato | ✅ | 🟡 | Parsed, rendered, and played (velocity 3/2); no dedicated toolbar/edit action yet |
 | Fermata | ✅ | ❌ | Parsed (in tempo variance), not rendered |
 | Breath mark | ✅ | ❌ | Not implemented |
 | Caesura | ✅ | ❌ | Not implemented |
 | Crescendo / decrescendo (hairpins) | ✅ | ✅ | Parsed from note `Opts`, rendered as wedges, toolbar/global state + `<`/`>` shortcuts, MIDI ramps |
 | Dynamics (p, f, mf, etc.) | ✅ | ✅ | Rendered/played; custom note velocity and channel-volume overrides via dialog |
-| Tempo marks | ✅ | ❌ | Stubbed in parser, not rendered |
+| Tempo marks | ✅ | ✅ | Parsed, rendered, saved; insert/edit via `TempoDialog`; playback tempo changes |
 | Tempo variance (rit., accel.) | ✅ | ❌ | Stubbed in parser, not rendered |
-| Custom text expressions | ✅ | ❌ | Stubbed in parser, not rendered |
-| Text "Preserve Width" | ✅ | ❌ | Not implemented |
+| Custom text expressions | ✅ | ✅ | Parsed/rendered with Page Setup fonts, scale/justify/placement/preserve width; insert `X` + Properties edit (2026-12-28) |
+| Text "Preserve Width" | ✅ | ✅ | `Wide` model + Placement tab/anchor mode implemented (2026-12-28) |
 | Expression anchor symbols | ✅ | ❌ | Not implemented |
 | Sustain pedal (down/up) | ✅ | ✅ | Parse/render (SMuFL pedal glyphs) + playback CC64 (2026-07-06) + insert/edit via `U` dialog (2026-12-28) |
 | Lyricist field | ✅ | ❌ | Not implemented |
@@ -86,21 +86,21 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Staff name | ✅ | 🟡 | Rendered; no staff-property edit UI |
-| Staff abbreviated label | ✅ | 🟡 | Rendered; no staff-property edit UI |
-| Number of staff lines (not 5) | ✅ | ❌ | Hard-coded to 5 lines |
+| Staff name | ✅ | ✅ | Rendered and editable via Staff Properties (Ctrl+E/Alt+Enter with no selection) |
+| Staff abbreviated label | ✅ | ✅ | Rendered and editable via Staff Properties |
+| Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
 | Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
 | Force system break | ✅ | ❌ | No page/system concept |
 | Staff line color | ✅ | ❌ | |
-| Custom staff size / print size | ✅ | ❌ | |
-| Orchestral bracket | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
-| Grand Staff brace | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
-| Connected bars across staves | ✅ | 🟡 | Rendering done 2026-09-04; no staff-property edit UI |
-| Layer with Next Staff | ✅ | 🟡 | Rendered; no staff-property edit UI |
+| Custom staff size / print size | ✅ | ✅ | Page Setup Fonts tab `StaffSize` drives notation base size |
+| Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Grand Staff brace | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Connected bars across staves | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Layer with Next Staff | ✅ | ✅ | Rendered; editable via Staff Properties System Connections (layering tool separate) |
 | System separator mark | ✅ | ❌ | |
-| Treble, Bass, Alto, Tenor clefs | ✅ | 🟡 | Rendered (including octave shifts); clef insert/edit still a stub |
+| Treble, Bass, Alto, Tenor clefs | ✅ | ✅ | Rendered including octave shifts; insert (`C`) and edit via `ClefDialog` |
 | Percussion clef | ✅ | ❌ | |
-| Common time / alla breve | ✅ | 🟡 | Rendered; time-signature insert/edit still a stub |
+| Common time / alla breve | ✅ | ✅ | Rendered; insert (`G`) and edit via `TimeSignatureDialog` |
 | Transpose function | ✅ | ❌ | |
 | Audit accidentals / enharmonic spelling | ✅ | ❌ | |
 
@@ -110,7 +110,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Standard, double, section close bars | ✅ | 🟡 | Rendered; bar-line insert/edit still a stub |
+| Standard, double, section close bars | ✅ | ✅ | Rendered; `Tab` inserts standard bar, decorated bar dialog inserts styled bars, Properties edits; Ctrl+Shift cycles BarStyle |
 | Ending bar styles | ✅ | 🟡 | Rendering done; no edit UI |
 | Transparent bar line | ✅ | ❌ | |
 | Repeat signs (start, end) | ✅ | 🟡 | Bar styles parsed; **playback repeat logic**: not implemented |
@@ -183,7 +183,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Home/End | ✅ | ✅ | |
 | Element selection (Shift+←/→, Ctrl+Shift+←/→, Shift+Home/End) | ✅ | ✅ | Done 2026-11-21; anchor→cursor index range, excludes synthetic start bar |
 | Persistent selection across staff change | ✅ | ✅ | Done 2026-11-21; position-based preservation on Page Up/Down |
-| Ctrl+Shift+↑/↓ move pitch | ✅ | ❌ | No pitch editing yet |
+| Ctrl+Shift+↑/↓ move pitch | ✅ | ✅ | Moves selected elements by priority notes > other elements > rests > barlines; bars cycle BarStyle (2026-12-28) |
 | Ctrl+Enter chord member | ✅ | ✅ | |
 | Ctrl+Backspace remove chord | ✅ | ✅ | |
 | Alt+Enter edit properties | ✅ | 🟡 | Dialogs for all currently rendered element types, with Placement/Visibility tabs where applicable; unimplemented NWC elements have none; Ctrl+E with no selection edits staff properties |
@@ -199,7 +199,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Zoom in/out | ✅ | ✅ | Via action system |
 | Print Preview | ✅ | ❌ | |
 | Print whole score / selected staves | ✅ | ❌ | |
-| Page setup (margins, fonts, etc.) | ✅ | 🟡 | Page setup model exists; printing not wired |
+| Page setup (margins, fonts, etc.) | ✅ | 🟡 | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing and Preview out of scope (2026-12-28) |
 | Staff labels in editor | ✅ | ✅ | |
 | Color highlighting | ✅ | 🟡 | Playback highlight colors exist; no general color support |
 | Active staff boundary lines | ✅ | 🟡 | Cursor exists; active staff indication basic |
@@ -235,7 +235,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Automatic save/recovery | ✅ | ❌ | |
 | BAK files | ✅ | ❌ | |
 | Read-only open | ✅ | ❌ | |
-| File history | ✅ | ❌ | |
+| File history | ✅ | ✅ | History dialog with open/clear; persisted MRU paths (2026-12-28) | |
 | Templates (General/Custom/Rhythm) | ✅ | ❌ | |
 
 ---
@@ -264,7 +264,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Arrow keys for navigation | ✅ | ✅ | Via `CursorMoveAction` |
 | Shift+←/→ / Ctrl+Shift+←/→ / Shift+Home/End selection | ✅ | ✅ | Via `Select*Action` (2026-11-21) |
 | Ctrl+Enter / Ctrl+Backspace | ✅ | ✅ | Chord add/remove |
-| F2 staff properties | ✅ | 🟡 | Ctrl+E with no selection opens Staff Properties; F2 not bound |
+| F2 staff properties | ✅ | 🟡 | Ctrl+E/Alt+Enter with no selection opens Staff Properties; F2 menu stub not wired |
 | F3 Find Next | ✅ | ❌ | |
 | F5 Play/Pause | ✅ | ✅ | |
 | F6 / Esc Stop | ✅ | ✅ | |

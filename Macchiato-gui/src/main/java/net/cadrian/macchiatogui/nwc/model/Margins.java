@@ -27,6 +27,14 @@ public class Margins {
 		// package only
 	}
 
+	public void copyFrom(final Margins source) {
+		left = source.left;
+		top = source.top;
+		right = source.right;
+		bottom = source.bottom;
+		mirror = source.mirror;
+	}
+
 	public float getLeft() {
 		return left;
 	}

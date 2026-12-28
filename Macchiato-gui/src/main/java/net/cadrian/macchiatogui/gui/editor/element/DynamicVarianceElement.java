@@ -27,11 +27,11 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
 public class DynamicVarianceElement extends AbstractTimelessMusicalElement {
 
 	private final DynamicVariance modelVariance;
-	private static final double TEXT_FONT_SCALE = 0.5;
 
 	private final MusicFont musicFont;
 	private final String label;
@@ -61,7 +61,7 @@ public class DynamicVarianceElement extends AbstractTimelessMusicalElement {
 		final int posy = (int) (y + .5 - dy);
 
 		g2.setColor(getColor());
-		final Font textFont = getItalicTextFont(zoom * TEXT_FONT_SCALE);
+		final Font textFont = getConfiguredTextFont(FontStyle.STAFF_ITALIC.getKey(), 1.0, zoom);
 		g2.setFont(textFont);
 		g2.drawString(label, posx, posy);
 
@@ -79,7 +79,7 @@ public class DynamicVarianceElement extends AbstractTimelessMusicalElement {
 		if (!isWide()) {
 			return viewerMode ? 0 : getAnchorWidth(zoom);
 		}
-		final Font textFont = getItalicTextFont(zoom * TEXT_FONT_SCALE);
+		final Font textFont = getConfiguredTextFont(FontStyle.STAFF_ITALIC.getKey(), 1.0, zoom);
 		final FontRenderContext frc = new FontRenderContext(new AffineTransform(), true, true);
 		return textFont.getStringBounds(label, frc).getWidth();
 	}

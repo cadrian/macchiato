@@ -66,6 +66,9 @@ import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.Text;
+import net.cadrian.macchiatogui.nwc.model.TextJustify;
+import net.cadrian.macchiatogui.nwc.model.TextPlacement;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -228,6 +231,18 @@ public class NwcModelBuilder {
 		final NwcTextValue startingBar = element.getValue("StartingBar");
 		if (startingBar != null) {
 			pageSetup.setStartingBar(getInteger(startingBar));
+		}
+		final NwcTextValue allowLayering = element.getValue("AllowLayering");
+		if (allowLayering != null) {
+			pageSetup.setAllowLayering(getBoolean(allowLayering));
+		}
+		final NwcTextValue notationTypeface = element.getValue("NotationTypeface");
+		if (notationTypeface != null) {
+			pageSetup.setNotationTypeface(getString(notationTypeface));
+		}
+		final NwcTextValue proportional = element.getValue("ProportionallyScaleStaffFonts");
+		if (proportional != null) {
+			pageSetup.setProportionallyScaleStaffFonts(getBoolean(proportional));
 		}
 	}
 
@@ -1097,8 +1112,37 @@ public class NwcModelBuilder {
 	}
 
 	private void parseText(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final Text text = new Text();
+		final NwcTextValue value = element.getValue("Text");
+		if (value != null) {
+			text.setText(getString(value));
+		}
+		final NwcTextValue font = element.getValue("Font");
+		if (font != null) {
+			text.setFont(getSpecial(font));
+		}
+		final NwcTextValue scale = element.getValue("Scale");
+		if (scale != null) {
+			text.setScale(getFloat(scale));
+		}
+		final NwcTextValue justify = element.getValue("Justify");
+		if (justify != null) {
+			final TextJustify parsed = TextJustify.of(getSpecial(justify));
+			if (parsed == null) {
+				throw new ParserException(justify.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			text.setJustify(parsed);
+		}
+		final NwcTextValue placement = element.getValue("Placement");
+		if (placement != null) {
+			final TextPlacement parsed = TextPlacement.of(getSpecial(placement));
+			if (parsed == null) {
+				throw new ParserException(placement.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			text.setPlacement(parsed);
+		}
+		parseVisibility(text, element);
+		staff.addElement(text);
 	}
 
 	private void parseTimeSig(final Staff staff, final NwcTextElement element) {

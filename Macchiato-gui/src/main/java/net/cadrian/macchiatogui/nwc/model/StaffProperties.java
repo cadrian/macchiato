@@ -18,7 +18,7 @@ package net.cadrian.macchiatogui.nwc.model;
 public class StaffProperties {
 
 	private EndingBar endingBar = EndingBar.SECTION_CLOSE;
-	private boolean visible;
+	private boolean visible = true;
 	private int boundaryTop;
 	private int boundaryBottom;
 	private int lines;

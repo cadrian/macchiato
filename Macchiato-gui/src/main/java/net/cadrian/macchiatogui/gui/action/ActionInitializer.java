@@ -24,6 +24,7 @@ public final class ActionInitializer {
 		}
 
 		// Edit operations
+		reg.register(new PageSetupAction());
 		reg.register(new UndoAction());
 		reg.register(new RedoAction());
 		reg.register(new EnterNoteAction());
@@ -174,6 +175,7 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.INSERT_TEMPO_VARIANCE, "Tempo Variance…").withMnemonic(KeyEvent.VK_R)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, 0)));
 		reg.register(new InsertTimeSignatureAction());
+		reg.register(new InsertTextAction());
 		reg.register(new StubAction(ActionId.INSERT_INSTRUMENT_CHANGE, "Instrument Change…")
 				.withMnemonic(KeyEvent.VK_H).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, 0)));
 		reg.register(new StubAction(ActionId.INSERT_MPC, "Multi-Point Controller…").withMnemonic(KeyEvent.VK_M)

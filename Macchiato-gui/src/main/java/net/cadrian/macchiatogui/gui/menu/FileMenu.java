@@ -25,6 +25,7 @@ public class FileMenu extends JMenu {
 		add(reg.get(ActionId.FILE_SAVE_ALL));
 		addSeparator();
 		add(reg.get(ActionId.FILE_INFO));
+		add(reg.get(ActionId.FILE_PAGE_SETUP));
 		addSeparator();
 		add(reg.get(ActionId.FILE_HISTORY));
 		addSeparator();

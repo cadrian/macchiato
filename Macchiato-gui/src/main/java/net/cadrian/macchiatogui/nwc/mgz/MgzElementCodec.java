@@ -50,6 +50,9 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.Text;
+import net.cadrian.macchiatogui.nwc.model.TextJustify;
+import net.cadrian.macchiatogui.nwc.model.TextPlacement;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -204,6 +207,17 @@ public final class MgzElementCodec {
 			result.addProperty("verticalOffset", ending.getVerticalOffset());
 		}
 
+		@Override
+		public void visitText(final Text text) {
+			result.addProperty("type", "text");
+			writeCommon(result, text);
+			result.addProperty("text", text.getText());
+			result.addProperty("font", text.getFont());
+			result.addProperty("scale", text.getScale());
+			result.addProperty("justify", text.getJustify().name());
+			result.addProperty("placement", text.getPlacement().name());
+		}
+
 	}
 
 	public static VisibleElement fromJson(final JsonObject obj) {
@@ -222,6 +236,7 @@ public final class MgzElementCodec {
 			case "tempo" -> readTempo(obj);
 			case "sustainPedal" -> readSustainPedal(obj);
 			case "ending" -> readEnding(obj);
+			case "text" -> readText(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -434,6 +449,25 @@ public final class MgzElementCodec {
 		}
 		if (obj.has("verticalOffset")) {
 			result.setVerticalOffset(obj.get("verticalOffset").getAsInt());
+		}
+		return result;
+	}
+
+	private static Text readText(final JsonObject obj) {
+		final Text result = new Text();
+		readCommon(obj, result);
+		result.setText(obj.get("text").getAsString());
+		if (obj.has("font")) {
+			result.setFont(obj.get("font").getAsString());
+		}
+		if (obj.has("scale")) {
+			result.setScale(obj.get("scale").getAsFloat());
+		}
+		if (obj.has("justify")) {
+			result.setJustify(TextJustify.valueOf(obj.get("justify").getAsString()));
+		}
+		if (obj.has("placement")) {
+			result.setPlacement(TextPlacement.valueOf(obj.get("placement").getAsString()));
 		}
 		return result;
 	}
