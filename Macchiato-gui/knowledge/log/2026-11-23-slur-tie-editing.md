@@ -110,11 +110,20 @@ wrong keys for staccato/accent (`S`/`A` instead of `,`/`!`).
   partially-tied selected chord UNSETS instead of tying every member.
 - Armed chord-member addition on a lone `Note` now converts the model note to
   a chord (`new Chord(note)`) and restores the original `Note` on undo.
-- `mvn -pl Macchiato-gui -am test` → `Tests run: 250, Failures: 0, Errors: 0`.
+- Selection rules refined:
+  - single selected note/chord: tie all noteheads;
+  - multiple selected notes/chords: match noteheads pairwise by staff position
+    and only tie the matched ones; the last selected element stays untied.
+- `EditTieSelection` now stores/restores per-notehead tie state (not a single
+  chord-wide boolean).
+- `NoteEditorBuider` tracks intervening clefs per tie chain; a clef in the
+  middle breaks the tie into two stubs, drawn by `PositionedMusicalElement`
+  via `SlurTieArc.tieBreakClef`.
+- `mvn -pl Macchiato-gui -am test` → `Tests run: 252, Failures: 0, Errors: 0`.
 
 # Wrap-up (same day)
 
 Slur/tie editing is complete. Selection consistency and non-preserve-width
 anchor rendering, which came up while testing the toolbar, are tracked in
 `2026-11-23-selection-consistency-shift-left-right.md` and
-`2026-11-23-non-wide-anchor-elements.md`. Final suite: `Tests run: 250`.
+`2026-11-23-non-wide-anchor-elements.md`. Final suite: `Tests run: 252`.

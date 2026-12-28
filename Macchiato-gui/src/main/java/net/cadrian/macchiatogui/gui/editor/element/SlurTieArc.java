@@ -64,16 +64,23 @@ public class SlurTieArc {
 	private final List<Float> tiePositions; // null for SLUR, null for TIE = all positions
 	private final PositionedMusicalElement source;
 	private final List<PositionedMusicalElement> chainElements;
+	private final ClefElement tieBreakClef; // null = no clef between source and target
 
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
 			final List<PositionedMusicalElement> chainElements) {
-		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, false);
+		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, false, null);
 	}
 
 	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
 			final List<PositionedMusicalElement> chainElements, final boolean grace) {
+		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, grace, null);
+	}
+
+	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
+			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
+			final List<PositionedMusicalElement> chainElements, final boolean grace, final ClefElement tieBreakClef) {
 		this.type = type;
 		this.forcedAbove = forcedAbove;
 		this.grace = grace;
@@ -82,6 +89,7 @@ public class SlurTieArc {
 		this.tiePositions = tiePositions;
 		this.source = source;
 		this.chainElements = chainElements;
+		this.tieBreakClef = tieBreakClef;
 	}
 
 	public Type getType() {
@@ -133,6 +141,10 @@ public class SlurTieArc {
 
 	boolean isAllPositions() {
 		return type == Type.TIE && tiePositions == null;
+	}
+
+	ClefElement getTieBreakClef() {
+		return tieBreakClef;
 	}
 
 	/** Staff positions concerned by this arc (null = every position). */

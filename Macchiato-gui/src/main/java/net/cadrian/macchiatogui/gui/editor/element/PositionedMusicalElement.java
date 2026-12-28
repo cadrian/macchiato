@@ -1005,6 +1005,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
 				drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
 						arc.getScale(), constraints);
+			} else if (arc.getTieBreakClef() != null) {
+				drawBrokenTies(g2, arc, sourceAnchors, targetAnchors, originX, zoom);
 			} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
@@ -1021,6 +1023,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 						}
 					}
 				}
+			}
+		}
+	}
+
+	private void drawBrokenTies(final Graphics2D g2, final SlurTieArc arc, final List<SlurTieArc.Anchor> sourceAnchors,
+			final List<SlurTieArc.Anchor> targetAnchors, final double originX, final double zoom) {
+		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double gap = 0.5 * pixelsPerStaffSpace;
+		final double breakX = originX + arc.getTieBreakClef().getPosition();
+		final boolean above = arc.isAbove();
+
+		for (final SlurTieArc.Anchor source : sourceAnchors) {
+			for (final SlurTieArc.Anchor target : targetAnchors) {
+				if (source.position != target.position) {
+					continue;
+				}
+				final SlurTieArc.Anchor left = new SlurTieArc.Anchor(source.position, breakX - gap, source.cy, 0);
+				final SlurTieArc.Anchor right = new SlurTieArc.Anchor(target.position, breakX + gap, target.cy, 0);
+				drawArc(g2, source, left, above, true, zoom, 1, null);
+				drawArc(g2, right, target, above, true, zoom, 1, null);
 			}
 		}
 	}

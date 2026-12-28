@@ -132,6 +132,24 @@ public class TestScoreEditorEditing {
 	}
 
 	@Test
+	public void chordSlurPreservesNoteheads() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1,2\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 2); // the chord
+
+			Assert.assertNotNull(editor.toggleSlurOnSelection());
+
+			final Chord chord = (Chord) editor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(3, chord.getPositionCount());
+			final StaffEditor rebuilt = editor.getStaves().get(0);
+			Assert.assertEquals(3, ((PositionedMusicalElement) rebuilt.getElement(2)).getNoteHeads().size());
+		});
+	}
+
+	@Test
 	public void partialChordTieSelectionActionUnsets() throws Exception {
 		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Chord|Dur:4th|Pos:0^,1\n");
@@ -162,10 +180,13 @@ public class TestScoreEditorEditing {
 			Assert.assertFalse(editor.isTieOnSelection());
 
 			Assert.assertNotNull(editor.toggleTieOnSelection());
-			for (int i = 1; i <= 3; i++) {
+			// multi-note selection: only matching adjacent noteheads are tied;
+			// the last selected note stays untied
+			for (int i = 1; i <= 2; i++) {
 				Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i)).isTie(0));
 			}
-			Assert.assertTrue(editor.isTieOnSelection());
+			Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(3)).isTie(0));
+			Assert.assertFalse(editor.isTieOnSelection());
 
 			Assert.assertNotNull(editor.toggleTieOnSelection());
 			for (int i = 1; i <= 3; i++) {

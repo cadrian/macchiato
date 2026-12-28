@@ -90,6 +90,30 @@ public class TestChordNote {
 	}
 
 	@Test
+	public void addNoteheadWithSlurArmPreservesExistingNoteheads() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, scoreEditor.getZoom(), true, false);
+			Assert.assertNotNull(edit);
+
+			final Chord chord = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertTrue(chord.isSlur());
+			Assert.assertEquals(3, chord.getPositionCount());
+			Assert.assertEquals(0.0f, chord.getPosition(0), 0.001f);
+			Assert.assertEquals(1.0f, chord.getPosition(1), 0.001f);
+			Assert.assertEquals(2.0f, chord.getPosition(2), 0.001f);
+		});
+	}
+
+	@Test
 	public void addNoteheadDoesNothingWhenPitchExists() throws Exception {
 		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Chord|Dur:4th|Pos:0,1\n|Note|Dur:4th|Pos:0\n");

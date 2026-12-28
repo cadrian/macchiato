@@ -88,6 +88,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private PositionedMusicalElement lastElement;
 	private Boolean lastStemUp;
 	private EndingElement pendingEnding;
+	private ClefElement pendingTieBreakClef;
 
 	// Consecutive slurred notes merge into a single arc, from the first
 	// slurred element of the chain to the first unslurred one
@@ -127,6 +128,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			lastSounding = null;
 			lastElement = null;
 			lastStemUp = null;
+			pendingTieBreakClef = null;
 			resetSlurChain();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
@@ -355,6 +357,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	 */
 	private void linkSlurTie(final SoundingElement sounding, final PositionedMusicalElement newNote,
 			final Boolean stemUp) {
+		final ClefElement tieBreakClef = pendingTieBreakClef;
+		pendingTieBreakClef = null;
+
 		if (lastSounding != null && lastElement != null) {
 			if (lastSounding.isSlur()) {
 				if (slurChainStart == null) {
@@ -379,8 +384,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			final boolean perPitchTie = hasPerPitchTie(lastSounding);
 			if (lastSounding.isTie() || perPitchTie) {
 				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
-				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions,
-						newNote);
+				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote,
+						tieBreakClef);
 			}
 		}
 		lastSounding = sounding;
@@ -389,9 +394,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	}
 
 	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
-			final PositionedMusicalElement target) {
+			final PositionedMusicalElement target, final ClefElement tieBreakClef) {
 		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding),
-				tiePositions, lastElement, List.of(lastElement, target));
+				tiePositions, lastElement, List.of(lastElement, target), false, tieBreakClef);
 		lastElement.addOutgoingSlurTie(arc);
 		target.addIncomingSlurTie(arc);
 	}
@@ -545,6 +550,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final ClefElement clefElement = new ClefElement(time, context, clef, !bar);
 		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
+		pendingTieBreakClef = clefElement;
 		bar = false;
 	}
 
@@ -643,6 +649,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;
+		pendingTieBreakClef = null;
 		resetSlurChain();
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
@@ -673,6 +680,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;
+		pendingTieBreakClef = null;
 		resetSlurChain();
 
 		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,

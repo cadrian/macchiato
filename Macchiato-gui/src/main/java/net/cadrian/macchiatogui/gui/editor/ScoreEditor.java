@@ -37,6 +37,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -365,17 +366,74 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (elements.isEmpty()) {
 			return null;
 		}
-		final boolean newValue;
 		if (slur) {
-			newValue = !elements.stream().allMatch(SoundingElement::isSlur);
-		} else {
-			newValue = !elements.stream().anyMatch(SoundingElement::hasAnyTie);
+			final boolean newValue = !elements.stream().allMatch(SoundingElement::isSlur);
+			LOGGER.debug("slur selection: elements={} newValue={}", elements.size(), newValue);
+			final EditSlurTie edit = new EditSlurTie(this, staff, elements, true, newValue);
+			edit.execute();
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
+			return edit;
 		}
-		final EditSlurTie edit = new EditSlurTie(this, staff, elements, slur, newValue);
+
+		final boolean clear = elements.stream().anyMatch(SoundingElement::hasAnyTie);
+		final List<EditTieSelection.Target> targets = computeTieTargets(elements, clear);
+		LOGGER.debug("tie selection: elements={} clear={} targets={}", elements.size(), clear, targets);
+		final EditTieSelection edit = new EditTieSelection(this, staff, elements, targets);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return edit;
+	}
+
+	private List<EditTieSelection.Target> computeTieTargets(final List<SoundingElement> elements, final boolean clear) {
+		final List<EditTieSelection.Target> result = new ArrayList<>();
+		for (int i = 0; i < elements.size(); i++) {
+			final SoundingElement element = elements.get(i);
+			final boolean[] primary = new boolean[element.getPositionCount()];
+			final boolean[] secondary = element instanceof final Chord chord ? new boolean[chord.getPosition2Count()]
+					: null;
+			if (!clear) {
+				final SoundingElement next = i + 1 < elements.size() ? elements.get(i + 1) : null;
+				if (next != null) {
+					for (int p = 0; p < primary.length; p++) {
+						primary[p] = hasNoteheadPosition(next, element.getPosition(p));
+					}
+					if (secondary != null && element instanceof final Chord chord) {
+						for (int p = 0; p < secondary.length; p++) {
+							secondary[p] = hasNoteheadPosition(next, chord.getPosition2(p));
+						}
+					}
+				} else if (elements.size() == 1) {
+					// A lone selected chord ties every notehead; the tie extends to the next
+					// matching notehead (or to the end of the score).
+					Arrays.fill(primary, true);
+					if (secondary != null) {
+						Arrays.fill(secondary, true);
+					}
+				}
+			}
+			result.add(new EditTieSelection.Target(primary, secondary));
+		}
+		return result;
+	}
+
+	private boolean hasNoteheadPosition(final SoundingElement element, final float position) {
+		final int n = element.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			if (element.getPosition(i) == position) {
+				return true;
+			}
+		}
+		if (element instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				if (chord.getPosition2(i) == position) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private List<SoundingElement> selectedSoundingElements(final StaffEditor staff, final Staff model) {

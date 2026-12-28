@@ -19,6 +19,9 @@ import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -37,6 +40,8 @@ import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 549710143029430964L;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(EditAddArticulatedChordNote.class);
 
 	private final ScoreEditor editor;
 	private final Cursor cursor;
@@ -99,6 +104,8 @@ class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 	}
 
 	void execute() {
+		LOGGER.info("articulated chord add: staffIndex={} modelIndex={} original={} chord={} positions={}", staffIndex,
+				modelIndex, originalModelElement == null ? "chord" : "note", modelChord, modelChord.getPositionCount());
 		if (originalModelElement != null) {
 			modelStaff.removeElement(modelIndex);
 			modelStaff.insertElement(modelIndex, modelChord);
@@ -110,6 +117,8 @@ class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 		if (slur) {
 			modelChord.setSlur(true);
 		}
+		LOGGER.info("articulated chord add done: positions={} slur={} tie[{}]={}", modelChord.getPositionCount(),
+				modelChord.isSlur(), modelNoteIndex, modelChord.isTie(modelNoteIndex));
 		editor.rebuild(this::repositionAfterUndo);
 	}
 

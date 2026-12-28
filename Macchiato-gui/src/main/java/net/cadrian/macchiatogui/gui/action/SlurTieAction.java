@@ -22,6 +22,9 @@ import java.util.function.Consumer;
 import javax.swing.Action;
 import javax.swing.KeyStroke;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 
 /**
@@ -35,6 +38,8 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 public class SlurTieAction extends EditorAction {
 
 	private static final long serialVersionUID = 1L;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(SlurTieAction.class);
 
 	public enum Type {
 		SLUR, TIE
@@ -64,6 +69,7 @@ public class SlurTieAction extends EditorAction {
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
+		LOGGER.info("slur/tie action type={} hasSelection={}", type, editor.hasSelection());
 		if (editor.hasSelection()) {
 			if (type == Type.SLUR) {
 				editor.toggleSlurOnSelection();
