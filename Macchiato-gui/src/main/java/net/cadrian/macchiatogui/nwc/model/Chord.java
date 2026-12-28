@@ -49,6 +49,10 @@ public class Chord extends SoundingElement {
 		setSlur(note.isSlur());
 		setTie(note.isTie());
 		setExtraNoteSpace(note.getExtraNoteSpace());
+		setExtraDotSpacing(note.getExtraDotSpacing());
+		setExtraAccidentalSpace(note.getExtraAccidentalSpace());
+		setNoLegerLines(note.isNoLegerLines());
+		setNoteheadColor(note.getNoteheadColor());
 		setMuted(note.isMuted());
 		setArticulationsOnStem(note.isArticulationsOnStem());
 		setLyricNever(note.isLyricNever());

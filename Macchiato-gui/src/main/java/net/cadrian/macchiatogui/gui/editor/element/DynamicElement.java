@@ -35,6 +35,7 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 		NWC_COMPAT = true;
 	}
 
+	private final Dynamic dynamic;
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final float pos;
@@ -44,6 +45,7 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 	public DynamicElement(final long startTime, final ApplicationContext context, final Dynamic dynamic) {
 		super(startTime, dynamic.getColor(), dynamic.getVisibility(), dynamic.isWide());
 
+		this.dynamic = dynamic;
 		musicFont = context.getMusicFont();
 		defaultVelocity = dynamic.isDefaultVelocity();
 		velocity = dynamic.getVelocity();
@@ -128,6 +130,11 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitDynamicElement(this);
+	}
+
+	@Override
+	public Dynamic getModelElement() {
+		return dynamic;
 	}
 
 }

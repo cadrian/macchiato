@@ -45,6 +45,7 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
 public class PositionedMusicalElement extends AbstractTimedMusicalElement {
@@ -66,8 +67,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicReference<PositionedMusicalItem> itemRest = new AtomicReference<>();
 	private final AtomicReference<NoteDuration> durationRest = new AtomicReference<>();
 	private final MusicFont musicFont;
+	private VisibleElement modelElement;
 	private final Integer stemLength;
 	private final float extraNoteSpace;
+	private final float extraAccidentalSpace;
+	private final boolean noLegerLines;
 	private MusicalElementsGroup beamGroup;
 	private MusicalElementsGroup tupletGroup;
 	private final List<SlurTieArc> outgoingSlurTies = new ArrayList<>();
@@ -82,15 +86,32 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
+		this(startTime, context, stemLength, color, visibility, wide, extraNoteSpace, 0f, false);
+	}
+
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
+			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace,
+			final float extraAccidentalSpace, final boolean noLegerLines) {
 		super(startTime, color, visibility, wide);
 		musicFont = context.getMusicFont();
 		this.stemLength = stemLength;
 		this.extraNoteSpace = extraNoteSpace;
+		this.extraAccidentalSpace = extraAccidentalSpace;
+		this.noLegerLines = noLegerLines;
 	}
 
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitPositionedMusicalElement(this);
+	}
+
+	@Override
+	public VisibleElement getModelElement() {
+		return modelElement;
+	}
+
+	public void setModelElement(final VisibleElement modelElement) {
+		this.modelElement = modelElement;
 	}
 
 	@Override
@@ -313,7 +334,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			g2.setColor(color);
 		}
 
-		drawLedgers(g2, x + solverExtraNoteSpace, y, zoom);
+		if (!noLegerLines) {
+			drawLedgers(g2, x + solverExtraNoteSpace, y, zoom);
+		}
 
 		boolean hasStemUp = false;
 		double minYup = 1000;
@@ -1253,8 +1276,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			itemsDown.clear();
 			itemRest.set(null);
 			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
-					items, zoom, extraNoteSpace, itemsUp::add, durationUp::set, itemsDown::add, durationDown::set,
-					itemRest::set, durationRest::set);
+					items, zoom, extraNoteSpace, extraAccidentalSpace, itemsUp::add, durationUp::set, itemsDown::add,
+					durationDown::set, itemRest::set, durationRest::set);
 			int i = 100;
 			while (solver.solve() && i > 0) {
 				i--;

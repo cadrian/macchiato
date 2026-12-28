@@ -111,6 +111,9 @@ public final class MgzElementCodec {
 			result.addProperty("type", "rest");
 			writeCommon(result, rest);
 			result.add("duration", duration(rest.getDuration()));
+			result.addProperty("slurDirection", rest.getSlurDirection().name());
+			result.addProperty("lyricNever", rest.isLyricNever());
+			result.addProperty("extraDotSpacing", rest.getExtraDotSpacing());
 		}
 
 		@Override
@@ -229,6 +232,15 @@ public final class MgzElementCodec {
 		final Rest result = new Rest();
 		readCommon(obj, result);
 		result.setDuration(duration(obj.get("duration")));
+		if (obj.has("slurDirection")) {
+			result.setSlurDirection(SlurDirection.valueOf(obj.get("slurDirection").getAsString()));
+		}
+		if (obj.has("lyricNever")) {
+			result.setLyricNever(obj.get("lyricNever").getAsBoolean());
+		}
+		if (obj.has("extraDotSpacing")) {
+			result.setExtraDotSpacing(obj.get("extraDotSpacing").getAsFloat());
+		}
 		return result;
 	}
 
@@ -364,6 +376,11 @@ public final class MgzElementCodec {
 		obj.addProperty("slur", element.isSlur());
 		obj.addProperty("tie", element.isTie());
 		obj.addProperty("extraNoteSpace", element.getExtraNoteSpace());
+		obj.addProperty("extraDotSpacing", element.getExtraDotSpacing());
+		obj.addProperty("extraAccidentalSpace", element.getExtraAccidentalSpace());
+		obj.addProperty("noLegerLines", element.isNoLegerLines());
+		obj.add("noteheadColor", element.getNoteheadColor() == null ? JsonNull.INSTANCE
+				: new JsonPrimitive(element.getNoteheadColor()));
 		obj.addProperty("muted", element.isMuted());
 		obj.addProperty("articulationsOnStem", element.isArticulationsOnStem());
 		obj.addProperty("lyricNever", element.isLyricNever());
@@ -425,6 +442,18 @@ public final class MgzElementCodec {
 		element.setSlur(obj.get("slur").getAsBoolean());
 		element.setTie(obj.get("tie").getAsBoolean());
 		element.setExtraNoteSpace(obj.get("extraNoteSpace").getAsFloat());
+		if (obj.has("extraDotSpacing")) {
+			element.setExtraDotSpacing(obj.get("extraDotSpacing").getAsFloat());
+		}
+		if (obj.has("extraAccidentalSpace")) {
+			element.setExtraAccidentalSpace(obj.get("extraAccidentalSpace").getAsFloat());
+		}
+		if (obj.has("noLegerLines")) {
+			element.setNoLegerLines(obj.get("noLegerLines").getAsBoolean());
+		}
+		if (obj.has("noteheadColor") && !obj.get("noteheadColor").isJsonNull()) {
+			element.setNoteheadColor(obj.get("noteheadColor").getAsString());
+		}
 		element.setMuted(obj.get("muted").getAsBoolean());
 		if (obj.has("articulationsOnStem")) {
 			element.setArticulationsOnStem(obj.get("articulationsOnStem").getAsBoolean());

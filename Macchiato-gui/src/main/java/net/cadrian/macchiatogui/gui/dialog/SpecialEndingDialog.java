@@ -131,6 +131,11 @@ public class SpecialEndingDialog extends ElementDialog {
 		return result;
 	}
 
+	@Override
+	public Ending getElement() {
+		return getEnding();
+	}
+
 	public Ending getEnding() {
 		final Ending result = new Ending();
 		result.setEndings(selectedEndings());

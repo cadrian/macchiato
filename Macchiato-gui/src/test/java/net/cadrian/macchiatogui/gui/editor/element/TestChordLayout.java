@@ -112,6 +112,17 @@ public class TestChordLayout {
 	}
 
 	@Test
+	public void testExtraAccidentalSpaceMovesAccidentalLeft() {
+		final List<NoteHeadItem> plain = new ArrayList<>();
+		plain.add(newItem(2, Accidental.SHARP));
+		new ChordLayout(plain, NOTEHEAD_W, ZOOM, true);
+		final List<NoteHeadItem> extra = new ArrayList<>();
+		extra.add(newItem(2, Accidental.SHARP));
+		new ChordLayout(extra, NOTEHEAD_W, ZOOM, true, 4.0);
+		Assert.assertEquals(plain.get(0).getAccidentalOffset() - 4.0, extra.get(0).getAccidentalOffset(), 0.001);
+	}
+
+	@Test
 	public void testAccidentalStacking() {
 		// positions 2 (sharp) and 3 (sharp), a second apart — collide → column 1,0.
 		final List<NoteHeadItem> items = new ArrayList<>();

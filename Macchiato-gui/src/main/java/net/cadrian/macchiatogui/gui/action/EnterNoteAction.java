@@ -19,7 +19,7 @@ public class EnterNoteAction extends EditorAction {
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		editor.enterNote();
+		editor.insertNote();
 	}
 
 }

@@ -865,6 +865,18 @@ public class NwcModelBuilder {
 						case "XNoteSpace":
 							soundingElement.setExtraNoteSpace(getFloat(property.getValue()));
 							break;
+						case "ExtraDotSpace", "XDotSpace":
+							soundingElement.setExtraDotSpacing(getFloat(property.getValue()));
+							break;
+						case "XAccSpace", "ExtraAccidentalSpace":
+							soundingElement.setExtraAccidentalSpace(getFloat(property.getValue()));
+							break;
+						case "NoLegerLines":
+							soundingElement.setNoLegerLines(getBoolean(property.getValue()));
+							break;
+						case "NoteheadColor", "NoteColor", "HeadColor":
+							soundingElement.setNoteheadColor(parseColorValue(property.getValue()));
+							break;
 						case "Lyric":
 							final String lyric = getSpecial(property.getValue());
 							switch (lyric) {
@@ -887,6 +899,9 @@ public class NwcModelBuilder {
 							break;
 						case "ArticulationsOnStem":
 							soundingElement.setArticulationsOnStem(true);
+							break;
+						case "NoLegerLines":
+							soundingElement.setNoLegerLines(true);
 							break;
 						default:
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -914,8 +929,33 @@ public class NwcModelBuilder {
 			final List<NwcTextSpecial<?>> specials = getSpecials(opts);
 			if (specials != null) {
 				for (final NwcTextSpecial<?> special : specials) {
-					if (special instanceof final NwcTextProperty property && property.getKey().equals("VertOffset")) {
-						rest.setPosition(0, getInteger(property.getValue()));
+					if (special instanceof final NwcTextProperty property) {
+						switch (property.getKey()) {
+						case "VertOffset":
+							rest.setPosition(0, getInteger(property.getValue()));
+							break;
+						case "Slur":
+							final SlurDirection slurDirection = SlurDirection.of(getSpecial(property.getValue()));
+							if (slurDirection == null) {
+								throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
+							}
+							rest.setSlurDirection(slurDirection);
+							break;
+						case "Lyric":
+							final String lyric = getSpecial(property.getValue());
+							switch (lyric) {
+							case "Always" -> rest.setLyricNever(false);
+							case "Never" -> rest.setLyricNever(true);
+							default -> throw new ParserException(
+									property.getStartPosition().error(ERROR_INVALID_VALUE + ": " + lyric));
+							}
+							break;
+						case "ExtraDotSpace", "XDotSpace":
+							rest.setExtraDotSpacing(getFloat(property.getValue()));
+							break;
+						default:
+							break;
+						}
 					}
 				}
 			}
@@ -1279,6 +1319,15 @@ public class NwcModelBuilder {
 		} catch (final ArithmeticException e) {
 			throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
 		}
+	}
+
+	private String parseColorValue(final NwcTextValue value) {
+		return switch (value.getType()) {
+		case NUMBER -> getBigDecimal(value).toString();
+		case SPECIAL -> getSpecial(value);
+		case STRING -> getString(value);
+		default -> throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		};
 	}
 
 	private float getFloat(final NwcTextValue value) {

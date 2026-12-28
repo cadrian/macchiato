@@ -71,6 +71,13 @@ public class TestActionRegistry {
 		Assert.assertNotNull(registry.get(ActionId.EDIT_REDO));
 		Assert.assertNotNull(registry.get(ActionId.VIEW_ZOOM_IN));
 		Assert.assertNotNull(registry.get(ActionId.HELP_HELP));
+
+		for (final String insertId : new String[] { ActionId.INSERT_REST, ActionId.INSERT_BAR_LINE,
+				ActionId.INSERT_BAR_LINE_DECORATED, ActionId.INSERT_MULTI_MEASURE_REST, ActionId.INSERT_CLEF,
+				ActionId.INSERT_DYNAMIC, ActionId.INSERT_KEY_SIGNATURE, ActionId.INSERT_TEMPO,
+				ActionId.INSERT_TIME_SIGNATURE }) {
+			Assert.assertTrue(insertId, registry.get(insertId) instanceof EditorAction);
+		}
 	}
 
 	@Test

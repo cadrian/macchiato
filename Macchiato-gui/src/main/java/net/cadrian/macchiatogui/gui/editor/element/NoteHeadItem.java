@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.editor.element;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
@@ -22,6 +23,7 @@ import java.awt.font.GlyphVector;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
+import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -42,6 +44,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private final StemDirection stemDirection;
 	private StemPosition stemPosition;
 	private final boolean grace;
+	private final String noteheadColor;
 
 	private double accidentalOffset;
 
@@ -54,12 +57,20 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection, final boolean grace) {
+		this(context, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, grace,
+				null);
+	}
+
+	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
+			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
+			final StemDirection stemDirection, final boolean grace, final String noteheadColor) {
 		super(context, notePosition, noteDuration);
 
 		this.accidental = accidental;
 		this.stemDirection = stemDirection;
 		this.stemPosition = stemPosition;
 		this.grace = grace;
+		this.noteheadColor = noteheadColor;
 
 		final Glyph noteGlyph;
 
@@ -124,10 +135,17 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			g2.fill(accidentalShape);
 		}
 
+		final Color previousColor = g2.getColor();
+		if (noteheadColor != null) {
+			g2.setColor(ThemeColor.highlight(noteheadColor).getColor());
+		}
 		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
 				glyphs);
 		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
 		g2.fill(noteHeadShape);
+		if (noteheadColor != null) {
+			g2.setColor(previousColor);
+		}
 
 		drawExtraGlyphs(g2, posx + EditorUtils.getWidth(glyphs, musicFont, glyphZoom), y, 0, glyphZoom);
 	}

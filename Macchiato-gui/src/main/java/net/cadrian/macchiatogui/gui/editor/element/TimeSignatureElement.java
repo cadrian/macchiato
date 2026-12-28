@@ -28,6 +28,7 @@ import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 
 public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 
+	private final TimeSignature timeSignature;
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final String numGlyphs;
@@ -37,6 +38,7 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 			final TimeSignature timeSignature) {
 		super(startTime, timeSignature.getColor(), timeSignature.getVisibility(), timeSignature.isWide());
 
+		this.timeSignature = timeSignature;
 		musicFont = context.getMusicFont();
 
 		switch (timeSignature.getSig()) {
@@ -89,6 +91,11 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitTimeSignatureElement(this);
+	}
+
+	@Override
+	public TimeSignature getModelElement() {
+		return timeSignature;
 	}
 
 	@Override

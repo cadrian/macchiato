@@ -25,6 +25,8 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
 public abstract class ElementDialog extends JDialog {
 
 	private static final long serialVersionUID = 1L;
@@ -75,6 +77,8 @@ public abstract class ElementDialog extends JDialog {
 	}
 
 	protected abstract boolean apply();
+
+	public abstract VisibleElement getElement();
 
 	public boolean showDialog() {
 		pack();

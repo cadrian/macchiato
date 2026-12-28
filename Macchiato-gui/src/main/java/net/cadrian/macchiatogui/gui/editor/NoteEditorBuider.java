@@ -486,7 +486,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, chord.getStemLength(),
-				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace());
+				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace(),
+				chord.getExtraAccidentalSpace(), chord.isNoLegerLines());
+		newNote.setModelElement(chord);
 		final boolean grace = chord.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
@@ -506,8 +508,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
 			final NoteHeadItem noteHeadItem = new NoteHeadItem(context, chord.getPosition(p), chord.getDuration(),
-					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(),
-					grace);
+					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(), grace,
+					chord.getNoteheadColor());
 			newNote.addItem(noteHeadItem);
 		}
 
@@ -515,8 +517,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final int secondaryCount = chord.getPosition2Count();
 		for (int i = 0; i < secondaryCount; i++) {
 			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(context, chord.getPosition2(i), duration2,
-					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(),
-					grace);
+					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(), grace,
+					chord.getNoteheadColor());
 			newNote.addItem(noteHeadItem2);
 		}
 
@@ -597,7 +599,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context, note.getStemLength(),
-				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace());
+				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace(),
+				note.getExtraAccidentalSpace(), note.isNoLegerLines());
+		newNote.setModelElement(note);
 		final boolean grace = note.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
@@ -615,7 +619,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
-				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace);
+				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace,
+				note.getNoteheadColor());
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = note.getBeamPosition();
@@ -653,6 +658,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		resetSlurChain();
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
+		newRest.setModelElement(rest);
 		staffEditor.addElement(newRest);
 
 		final RestItem restItem = new RestItem(context, rest.getPosition(0), rest.getDuration(), null);

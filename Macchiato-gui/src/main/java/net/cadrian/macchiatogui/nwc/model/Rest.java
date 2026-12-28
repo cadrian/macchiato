@@ -18,6 +18,9 @@ package net.cadrian.macchiatogui.nwc.model;
 public class Rest extends VisibleElement {
 
 	private Duration duration;
+	private SlurDirection slurDirection = SlurDirection.AUTO;
+	private boolean lyricNever;
+	private float extraDotSpacing;
 
 	public Rest() {
 	}
@@ -35,9 +38,34 @@ public class Rest extends VisibleElement {
 		this.duration = duration;
 	}
 
+	public SlurDirection getSlurDirection() {
+		return slurDirection;
+	}
+
+	public void setSlurDirection(final SlurDirection slurDirection) {
+		this.slurDirection = slurDirection;
+	}
+
+	public boolean isLyricNever() {
+		return lyricNever;
+	}
+
+	public void setLyricNever(final boolean lyricNever) {
+		this.lyricNever = lyricNever;
+	}
+
+	public float getExtraDotSpacing() {
+		return extraDotSpacing;
+	}
+
+	public void setExtraDotSpacing(final float extraDotSpacing) {
+		this.extraDotSpacing = extraDotSpacing;
+	}
+
 	@Override
 	public String toString() {
-		return "Rest [duration=" + duration + ", " + super.toString() + "]";
+		return "Rest [duration=" + duration + ", slurDirection=" + slurDirection + ", lyricNever=" + lyricNever
+				+ ", extraDotSpacing=" + extraDotSpacing + ", " + super.toString() + "]";
 	}
 
 }

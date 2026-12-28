@@ -98,4 +98,9 @@ public class SustainPedalElement extends AbstractTimelessMusicalElement {
 		return modelPedal;
 	}
 
+	@Override
+	public SustainPedal getModelElement() {
+		return modelPedal;
+	}
+
 }

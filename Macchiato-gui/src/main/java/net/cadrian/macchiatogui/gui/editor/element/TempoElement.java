@@ -32,6 +32,7 @@ import net.cadrian.macchiatogui.nwc.model.Tempo;
 
 public class TempoElement extends AbstractTimelessMusicalElement {
 
+	private final Tempo modelTempo;
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final String tempo;
@@ -41,6 +42,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	public TempoElement(final long startTime, final ApplicationContext context, final Tempo tempo) {
 		super(startTime, tempo.getColor(), tempo.getVisibility(), tempo.isWide());
 
+		modelTempo = tempo;
 		musicFont = context.getMusicFont();
 		this.tempo = Integer.toString(tempo.getTempo());
 		text = tempo.getText();
@@ -146,6 +148,11 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitTempoElement(this);
+	}
+
+	@Override
+	public Tempo getModelElement() {
+		return modelTempo;
 	}
 
 	@Override

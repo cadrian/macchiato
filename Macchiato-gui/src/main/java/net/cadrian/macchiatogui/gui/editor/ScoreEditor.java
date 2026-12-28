@@ -27,6 +27,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.InputEvent;
@@ -64,12 +65,20 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.dialog.BarDialog;
+import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
+import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
+import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
+import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
+import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
+import net.cadrian.macchiatogui.gui.dialog.NoteDialog;
+import net.cadrian.macchiatogui.gui.dialog.RestDialog;
 import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
 import net.cadrian.macchiatogui.gui.dialog.SustainPedalDialog;
+import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
+import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
-import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
-import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -83,15 +92,24 @@ import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzSelection;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
+import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class ScoreEditor extends JComponent implements Scrollable {
 
@@ -514,6 +532,145 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public UndoableEdit insertElement(final VisibleElement element) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			LOGGER.debug("no focused staff");
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final EditElement edit = new EditElement(staff, modelIndex, null, element, true);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit insertNote() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final NoteDuration duration = noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
+				: NoteDuration.QUARTER;
+		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
+				: Accidental.NATURAL;
+		final NoteDialog dialog = new NoteDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos(), duration,
+				accidental);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		final VisibleElement element = dialog.getElement();
+		if (element instanceof final SoundingElement sounding) {
+			if (context.getToolBarActions().isSlur()) {
+				sounding.setSlur(true);
+			}
+			if (context.getToolBarActions().isTie()) {
+				sounding.setTie(true);
+			}
+		}
+		return insertElement(element);
+	}
+
+	public UndoableEdit insertRest() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final NoteDuration duration = noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
+				: NoteDuration.QUARTER;
+		final RestDialog dialog = new RestDialog(SwingUtilities.getWindowAncestor(this), null, duration);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertRest(dialog.getElement());
+	}
+
+	public UndoableEdit insertRest(final Rest rest) {
+		return insertElement(rest);
+	}
+
+	public UndoableEdit insertBarLine() {
+		return insertElement(new Bar());
+	}
+
+	public UndoableEdit insertDecoratedBarLine() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final BarDialog dialog = new BarDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertMultiRestBar() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final MultiRestBarDialog dialog = new MultiRestBarDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertClef() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final ClefDialog dialog = new ClefDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertDynamic() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final DynamicDialog dialog = new DynamicDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertKeySignature() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final KeySignatureDialog dialog = new KeySignatureDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertTempo() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final TempoDialog dialog = new TempoDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertTimeSignature() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final TimeSignatureDialog dialog = new TimeSignatureDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertSpecialEnding() {
 		LOGGER.debug("INSERT SPECIAL ENDING");
 		LOGGER.debug("focusedStaff={}, staves={}", focusedStaff, staves.size());
@@ -606,32 +763,81 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		LOGGER.debug("selected element={}", staff.getElement(selectedIndex).getClass().getSimpleName());
 		final MusicalElement selected = staff.getElement(selectedIndex);
-		if (selected instanceof final EndingElement endingElement) {
-			final Ending existing = endingElement.getModelEnding();
-			final int modelIndex = staff.getModelStaff().indexOf(existing);
-			if (modelIndex < 0) {
-				return null;
-			}
-			final SpecialEndingDialog dialog = new SpecialEndingDialog(SwingUtilities.getWindowAncestor(this), existing);
-			if (!dialog.showDialog()) {
-				return null;
-			}
-			final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, existing, dialog.getEnding(), false);
-			edit.execute();
-			addUndo(edit);
-			context.getActionRegistry().setActiveEditor(this);
-			return edit;
+		final VisibleElement modelElement = selected.getModelElement();
+		if (modelElement == null) {
+			LOGGER.debug("selected element is not editable");
+			return null;
 		}
-		if (selected instanceof final SustainPedalElement sustainElement) {
-			final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this),
-					sustainElement.getModelPedal());
-			if (!dialog.showDialog()) {
-				return null;
-			}
-			return editSustainPedal(sustainElement, dialog.getPedal());
+		final ElementDialog dialog = createElementDialog(modelElement);
+		if (dialog == null) {
+			LOGGER.debug("no dialog for selected element");
+			return null;
 		}
-		LOGGER.debug("selected element is not editable");
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return replaceElement(selected, dialog.getElement());
+	}
+
+	private ElementDialog createElementDialog(final VisibleElement modelElement) {
+		final Window parent = SwingUtilities.getWindowAncestor(this);
+		if (modelElement instanceof final Ending ending) {
+			return new SpecialEndingDialog(parent, ending);
+		}
+		if (modelElement instanceof final SustainPedal pedal) {
+			return new SustainPedalDialog(parent, pedal);
+		}
+		if (modelElement instanceof final Chord chord) {
+			return new NoteDialog(parent, chord, 0f, NoteDuration.QUARTER, Accidental.NATURAL);
+		}
+		if (modelElement instanceof final Note note) {
+			return new NoteDialog(parent, note, 0f, NoteDuration.QUARTER, Accidental.NATURAL);
+		}
+		if (modelElement instanceof final Rest rest) {
+			return new RestDialog(parent, rest);
+		}
+		if (modelElement instanceof final Dynamic dynamic) {
+			return new DynamicDialog(parent, dynamic);
+		}
+		if (modelElement instanceof final Tempo tempo) {
+			return new TempoDialog(parent, tempo);
+		}
+		if (modelElement instanceof final Clef clef) {
+			return new ClefDialog(parent, clef);
+		}
+		if (modelElement instanceof final KeySignature keySignature) {
+			return new KeySignatureDialog(parent, keySignature);
+		}
+		if (modelElement instanceof final TimeSignature timeSignature) {
+			return new TimeSignatureDialog(parent, timeSignature);
+		}
+		if (modelElement instanceof final MultiRestBar multiRestBar) {
+			return new MultiRestBarDialog(parent, multiRestBar);
+		}
+		if (modelElement instanceof final Bar bar) {
+			return new BarDialog(parent, bar);
+		}
 		return null;
+	}
+
+	public UndoableEdit replaceElement(final MusicalElement selected, final VisibleElement updated) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final VisibleElement existing = selected.getModelElement();
+		if (existing == null) {
+			return null;
+		}
+		final int modelIndex = staff.getModelStaff().indexOf(existing);
+		if (modelIndex < 0) {
+			return null;
+		}
+		final EditElement edit = new EditElement(staff, modelIndex, existing, updated, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
 	}
 
 	public UndoableEdit editSustainPedal(final SustainPedalElement sustainElement, final SustainPedal updated) {

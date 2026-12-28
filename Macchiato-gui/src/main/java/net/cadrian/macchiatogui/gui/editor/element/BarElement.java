@@ -39,6 +39,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BarElement.class);
 
+	private final Bar bar;
 	private final MusicFont musicFont;
 
 	private final String glyphs;
@@ -46,6 +47,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	public BarElement(final long startTime, final ApplicationContext context, final Bar bar) {
 		super(startTime, bar.getColor(), bar.getVisibility(), bar.isWide());
 
+		this.bar = bar;
 		musicFont = context.getMusicFont();
 
 		glyphs = getGlyphs(bar.getStyle(), musicFont).toString();
@@ -80,6 +82,11 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitBarElement(this);
+	}
+
+	@Override
+	public Bar getModelElement() {
+		return bar;
 	}
 
 	private record StrokeDetection(boolean broken, List<double[]> strokes) {

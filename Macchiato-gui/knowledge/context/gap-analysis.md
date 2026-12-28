@@ -77,7 +77,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 ### 4. Special Endings (`|Ending|`)
 *   **Status**: **PARTIAL** (2026-11-22)
 *   Parsed into the `Ending` model and round-tripped through `.mgz`. Rendered by `EndingElement` as a first-measure bracket anchored to the top of the reserved staff strip, with the number label drawn under the bracket. Left vertical hook always drawn; right vertical hook only when `ClosedBracket:Y` (closed ending). Loaded from nwctxt (`nwcCompat=true`) uses the NWC label convention (`1.2.3.4.`); otherwise modern engraving (single, en-dash range, or comma list). `D` for the default D.S./D.C. ending is muted/hidden. Optional non-NWC `text` override is round-tripped in `.mgz` only.
-*   **The Gap**: Insert/edit works (`S` inserts; `Alt+Enter` / `Ctrl+E` edits a single selected ending) via `SpecialEndingDialog`, including endings selection, closed ending, NWC compatibility flag, bracket height, vertical offset, the optional `text` label, and a Visibility tab. Sustain pedals have a full Property dialog with Placement/Visibility tabs; other elements and multi-element selections are not handled by Properties yet. Playback iteration filtering still not implemented.
+*   **The Gap**: Insert/edit works (`S` inserts; `Alt+Enter` / `Ctrl+E` edits a single selected ending) via `SpecialEndingDialog`, including endings selection, closed ending, NWC compatibility flag, bracket height, vertical offset, the optional `text` label, and a Visibility tab. All currently rendered element types now have Property dialogs (Placement/Visibility tabs where applicable); unimplemented element types and multi-element selections are not handled by Properties yet. Playback iteration filtering still not implemented.
 
 ---
 

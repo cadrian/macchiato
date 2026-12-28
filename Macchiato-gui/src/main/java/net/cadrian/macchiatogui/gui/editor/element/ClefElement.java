@@ -156,6 +156,11 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
+	public Clef getModelElement() {
+		return clef;
+	}
+
+	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
 		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}

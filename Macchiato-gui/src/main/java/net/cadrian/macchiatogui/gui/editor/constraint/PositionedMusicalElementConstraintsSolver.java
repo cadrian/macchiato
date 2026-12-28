@@ -52,6 +52,14 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 			final float extraNoteSpace, final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
 			final Setter<PositionedMusicalItem> down, final Setter<NoteDuration> durDown,
 			final Setter<PositionedMusicalItem> rest, final Setter<NoteDuration> durRest) {
+		this(items, zoom, extraNoteSpace, 0f, up, durUp, down, durDown, rest, durRest);
+	}
+
+	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
+			final float extraNoteSpace, final float extraAccidentalSpace, final Setter<PositionedMusicalItem> up,
+			final Setter<NoteDuration> durUp, final Setter<PositionedMusicalItem> down,
+			final Setter<NoteDuration> durDown, final Setter<PositionedMusicalItem> rest,
+			final Setter<NoteDuration> durRest) {
 		this.up = up;
 		this.durUp = durUp;
 		this.down = down;
@@ -93,9 +101,11 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 		}
 
 		final double noteheadWidth = noteheadWidthOf(items, zoom);
-		final ChordLayout upLayout = new ChordLayout(upNotes, noteheadWidth, zoom, true);
+		final double extraAccidentalPixels = extraAccidentalSpace * noteheadWidth;
+		final ChordLayout upLayout = new ChordLayout(upNotes, noteheadWidth, zoom, true, extraAccidentalPixels);
 		stemUpX = upLayout.getStemX();
-		final ChordLayout downLayout = new ChordLayout(downNotes, noteheadWidth, zoom, false);
+		final ChordLayout downLayout = new ChordLayout(downNotes, noteheadWidth, zoom, false,
+				extraAccidentalPixels);
 		stemDownX = downLayout.getStemX();
 		this.extraNoteSpace = extraNoteSpace * noteheadWidth
 				- Math.max(upLayout.getSideAccSpace(), downLayout.getSideAccSpace());

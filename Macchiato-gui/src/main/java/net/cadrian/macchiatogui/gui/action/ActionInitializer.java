@@ -149,39 +149,30 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.STAFF_PROPERTIES, "Staff Properties…").withMnemonic(KeyEvent.VK_P)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0)));
 
-		// Insert stubs
-		reg.register(new StubAction(ActionId.INSERT_REST, "Rest").withMnemonic(KeyEvent.VK_R)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0)));
-		reg.register(new StubAction(ActionId.INSERT_BAR_LINE, "Bar Line").withMnemonic(KeyEvent.VK_B)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0)));
-		reg.register(new StubAction(ActionId.INSERT_MULTI_MEASURE_REST, "Multi-Measure Rest")
-				.withMnemonic(KeyEvent.VK_M).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0)));
+		// Insert
+		reg.register(new InsertRestAction());
+		reg.register(new InsertBarLineAction());
+		reg.register(new InsertMultiMeasureRestAction());
 		reg.register(new StubAction(ActionId.INSERT_SPACER, "Spacer").withMnemonic(KeyEvent.VK_S));
 		reg.register(new StubAction(ActionId.INSERT_BOUNDARY_CHANGE, "Boundary Change…").withMnemonic(KeyEvent.VK_O)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_B, 0)));
 		reg.register(new StubAction(ActionId.INSERT_MARKER, "Marker").withMnemonic(KeyEvent.VK_A));
-		reg.register(new StubAction(ActionId.INSERT_BAR_LINE_DECORATED, "Bar Line (Decorated)…")
-				.withMnemonic(KeyEvent.VK_L));
-		reg.register(new StubAction(ActionId.INSERT_CLEF, "Clef…").withMnemonic(KeyEvent.VK_C)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, 0)));
-		reg.register(new StubAction(ActionId.INSERT_DYNAMIC, "Dynamic…").withMnemonic(KeyEvent.VK_D)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_D, 0)));
+		reg.register(new InsertDecoratedBarAction());
+		reg.register(new InsertClefAction());
+		reg.register(new InsertDynamicAction());
 		reg.register(new StubAction(ActionId.INSERT_DYNAMIC_VARIANCE, "Dynamic Variance…").withMnemonic(KeyEvent.VK_V)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Y, 0)));
 		reg.register(new StubAction(ActionId.INSERT_FLOW_DIRECTION, "Flow Direction…").withMnemonic(KeyEvent.VK_F)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W, 0)));
-		reg.register(new StubAction(ActionId.INSERT_KEY_SIGNATURE, "Key Signature…").withMnemonic(KeyEvent.VK_K)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_K, 0)));
+		reg.register(new InsertKeySignatureAction());
 		reg.register(new StubAction(ActionId.INSERT_PERFORMANCE_STYLE, "Performance Style…")
 				.withMnemonic(KeyEvent.VK_P).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0)));
 		reg.register(new InsertSpecialEndingAction());
 		reg.register(new InsertSustainPedalAction());
-		reg.register(new StubAction(ActionId.INSERT_TEMPO, "Tempo…").withMnemonic(KeyEvent.VK_T)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, 0)));
+		reg.register(new InsertTempoAction());
 		reg.register(new StubAction(ActionId.INSERT_TEMPO_VARIANCE, "Tempo Variance…").withMnemonic(KeyEvent.VK_R)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, 0)));
-		reg.register(new StubAction(ActionId.INSERT_TIME_SIGNATURE, "Time Signature…").withMnemonic(KeyEvent.VK_I)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, 0)));
+		reg.register(new InsertTimeSignatureAction());
 		reg.register(new StubAction(ActionId.INSERT_INSTRUMENT_CHANGE, "Instrument Change…")
 				.withMnemonic(KeyEvent.VK_H).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, 0)));
 		reg.register(new StubAction(ActionId.INSERT_MPC, "Multi-Point Controller…").withMnemonic(KeyEvent.VK_M)

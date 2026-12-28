@@ -93,6 +93,11 @@ public class SustainPedalDialog extends ElementDialog {
 		return true;
 	}
 
+	@Override
+	public SustainPedal getElement() {
+		return getPedal();
+	}
+
 	public SustainPedal getPedal() {
 		final SustainPedal result = new SustainPedal();
 		result.setStatus(getStatus());

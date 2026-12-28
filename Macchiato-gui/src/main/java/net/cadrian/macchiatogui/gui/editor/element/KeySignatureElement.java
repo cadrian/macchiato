@@ -82,6 +82,11 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 		recomputeSignature();
 	}
 
+	@Override
+	public KeySignature getModelElement() {
+		return keySignature;
+	}
+
 	static List<SignatureGlyph> computeSignatureGlyphs(final KeySignature current, final KeySignature previous,
 			final ClefType clefType) {
 		final int[] posFlat;

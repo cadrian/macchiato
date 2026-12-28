@@ -119,6 +119,11 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
+	public Ending getModelElement() {
+		return modelEnding;
+	}
+
+	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitEndingElement(this);
 	}

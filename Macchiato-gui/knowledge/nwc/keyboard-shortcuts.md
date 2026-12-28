@@ -296,7 +296,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `F11` (Viewer Mode) | ✅ Implemented |
 | `Ctrl+F` / `F3` | ❌ Not implemented |
 | `Ctrl+L` (Lyrics) | ❌ Not implemented |
-| `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 Special endings and sustain pedals only (requires single selection) |
+| `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 All currently rendered element types (requires single selection); unimplemented elements have no dialog |
 | `F2` (Staff Properties) | ❌ No property dialogs |
 | `K` (Insert Key) | ❌ Not implemented |
 | `R` (Rest) | ❌ Not implemented (stub) |

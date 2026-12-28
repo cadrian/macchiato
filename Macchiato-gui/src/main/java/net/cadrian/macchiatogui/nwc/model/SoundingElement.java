@@ -36,6 +36,10 @@ public abstract class SoundingElement extends VisibleElement {
 	private boolean slur;
 	private boolean tie;
 	private float extraNoteSpace;
+	private float extraDotSpacing;
+	private float extraAccidentalSpace;
+	private boolean noLegerLines;
+	private String noteheadColor;
 	private boolean muted;
 	private boolean articulationsOnStem;
 	private boolean lyricNever;
@@ -255,7 +259,7 @@ public abstract class SoundingElement extends VisibleElement {
 		return stemLength;
 	}
 
-	public void setStemLength(final int stemLength) {
+	public void setStemLength(final Integer stemLength) {
 		this.stemLength = stemLength;
 	}
 
@@ -299,13 +303,47 @@ public abstract class SoundingElement extends VisibleElement {
 		this.extraNoteSpace = extraNoteSpace;
 	}
 
+	public float getExtraDotSpacing() {
+		return extraDotSpacing;
+	}
+
+	public void setExtraDotSpacing(final float extraDotSpacing) {
+		this.extraDotSpacing = extraDotSpacing;
+	}
+
+	public float getExtraAccidentalSpace() {
+		return extraAccidentalSpace;
+	}
+
+	public void setExtraAccidentalSpace(final float extraAccidentalSpace) {
+		this.extraAccidentalSpace = extraAccidentalSpace;
+	}
+
+	public boolean isNoLegerLines() {
+		return noLegerLines;
+	}
+
+	public void setNoLegerLines(final boolean noLegerLines) {
+		this.noLegerLines = noLegerLines;
+	}
+
+	public String getNoteheadColor() {
+		return noteheadColor;
+	}
+
+	public void setNoteheadColor(final String noteheadColor) {
+		this.noteheadColor = noteheadColor;
+	}
+
 	@Override
 	public String toString() {
 		return "SoundingElement [duration=" + duration + ", articulations=" + articulations + ", ties=" + ties
 				+ ", courtesyAccidentals=" + courtesyAccidentals + ", accidentals=" + accidentals + ", stemDirection="
 				+ stemDirection + ", beamPosition=" + beamPosition + ", stemLength=" + stemLength + ", slur=" + slur
 				+ ", slurDirection=" + slurDirection + ", tie=" + tie + ", tieDirection=" + tieDirection
-				+ ", extraNoteSpace=" + extraNoteSpace + "]";
+				+ ", extraNoteSpace=" + extraNoteSpace + ", extraDotSpacing=" + extraDotSpacing
+				+ ", extraAccidentalSpace=" + extraAccidentalSpace + ", noLegerLines=" + noLegerLines
+				+ ", noteheadColor=" + noteheadColor + "]";
 	}
 
 }

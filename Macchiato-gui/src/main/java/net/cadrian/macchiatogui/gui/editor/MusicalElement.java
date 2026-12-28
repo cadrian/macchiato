@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.gui.editor;
 
 import java.awt.Graphics2D;
 
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
 /**
  * Extends MusicalEvent to add drawing features (not used by the layout
  * subsystem)
@@ -31,6 +33,14 @@ public interface MusicalElement extends MusicalEvent {
 	void draw(Graphics2D g2, double x, double y, boolean viewerMode, double zoom, final ScoreDrawContext sdc);
 
 	void setStaff(StaffEditor staff);
+
+	/**
+	 * The model element backing this view element, or {@code null} for synthetic
+	 * view-only elements.
+	 */
+	default VisibleElement getModelElement() {
+		return null;
+	}
 
 	boolean isVisible();
 

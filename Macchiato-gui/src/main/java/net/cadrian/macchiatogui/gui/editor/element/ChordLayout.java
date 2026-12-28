@@ -65,6 +65,11 @@ public final class ChordLayout {
 	 */
 	public ChordLayout(final List<NoteHeadItem> items, final double noteheadWidth, final double zoom,
 			final boolean up) {
+		this(items, noteheadWidth, zoom, up, 0);
+	}
+
+	public ChordLayout(final List<NoteHeadItem> items, final double noteheadWidth, final double zoom,
+			final boolean up, final double extraAccidentalSpace) {
 		if (items.isEmpty()) {
 			stemX = sideAccSpace = 0;
 			return;
@@ -112,7 +117,7 @@ public final class ChordLayout {
 			item.setPosition(position);
 			if (item.hasAccidental()) {
 				final double thisAccW = item.getAccidentalWidth(zoom);
-				final double rightEdge = position - zoom / 10 - columns[i];
+				final double rightEdge = position - zoom / 10 - extraAccidentalSpace - columns[i];
 				item.setAccidentalOffset(rightEdge - thisAccW);
 			} else {
 				item.setAccidentalOffset(0);

@@ -39,6 +39,7 @@ import net.cadrian.macchiatogui.nwc.model.Visibility;
 
 public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
+	private final MultiRestBar multiRestBar;
 	private final ApplicationContext context;
 	private final MusicFont musicFont;
 	private final String leftGlyphs;
@@ -52,6 +53,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
 			final TimeSignature timeSignature, final MultiRestBar multiRestBar, final Visibility visibility) {
 		super(startTime, multiRestBar.getColor(), visibility, multiRestBar.isWide());
+		this.multiRestBar = multiRestBar;
 		this.context = context;
 		showBars = multiRestBar.isShowBars();
 		showRests = multiRestBar.isShowRests();
@@ -102,7 +104,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		}
 
 		final long endTime = startTime + duration;
-		endElement = new MultiBarRestEndElement(endTime, context, visibility);
+		endElement = new MultiBarRestEndElement(endTime, context, visibility, this);
 		setDuration(duration);
 
 		// TODO "restHBar" if count==1 ? (don't think so)
@@ -128,6 +130,11 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitMultiBarRestStartElement(this);
+	}
+
+	@Override
+	public MultiRestBar getModelElement() {
+		return multiRestBar;
 	}
 
 	public MultiBarRestEndElement getEndElement() {
