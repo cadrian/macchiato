@@ -63,3 +63,13 @@ description: "Added Note/Chord, Rest, Dynamic, Tempo, Clef, Key Signature, Time 
 - Extracted `ColorSwatchCombo` for the swatch-preview highlight color combo, reused by `VisibilityPanel` and `NoteDialog`.
 - `NoteDialog` now exposes `Notehead Color` on the Notes tab; `NoteEditorBuider` passes the value into `NoteHeadItem`, which colors the notehead glyph only and restores the surrounding item color for accidentals/dots/stems.
 - `mvn -pl Macchiato-gui test`: 265 tests, 0 failures, 0 errors.
+
+# Follow-up: Keep Enter as direct note entry
+
+The dialog wiring accidentally made `Enter` (`EnterNoteAction`) call
+`ScoreEditor.insertNote()`, opening `NoteDialog`. Restored NWC behavior:
+`EnterNoteAction` calls `ScoreEditor.enterNote()` again, inserting a note
+directly from the current toolbar/cursor context. `NoteDialog` remains for
+editing selected notes via properties. Added `TestEnterNoteAction`.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 340, Failures: 0, Errors: 0`.
