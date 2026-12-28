@@ -24,6 +24,7 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 /**
  * Inserts a note whose slur/tie flag is armed (the global toolbar mode). Unlike
@@ -43,6 +44,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 	private final Accidental accidental;
 	private final boolean slur;
 	private final boolean tie;
+	private final StemDirection stemDirection;
 	private final int staffIndex;
 
 	private Staff modelStaff;
@@ -50,7 +52,8 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 	private int modelIndex;
 
 	EditAddArticulatedNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor,
-			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie) {
+			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie,
+			final StemDirection stemDirection) {
 		this.editor = editor;
 		this.staff = staff;
 		this.cursor = cursor;
@@ -60,6 +63,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		this.accidental = accidental;
 		this.slur = slur;
 		this.tie = tie;
+		this.stemDirection = stemDirection;
 		staffIndex = editor.getStaves().indexOf(staff);
 	}
 
@@ -94,6 +98,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		modelNote.setAccidental(0, accidental);
 		modelNote.setSlur(slur);
 		modelNote.setTie(tie);
+		modelNote.setStemDirection(stemDirection);
 		if (modelStaff != null) {
 			modelStaff.insertElement(modelIndex, modelNote);
 		}

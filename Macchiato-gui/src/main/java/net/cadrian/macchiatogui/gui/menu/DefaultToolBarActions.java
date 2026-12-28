@@ -1,5 +1,7 @@
 package net.cadrian.macchiatogui.gui.menu;
 
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
+
 public class DefaultToolBarActions implements ToolBarActions {
 
 	private volatile boolean muteStaff;
@@ -7,6 +9,7 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile boolean layeringMode;
 	private volatile boolean slur;
 	private volatile boolean tie;
+	private volatile StemDirection stemDirection = StemDirection.AUTO;
 
 	@Override
 	public void setMuteStaff(final boolean selected) {
@@ -56,6 +59,16 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public boolean isTie() {
 		return tie;
+	}
+
+	@Override
+	public void setStemDirection(final StemDirection direction) {
+		this.stemDirection = direction == null ? StemDirection.AUTO : direction;
+	}
+
+	@Override
+	public StemDirection getStemDirection() {
+		return stemDirection;
 	}
 
 	@Override

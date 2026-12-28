@@ -15,6 +15,8 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
+
 public interface ToolBarActions extends Actions {
 
 	void setMuteStaff(boolean selected);
@@ -36,5 +38,9 @@ public interface ToolBarActions extends Actions {
 	void setTie(boolean selected);
 
 	boolean isTie();
+
+	void setStemDirection(StemDirection direction);
+
+	StemDirection getStemDirection();
 
 }

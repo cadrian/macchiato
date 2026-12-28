@@ -109,6 +109,7 @@ import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffSettings;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -267,6 +268,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		cursor.down(zoom);
 	}
 
+	public void cursorUpOctave() {
+		staves.get(focusedStaff).clearSelection();
+		cursor.octaveUp(zoom);
+	}
+
+	public void cursorDownOctave() {
+		staves.get(focusedStaff).clearSelection();
+		cursor.octaveDown(zoom);
+	}
+
 	public void cursorLeft() {
 		staves.get(focusedStaff).clearSelection();
 		cursor.left(zoom);
@@ -406,6 +417,72 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public boolean isStemDirectionOnSelection(final StemDirection direction) {
+		if (!hasSelection() || direction == null || direction == StemDirection.AUTO) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return false;
+		}
+		return elements.stream().allMatch(element -> element.getStemDirection() == direction);
+	}
+
+	public UndoableEdit toggleStemDirectionOnSelection(final StemDirection direction) {
+		if (!hasSelection() || direction == null || direction == StemDirection.AUTO) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final boolean allMatch = elements.stream().allMatch(element -> element.getStemDirection() == direction);
+		final StemDirection newDirection = allMatch ? StemDirection.AUTO : direction;
+		final EditStemDirection edit = new EditStemDirection(this, staff, elements, newDirection);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit moveSelectionUp() {
+		return moveSelection(1);
+	}
+
+	public UndoableEdit moveSelectionDown() {
+		return moveSelection(-1);
+	}
+
+	private UndoableEdit moveSelection(final int delta) {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final EditMoveSelection edit = new EditMoveSelection(this, staff, elements, delta);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	private List<EditTieSelection.Target> computeTieTargets(final List<SoundingElement> elements, final boolean clear) {
 		final List<EditTieSelection.Target> result = new ArrayList<>();
 		for (int i = 0; i < elements.size(); i++) {
@@ -482,10 +559,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				: Accidental.NATURAL;
 		final boolean slur = context.getToolBarActions().isSlur();
 		final boolean tie = context.getToolBarActions().isTie();
+		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
 		final UndoableEdit edit;
-		if (slur || tie) {
+		if (slur || tie || stemDirection != StemDirection.AUTO) {
 			final EditAddArticulatedNote result = new EditAddArticulatedNote(this, staff, cursor, duration, accidental,
-					slur, tie);
+					slur, tie, stemDirection);
 			result.execute();
 			edit = result;
 		} else {
@@ -571,6 +649,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 			if (context.getToolBarActions().isTie()) {
 				sounding.setTie(true);
+			}
+			final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
+			if (stemDirection != StemDirection.AUTO) {
+				sounding.setStemDirection(stemDirection);
 			}
 		}
 		return insertElement(element);
@@ -1268,7 +1350,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 		if (focus >= 0) {
 			cursor.setPos(keepPitch, zoom);
-			cursor.setPosition(staves.get(focus), keepPosition, zoom);
+			cursor.restorePosition(staves.get(focus), keepPosition, zoom);
 		}
 		computePreferredSize(afterLayout);
 	}

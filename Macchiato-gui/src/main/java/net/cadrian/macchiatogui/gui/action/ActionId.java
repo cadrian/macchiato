@@ -37,6 +37,8 @@ public final class ActionId {
 	public static final String CURSOR_RIGHT = "cursorRight";
 	public static final String CURSOR_UP = "cursorUp";
 	public static final String CURSOR_DOWN = "cursorDown";
+	public static final String CURSOR_UP_OCTAVE = "cursorUpOctave";
+	public static final String CURSOR_DOWN_OCTAVE = "cursorDownOctave";
 	public static final String CURSOR_LEFT_BAR = "cursorLeftBar";
 	public static final String CURSOR_RIGHT_BAR = "cursorRightBar";
 	public static final String CURSOR_HOME = "cursorHome";
@@ -51,6 +53,8 @@ public final class ActionId {
 	public static final String SELECT_LEFT_BAR = "selectLeftBar";
 	public static final String SELECT_TO_END = "selectToEnd";
 	public static final String SELECT_TO_HOME = "selectToHome";
+	public static final String SELECTION_MOVE_UP = "selectionMoveUp";
+	public static final String SELECTION_MOVE_DOWN = "selectionMoveDown";
 
 	// Notation entry
 	public static final String ENTER_NOTE = "enterNote";

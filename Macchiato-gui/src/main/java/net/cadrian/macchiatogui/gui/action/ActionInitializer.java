@@ -38,6 +38,8 @@ public final class ActionInitializer {
 		reg.register(new SelectLeftBarAction());
 		reg.register(new SelectToEndAction());
 		reg.register(new SelectToHomeAction());
+		reg.register(new MoveSelectionAction(true));
+		reg.register(new MoveSelectionAction(false));
 
 		// Note Durations
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_WHOLE, "Whole", NoteDuration.WHOLE,

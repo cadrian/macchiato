@@ -42,6 +42,8 @@ class Cursor {
 	private final Timer highlightTimer;
 	private final MusicFont musicFont;
 
+	private static final int OCTAVE_STAFF_STEPS = 7;
+
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private boolean visible = true;
 	private boolean highlighted;
@@ -110,6 +112,25 @@ class Cursor {
 			this.staff = staff;
 			this.position = newPosition;
 			barAnchor = anchor;
+			repaintVisible(zoom);
+		}
+	}
+
+	/**
+	 * Restores the cursor to an exact previously recorded position without snapping
+	 * it to the closest element. Used across view rebuilds, where element positions
+	 * are not available yet and snapping would move the cursor to the staff start.
+	 */
+	void restorePosition(final StaffEditor staff, final double position, final double zoom) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> restorePosition(staff, position, zoom));
+			return;
+		}
+
+		if (this.staff != staff || this.position != position || barAnchor != null) {
+			this.staff = staff;
+			this.position = position;
+			barAnchor = null;
 			repaintVisible(zoom);
 		}
 	}
@@ -290,6 +311,14 @@ class Cursor {
 
 	public void down(final double zoom) {
 		setPos(pos - 1, zoom);
+	}
+
+	public void octaveUp(final double zoom) {
+		setPos(pos + OCTAVE_STAFF_STEPS, zoom);
+	}
+
+	public void octaveDown(final double zoom) {
+		setPos(pos - OCTAVE_STAFF_STEPS, zoom);
 	}
 
 	public void left(final double zoom) {

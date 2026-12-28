@@ -38,7 +38,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Basic notes (whole to 64th) | ✅ | ✅ | All durations render correctly |
 | Dotted notes (single, double) | ✅ | 🟡 | Parsed and rendered; dot insertion/edit not implemented |
 | Grace notes | ✅ | 🟡 | Layout (zero written time) + small rendering + playback done (2026-09-03) |
-| Stem direction (up/down/auto) | ✅ | 🟡 | Rendering rule matched; stem up/down edit actions still stubs |
+| Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
 | Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
 | Split-stem chords | ✅ | ❌ | Not implemented |
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |

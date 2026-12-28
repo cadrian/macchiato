@@ -23,6 +23,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `nwc/file-formats.md` — *.nwc, *.nwctxt, *.mid formats
 - `nwc/objects.md` — Score object types and their properties
 - `nwc/keyboard-shortcuts.md` — NWC keyboard-centric interaction patterns
+- `nwc/note-toolbar.md` — NWC notes toolbar button ordering and Macchiato-gui availability
 - `nwc/user-community.md` — Forum, plugins, ecosystem
 - `nwc/macchiato-gap.md` — **Honest NWC vs Macchiato-gui feature comparison** (the full gap matrix)
 

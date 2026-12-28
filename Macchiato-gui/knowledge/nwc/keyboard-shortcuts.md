@@ -28,6 +28,7 @@ These are the shortcuts you use hundreds of times per score.
 | `.` (period) | Add/remove dot from current note/rest |
 | `R` | Insert rest of current duration |
 | `↑` / `↓` | Move cursor up/down by staff position (pitch) |
+| `Ctrl+↑` / `Ctrl+↓` | Move cursor up/down one octave |
 | `←` / `→` | Move cursor left/right |
 
 ## Chord Entry
@@ -84,6 +85,8 @@ These only work once something is selected:
 |---|---|
 | `←` / `→` | Move cursor left/right |
 | `↑` / `↓` | Move cursor up/down (pitch) |
+| `Ctrl+↑` / `Ctrl+↓` | Move cursor up/down one octave |
+| `Shift+↑` / `Shift+↓` | Toggle upward/downward stem (beam) direction on selection, or global insert state |
 | `Page Up` / `Page Down` | Previous staff / Next staff |
 | `Home` | Jump to start of staff |
 | `End` | Jump to end of staff |

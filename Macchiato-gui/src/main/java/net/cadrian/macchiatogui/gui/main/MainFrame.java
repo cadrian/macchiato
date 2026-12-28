@@ -22,6 +22,7 @@ import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -80,6 +81,7 @@ import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
 import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
+import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
 import net.cadrian.macchiatogui.gui.action.SlurTieAction;
 import net.cadrian.macchiatogui.gui.action.StopScoreAction;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
@@ -94,6 +96,7 @@ import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreReader;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreWriter;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class MainFrame extends JFrame {
@@ -119,13 +122,18 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton layeringMode;
 	private final ToggleIconButton slur;
 	private final ToggleIconButton tie;
+	private final ToggleIconButton stemUp;
+	private final ToggleIconButton stemDown;
 	private final PlayPauseButton playPauseButton;
 	private final JButton stopButton;
 
 	private boolean slurArmed;
 	private boolean tieArmed;
+	private StemDirection insertStemDirection = StemDirection.AUTO;
 	private SlurTieAction slurAction;
 	private SlurTieAction tieAction;
+	private StemDirectionAction stemUpAction;
+	private StemDirectionAction stemDownAction;
 
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
@@ -264,6 +272,18 @@ public class MainFrame extends JFrame {
 				selected -> setTieArmed(selected));
 		reg.register(tieAction);
 
+		stemUpAction = new StemDirectionAction(StemDirection.UP, ActionId.NOTE_STEM_UP, "Stem Up", KeyEvent.VK_M,
+				KeyStroke.getKeyStroke(KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK),
+				() -> isEffectiveStemDirection(StemDirection.UP),
+				selected -> setInsertStemDirection(selected ? StemDirection.UP : StemDirection.AUTO));
+		reg.register(stemUpAction);
+
+		stemDownAction = new StemDirectionAction(StemDirection.DOWN, ActionId.NOTE_STEM_DOWN, "Stem Down", KeyEvent.VK_M,
+				KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK),
+				() -> isEffectiveStemDirection(StemDirection.DOWN),
+				selected -> setInsertStemDirection(selected ? StemDirection.DOWN : StemDirection.AUTO));
+		reg.register(stemDownAction);
+
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {
 				playPauseButton.doClick();
@@ -306,6 +326,38 @@ public class MainFrame extends JFrame {
 		}
 		if (tieAction != null) {
 			tieAction.syncState();
+		}
+	}
+
+	private void setInsertStemDirection(final StemDirection direction) {
+		insertStemDirection = direction == null ? StemDirection.AUTO : direction;
+		refreshStemDirectionButtons(currentEditor.get());
+	}
+
+	private boolean isEffectiveStemDirection(final StemDirection direction) {
+		final ScoreEditor editor = currentEditor.get();
+		if (editor != null && editor.hasSelection()) {
+			return editor.isStemDirectionOnSelection(direction);
+		}
+		return insertStemDirection == direction;
+	}
+
+	private void refreshStemDirectionButtons(final ScoreEditor editor) {
+		final StemDirection state;
+		if (editor != null && editor.hasSelection()) {
+			final boolean up = editor.isStemDirectionOnSelection(StemDirection.UP);
+			final boolean down = editor.isStemDirectionOnSelection(StemDirection.DOWN);
+			state = up ? StemDirection.UP : down ? StemDirection.DOWN : StemDirection.AUTO;
+		} else {
+			state = insertStemDirection;
+		}
+		stemUp.setSelected(state == StemDirection.UP);
+		stemDown.setSelected(state == StemDirection.DOWN);
+		if (stemUpAction != null) {
+			stemUpAction.syncState();
+		}
+		if (stemDownAction != null) {
+			stemDownAction.syncState();
 		}
 	}
 
@@ -359,6 +411,16 @@ public class MainFrame extends JFrame {
 		@Override
 		public boolean isTie() {
 			return tieArmed;
+		}
+
+		@Override
+		public void setStemDirection(final StemDirection direction) {
+			setInsertStemDirection(direction);
+		}
+
+		@Override
+		public StemDirection getStemDirection() {
+			return insertStemDirection;
 		}
 
 		@Override
@@ -526,6 +588,38 @@ public class MainFrame extends JFrame {
 		tie.setFocusable(false);
 		tools.add(tie);
 
+		tools.add(new ToolSeparator());
+
+		stemUp = new ToggleIconButton(new StemDirectionIcon(context.getMusicFont(), StemDirection.UP));
+		stemUp.setToolTipText("Beam Up (Shift+Up)");
+		stemUp.setEnabled(false);
+		stemUp.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleStemDirectionOnSelection(StemDirection.UP);
+			} else {
+				setInsertStemDirection(stemUp.isSelected() ? StemDirection.UP : StemDirection.AUTO);
+			}
+			refreshStemDirectionButtons(editor);
+		});
+		stemUp.setFocusable(false);
+		tools.add(stemUp);
+
+		stemDown = new ToggleIconButton(new StemDirectionIcon(context.getMusicFont(), StemDirection.DOWN));
+		stemDown.setToolTipText("Beam Down (Shift+Down)");
+		stemDown.setEnabled(false);
+		stemDown.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleStemDirectionOnSelection(StemDirection.DOWN);
+			} else {
+				setInsertStemDirection(stemDown.isSelected() ? StemDirection.DOWN : StemDirection.AUTO);
+			}
+			refreshStemDirectionButtons(editor);
+		});
+		stemDown.setFocusable(false);
+		tools.add(stemDown);
+
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
 
@@ -535,6 +629,12 @@ public class MainFrame extends JFrame {
 		}
 		if (tieAction != null) {
 			tieAction.syncState();
+		}
+		if (stemUpAction != null) {
+			stemUpAction.syncState();
+		}
+		if (stemDownAction != null) {
+			stemDownAction.syncState();
 		}
 
 		menubar = new MainMenuBar(context);
@@ -552,6 +652,8 @@ public class MainFrame extends JFrame {
 				muteStaff.setEnabled(true);
 				slur.setEnabled(true);
 				tie.setEnabled(true);
+				stemUp.setEnabled(true);
+				stemDown.setEnabled(true);
 				playPauseButton.setEnabled(true);
 				playPauseButton.setScoreEditor(editor);
 				noteDurationButtons.setEnabled(true);
@@ -559,6 +661,7 @@ public class MainFrame extends JFrame {
 				currentEditor.set(editor);
 				context.getActionRegistry().setActiveEditor(editor);
 				refreshSlurTieButtons(editor);
+				refreshStemDirectionButtons(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
 			} else {
@@ -573,6 +676,9 @@ public class MainFrame extends JFrame {
 				slur.setEnabled(false);
 				tie.setEnabled(false);
 				refreshSlurTieButtons(null);
+				stemUp.setEnabled(false);
+				stemDown.setEnabled(false);
+				insertStemDirection = StemDirection.AUTO;
 				playPauseButton.setSelected(false);
 				playPauseButton.setScoreEditor(null);
 				playPauseButton.setEnabled(false);
@@ -582,6 +688,7 @@ public class MainFrame extends JFrame {
 				noteAccidentalButtons.setEnabled(false);
 				currentEditor.set(null);
 				context.getActionRegistry().setActiveEditor(null);
+				refreshStemDirectionButtons(null);
 			}
 		});
 
@@ -628,7 +735,10 @@ public class MainFrame extends JFrame {
 	private ScoreEditor createEditor(final String title, final Score score, final Path path, final boolean fromNwctxt) {
 		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
 				noteAccidentalButtons);
-		result.addSelectionListener(() -> refreshSlurTieButtons(result));
+		result.addSelectionListener(() -> {
+			refreshSlurTieButtons(result);
+			refreshStemDirectionButtons(result);
+		});
 
 		result.lockCompute();
 

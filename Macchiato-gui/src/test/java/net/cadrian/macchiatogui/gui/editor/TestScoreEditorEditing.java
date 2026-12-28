@@ -27,8 +27,10 @@ import org.junit.Test;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestScoreEditorEditing {
@@ -193,6 +195,147 @@ public class TestScoreEditorEditing {
 				Assert.assertFalse(((Note) editor.getScore().getStaff(0).getElement(i)).isTie(0));
 			}
 			Assert.assertFalse(editor.isTieOnSelection());
+		});
+	}
+
+	@Test
+	public void cursorOctaveMovesBySevenAndClearsSelection() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 3);
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.cursorUpOctave();
+			Assert.assertFalse(editor.hasSelection());
+			Assert.assertEquals(7, editor.snapshotUiState().caret().pitch());
+
+			editor.cursorDownOctave();
+			Assert.assertEquals(0, editor.snapshotUiState().caret().pitch());
+		});
+	}
+
+	@Test
+	public void stemDirectionTogglesOnSelectionAndUndoRedo() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 4);
+			Assert.assertFalse(editor.isStemDirectionOnSelection(StemDirection.UP));
+
+			Assert.assertNotNull(editor.toggleStemDirectionOnSelection(StemDirection.UP));
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertEquals(StemDirection.UP,
+						((Note) editor.getScore().getStaff(0).getElement(i)).getStemDirection());
+			}
+			Assert.assertTrue(editor.isStemDirectionOnSelection(StemDirection.UP));
+
+			editor.undo();
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertEquals(StemDirection.AUTO,
+						((Note) editor.getScore().getStaff(0).getElement(i)).getStemDirection());
+			}
+
+			editor.redo();
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertEquals(StemDirection.UP,
+						((Note) editor.getScore().getStaff(0).getElement(i)).getStemDirection());
+			}
+			Assert.assertNotNull(editor.toggleStemDirectionOnSelection(StemDirection.UP));
+			for (int i = 1; i <= 3; i++) {
+				Assert.assertEquals(StemDirection.AUTO,
+						((Note) editor.getScore().getStaff(0).getElement(i)).getStemDirection());
+			}
+		});
+	}
+
+	@Test
+	public void moveSelectionShiftsNotesAndChordsAndRestoresSelection() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:2\n|Chord|Dur:4th|Pos:0,1|Pos2:2\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 3);
+
+			Assert.assertNotNull(editor.moveSelectionUp());
+			final Note note = (Note) editor.getScore().getStaff(0).getElement(1);
+			final Chord chord = (Chord) editor.getScore().getStaff(0).getElement(2);
+			Assert.assertEquals(3f, note.getPosition(0), 0f);
+			Assert.assertEquals(1f, chord.getPosition(0), 0f);
+			Assert.assertEquals(2f, chord.getPosition(1), 0f);
+			Assert.assertEquals(3f, chord.getPosition2(0), 0f);
+			Assert.assertTrue(editor.hasSelection());
+			Assert.assertTrue(editor.getStaves().get(0).getElement(2).isSelected());
+
+			editor.undo();
+			Assert.assertEquals(2f, note.getPosition(0), 0f);
+			Assert.assertEquals(0f, chord.getPosition(0), 0f);
+			Assert.assertEquals(1f, chord.getPosition(1), 0f);
+			Assert.assertEquals(2f, chord.getPosition2(0), 0f);
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.redo();
+			Assert.assertEquals(3f, note.getPosition(0), 0f);
+			Assert.assertEquals(1f, chord.getPosition(0), 0f);
+			Assert.assertEquals(2f, chord.getPosition(1), 0f);
+			Assert.assertEquals(3f, chord.getPosition2(0), 0f);
+
+			Assert.assertNotNull(editor.moveSelectionDown());
+			Assert.assertEquals(2f, note.getPosition(0), 0f);
+			Assert.assertEquals(0f, chord.getPosition(0), 0f);
+			Assert.assertEquals(1f, chord.getPosition(1), 0f);
+			Assert.assertEquals(2f, chord.getPosition2(0), 0f);
+		});
+	}
+
+	@Test
+	public void cursorStableDuringStemAndSelectionEdits() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		final var before = editorCaret(settings.editor());
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 3);
+			editor.toggleStemDirectionOnSelection(StemDirection.UP);
+			Assert.assertEquals(before, editor.snapshotUiState().caret());
+			editor.moveSelectionUp();
+			Assert.assertEquals(before, editor.snapshotUiState().caret());
+			Assert.assertTrue(editor.hasSelection());
+		});
+		settings.editor().awaitLayout();
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			Assert.assertEquals(before, editor.snapshotUiState().caret());
+			Assert.assertTrue(editor.hasSelection());
+			final Note note = (Note) editor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(1f, note.getPosition(0), 0f);
+		});
+	}
+
+	private static MgzCaret editorCaret(final ScoreEditor editor) {
+		return editor.snapshotUiState().caret();
+	}
+
+	@Test
+	public void armedStemDirectionAppliesToNextEnteredNote() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			settings.context().getToolBarActions().setStemDirection(StemDirection.DOWN);
+
+			Assert.assertNotNull(editor.enterNote());
+			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
+			Assert.assertEquals(StemDirection.DOWN, inserted.getStemDirection());
+
+			editor.undo();
+			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());
 		});
 	}
 

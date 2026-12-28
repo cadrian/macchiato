@@ -17,6 +17,10 @@ public class CursorMoveAction extends EditorAction {
 		RIGHT(ActionId.CURSOR_RIGHT, "Cursor Right", KeyEvent.VK_RIGHT, 0, KeyEvent.VK_KP_RIGHT),
 		UP(ActionId.CURSOR_UP, "Cursor Up", KeyEvent.VK_UP, 0, KeyEvent.VK_KP_UP),
 		DOWN(ActionId.CURSOR_DOWN, "Cursor Down", KeyEvent.VK_DOWN, 0, KeyEvent.VK_KP_DOWN),
+		UP_OCTAVE(ActionId.CURSOR_UP_OCTAVE, "Cursor Up Octave", KeyEvent.VK_UP, InputEvent.CTRL_DOWN_MASK,
+				KeyEvent.VK_KP_UP),
+		DOWN_OCTAVE(ActionId.CURSOR_DOWN_OCTAVE, "Cursor Down Octave", KeyEvent.VK_DOWN, InputEvent.CTRL_DOWN_MASK,
+				KeyEvent.VK_KP_DOWN),
 		LEFT_BAR(ActionId.CURSOR_LEFT_BAR, "Cursor Left Bar", KeyEvent.VK_LEFT, InputEvent.CTRL_DOWN_MASK, null),
 		RIGHT_BAR(ActionId.CURSOR_RIGHT_BAR, "Cursor Right Bar", KeyEvent.VK_RIGHT, InputEvent.CTRL_DOWN_MASK, null),
 		HOME(ActionId.CURSOR_HOME, "Cursor Home", KeyEvent.VK_HOME, 0, null),
@@ -56,6 +60,8 @@ public class CursorMoveAction extends EditorAction {
 		case RIGHT -> editor.cursorRight();
 		case UP -> editor.cursorUp();
 		case DOWN -> editor.cursorDown();
+		case UP_OCTAVE -> editor.cursorUpOctave();
+		case DOWN_OCTAVE -> editor.cursorDownOctave();
 		case LEFT_BAR -> editor.cursorLeftBar();
 		case RIGHT_BAR -> editor.cursorRightBar();
 		case HOME -> editor.cursorHome();
