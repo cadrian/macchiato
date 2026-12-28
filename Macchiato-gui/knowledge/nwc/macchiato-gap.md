@@ -183,7 +183,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Ctrl+Shift+↑/↓ move pitch | ✅ | ❌ | No pitch editing yet |
 | Ctrl+Enter chord member | ✅ | ✅ | |
 | Ctrl+Backspace remove chord | ✅ | ✅ | |
-| Alt+Enter edit properties | ✅ | 🟡 | Dialogs for all currently rendered element types, with Placement/Visibility tabs where applicable; unimplemented NWC elements have none |
+| Alt+Enter edit properties | ✅ | 🟡 | Dialogs for all currently rendered element types, with Placement/Visibility tabs where applicable; unimplemented NWC elements have none; Ctrl+E with no selection edits staff properties |
 | Right-click notehead context | ✅ | ❌ | |
 | Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
@@ -261,12 +261,12 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Arrow keys for navigation | ✅ | ✅ | Via `CursorMoveAction` |
 | Shift+←/→ / Ctrl+Shift+←/→ / Shift+Home/End selection | ✅ | ✅ | Via `Select*Action` (2026-11-21) |
 | Ctrl+Enter / Ctrl+Backspace | ✅ | ✅ | Chord add/remove |
-| F2 staff properties | ✅ | ❌ | No property dialogs |
+| F2 staff properties | ✅ | 🟡 | Ctrl+E with no selection opens Staff Properties; F2 not bound |
 | F3 Find Next | ✅ | ❌ | |
 | F5 Play/Pause | ✅ | ✅ | |
 | F6 / Esc Stop | ✅ | ✅ | |
 | F11 Viewer Mode | ✅ | ✅ | Via toggle action |
-| Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none |
+| Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none; Ctrl+E with no selection edits staff properties |
 | Ctrl+F Find | ✅ | ❌ | |
 | Ctrl+L Lyrics | ✅ | ❌ | |
 | Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9) done; not full NWC parity |

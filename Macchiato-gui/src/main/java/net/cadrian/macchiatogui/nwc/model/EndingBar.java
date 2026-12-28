@@ -43,4 +43,8 @@ public enum EndingBar {
 		this.barStyle = barStyle;
 	}
 
+	public String getLabel() {
+		return value;
+	}
+
 }

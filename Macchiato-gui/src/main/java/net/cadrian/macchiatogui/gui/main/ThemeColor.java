@@ -126,7 +126,11 @@ public enum ThemeColor {
 	}
 
 	public static ThemeColor highlight(final String color) {
-		return MAP.getOrDefault("HIGHLIGHT_" + color, ACTIVE_STAFF);
+		if (color == null) {
+			return ACTIVE_STAFF;
+		}
+		final String number = color.startsWith("Highlight ") ? color.substring("Highlight ".length()) : color;
+		return MAP.getOrDefault("HIGHLIGHT_" + number, ACTIVE_STAFF);
 	}
 
 	public static ThemeColor get(final String name) {

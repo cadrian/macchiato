@@ -460,7 +460,7 @@ public class StaffEditor {
 		final Color result;
 		final String colorName = properties != null ? properties.getColor() : null;
 		if (colorName != null && !"Default".equals(colorName)) {
-			result = ThemeColor.get(colorName).getColor();
+			result = ThemeColor.highlight(colorName).getColor();
 		} else if (focused && !viewerMode.get()) {
 			result = ThemeColor.ACTIVE_STAFF.getColor();
 		} else {

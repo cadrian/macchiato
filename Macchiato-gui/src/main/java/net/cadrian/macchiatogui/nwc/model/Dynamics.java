@@ -42,4 +42,8 @@ public enum Dynamics {
 		this.defaultVelocity = defaultVelocity;
 	}
 
+	public String getLabel() {
+		return value;
+	}
+
 }

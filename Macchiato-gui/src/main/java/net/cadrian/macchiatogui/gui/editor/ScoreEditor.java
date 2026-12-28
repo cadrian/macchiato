@@ -63,6 +63,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.dialog.BarDialog;
@@ -74,6 +75,7 @@ import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
 import net.cadrian.macchiatogui.gui.dialog.NoteDialog;
 import net.cadrian.macchiatogui.gui.dialog.RestDialog;
 import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
+import net.cadrian.macchiatogui.gui.dialog.StaffPropertiesDialog;
 import net.cadrian.macchiatogui.gui.dialog.SustainPedalDialog;
 import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
@@ -106,6 +108,7 @@ import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -742,8 +745,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		LOGGER.debug("selection={}/{} anchor={} end={}", staff.hasSelection(), staff.getElementsCount(),
 				staff.getSelectionAnchor(), staff.getSelectionEnd());
 		if (!staff.hasSelection()) {
-			LOGGER.debug("no selection");
-			return null;
+			LOGGER.debug("no selection: editing staff properties");
+			return editStaffProperties();
 		}
 		final int anchor = staff.getSelectionAnchor();
 		final int end = staff.getSelectionEnd();
@@ -777,6 +780,60 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		return replaceElement(selected, dialog.getElement());
+	}
+
+	public UndoableEdit editStaffProperties() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final Staff model = staves.get(focusedStaff).getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final StaffPropertiesDialog dialog = new StaffPropertiesDialog(SwingUtilities.getWindowAncestor(this), model,
+				collectStaffGroups(), collectMidiDevices());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return editStaffProperties(dialog.getSettings());
+	}
+
+	public UndoableEdit editStaffProperties(final StaffSettings updated) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size() || updated == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final StaffSettings previous = new StaffSettings(model);
+		final EditStaffProperties edit = new EditStaffProperties(staff, previous, updated);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	private List<String> collectStaffGroups() {
+		final List<String> result = new ArrayList<>();
+		for (int i = 0; i < score.getStaffCount(); i++) {
+			final String group = score.getStaff(i).getGroup();
+			if (group != null && !group.isBlank() && !result.contains(group)) {
+				result.add(group);
+			}
+		}
+		return result;
+	}
+
+	private List<String> collectMidiDevices() {
+		final String[] used = context.getOptions().getCollection(ApplicationOptions.USED_MIDI_DEVICES);
+		if (used != null && used.length > 0) {
+			return List.of(used);
+		}
+		final List<String> result = new ArrayList<>();
+		context.getMidiDriver().listOutputPorts().forEach(info -> result.add(info.name()));
+		return result;
 	}
 
 	private ElementDialog createElementDialog(final VisibleElement modelElement) {

@@ -72,6 +72,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-dialog-tabs-escape-cancel.md`
 - `2026-12-28-element-dialogs-insert-and-edit.md`
 - `2026-12-28-file-history.md`
+- `2026-12-28-staff-properties-dialog.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

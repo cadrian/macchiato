@@ -159,8 +159,10 @@ public final class MgzScoreCodec {
 		for (final Dynamics dynamic : Dynamics.values()) {
 			dynVel.put(dynamic.name(), instrument.getDynVel(dynamic));
 		}
-		return new MgzInstrument(instrument.getName(), instrument.getPatch(), instrument.getBankMSB(),
-				instrument.getBankLSB(), instrument.getTransposition(), dynVel);
+		return new MgzInstrument(instrument.getName(), instrument.isSendPatch(), instrument.getPatch(),
+				instrument.isSendBankSelect(), instrument.getBankMSB(), instrument.getBankLSB(),
+				instrument.getTransposition(), instrument.isPitchBendRangeEnabled(), instrument.getPitchBendRange(),
+				dynVel);
 	}
 
 	private static MgzLyrics toLyrics(final Lyrics lyrics) {
@@ -178,7 +180,7 @@ public final class MgzScoreCodec {
 				new MgzWithNextStaff(withNext.isBracket(), withNext.isBrace(), withNext.isConnectBars(),
 						withNext.isLayer()),
 				properties.getColor(), properties.isMuted(), properties.getVolume(), properties.getStereoPan(),
-				properties.getDevice(), properties.getChannel());
+				properties.getDevice(), properties.getChannel(), properties.isLayeredLowerVoiceDotPlacement());
 	}
 
 	static String endingBarName(final EndingBar endingBar) {
@@ -255,10 +257,14 @@ public final class MgzScoreCodec {
 
 	private static void fillInstrument(final StaffInstrument instrument, final MgzInstrument dto) {
 		instrument.setName(dto.name());
+		instrument.setSendPatch(dto.sendPatch() == null || dto.sendPatch());
 		instrument.setPatch(dto.patch());
+		instrument.setSendBankSelect(dto.sendBankSelect() == null || dto.sendBankSelect());
 		instrument.setBankMSB(dto.bankMSB());
 		instrument.setBankLSB(dto.bankLSB());
 		instrument.setTransposition(dto.transposition());
+		instrument.setPitchBendRangeEnabled(dto.pitchBendRangeEnabled());
+		instrument.setPitchBendRange(dto.pitchBendRange());
 		for (final Map.Entry<String, Integer> entry : dto.dynVel().entrySet()) {
 			instrument.setDynVel(Dynamics.valueOf(entry.getKey()), entry.getValue());
 		}
@@ -290,6 +296,7 @@ public final class MgzScoreCodec {
 		properties.setStereoPan(dto.stereoPan());
 		properties.setDevice(dto.device());
 		properties.setChannel(dto.channel());
+		properties.setLayeredLowerVoiceDotPlacement(dto.layeredLowerVoiceDotPlacement());
 	}
 
 	static EndingBar endingBar(final String name) {

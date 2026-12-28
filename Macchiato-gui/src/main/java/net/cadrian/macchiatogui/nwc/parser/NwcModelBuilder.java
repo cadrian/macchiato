@@ -393,6 +393,12 @@ public class NwcModelBuilder {
 				}
 			}
 		}
+		final NwcTextValue layeredLowerVoiceDotPlacement = element.getValue("LayeredLowerVoiceDotPlacement");
+		final NwcTextValue lowerVoiceDotPlacement = layeredLowerVoiceDotPlacement != null ? layeredLowerVoiceDotPlacement
+				: element.getValue("LowerVoiceDotPlacement");
+		if (lowerVoiceDotPlacement != null) {
+			properties.setLayeredLowerVoiceDotPlacement(getBoolean(lowerVoiceDotPlacement));
+		}
 		final NwcTextValue color = element.getValue("Color");
 		if (color != null) {
 			properties.setColor(getSpecial(color));
@@ -415,7 +421,7 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue channel = element.getValue("Channel");
 		if (channel != null) {
-			properties.setStereoPan(getInteger(channel));
+			properties.setChannel(getInteger(channel));
 		}
 	}
 
@@ -427,6 +433,11 @@ public class NwcModelBuilder {
 		final NwcTextValue patch = element.getValue("Patch");
 		if (patch != null) {
 			instrument.setPatch(getInteger(patch));
+			instrument.setSendPatch(true);
+		}
+		final NwcTextValue sendPatch = element.getValue("SendPatch");
+		if (sendPatch != null) {
+			instrument.setSendPatch(getBoolean(sendPatch));
 		}
 		final NwcTextValue bank = element.getValue("Bank");
 		if (bank != null) {
@@ -436,10 +447,20 @@ public class NwcModelBuilder {
 			}
 			instrument.setBankMSB(bankValues.get(0));
 			instrument.setBankLSB(bankValues.get(1));
+			instrument.setSendBankSelect(true);
+		}
+		final NwcTextValue sendBankSelect = element.getValue("SendBankSelect");
+		if (sendBankSelect != null) {
+			instrument.setSendBankSelect(getBoolean(sendBankSelect));
 		}
 		final NwcTextValue transposition = element.getValue("Trans");
 		if (transposition != null) {
 			instrument.setTransposition(getInteger(transposition));
+		}
+		final NwcTextValue pitchBendRange = element.getValue("PitchBendRange");
+		if (pitchBendRange != null) {
+			instrument.setPitchBendRange(getInteger(pitchBendRange));
+			instrument.setPitchBendRangeEnabled(true);
 		}
 		final NwcTextValue dynVel = element.getValue("DynVel");
 		if (dynVel != null) {
@@ -449,7 +470,7 @@ public class NwcModelBuilder {
 			}
 			instrument.setDynVel(Dynamics.PIANISSISSIMO, dynVelValues.get(0));
 			instrument.setDynVel(Dynamics.PIANISSIMO, dynVelValues.get(1));
-			instrument.setDynVel(Dynamics.PIANISSIMO, dynVelValues.get(2));
+			instrument.setDynVel(Dynamics.PIANO, dynVelValues.get(2));
 			instrument.setDynVel(Dynamics.MEZZO_PIANO, dynVelValues.get(3));
 			instrument.setDynVel(Dynamics.MEZZO_FORTE, dynVelValues.get(4));
 			instrument.setDynVel(Dynamics.FORTE, dynVelValues.get(5));

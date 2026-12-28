@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.nwc.mgz.dto;
 
 import java.util.Map;
 
-public record MgzInstrument(String name, int patch, int bankMSB, int bankLSB, int transposition,
+public record MgzInstrument(String name, Boolean sendPatch, int patch, Boolean sendBankSelect, int bankMSB,
+		int bankLSB, int transposition, boolean pitchBendRangeEnabled, int pitchBendRange,
 		Map<String, Integer> dynVel) {
 }

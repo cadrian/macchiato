@@ -195,10 +195,14 @@ public class TestMgzScore {
 
 		final StaffInstrument instrument = staff.getInstrument();
 		instrument.setName("Piano");
+		instrument.setSendPatch(true);
 		instrument.setPatch(1);
+		instrument.setSendBankSelect(true);
 		instrument.setBankMSB(2);
 		instrument.setBankLSB(3);
 		instrument.setTransposition(4);
+		instrument.setPitchBendRangeEnabled(true);
+		instrument.setPitchBendRange(12);
 		instrument.setDynVel(Dynamics.FORTE, 100);
 
 		final Lyrics lyrics = staff.getLyrics();
@@ -225,6 +229,7 @@ public class TestMgzScore {
 		properties.setStereoPan(50);
 		properties.setDevice(1);
 		properties.setChannel(2);
+		properties.setLayeredLowerVoiceDotPlacement(true);
 
 		final Clef clef = new Clef();
 		clef.setVisibility(Visibility.TOP_STAFF);

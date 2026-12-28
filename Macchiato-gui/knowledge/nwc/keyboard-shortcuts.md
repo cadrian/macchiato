@@ -296,8 +296,8 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `F11` (Viewer Mode) | ✅ Implemented |
 | `Ctrl+F` / `F3` | ❌ Not implemented |
 | `Ctrl+L` (Lyrics) | ❌ Not implemented |
-| `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 All currently rendered element types (requires single selection); unimplemented elements have no dialog |
-| `F2` (Staff Properties) | ❌ No property dialogs |
+| `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 All currently rendered element types (requires single selection), or Staff Properties when nothing is selected; unimplemented elements have no dialog |
+| `F2` (Staff Properties) | 🟡 Ctrl+E with no selection opens Staff Properties; F2 not bound |
 | `K` (Insert Key) | ❌ Not implemented |
 | `R` (Rest) | ❌ Not implemented (stub) |
 | `.` (Dot) | ❌ Not implemented (stub) |

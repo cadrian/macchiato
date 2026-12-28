@@ -21,16 +21,41 @@ import java.util.Map;
 public class StaffInstrument {
 
 	private String name;
+	private boolean sendPatch;
 	private int patch;
+	private boolean sendBankSelect;
 	private int bankMSB;
 	private int bankLSB;
 	private int transposition;
+	private boolean pitchBendRangeEnabled;
+	private int pitchBendRange;
 	private final Map<Dynamics, Integer> dynVel = new EnumMap<>(Dynamics.class);
 
 	StaffInstrument() {
 		// package only
 		for (final Dynamics dyn : Dynamics.values()) {
 			dynVel.put(dyn, dyn.defaultVelocity);
+		}
+	}
+
+	public StaffInstrument copy() {
+		final StaffInstrument result = new StaffInstrument();
+		result.copyFrom(this);
+		return result;
+	}
+
+	public void copyFrom(final StaffInstrument source) {
+		name = source.name;
+		sendPatch = source.sendPatch;
+		patch = source.patch;
+		sendBankSelect = source.sendBankSelect;
+		bankMSB = source.bankMSB;
+		bankLSB = source.bankLSB;
+		transposition = source.transposition;
+		pitchBendRangeEnabled = source.pitchBendRangeEnabled;
+		pitchBendRange = source.pitchBendRange;
+		for (final Dynamics dyn : Dynamics.values()) {
+			dynVel.put(dyn, source.getDynVel(dyn));
 		}
 	}
 
@@ -42,12 +67,28 @@ public class StaffInstrument {
 		this.name = name;
 	}
 
+	public boolean isSendPatch() {
+		return sendPatch;
+	}
+
+	public void setSendPatch(final boolean sendPatch) {
+		this.sendPatch = sendPatch;
+	}
+
 	public int getPatch() {
 		return patch;
 	}
 
 	public void setPatch(final int patch) {
 		this.patch = patch;
+	}
+
+	public boolean isSendBankSelect() {
+		return sendBankSelect;
+	}
+
+	public void setSendBankSelect(final boolean sendBankSelect) {
+		this.sendBankSelect = sendBankSelect;
 	}
 
 	public int getBankMSB() {
@@ -72,6 +113,22 @@ public class StaffInstrument {
 
 	public void setTransposition(final int transposition) {
 		this.transposition = transposition;
+	}
+
+	public boolean isPitchBendRangeEnabled() {
+		return pitchBendRangeEnabled;
+	}
+
+	public void setPitchBendRangeEnabled(final boolean pitchBendRangeEnabled) {
+		this.pitchBendRangeEnabled = pitchBendRangeEnabled;
+	}
+
+	public int getPitchBendRange() {
+		return pitchBendRange;
+	}
+
+	public void setPitchBendRange(final int pitchBendRange) {
+		this.pitchBendRange = pitchBendRange;
 	}
 
 	public int getDynVel(final Dynamics dyn) {

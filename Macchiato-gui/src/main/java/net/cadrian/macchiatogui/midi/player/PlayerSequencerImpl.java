@@ -122,14 +122,20 @@ class PlayerSequencerImpl implements Player {
 		final int channel = staffProperties.getChannel();
 		final StaffInstrument staffInstrument = staff.getInstrument();
 		try {
-			// 1. Control Change #0 : Bank Select MSB
-			messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 0, staffInstrument.getBankMSB());
+			if (staffInstrument.isSendBankSelect()) {
+				// 1. Control Change #0 : Bank Select MSB
+				messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 0,
+						staffInstrument.getBankMSB());
 
-			// 2. Control Change #32 : Bank Select LSB
-			messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 32, staffInstrument.getBankLSB());
+				// 2. Control Change #32 : Bank Select LSB
+				messages.addShortMessage(device, 0, ShortMessage.CONTROL_CHANGE, channel, 32,
+						staffInstrument.getBankLSB());
+			}
 
-			// 3. Program Change (must be last!)
-			messages.addShortMessage(device, 0, ShortMessage.PROGRAM_CHANGE, channel, staffInstrument.getPatch(), 0);
+			if (staffInstrument.isSendPatch()) {
+				// 3. Program Change (must be last!)
+				messages.addShortMessage(device, 0, ShortMessage.PROGRAM_CHANGE, channel, staffInstrument.getPatch(), 0);
+			}
 		} catch (final InvalidMidiDataException e) {
 			throw new PlayerException("Could not change patch", e);
 

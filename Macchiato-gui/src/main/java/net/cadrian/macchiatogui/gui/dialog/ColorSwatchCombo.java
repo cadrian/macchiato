@@ -51,13 +51,21 @@ class ColorSwatchCombo extends JComboBox<LabeledValue<String>> {
 	}
 
 	void selectColor(final String colorValue) {
+		final String normalized = normalizeColor(colorValue);
 		for (int i = 0; i < getItemCount(); i++) {
-			if (Objects.equals(getItemAt(i).value(), colorValue)) {
+			if (Objects.equals(getItemAt(i).value(), normalized)) {
 				setSelectedIndex(i);
 				return;
 			}
 		}
 		setSelectedIndex(0);
+	}
+
+	private static String normalizeColor(final String colorValue) {
+		if (colorValue == null || colorValue.isEmpty() || "Default".equals(colorValue)) {
+			return null;
+		}
+		return colorValue.startsWith("Highlight ") ? colorValue.substring("Highlight ".length()) : colorValue;
 	}
 
 	@SuppressWarnings("unchecked")

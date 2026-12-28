@@ -29,9 +29,36 @@ public class StaffProperties {
 	private int stereoPan;
 	private int device;
 	private int channel;
+	private boolean layeredLowerVoiceDotPlacement;
 
 	StaffProperties() {
 		// package only
+	}
+
+	public StaffProperties copy() {
+		final StaffProperties result = new StaffProperties();
+		result.copyFrom(this);
+		return result;
+	}
+
+	public void copyFrom(final StaffProperties source) {
+		endingBar = source.endingBar;
+		visible = source.visible;
+		boundaryTop = source.boundaryTop;
+		boundaryBottom = source.boundaryBottom;
+		lines = source.lines;
+		final WithNextStaff sourceWithNext = source.withNextStaff;
+		withNextStaff.setBracket(sourceWithNext.isBracket());
+		withNextStaff.setBrace(sourceWithNext.isBrace());
+		withNextStaff.setConnectBars(sourceWithNext.isConnectBars());
+		withNextStaff.setLayer(sourceWithNext.isLayer());
+		color = source.color;
+		muted = source.muted;
+		volume = source.volume;
+		stereoPan = source.stereoPan;
+		device = source.device;
+		channel = source.channel;
+		layeredLowerVoiceDotPlacement = source.layeredLowerVoiceDotPlacement;
 	}
 
 	public EndingBar getEndingBar() {
@@ -124,6 +151,14 @@ public class StaffProperties {
 
 	public void setChannel(final int channel) {
 		this.channel = channel;
+	}
+
+	public boolean isLayeredLowerVoiceDotPlacement() {
+		return layeredLowerVoiceDotPlacement;
+	}
+
+	public void setLayeredLowerVoiceDotPlacement(final boolean layeredLowerVoiceDotPlacement) {
+		this.layeredLowerVoiceDotPlacement = layeredLowerVoiceDotPlacement;
 	}
 
 }
