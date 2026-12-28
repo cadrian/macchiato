@@ -1,118 +1,403 @@
 ---
 type: Context
-title: "NoteWorthy Composer (NWC) vs. Macchiato Element Compatibility Gap Analysis"
-description: "This document details the feature gaps between NoteWorthy Composer (NWC) .nwctxt specification and the current parsing and rendering capabilities of Macchiato-gui, focusing purely on read-only rendering compatibility."
+title: "NWC vs Macchiato-gui — Honest Feature Gap Analysis"
+description: "Honest comparison between NoteWorthy Composer 2.75a's feature set and Macchiato-gui's current capabilities, including element compatibility and implementation gaps."
 ---
 
 
-This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctxt` specification and the current parsing and rendering capabilities of **Macchiato-gui**, focusing purely on **read-only rendering compatibility**.
+This is an unflinching comparison between NoteWorthy Composer 2.75a's full feature set and Macchiato-gui's current capabilities. The goal is not shame but clarity: to know exactly what exists, what's stubbed, what's partially done, and what's entirely absent.
+
+**NWC reference version**: 2.75a (current as of 2026)
 
 ---
 
-# 1. Summary of Object Gaps
+# Legend
+
+| Symbol | Meaning |
+|---|---|
+| ✅ | **Implemented** — works in current code |
+| 🟡 | **Partial** — parsed or partially working, gaps remain |
+| ❌ | **Missing** — not implemented at all |
+| 📋 | **Planned / Roadmap** — noted in backlog or agent discussions |
+| 🚫 | **Out of scope** — intentionally not pursuing (or incompatible with FOSS goals) |
+
+> **Criterion updated 2026-11-23**: a feature keeps ✅ only when both its
+> rendering/parsing **and** its editing path work. Render-only features are now
+> 🟡 even when the notation itself renders correctly, with the missing edit
+> action named in the notes.
+
+---
+
+# NWCTXT Object Support Matrix
 
 | NWCTXT Object Tag | Parser Status (`NwcModelBuilder`) | Model Representation | GUI Builder (`NoteEditorBuider`) | Drawing/Layout Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `|Note|` | **Supported** | `Note` | **Supported** | Renders noteheads, accidentals, stems, flags, dots, beams, tuplets, articulations, and grace notes. Direct `Enter` entry; dots/articulation/grace toolbar+shortcuts; stem direction; Properties dialog. |
-| `|Rest|` | **Supported** | `Rest` | **Supported** | Renders rest glyphs, including dotted/double-dotted rests. Insert and Properties editing are supported. |
-| `|Bar|` | **Supported** | `Bar` | **Supported** | Renders standard, double, section close, repeat, and ending bar styles. `Tab` inserts a standard bar, decorated bar dialog inserts others, Properties edits, and `Ctrl+Shift+Up/Down` cycles bar styles. |
-| `|Ending|` | **Supported** | `Ending` | **Supported** | Renders bracket + number over the first measure; `D` (D.S./D.C.) label muted in editor / hidden in viewer. `S` inserts and Properties edits endings. |
-| `|RestMultiBar|` | **Supported** | `MultiRestBar` | **Supported** | Renders multi-measure rests. |
-| `|Clef|` | **Supported** | `Clef` | **Supported** | Renders Treble, Bass, Alto, Tenor clefs, including octave shifts; insert/edit via `ClefDialog`. |
-| `|Key|` | **Supported** | `KeySignature` | **Supported** | Renders key signatures with sharps and flats; insert/edit via `KeySignatureDialog`. |
-| `|TimeSig|` | **Supported** | `TimeSignature` | **Supported** | Renders standard and common/cut-time signatures; insert/edit via `TimeSignatureDialog`. |
-| `|Chord|` | **Supported** | `Chord` | **Supported** | Renders all noteheads (primary and secondary) with proper voicing offsets and accidental collision avoidance via `ChordLayout`. |
-| `|Lyrics|`, `|Lyric1..8|` | **Supported** | `Lyrics` | **Supported** | Renders up to 8 lyric lines with Top/Bottom placement, offset, Standard/Start alignment, hyphen spacing, staff-height reservation, and `Ctrl+L` editor; attachment honors rest/grace/tie/slur and Never/Always rules. |
-| `|Boundary|` | **Missing (Stub)** | None | **Missing** | Ignored. Visual page/system formatting boundaries are not displayed. |
-| `|Dynamic|` | **Supported** | `Dynamic` | **Supported** | Renders static dynamics (ppp–fff) as SMuFL glyphs; custom velocity/channel-volume overrides; insert/edit via `DynamicDialog`. |
-| `|DynamicVariance|` | **Supported** | `DynamicVariance` | **Supported** | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics; insert/edit (`Y`/`DynamicVarianceDialog`). |
-| `|Tempo|` | **Supported** | `Tempo` | **Supported** | Renders tempo markings (note glyph + BPM / text) using Page Setup fonts; insert/edit via `TempoDialog`; MIDI playback. |
-| `|TempoVariance|` | **Supported** | `TempoVariance` | **Supported** | Renders text/glyph tempo variances (Accelerando, Rallentando, Fermata, Caesura, etc.) and drives linear tempo ramps between surrounding Tempo marks; pause delay metadata stored. |
-| `|Text|` | **Supported** | `Text` | **Supported** | Renders free text expressions with Page Setup fonts, scale, justify, placement, visibility/color, and preserve-width/anchor modes; insert (`X`) and Properties edit. |
-| `|SustainPedal|` | **Supported** | `SustainPedal` | **Supported** | Renders pedal down/up glyphs; MIDI CC64; insert/edit (`U`/`SustainPedalDialog`). |
-| `|PerformanceStyle|` | **Missing (Stub)** | None | **Missing** | Ignored. Performance/style annotations are not displayed. |
-| `|Marker|` | **Missing (Stub)** | None | **Missing** | Ignored. Placement marks affecting adjacent notation (articulation/slur/triplet) are not displayed. |
-| `|MPC|` | **Missing (Stub)** | None | **Missing** | Ignored. Multi-point controllers (e.g. tempo/velocity sweeps) are not displayed. |
-| `|Instrument|` | **Supported** | `InstrumentChange` | **Supported** | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
-| `|RestChord|` | **Missing (Stub)** | None | **Missing** | Ignored. Chords composed of rests are ignored. |
-| `|User|` | **Missing (Stub)** | None | **Missing** | Ignored. Custom user objects are ignored. |
+| `|Note|` | ✅ | `Note` | ✅ | Renders noteheads, accidentals, stems, flags, dots, beams, tuplets, articulations, and grace notes. Direct `Enter` entry; dots/articulation/grace toolbar+shortcuts; stem direction; Properties dialog. |
+| `|Rest|` | ✅ | `Rest` | ✅ | Renders rest glyphs, including dotted/double-dotted rests. Insert and Properties editing are supported. |
+| `|Bar|` | ✅ | `Bar` | ✅ | Renders standard, double, section close, repeat, and ending bar styles. `Tab` inserts a standard bar, decorated bar dialog inserts others, Properties edits, and `Ctrl+Shift+Up/Down` cycles bar styles. |
+| `|Ending|` | ✅ | `Ending` | ✅ | Renders bracket + number over the first measure; `D` (D.S./D.C.) label muted in editor / hidden in viewer. `S` inserts and Properties edits endings. |
+| `|RestMultiBar|` | ✅ | `MultiRestBar` | ✅ | Renders multi-measure rests. |
+| `|Clef|` | ✅ | `Clef` | ✅ | Renders Treble, Bass, Alto, Tenor clefs, including octave shifts; insert/edit via `ClefDialog`. |
+| `|Key|` | ✅ | `KeySignature` | ✅ | Renders key signatures with sharps and flats; insert/edit via `KeySignatureDialog`. |
+| `|TimeSig|` | ✅ | `TimeSignature` | ✅ | Renders standard and common/cut-time signatures; insert/edit via `TimeSignatureDialog`. |
+| `|Chord|` | ✅ | `Chord` | ✅ | Renders all noteheads (primary and secondary) with proper voicing offsets and accidental collision avoidance via `ChordLayout`. |
+| `|Lyrics|`, `|Lyric1..8|` | ✅ | `Lyrics` | ✅ | Renders up to 8 lyric lines with Top/Bottom placement, offset, Standard/Start alignment, hyphen spacing, staff-height reservation, and `Ctrl+L` editor; attachment honors rest/grace/tie/slur and Never/Always rules. |
+| `|Boundary|` | ❌ | None | ❌ | Ignored. Visual page/system formatting boundaries are not displayed. |
+| `|Dynamic|` | ✅ | `Dynamic` | ✅ | Renders static dynamics (ppp–fff) as SMuFL glyphs; custom velocity/channel-volume overrides; insert/edit via `DynamicDialog`. |
+| `|DynamicVariance|` | ✅ | `DynamicVariance` | ✅ | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics; insert/edit (`Y`/`DynamicVarianceDialog`). |
+| `|Tempo|` | ✅ | `Tempo` | ✅ | Renders tempo markings (note glyph + BPM / text) using Page Setup fonts; insert/edit via `TempoDialog`; MIDI playback. |
+| `|TempoVariance|` | ✅ | `TempoVariance` | ✅ | Renders text/glyph tempo variances (Accelerando, Rallentando, Fermata, Caesura, etc.) and drives linear tempo ramps between surrounding Tempo marks; pause delay metadata stored. |
+| `|Text|` | ✅ | `Text` | ✅ | Renders free text expressions with Page Setup fonts, scale, justify, placement, visibility/color, and preserve-width/anchor modes; insert (`X`) and Properties edit. |
+| `|SustainPedal|` | ✅ | `SustainPedal` | ✅ | Renders pedal down/up glyphs; MIDI CC64; insert/edit (`U`/`SustainPedalDialog`). |
+| `|PerformanceStyle|` | ❌ | None | ❌ | Ignored. Performance/style annotations are not displayed. |
+| `|Marker|` | ❌ | None | ❌ | Ignored. Placement marks affecting adjacent notation (articulation/slur/triplet) are not displayed. |
+| `|MPC|` | ❌ | None | ❌ | Ignored. Multi-point controllers (e.g. tempo/velocity sweeps) are not displayed. |
+| `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
+| `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
+| `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
 
 ---
 
-# 2. Detailed Gap Descriptions
+# 1. Notation Elements
 
-## A. Partial/Incomplete Notation Support
+## Notes & Rests
 
-### 1. Chord Rendition (`|Chord|`)
-*   **Status**: **RESOLVED** (2026-08-17)
-*   **Fix**: `NoteEditorBuider.java` now iterates over both primary positions (`getPositionCount()`) and secondary positions (`getPosition2Count()`), creating `NoteHeadItem` instances for all chord noteheads. The existing `ChordLayout` class handles horizontal voicing offsets (alternating notehead placement for seconds) and accidental collision avoidance automatically.
-*   **Model Support**: `Chord.java` added `getPosition2Count()` to expose the count of secondary pitches.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Basic notes (whole to 64th) | ✅ | ✅ | All durations render; `Enter` directly inserts a note from toolbar/cursor context |
+| Dotted notes (single, double) | ✅ | ✅ | Parsed/rendered; `.` cycles, toolbar buttons and selection edits toggle dots (double-dot rendering fixed 2026-12-28) |
+| Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
+| Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
+| Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
+| Split-stem chords | ✅ | ❌ | Not implemented |
+| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |
+| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
+| Beam groups | ✅ | 🟡 | Rendering complete; beam edit (`Ctrl+B`) still a stub. |
+| Tuplets | ✅ | 🟡 | Parsed and rendered; extreme cases may need tuning |
+| Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
+| RestChords | ✅ | ❌ | Stubbed in parser |
+| Muted notes | ✅ | 🟡 | Parsed; indicator in bar number panel done; playback muting unclear |
+| Hidden notes/items | ✅ | 🟡 | Parsed; editor display in inactive color — not done |
 
-### 2. Note Articulations
-*   **Status**: **RESOLVED** (2026-09-03; updated 2026-12-28)
-*   Staccato, Staccatissimo, Tenuto, Accent, and Marcato are parsed, rendered via `ArticulationItem` (SMuFL glyphs, Gould stacking order, stem-side placement rule), and played with the corresponding duration/velocity treatment. Grace notes use zero written time, small notehead rendering, and grace-specific MIDI duration; editing/toggle is supported via the Grace toolbar button and `=`.
-*   Editing UI currently exposes Staccato (`,`), Tenuto (`_`), Accent (`!`), and Grace (`=`); Staccatissimo and Marcato are parsed/rendered/played but do not yet have dedicated toolbar/edit actions.
+## Accidentals
 
-### 3. Slurs and Ties
-*   **Status**: **RESOLVED** (2026-09-02)
-*   Slurs and ties are parsed (`Opts:Slur`/`Opts:Tie` plus per-pitch `^` markers), linked in `NoteEditorBuider`, and drawn as tapered Bézier arcs in `SlurTieArc`; MIDI playback honors slur full-value and tie merging. Editing supports selection toggles, armed next-entry states, and chord-member ties (2026-11-23). Known limitation: no collision avoidance, arcs skipped under clip culling.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Sharp, flat, natural | ✅ | ✅ | |
+| Double sharps / double flats | ✅ | ❌ | Not parsed / not rendered |
+| Courtesy accidentals | ✅ | ❌ | NWC v2.75a feature; not implemented |
+| Hidden accidentals for tied notes | ✅ | ❌ | |
+| Key-change cancel naturals | ✅ | ✅ | Fixed 2026-08-29; natural only if previous had accidental and current doesn't |
+| Accidental collision avoidance | ✅ | ✅ | `ChordLayout` handles this |
 
-### 4. Additional Note/Chord Options
-*   **Current Parsing**: `ArticulationsOnStem` (bare `Opts` flag) and `Lyric=Never` (keyed `Opts` value) are parsed into `SoundingElement` and round-tripped through `.mgz` (2026-11-22).
-*   **The Gap**: Both flags are stored and editable in Note properties, but `ArticulationsOnStem` is not yet applied by rendering and `Lyric=Never` has no lyric renderer to suppress.
+## Articulations & Expressions
 
-### 5. Note Attributes, Stems and Entry
-*   **Dots**: Single/double augmentation dots parse, render, save, play, and edit via the Dotted/Double-dotted toolbar buttons and `.`/`:` shortcuts. Double-dotted rendering uses one repeated dot glyph (2026-12-28).
-*   **Grace and articulations**: Grace notes and the Staccato/Tenuto/Accent toolbar buttons and shortcuts are implemented, including armed next-entry state and selection toggles (2026-12-28).
-*   **Stems and movement**: `Shift+Up/Down` toggles selected notes/chords or the global insert stem/beam direction; `Ctrl+Shift+Up/Down` moves selected elements by priority notes > other elements > rests > barlines (barlines cycle `BarStyle`); `Ctrl+Up/Down` moves the cursor by an octave (2026-12-28).
-*   **Direct note entry**: `Enter` directly inserts a note through `EnterNoteAction` / `ScoreEditor.enterNote()`; `NoteDialog` is used for Properties editing, not for Enter (2026-12-28). `Ctrl+Enter` still adds chord members.
-
-### 6. Properties and Insert Dialogs
-*   All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable. With no selection, the same action opens `Staff Properties` (General, Visual, Midi, Instrument tabs) (2026-12-28).
-*   Staff Properties and the standalone Instrument Change dialog use the shared `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI by default). `Change List…` opens a file browser in the configured Instrument Tree folder; selections apply Name, Patch, Bank, Transposition and dynamic velocities as editable snapshots (2026-12-28).
-*   Insert actions exist for Rest (`Space`), Bar (`Tab`; decorated dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
-
-## B. Completely Missing/Stubbed Features
-
-### 1. Lyrics System
-*   **Status**: **RESOLVED** (2026-12-28)
-*   Lyrics settings and lines parse, tokenize (hyphens, whitespace, `_` skips), attach to eligible notes/chords with Never/Always overrides, render above/below with offset and alignment, reserve staff height/width, save in `.mgz`, and edit through `Ctrl+L` / `LyricsDialog` with undo. MIDI/karaoke lyric import/export and title-page Lyricist layout remain out of scope.
-
-### 2. Dynamics & Tempo Markings
-*   **Supported**: `|Dynamic|` (static dynamics ppp–fff) and `|Tempo|` (note glyph + BPM/text) are parsed, built, and drawn.
-*   **Implemented**: `|DynamicVariance|` parses, renders, saves in `.mgz`, and drives MIDI velocity/channel-volume ramps. Graphic note hairpins (`Opts:Crescendo`/`Diminuendo`) are also rendered and played.
-*   **Implemented**: `|TempoVariance|` is parsed (`Style`, `Pause`, `Justify`, `Placement`, visibility/position), rendered, saved in `.mgz`, editable via `TempoVarianceDialog`, and non-pause styles feed linear `TEMPO` automation curves. Pause delay metadata is stored; actual pause playback delay remains a follow-up.
-
-### 3. Text Blocks
-*   **Implemented**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties.
-*   **The Gap**: Lyrics blocks remain unrendered; free text is supported for already rendered staff annotations.
-
-### 4. Special Endings (`|Ending|`)
-*   **Status**: **PARTIAL** (2026-11-22)
-*   Parsed into the `Ending` model and round-tripped through `.mgz`. Rendered by `EndingElement` as a first-measure bracket anchored to the top of the reserved staff strip, with the number label drawn under the bracket. Left vertical hook always drawn; right vertical hook only when `ClosedBracket:Y` (closed ending). Loaded from nwctxt (`nwcCompat=true`) uses the NWC label convention (`1.2.3.4.`); otherwise modern engraving (single, en-dash range, or comma list). `D` for the default D.S./D.C. ending is muted/hidden. Optional non-NWC `text` override is round-tripped in `.mgz` only.
-*   **The Gap**: Insert/edit works (`S` inserts; `Alt+Enter` / `Ctrl+E` edits a single selected ending) via `SpecialEndingDialog`, including endings selection, closed ending, NWC compatibility flag, bracket height, vertical offset, the optional `text` label, and a Visibility tab. All currently rendered element types now have Property dialogs (Placement/Visibility tabs where applicable); unimplemented element types and multi-element selections are not handled by Properties yet. Playback iteration filtering still not implemented.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Staccato, accent, tenuto | ✅ | ✅ | Parsed, rendered, played; toolbar buttons and shortcuts `,` `_` `!` toggle selection/entry state (2026-12-28) |
+| Staccatissimo | ✅ | 🟡 | Parsed, rendered, and played; no dedicated toolbar/edit action yet |
+| Marcato | ✅ | 🟡 | Parsed, rendered, and played (velocity 3/2); no dedicated toolbar/edit action yet |
+| Fermata | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
+| Breath mark | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
+| Caesura | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
+| Dynamic variance (cresc., decresc., dim., rfz, sfz) | ✅ | ✅ | Parsed/rendered/editable via `DynamicVarianceDialog` (`Y`); MIDI velocity/volume ramps for cresc./decresc./dim.; rfz/sfz not ramped |
+| Graphic hairpins (Crescendo / Diminuendo) | ✅ | ✅ | Parsed from note `Opts`, rendered as wedges, toolbar/global state + `<`/`>` shortcuts, MIDI ramps |
+| Dynamics (p, f, mf, etc.) | ✅ | ✅ | Rendered/played; custom note velocity and channel-volume overrides via dialog |
+| Tempo marks | ✅ | ✅ | Parsed, rendered, saved; insert/edit via `TempoDialog`; playback tempo changes |
+| Tempo variance (rit., accel., fermata, caesura) | ✅ | 🟡 | Parsed/rendered/editable; linear tempo ramps between surrounding tempos; pause playback delay pending (2026-12-28) |
+| Custom text expressions | ✅ | ✅ | Parsed/rendered with Page Setup fonts, scale/justify/placement/preserve width; insert `X` + Properties edit (2026-12-28) |
+| Text "Preserve Width" | ✅ | ✅ | `Wide` model + Placement tab/anchor mode implemented (2026-12-28) |
+| Expression anchor symbols | ✅ | ❌ | Not implemented |
+| Sustain pedal (down/up) | ✅ | ✅ | Parse/render (SMuFL pedal glyphs) + playback CC64 (2026-07-06) + insert/edit via `U` dialog (2026-12-28) |
+| Lyricist field | ✅ | 🟡 | Parsed/saved in score info; title-page rendering not implemented |
+| Predefined instrument trees (.nwcitree) | ✅ | ✅ | Bundled General MIDI default or globally selected user `.nwcitree`; `Change List…` file browser in configured folder; recursive-descent parser; shared Instrument panel applies templates to editable fields (2026-12-28) |
 
 ---
 
-# 3. Score Layout & Formatting Gaps
+# 2. Staff & System Features
 
-*   **Infinitely Horizontal Staves**: Currently, each staff editor renders its entire contents in a single, continuous horizontal row. Real NWC utilizes page margins and system/formatting breaks (`Boundary` elements) to break staves into multiple lines (systems) per page, similar to a physical sheet of paper.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Staff name | ✅ | ✅ | Rendered and editable via Staff Properties (Ctrl+E/Alt+Enter with no selection) |
+| Staff abbreviated label | ✅ | ✅ | Rendered and editable via Staff Properties |
+| Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
+| Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
+| Force system break | ✅ | ❌ | No page/system concept |
+| Staff line color | ✅ | ❌ | |
+| Custom staff size / print size | ✅ | ✅ | Page Setup Fonts tab `StaffSize` drives notation base size |
+| Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Grand Staff brace | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Connected bars across staves | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
+| Layer with Next Staff | ✅ | ✅ | Rendered; editable via Staff Properties System Connections (layering tool separate) |
+| System separator mark | ✅ | ❌ | |
+| Treble, Bass, Alto, Tenor clefs | ✅ | ✅ | Rendered including octave shifts; insert (`C`) and edit via `ClefDialog` |
+| Percussion clef | ✅ | ❌ | |
+| Common time / alla breve | ✅ | ✅ | Rendered; insert (`G`) and edit via `TimeSignatureDialog` |
+| Transpose function | ✅ | ❌ | |
+| Audit accidentals / enharmonic spelling | ✅ | ❌ | |
 
+---
 
-# 4. Playback, MIDI Options and Ports
+# 3. Bar Lines & Repeats
 
-*   **Start-point configuration**: `PlayFrom` supports `from beginning`, `from insertion point`, `from current measure`, and `from 1/2/3 measures back`; `ScoreEditor.getPlaybackStartTick` resolves the focused cursor/measure ticks and `PlaybackStartResolver` clamps at the staff start.
-*   **Start countdown**: `PlayPauseButton` delays initial playback by the configured seconds; pause/stop cancels it; resume continues from the saved tick without a new countdown.
-*   **Play notes on entry**: Keyboard-entered notes/chords are previewed via `MidiNotePreview` using the focused staff's configured device/channel, active clef/key, and current dynamic velocity. Disabled when port usage is `While Playing` or the option is unchecked in the Midi options.
-*   **Port usage policy**: `MidiPortManager` owns configured ports according to `Always`, `While Active`, or `While Playing`; focus loss stops playback and releases ports under `While Active`; pause/stop/finish releases ports under `While Playing` and resume reopens at the saved tick.
-*   **Start-state restoration**: `PlaybackStartSetup` restores bank select/program change, latest control changes, current tempo, and notes already sounding at a non-zero start tick; `PlayerSequencerMessageVisitor` filters earlier events.
-*   **MIDI dynamics/automation**: Dynamic velocity/volume overrides and `DynamicVariance`/graphic hairpin ramps feed the existing `AutomationTimeline`/`DynamicAutomationPlanner` playback path. `Rinforzando`/`Sforzando` render and parse but do not create MIDI ramps; `TempoVariance`, MPC, MIDI import/export, recording/echo, and a note-chase disable option remain unimplemented.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Standard, double, section close bars | ✅ | ✅ | Rendered; `Tab` inserts standard bar, decorated bar dialog inserts styled bars, Properties edits; Ctrl+Shift cycles BarStyle |
+| Ending bar styles | ✅ | 🟡 | Rendering done; no edit UI |
+| Transparent bar line | ✅ | ❌ | |
+| Repeat signs (start, end) | ✅ | 🟡 | Bar styles parsed; **playback repeat logic**: not implemented |
+| Special endings (1st/2nd time) | ✅ | 🟡 | Rendered + insert/edit (`S` / `Alt+Enter` / `Ctrl+E`); playback iteration logic deferred |
+| Force system break on bar | ✅ | ❌ | No page concept |
+| Bar number panel | ✅ | ✅ | Measure numbers rendered in header; muted note indicator done |
+| Exclude bar from measure counter | ✅ | ❌ | |
 
+---
 
-# 5. Page Setup, Bundled Fonts and Text
+# 4. Lyrics
 
-*   **Page Setup**: `File > Page Setup…` (`PageSetupAction`) edits a working copy with Contents, Fonts, Options, and Margins tabs; OK commits via undoable `EditPageSetup`, Cancel/Escape discards. No printing or Preview tab.
-*   **Model/persistence**: `PageSetup` gained `allowLayering`, `notationTypeface`, `marginUnits`; all 12 font styles are populated with bundled defaults; nwctxt parses `AllowLayering`; `.mgz` round-trips all fields including `Text`.
-*   **Bundled fonts**: Linux Libertine O (Regular/Italic/Bold/Bold Italic) and EB Garamond (Regular/Italic/Bold), OFL, deployed under `src/main/resources/fonts/text/`. `ScoreFonts` resolves bundled faces first, falls back to system families, then Linux Libertine O / serif.
-*   **Element typography**: existing text-bearing elements use resolved Page Setup styles (StaffItalic for dynamic text, StaffBold for tempo/ending/header text); `StaffSize` drives notation base size; `TextElement` uses its configured style, scale, justify, placement, visibility, color and preserve-width/anchor behavior.
-*   **Contents behavior**: hidden staff properties are persisted and excluded from painting/labels; `AllowLayering` gates staff layering. Print-only fields are persisted for future printing.
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Lyric text (up to 8 lines) | ✅ | ✅ | Parsed, attached with NWC rules, rendered above/below, saved, and editable via `Ctrl+L` / Lyrics dialog (2026-12-28) |
+| Syllable spacing | ✅ | ✅ | Lyric widths reserve horizontal spacing; hyphen spacing supported (2026-12-28) |
+| Syllable alignment | ✅ | ✅ | Standard Rules and Start of Accidental/Note (2026-12-28) |
+| Underscore-to-space translation | ✅ | 🟡 | Standalone `_` skips a note; optional shown-as-space toggle not implemented |
+| Vertical sizing for lyrics | ✅ | ✅ | Staff height/origin reserves room for lyric lines (2026-12-28) |
+| Note-to-syllable attachment control | ✅ | ✅ | Default rules plus Note/Rest `Default`/`Always`/`Never` (2026-12-28) |
+
+---
+
+# 5. MIDI & Playback
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Playback via sound card | ✅ | ✅ | javax.sound.midi |
+| Playback via external MIDI | ✅ | ✅ | |
+| Note chase / highlight during play | ✅ | ✅ | Dirty-rect optimization done 2026-08-31 |
+| MIDI keyboard input (recording) | ✅ | ❌ | |
+| MIDI echo | ✅ | ❌ | |
+| Import Standard MIDI | ✅ | ❌ | |
+| Export Standard MIDI | ✅ | ❌ | |
+| Karaoke (*.kar) import | ✅ | ❌ | |
+| MPC (Multi-point Controller) | ✅ | ❌ | Stubbed in parser |
+| Pitch Bend Range | ✅ | ❌ | |
+| Mute individual notes | ✅ | 🟡 | Parsed; playback muting unclear |
+| Mute staves | ✅ | 🟡 | UI toggle exists; playback wiring unclear |
+| Tempo variance playback | ✅ | 🟡 | Linear tempo ramps implemented between surrounding Tempo marks; pause-mark delay pending |
+| Note chase disable option | ✅ | ❌ | Always chases |
+| Start point configuration | ✅ | ✅ | Midi options Play combo: beginning / insertion point / current measure / 1-3 measures back (2026-12-28) |
+| Start countdown | ✅ | ✅ | Midi options Start Countdown seconds (0 = off), 2026-12-28 |
+| Play notes on entry | ✅ | ✅ | Keyboard note/chord preview, disabled under While Playing port usage, 2026-12-28 |
+| MIDI port usage policy | ✅ | ✅ | While Active / While Playing / Always via MidiPortManager, 2026-12-28 |
+| Mid-staff instrument change | ✅ | ✅ | Parsed, rendered, saved, editable; bank/program events at change timestamp; 2026-12-28 |
+
+---
+
+# 6. User Tools, Scripting & Plugins
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Lua user tool scripting | ✅ | 🚫 | No plans; Macchiato has its own DSL (`Macchiato/` module) |
+| Built-in tools (Retrograde, etc.) | ✅ | 🚫 | |
+| Object Plugin API | ✅ | 🚫 | |
+| Marker object | ✅ | ❌ | Stubbed in parser |
+| PCRE Find/Filter | ✅ | ❌ | |
+| Clipboard text (nwctxt) | ✅ | 🟡 | Parser reads nwctxt; clipboard integration not implemented |
+
+---
+
+# 7. Editor & UI
+
+## Navigation & Editing
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Arrow key navigation | ✅ | ✅ | |
+| Page Up/Down staff nav | ✅ | ✅ | Via action system |
+| Home/End | ✅ | ✅ | |
+| Element selection (Shift+←/→, Ctrl+Shift+←/→, Shift+Home/End) | ✅ | ✅ | Done 2026-11-21; anchor→cursor index range, excludes synthetic start bar |
+| Persistent selection across staff change | ✅ | ✅ | Done 2026-11-21; position-based preservation on Page Up/Down |
+| Ctrl+Shift+↑/↓ move pitch | ✅ | ✅ | Moves selected elements by priority notes > other elements > rests > barlines; bars cycle BarStyle (2026-12-28) |
+| Ctrl+Enter chord member | ✅ | ✅ | |
+| Ctrl+Backspace remove chord | ✅ | ✅ | |
+| Alt+Enter edit properties | ✅ | 🟡 | Dialogs for all currently rendered element types, with Placement/Visibility tabs where applicable; unimplemented NWC elements have none; Ctrl+E with no selection edits staff properties |
+| Right-click notehead context | ✅ | ❌ | |
+| Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
+| Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
+| Select whole staff | ✅ | 🟡 | Possible via Shift+Home/Shift+End; no single select-all or mouse-drag |
+
+## Display
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
+| Print Preview | ✅ | ❌ | |
+| Print whole score / selected staves | ✅ | ❌ | |
+| Page setup (margins, fonts, etc.) | ✅ | 🟡 | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing and Preview out of scope (2026-12-28) |
+| Staff labels in editor | ✅ | ✅ | |
+| Color highlighting | ✅ | 🟡 | Playback highlight colors exist; no general color support |
+| Active staff boundary lines | ✅ | 🟡 | Cursor exists; active staff indication basic |
+| Cross hair / insertion point | ✅ | 🟡 | Edit cursor done (2026-10/11); no crosshair on mouse |
+| Viewer Mode | ✅ | 🟡 | Toggle exists; full in-place editing not complete |
+| Bar Number Panel | ✅ | ✅ | Top header with measure numbers, sticky |
+| Position indicator with leger lines | ✅ | ❌ | |
+| Multiple document tabs | ✅ | ✅ | Swing JTabbedPane |
+| File changed indicator | ✅ | ❌ | |
+
+## Toolbars
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Customizable toolbars | ✅ | ❌ | Fixed toolbar layout |
+| Notes toolbar (accidentals + durations) | ✅ | 🟡 | Accidentals, durations, dots, note attributes, stem direction implemented; item color/notehead selectors remain |
+| Fast insert toolbar | ✅ | ❌ | |
+| On-screen piano | ✅ | ❌ | |
+
+---
+
+# 8. File Management
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Open *.nwc | ✅ | ❌ | Only *.nwctxt |
+| Open *.nwctxt | ✅ | ✅ | |
+| Open native (*.mgz) | ✅ | ✅ | Native Macchiato score format with properties/settings |
+| Save *.nwc | ✅ | ❌ | |
+| Save *.nwctxt | ✅ | ❌ | |
+| Save native (*.mgz) | ✅ | ✅ | Native Macchiato score format with properties/settings |
+| Export *.mid | ✅ | ❌ | |
+| Import *.mid | ✅ | ❌ | |
+| Clipboard nwctxt | ✅ | ❌ | |
+| Automatic save/recovery | ✅ | ❌ | |
+| BAK files | ✅ | ❌ | |
+| Read-only open | ✅ | ❌ | |
+| File history | ✅ | ✅ | History dialog with open/clear; persisted MRU paths (2026-12-28) | |
+| Templates (General/Custom/Rhythm) | ✅ | ❌ | |
+
+---
+
+# 9. Page & Score Layout
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Page-based layout (systems, margins) | ✅ | ❌ | Infinite horizontal scroll only |
+| System breaks | ✅ | ❌ | |
+| Page margins | ✅ | ❌ | Model has `Margins` but not used for layout |
+| Justify printed systems vertically | ✅ | ❌ | |
+| Right-align last system | ✅ | ❌ | |
+| Print 1 staff of a song | ✅ | ❌ | |
+| Fit more on printed page | ✅ | ❌ | |
+| Change print staff size | ✅ | ❌ | |
+| Print to PDF | ✅ | ❌ | |
+
+---
+
+# 10. Keyboard Shortcuts Parity
+
+| Feature | NWC | Macchiato-gui | Notes |
+|---|---|---|---|
+| Number keys for duration | ✅ | ✅ | Via `SelectNoteDurationAction` |
+| Arrow keys for navigation | ✅ | ✅ | Via `CursorMoveAction` |
+| Shift+←/→ / Ctrl+Shift+←/→ / Shift+Home/End selection | ✅ | ✅ | Via `Select*Action` (2026-11-21) |
+| Ctrl+Enter / Ctrl+Backspace | ✅ | ✅ | Chord add/remove |
+| F2 staff properties | ✅ | 🟡 | Ctrl+E/Alt+Enter with no selection opens Staff Properties; F2 menu stub not wired |
+| F3 Find Next | ✅ | ❌ | |
+| F5 Play/Pause | ✅ | ✅ | |
+| F6 / Esc Stop | ✅ | ✅ | |
+| F11 Viewer Mode | ✅ | ✅ | Via toggle action |
+| Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none; Ctrl+E with no selection edits staff properties |
+| Ctrl+F Find | ✅ | ❌ | |
+| Ctrl+L Lyrics | ✅ | ✅ | Opens LyricsDialog with Configuration + Lyric 1..8 tabs (2026-12-28) |
+| Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9) done; not full NWC parity |
+
+---
+
+# Summary by Category
+
+Counts are derived from the feature tables above. `Full %` counts only ✅ features; 🟡 partial features are shown separately, and 🚫 out-of-scope features are excluded from the denominator.
+
+| Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 🚫 Out of scope | Full % |
+|---|---:|---:|---:|---:|---:|---:|
+| Notes & Rests | 14 | 7 | 4 | 3 | 0 | 50% |
+| Accidentals | 6 | 3 | 0 | 3 | 0 | 50% |
+| Articulations & Expressions | 17 | 9 | 7 | 1 | 0 | 53% |
+| Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |
+| Bar Lines & Repeats | 8 | 2 | 3 | 3 | 0 | 25% |
+| Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
+| MIDI & Playback | 19 | 8 | 3 | 8 | 0 | 42% |
+| User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
+| Navigation & Editing | 13 | 8 | 2 | 3 | 0 | 62% |
+| Display | 13 | 4 | 5 | 4 | 0 | 31% |
+| Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
+| File Management | 14 | 4 | 0 | 10 | 0 | 29% |
+| Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |
+| Keyboard Shortcuts Parity | 13 | 8 | 3 | 2 | 0 | 62% |
+
+---
+
+# Implementation Notes and Remaining Gaps
+
+## Detailed Notation Element Notes
+
+- **Chord rendition**: `NoteEditorBuider` iterates both primary (`getPositionCount()`) and secondary (`getPosition2Count()`) chord positions; `ChordLayout` handles second voicing offsets and accidental collision avoidance.
+- **Articulations**: Staccato, Staccatissimo, Tenuto, Accent, and Marcato are parsed, rendered via `ArticulationItem` (SMuFL glyphs, Gould stacking order, stem-side placement), and played with corresponding duration/velocity treatment. Grace notes use zero written time, small noteheads, and grace-specific MIDI duration. Editing exposes Staccato (`,`), Tenuto (`_`), Accent (`!`), and Grace (`=`); Staccatissimo and Marcato are rendered/played but lack dedicated toolbar actions.
+- **Slurs and ties**: Parsed from `Opts:Slur`/`Opts:Tie` and per-pitch `^` markers, linked in `NoteEditorBuider`, and drawn as tapered Bézier arcs (`SlurTieArc`); MIDI honors slur full-value and tie merging. Editing supports selection toggles, armed next-entry state, and chord-member ties. Known limitation: no collision avoidance; arcs are skipped under clip culling.
+- **Additional note/chord options**: `ArticulationsOnStem` and `Lyric=Never`/`Always` are parsed and round-tripped through `.mgz`. `ArticulationsOnStem` is stored/editable but not yet applied by rendering; lyric syllable mode is honored by `LyricPlanner`.
+- **Note attributes, stems, and entry**: Single/double augmentation dots parse, render, save, play, and edit via toolbar buttons and `.`/`:` shortcuts. Grace and Staccato/Tenuto/Accent have toolbar buttons, shortcuts, armed next-entry state, and selection toggles. `Shift+Up/Down` toggles selected notes/chords or the global insert stem/beam direction; `Ctrl+Shift+Up/Down` moves selected elements by priority notes > other elements > rests > barlines (barlines cycle `BarStyle`); `Ctrl+Up/Down` moves the cursor by an octave. `Enter` directly inserts a note through `EnterNoteAction` / `ScoreEditor.enterNote()`; `NoteDialog` is for Properties editing. `Ctrl+Enter` adds chord members.
+- **Properties and insert dialogs**: All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable; with no selection, the same action opens Staff Properties (General, Visual, Midi, Instrument tabs). Staff Properties and Instrument Change share `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI default, `Change List…` browser in the configured folder). Insert actions exist for Rest (`Space`), Bar (`Tab`, decorated-bar dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
+- **Lyrics**: Settings and up to 8 lines parse; `LyricTokenizer` handles hyphens, whitespace, `_` skip tokens, punctuation and Unicode. `LyricPlanner` attaches to eligible notes/chords with Default/Always/Never; `StaffEditor` renders above/below with layout-reserved syllable/word/hyphen widths and staff-height reservation; `Ctrl+L` / `LyricsDialog` edits with undo and `.mgz` round-trip. MIDI/karaoke lyric import/export and title-page Lyricist layout remain out of scope.
+- **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. Pause delay metadata is stored; actual pause playback delay, `Rinforzando`/`Sforzando` MIDI ramps, and MPC remain follow-ups.
+- **Text expressions**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties. Lyrics are handled by the dedicated lyrics system.
+- **Special endings**: `|Ending|` parses and round-trips in `.mgz`; `EndingElement` renders a first-measure bracket and number with NWC label conventions (`1.2.3.4.`), closed-bracket right hook, optional non-NWC text override, and muted/hidden `D` for D.S./D.C. Insert/edit works (`S` / Properties); playback iteration filtering remains unimplemented.
+- **Score layout/formatting gap**: Staves remain infinitely horizontal; page margins, system/formatting breaks (`Boundary`), vertical justification, and printing are not implemented. Page Setup persists print fields for future work.
+
+## Playback, MIDI Options, and Ports
+
+- **Start-point configuration**: `PlayFrom` supports beginning, insertion point, current measure, and 1/2/3 measures back; `ScoreEditor.getPlaybackStartTick` resolves focused cursor/measure ticks and `PlaybackStartResolver` clamps at staff start.
+- **Start countdown**: `PlayPauseButton` delays initial playback by the configured seconds; pause/stop cancels; resume continues without a new countdown.
+- **Play notes on entry**: Keyboard-entered notes/chords preview via `MidiNotePreview` using focused staff device/channel, active clef/key, and current dynamic velocity. Disabled under `While Playing` port usage or when the option is unchecked.
+- **Port usage policy**: `MidiPortManager` owns configured ports under `Always`, `While Active`, or `While Playing`; focus loss stops playback/releases under `While Active`; pause/stop/finish releases under `While Playing` and resume reopens at saved tick.
+- **Start-state restoration**: `PlaybackStartSetup` restores bank select/program change, latest control changes, current tempo, and already-sounding notes at non-zero start tick; `PlayerSequencerMessageVisitor` filters earlier events.
+- **MIDI dynamics/automation**: Dynamic overrides and `DynamicVariance`/hairpin ramps feed `AutomationTimeline`/`DynamicAutomationPlanner`. MIDI import/export, recording/echo, MPC, and a note-chase disable option remain unimplemented.
+
+## Page Setup, Bundled Fonts, and Text Details
+
+- **Page Setup**: `File > Page Setup…` (`PageSetupAction`) edits a working copy with Contents, Fonts, Options, and Margins tabs; OK commits via undoable `EditPageSetup`, Cancel/Escape discards. No printing or Preview tab.
+- **Model/persistence**: `PageSetup` includes `allowLayering`, `notationTypeface`, `marginUnits`; all 12 font styles have bundled defaults; nwctxt parses `AllowLayering` and `Zoom`; `.mgz` round-trips all fields including `Text` and score zoom level.
+- **Bundled fonts**: Linux Libertine O (Regular/Italic/Bold/Bold Italic) and EB Garamond (Regular/Italic/Bold), OFL, under `src/main/resources/fonts/text/`. `ScoreFonts` resolves bundled faces first, falls back to system families, then Linux Libertine O / serif.
+- **Element typography**: text-bearing elements use Page Setup styles (StaffItalic for dynamic text, StaffBold for tempo/ending/header text); `StaffSize` drives notation base size; `TextElement` uses configured style, scale, justify, placement, visibility, color and preserve-width/anchor behavior.
+- **Contents behavior**: hidden staff properties are persisted and excluded from painting/labels; `AllowLayering` gates staff layering. Print-only fields are persisted for future printing.
+
+---
+# What Macchiato-gui Does Better Than NWC
+
+- **FOSS**: Open source, cross-platform (Linux), no license cost
+- **Modern Java**: Runs on Java 21, not Windows-only
+- **SMuFL/Bravura**: Uses industry-standard music font with proper glyph positioning
+- **Constraint-based layout**: Sophisticated automatic spacing (when it works)
+- **Dirty-rect playback**: Optimized repaint during MIDI playback (2026-08-31)
+- **Sticky clef/key reminder**: Overlay on scroll keeps context visible (2026-08-31)
+- **FlatLaf look & feel**: Modern UI theming
+
+# What Requires Significant Effort (No Near-Term Priority)
+
+These are large features that need dedicated design and implementation cycles. Nothing here is technically impossible — it's just work.
+
+- **Page-based score layout** (systems, margins, print justification, vertical justification) — requires rearchitecting the infinite horizontal model
+- **Save / write back to nwctxt** — needs edit→model serialization, file I/O wiring
+- **MIDI import/export** — SMF parsing and generation, track mapping
+- **Full print pipeline** — Java2D print API, page geometry, print preview
+- **Recording from MIDI keyboard** — real-time MIDI input handling, quantization
+- **NWC binary (*.nwc) read support** — reverse-engineering or using a converter
+
+# Lua Plugins / Scripting
+
+NWC's Lua user tool and Object Plugin API ecosystem is extensive. Macchiato-gui doesn't have a near-term path to emulate it directly, but two strategies exist:
+
+1. **Compatibility layer**: Embed a Lua runtime (e.g. LuaJ) and implement NWC's plugin API surface — large effort, questionable value given NWC-specific APIs
+2. **Conversion / bridge**: Provide a tool that runs NWC Lua plugins externally and translates results into Macchiato's native format or annotations
+
+**Status**: Acknowledged as a future goal, not a current priority.
+
+---
+
+*Sources: NWC version history, FAQ, product pages; Macchiato-gui roadmap.md, log/*.md, source code*

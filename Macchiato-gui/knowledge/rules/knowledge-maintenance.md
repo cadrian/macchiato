@@ -81,3 +81,5 @@ description: "One-sentence summary."
 ## Documentation conventions
 
 - Do not put dates in gap-analysis titles; git history records when changes happened.
+
+- Maintain a single honest feature gap analysis at `context/gap-analysis.md`; do not duplicate it under `nwc/`.

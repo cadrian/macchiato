@@ -15,7 +15,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 ## 1. Project Context
 - `context/vision.md` — Why this project exists, NWC spirit, goals
 - `context/roadmap.md` — WIP checklist, improvement ideas, backlog
-- `context/gap-analysis.md` — NWC vs Macchiato element compatibility matrix
+- `context/gap-analysis.md` — **Honest NWC vs Macchiato-gui feature gap analysis** (full matrix + element compatibility)
 
 ## 2. NWC Reference (What We Emulate)
 - `nwc/overview.md` — What NWC is, versions, pricing, capabilities
@@ -25,7 +25,6 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `nwc/keyboard-shortcuts.md` — NWC keyboard-centric interaction patterns
 - `nwc/note-toolbar.md` — NWC notes toolbar button ordering and Macchiato-gui availability
 - `nwc/user-community.md` — Forum, plugins, ecosystem
-- `nwc/macchiato-gap.md` — **Honest NWC vs Macchiato-gui feature comparison** (the full gap matrix)
 
 ## 3. Architecture
 - `architecture/overview.md` — Technology stack, dependencies, data flow

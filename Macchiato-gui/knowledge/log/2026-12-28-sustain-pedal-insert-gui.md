@@ -61,7 +61,7 @@ the GUI.
 
 - Corrected stale "Stub / not rendered" references for `SustainPedal` in
   `nwc/objects.md`, `nwc/file-formats.md`, and added the missing row to
-  `nwc/macchiato-gap.md`.
+  `context/gap-analysis.md`.
 
 # Notes
 
