@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor.constraint;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 
 class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
 	private final ConstraintNode<MusicalEvent> left;
@@ -30,8 +31,17 @@ class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
 		this.viewerMode = viewerMode;
 		final boolean leftIsTimeless = left.getObject().isTimeless();
 		final boolean rightIsTimeless = right.getObject().isTimeless();
-		minDistance = left.getObject().getPreferredWidth(viewerMode, zoom)
-				+ zoom / (leftIsTimeless == rightIsTimeless ? 10 : 2);
+		final double gap = zoom / (leftIsTimeless == rightIsTimeless ? 10 : 2);
+		double leftRight = left.getObject().getPreferredWidth(viewerMode, zoom);
+		if (left.getObject() instanceof final PositionedMusicalElement positioned) {
+			leftRight = Math.max(leftRight, positioned.getLyricRightExtent(viewerMode, zoom));
+		}
+		double rightOverhang = 0;
+		if (right.getObject() instanceof final PositionedMusicalElement positioned) {
+			rightOverhang = Math.max(0, -positioned.getLyricLeftExtent(viewerMode, zoom));
+		}
+		minDistance = Math.max(leftRight + gap + rightOverhang,
+				left.getObject().getPreferredWidth(viewerMode, zoom) + gap);
 	}
 
 	@Override

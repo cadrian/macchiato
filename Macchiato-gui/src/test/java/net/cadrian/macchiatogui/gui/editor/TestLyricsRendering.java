@@ -95,6 +95,59 @@ public class TestLyricsRendering {
 	}
 
 	@Test
+	public void hyphenatedSyllableWidthsAreReservedByLayout() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n"
+				+ "|Lyrics|Placement:Bottom|Align:Standard Rules|Offset:0\n"
+				+ "|Lyric1|Text:\"n'ex-is-tais\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:8th|Pos:0\n|Note|Dur:8th|Pos:0\n|Note|Dur:8th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			final PositionedMusicalElement n1 = findNote(staff, 0);
+			final PositionedMusicalElement n2 = findNote(staff, 1);
+			final PositionedMusicalElement n3 = findNote(staff, 2);
+			final double zoom = editor.getZoom();
+			assertTrue(n1.getPosition() + n1.getLyricRightExtent(false, zoom)
+					<= n2.getPosition() + n2.getLyricLeftExtent(false, zoom) + 0.01);
+			assertTrue(n2.getPosition() + n2.getLyricRightExtent(false, zoom)
+					<= n3.getPosition() + n3.getLyricLeftExtent(false, zoom) + 0.01);
+		});
+	}
+
+	@Test
+	public void wordSpacingIsReservedBetweenWords() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n"
+				+ "|Lyrics|Placement:Bottom|Align:Standard Rules|Offset:0\n"
+				+ "|Lyric1|Text:\"tais pas\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:8th|Pos:0\n|Note|Dur:8th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			final PositionedMusicalElement n1 = findNote(staff, 0);
+			final PositionedMusicalElement n2 = findNote(staff, 1);
+			final double zoom = editor.getZoom();
+			assertTrue(n1.getLyrics().get(0).spaceAfter());
+			assertTrue(n1.getPosition() + n1.getLyricRightExtent(false, zoom)
+					< n2.getPosition() + n2.getLyricLeftExtent(false, zoom));
+		});
+	}
+
+	@Test
+	public void negativeBottomOffsetMovesLyricsFurtherBelowBoundary() throws Exception {
+		final ScoreEditor zero = build("|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|Visible:Y|BoundaryTop:20|BoundaryBottom:15|Lines:5\n"
+				+ "|Lyrics|Placement:Bottom|Align:Standard Rules|Offset:0\n"
+				+ "|Lyric1|Text:\"la\"\n|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n");
+		final ScoreEditor negative = build("|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|Visible:Y|BoundaryTop:20|BoundaryBottom:15|Lines:5\n"
+				+ "|Lyrics|Placement:Bottom|Align:Standard Rules|Offset:-2\n"
+				+ "|Lyric1|Text:\"la\"\n|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final double zeroExtra = zero.getStaves().get(0).getLyricsBottomExtraHeight(zero.getZoom());
+			final double negativeExtra = negative.getStaves().get(0).getLyricsBottomExtraHeight(negative.getZoom());
+			assertTrue(negativeExtra > zeroExtra);
+		});
+	}
+
+	@Test
 	public void editLyricsUndoesAndPersistsLineCount() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n");
 		SwingUtilities.invokeAndWait(() -> {

@@ -76,7 +76,7 @@ final class LyricPlanner {
 				final LyricToken token = tokens.get(i);
 				final VisibleElement candidate = candidates.get(i);
 				result.computeIfAbsent(candidate, k -> new ArrayList<>())
-						.add(new LyricSyllable(line, token.text(), token.hyphenAfter(), token.skip()));
+						.add(new LyricSyllable(line, token.text(), token.hyphenAfter(), token.spaceAfter(), token.skip()));
 			}
 		}
 		return result;

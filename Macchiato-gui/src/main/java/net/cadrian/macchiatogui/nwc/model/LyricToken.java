@@ -15,5 +15,5 @@
  */
 package net.cadrian.macchiatogui.nwc.model;
 
-public record LyricToken(String text, boolean hyphenAfter, boolean skip) {
+public record LyricToken(String text, boolean hyphenAfter, boolean spaceAfter, boolean skip) {
 }

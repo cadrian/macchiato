@@ -15,5 +15,5 @@
  */
 package net.cadrian.macchiatogui.gui.editor.element;
 
-public record LyricSyllable(int line, String text, boolean hyphenAfter, boolean skip) {
+public record LyricSyllable(int line, String text, boolean hyphenAfter, boolean spaceAfter, boolean skip) {
 }

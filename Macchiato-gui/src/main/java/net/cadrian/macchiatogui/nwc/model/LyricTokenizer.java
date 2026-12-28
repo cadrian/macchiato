@@ -39,27 +39,28 @@ public final class LyricTokenizer {
 		while (i < line.length()) {
 			final char c = line.charAt(i++);
 			if (Character.isWhitespace(c)) {
-				flush(result, current, false);
+				flush(result, current, false, true);
 			} else if (c == '-') {
-				flush(result, current, true);
+				flush(result, current, true, false);
 			} else {
 				current.append(c);
 			}
 		}
-		flush(result, current, false);
+		flush(result, current, false, false);
 		return result;
 	}
 
-	private static void flush(final List<LyricToken> result, final StringBuilder current, final boolean hyphenAfter) {
+	private static void flush(final List<LyricToken> result, final StringBuilder current, final boolean hyphenAfter,
+			final boolean spaceAfter) {
 		if (current.isEmpty()) {
 			return;
 		}
 		final String text = current.toString();
 		current.setLength(0);
 		if ("_".equals(text)) {
-			result.add(new LyricToken("", false, true));
+			result.add(new LyricToken("", false, spaceAfter, true));
 		} else {
-			result.add(new LyricToken(text, hyphenAfter, false));
+			result.add(new LyricToken(text, hyphenAfter, spaceAfter, false));
 		}
 	}
 

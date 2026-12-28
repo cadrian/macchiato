@@ -311,20 +311,60 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 		refreshLayout(zoom);
 
-		double result = getNotationWidth(viewerMode, zoom);
-		if (!lyrics.isEmpty() && getStaff() != null) {
-			final java.awt.Font font = getStaff().getScoreEditor().getScoreFonts()
-					.getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
-			final java.awt.FontMetrics metrics = getStaff().getScoreEditor().getFontMetrics(font);
-			double lyricWidth = 0;
-			for (final LyricSyllable syllable : lyrics) {
-				if (!syllable.skip()) {
-					lyricWidth = Math.max(lyricWidth, metrics.stringWidth(syllable.text()));
-				}
-			}
-			result = Math.max(result, lyricWidth + zoom * 0.25);
+		return getNotationWidth(viewerMode, zoom);
+	}
+
+	public boolean hasLyrics() {
+		return !lyrics.isEmpty();
+	}
+
+	public double getLyricLeftExtent(final boolean viewerMode, final double zoom) {
+		if (lyrics.isEmpty() || getStaff() == null) {
+			return 0;
 		}
-		return result + solverExtraNoteSpace;
+		final java.awt.FontMetrics metrics = lyricMetrics(zoom);
+		double maxTextWidth = 0;
+		for (final LyricSyllable syllable : lyrics) {
+			if (!syllable.skip()) {
+				maxTextWidth = Math.max(maxTextWidth, metrics.stringWidth(syllable.text()));
+			}
+		}
+		if (maxTextWidth == 0) {
+			return 0;
+		}
+		return getNotationWidth(viewerMode, zoom) / 2.0 - maxTextWidth / 2.0;
+	}
+
+	public double getLyricRightExtent(final boolean viewerMode, final double zoom) {
+		if (lyrics.isEmpty() || getStaff() == null) {
+			return 0;
+		}
+		final java.awt.FontMetrics metrics = lyricMetrics(zoom);
+		final double center = getNotationWidth(viewerMode, zoom) / 2.0;
+		final double hyphenWidth = metrics.stringWidth("-");
+		final double hyphenPad = zoom * 0.1;
+		final double wordSpace = Math.max(metrics.stringWidth(" "), zoom * 0.15);
+		double result = 0;
+		for (final LyricSyllable syllable : lyrics) {
+			if (syllable.skip()) {
+				continue;
+			}
+			final double textWidth = metrics.stringWidth(syllable.text());
+			double right = center + textWidth / 2.0;
+			if (syllable.hyphenAfter()) {
+				right += hyphenWidth + hyphenPad;
+			} else if (syllable.spaceAfter()) {
+				right += wordSpace;
+			}
+			result = Math.max(result, right);
+		}
+		return result;
+	}
+
+	private java.awt.FontMetrics lyricMetrics(final double zoom) {
+		final java.awt.Font font = getStaff().getScoreEditor().getScoreFonts()
+				.getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+		return getStaff().getScoreEditor().getFontMetrics(font);
 	}
 
 	public double getNotationWidth(final boolean viewerMode, final double zoom) {

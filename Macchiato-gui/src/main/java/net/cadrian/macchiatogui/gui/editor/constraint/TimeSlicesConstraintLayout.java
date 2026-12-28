@@ -24,6 +24,7 @@ import java.util.Set;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 
 class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
@@ -79,18 +80,21 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 				double maxCurrentPosition1 = 0;
 				for (final MusicalEvent event : currentEvents1) {
 					maxCurrentPosition1 = Math.max(maxCurrentPosition1,
-							event.getPosition() + event.getPreferredWidth(viewerMode, zoom) - currentPositionDelta);
+							event.getPosition() + rightExtent(event) - currentPositionDelta);
 				}
-				double minNextPosition1 = nextEvents1.get(0).getPosition();
+				double minNextPosition1 = Double.MAX_VALUE;
+				double nextOverhang1 = 0;
 				for (final MusicalEvent event : nextEvents1) {
-					minNextPosition1 = Math.min(minNextPosition1, event.getPosition() - nextPositionDelta);
+					minNextPosition1 = Math.min(minNextPosition1,
+							event.getPosition() - nextPositionDelta - leftOverhang(event));
+					nextOverhang1 = Math.max(nextOverhang1, leftOverhang(event));
 				}
 
 				for (final StaffEditor staff2 : staves) {
 					if (staff1.equals(staff2)) {
 						// Same staff, hard constraint
 						if (minNextPosition1 < maxCurrentPosition1) {
-							hardNextPosition = Math.max(hardNextPosition, maxCurrentPosition1);
+							hardNextPosition = Math.max(hardNextPosition, maxCurrentPosition1 + nextOverhang1);
 						}
 					} else {
 						final List<MusicalEvent> currentEvents2 = currentElementsPerStaff.get(staff2);
@@ -99,16 +103,20 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 							// Different staff, soft constraint
 							double maxCurrentPosition2 = 0;
 							for (final MusicalEvent event : currentEvents2) {
-								maxCurrentPosition2 = Math.max(maxCurrentPosition2, event.getPosition()
-										+ event.getPreferredWidth(viewerMode, zoom) - currentPositionDelta);
+								maxCurrentPosition2 = Math.max(maxCurrentPosition2,
+										event.getPosition() + rightExtent(event) - currentPositionDelta);
 							}
-							double minNextPosition2 = nextEvents2.get(0).getPosition();
+							double minNextPosition2 = Double.MAX_VALUE;
+							double nextOverhang2 = 0;
 							for (final MusicalEvent event : nextEvents2) {
-								minNextPosition2 = Math.min(minNextPosition2, event.getPosition() - nextPositionDelta);
+								minNextPosition2 = Math.min(minNextPosition2,
+										event.getPosition() - nextPositionDelta - leftOverhang(event));
+								nextOverhang2 = Math.max(nextOverhang2, leftOverhang(event));
 							}
 
 							if (minNextPosition2 < maxCurrentPosition2) {
-								softNextPosition = Math.max(softNextPosition, maxCurrentPosition2);
+								softNextPosition = Math.max(softNextPosition,
+										maxCurrentPosition2 + nextOverhang2);
 							}
 						}
 					}
@@ -131,6 +139,21 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 		}
 
 		return result;
+	}
+
+	private double rightExtent(final MusicalEvent event) {
+		double result = event.getPreferredWidth(viewerMode, zoom);
+		if (event instanceof final PositionedMusicalElement positioned) {
+			result = Math.max(result, positioned.getLyricRightExtent(viewerMode, zoom));
+		}
+		return result;
+	}
+
+	private double leftOverhang(final MusicalEvent event) {
+		if (event instanceof final PositionedMusicalElement positioned) {
+			return Math.max(0, -positioned.getLyricLeftExtent(viewerMode, zoom));
+		}
+		return 0;
 	}
 
 	private boolean setNextSlicePosition(final double nextPosition) {

@@ -313,14 +313,16 @@ public class StaffEditor {
 		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.TOP) {
 			return 0;
 		}
-		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35;
+		final double offset = -EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
+		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35 + Math.max(0, offset);
 	}
 
 	public double getLyricsBottomExtraHeight(final double zoom) {
 		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.BOTTOM) {
 			return 0;
 		}
-		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35;
+		final double offset = -EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
+		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35 + Math.max(0, offset);
 	}
 
 	private double getLyricsLineHeight(final double zoom) {
@@ -529,11 +531,20 @@ public class StaffEditor {
 		final FontMetrics metrics = g2.getFontMetrics(font);
 		final double lineHeight = metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
 		final double gap = zoom * 0.2;
-		final double offset = EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
-		final double topY = getStaffTopY();
-		final double bottomY = getStaffBottomY();
+		final double hyphenGap = zoom * 0.05;
+		final double offset = -EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
 		final boolean top = lyrics.getPlacement() == LyricsPlacement.TOP;
 		final boolean startAlignment = lyrics.getAlignment() == LyricsAlignment.START;
+		final boolean declaredBoundaries = getBoundaryTop() != 0 || getBoundaryBottom() != 0;
+		final double boundaryTop;
+		final double boundaryBottom;
+		if (declaredBoundaries) {
+			boundaryTop = y + getLyricsTopExtraHeight(zoom);
+			boundaryBottom = y + height - getLyricsBottomExtraHeight(zoom);
+		} else {
+			boundaryTop = getStaffTopY();
+			boundaryBottom = getStaffBottomY();
+		}
 		record Draw(String text, double x, double baseline, boolean hyphenAfter, int line) {
 		}
 		final List<Draw> draws = new ArrayList<>();
@@ -551,9 +562,16 @@ public class StaffEditor {
 				final double centerX = anchorX + positioned.getNotationWidth(viewerMode.get(), zoom) / 2.0;
 				final double textWidth = metrics.stringWidth(syllable.text());
 				final double x = startAlignment ? anchorX : centerX - textWidth / 2.0;
-				final double baseline = top
-						? topY - offset - metrics.getDescent() - gap - syllable.line() * lineHeight
-						: bottomY + offset + metrics.getAscent() + gap + syllable.line() * lineHeight;
+				final double baseline;
+				if (declaredBoundaries) {
+					baseline = top
+							? boundaryTop - offset - syllable.line() * lineHeight
+							: boundaryBottom + offset + syllable.line() * lineHeight;
+				} else {
+					baseline = top
+							? boundaryTop - offset - metrics.getDescent() - gap - syllable.line() * lineHeight
+							: boundaryBottom + offset + metrics.getAscent() + gap + syllable.line() * lineHeight;
+				}
 				if (clip == null || x + textWidth >= clip.x && x <= clip.x + clip.width) {
 					draws.add(new Draw(syllable.text(), x, baseline, syllable.hyphenAfter(), syllable.line()));
 				}
@@ -561,10 +579,22 @@ public class StaffEditor {
 		}
 		for (int i = 0; i < draws.size(); i++) {
 			final Draw draw = draws.get(i);
+			final double textWidth = metrics.stringWidth(draw.text());
 			g2.drawString(draw.text(), (float) (draw.x() + .5), (float) (draw.baseline() + .5));
 			if (draw.hyphenAfter()) {
-				final double endX = draw.x() + metrics.stringWidth(draw.text()) + gap;
-				g2.drawString("-", (float) (endX + .5), (float) (draw.baseline() + .5));
+				final double currentRight = draw.x() + textWidth;
+				double nextLeft = currentRight + zoom * 0.4;
+				for (int j = i + 1; j < draws.size(); j++) {
+					final Draw candidate = draws.get(j);
+					if (candidate.line() == draw.line() && candidate.x() > draw.x()) {
+						nextLeft = candidate.x();
+						break;
+					}
+				}
+				final double hyphenWidth = metrics.stringWidth("-");
+				final double hyphenX = Math.max(currentRight + hyphenGap,
+						currentRight + (nextLeft - currentRight - hyphenWidth) / 2.0);
+				g2.drawString("-", (float) (hyphenX + .5), (float) (draw.baseline() + .5));
 			}
 		}
 	}

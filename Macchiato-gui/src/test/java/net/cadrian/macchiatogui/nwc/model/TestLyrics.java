@@ -29,15 +29,15 @@ public class TestLyrics {
 	public void tokenizesHyphensWhitespaceSkipsAndUnicode() {
 		final List<LyricToken> tokens = LyricTokenizer.tokenize("Sou-ve-nez-vous _ l'ou-bli-ez cœur,");
 		assertEquals(9, tokens.size());
-		assertEquals(new LyricToken("Sou", true, false), tokens.get(0));
-		assertEquals(new LyricToken("ve", true, false), tokens.get(1));
-		assertEquals(new LyricToken("nez", true, false), tokens.get(2));
-		assertEquals(new LyricToken("vous", false, false), tokens.get(3));
-		assertEquals(new LyricToken("", false, true), tokens.get(4));
-		assertEquals(new LyricToken("l'ou", true, false), tokens.get(5));
-		assertEquals(new LyricToken("bli", true, false), tokens.get(6));
-		assertEquals(new LyricToken("ez", false, false), tokens.get(7));
-		assertEquals(new LyricToken("cœur,", false, false), tokens.get(8));
+		assertEquals(new LyricToken("Sou", true, false, false), tokens.get(0));
+		assertEquals(new LyricToken("ve", true, false, false), tokens.get(1));
+		assertEquals(new LyricToken("nez", true, false, false), tokens.get(2));
+		assertEquals(new LyricToken("vous", false, true, false), tokens.get(3));
+		assertEquals(new LyricToken("", false, true, true), tokens.get(4));
+		assertEquals(new LyricToken("l'ou", true, false, false), tokens.get(5));
+		assertEquals(new LyricToken("bli", true, false, false), tokens.get(6));
+		assertEquals(new LyricToken("ez", false, true, false), tokens.get(7));
+		assertEquals(new LyricToken("cœur,", false, false, false), tokens.get(8));
 	}
 
 	@Test
