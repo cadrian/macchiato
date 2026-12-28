@@ -55,3 +55,12 @@ The selector now offers only bundled Bravura, the only notation font with
 matching metrics supported by the renderer.
 
 Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 351, Failures: 0, Errors: 0`.
+
+# Follow-up: silent MIDI driver during tests
+
+Added `SilentMidiDriver` and `MidiDriverFactory` test-property switch
+(`macchiato.test=true` set by Maven Surefire). `ApplicationContext` in tests now
+exposes no MIDI ports, so note-entry preview and playback never open real
+devices or make sound. Added `TestMidiDriverFactory`.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 352, Failures: 0, Errors: 0`.

@@ -19,7 +19,12 @@ import net.cadrian.macchiatogui.midi.javax.JavaxMidiDriver;
 
 public class MidiDriverFactory {
 
+	public static final String TEST_PROPERTY = "macchiato.test";
+
 	public static MidiDriver createDriver() {
+		if (Boolean.getBoolean(TEST_PROPERTY)) {
+			return new SilentMidiDriver();
+		}
 		// Linux: sudo modprobe snd-virmidi
 		return new JavaxMidiDriver();
 	}
