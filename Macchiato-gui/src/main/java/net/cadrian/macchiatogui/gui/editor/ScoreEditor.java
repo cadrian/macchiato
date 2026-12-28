@@ -55,9 +55,6 @@ import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.undo.AbstractUndoableEdit;
-import javax.swing.undo.CannotRedoException;
-import javax.swing.undo.CannotUndoException;
 import javax.swing.undo.UndoManager;
 import javax.swing.undo.UndoableEdit;
 
@@ -68,10 +65,12 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
+import net.cadrian.macchiatogui.gui.dialog.SustainPedalDialog;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
@@ -92,7 +91,7 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
-import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 
 public class ScoreEditor extends JComponent implements Scrollable {
 
@@ -536,6 +535,41 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public UndoableEdit insertSustainPedal() {
+		LOGGER.debug("INSERT SUSTAIN PEDAL");
+		LOGGER.debug("focusedStaff={}, staves={}", focusedStaff, staves.size());
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			LOGGER.debug("no focused staff");
+			return null;
+		}
+		final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this));
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertSustainPedal(dialog.getStatus());
+	}
+
+	public UndoableEdit insertSustainPedal(final SustainPedal.Status status) {
+		LOGGER.debug("INSERT SUSTAIN PEDAL status={}", status);
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			LOGGER.debug("no focused staff");
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
+		final Staff model = staff.getModelStaff();
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final SustainPedal sustain = new SustainPedal();
+		sustain.setStatus(status);
+		sustain.setPosition(0, cursor.getPos());
+		sustain.setWide(true);
+		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, sustain);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit editSelectedElementProperties() {
 		LOGGER.debug("EDIT SELECTED ELEMENT PROPERTIES");
 		LOGGER.debug("focusedStaff={}, staves={}", focusedStaff, staves.size());
@@ -567,61 +601,60 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		LOGGER.debug("selected element={}", staff.getElement(selectedIndex).getClass().getSimpleName());
-		if (!(staff.getElement(selectedIndex) instanceof final EndingElement endingElement)) {
-			LOGGER.debug("selected element is not an ending");
+		final MusicalElement selected = staff.getElement(selectedIndex);
+		if (selected instanceof final EndingElement endingElement) {
+			final Ending existing = endingElement.getModelEnding();
+			final int modelIndex = staff.getModelStaff().indexOf(existing);
+			if (modelIndex < 0) {
+				return null;
+			}
+			final SpecialEndingDialog dialog = new SpecialEndingDialog(SwingUtilities.getWindowAncestor(this), existing);
+			if (!dialog.showDialog()) {
+				return null;
+			}
+			final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, existing, dialog.getEnding(), false);
+			edit.execute();
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
+			return edit;
+		}
+		if (selected instanceof final SustainPedalElement sustainElement) {
+			final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this),
+					sustainElement.getModelPedal().getStatus());
+			if (!dialog.showDialog()) {
+				return null;
+			}
+			return editSustainPedal(sustainElement, dialog.getStatus());
+		}
+		LOGGER.debug("selected element is not editable");
+		return null;
+	}
+
+	public UndoableEdit editSustainPedal(final SustainPedalElement sustainElement, final SustainPedal.Status newStatus) {
+		LOGGER.debug("EDIT SUSTAIN PEDAL status={}", newStatus);
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
-		final Ending existing = endingElement.getModelEnding();
+		final StaffEditor staff = staves.get(focusedStaff);
+		final SustainPedal existing = sustainElement.getModelPedal();
 		final int modelIndex = staff.getModelStaff().indexOf(existing);
 		if (modelIndex < 0) {
 			return null;
 		}
-		final SpecialEndingDialog dialog = new SpecialEndingDialog(SwingUtilities.getWindowAncestor(this), existing);
-		if (!dialog.showDialog()) {
-			return null;
+		final SustainPedal updated = new SustainPedal();
+		updated.setStatus(newStatus);
+		updated.setWide(existing.isWide());
+		updated.setVisibility(existing.getVisibility());
+		updated.setColor(existing.getColor());
+		final int positionCount = existing.getPositionCount();
+		for (int i = 0; i < positionCount; i++) {
+			updated.setPosition(i, existing.getPosition(i));
 		}
-		final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, existing, dialog.getEnding(), false);
+		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, existing, updated, false);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return edit;
-	}
-
-	private UndoableEdit modelEdit(final Staff model, final int index, final VisibleElement element,
-			final boolean insert) {
-		return new AbstractUndoableEdit() {
-
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public void undo() throws CannotUndoException {
-				super.undo();
-				if (insert) {
-					final int current = model.indexOf(element);
-					if (current >= 0) {
-						model.removeElement(current);
-					}
-				} else {
-					model.insertElement(index, element);
-				}
-				rebuild();
-			}
-
-			@Override
-			public void redo() throws CannotRedoException {
-				super.redo();
-				if (insert) {
-					model.insertElement(index, element);
-				} else {
-					final int current = model.indexOf(element);
-					if (current >= 0) {
-						model.removeElement(current);
-					}
-				}
-				rebuild();
-			}
-
-		};
 	}
 
 	public void setZoom(final double zoom) {

@@ -175,8 +175,7 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.INSERT_PERFORMANCE_STYLE, "Performance Style…")
 				.withMnemonic(KeyEvent.VK_P).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0)));
 		reg.register(new InsertSpecialEndingAction());
-		reg.register(new StubAction(ActionId.INSERT_SUSTAIN_PEDAL, "Sustain Pedal…").withMnemonic(KeyEvent.VK_U)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_U, 0)));
+		reg.register(new InsertSustainPedalAction());
 		reg.register(new StubAction(ActionId.INSERT_TEMPO, "Tempo…").withMnemonic(KeyEvent.VK_T)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, 0)));
 		reg.register(new StubAction(ActionId.INSERT_TEMPO_VARIANCE, "Tempo Variance…").withMnemonic(KeyEvent.VK_R)

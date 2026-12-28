@@ -36,10 +36,12 @@ public class SustainPedalElement extends AbstractTimelessMusicalElement {
 	private final MusicFont musicFont;
 	private final String glyphs;
 	private final float pos;
+	private final SustainPedal modelPedal;
 
 	public SustainPedalElement(final long startTime, final ApplicationContext context, final SustainPedal sustain) {
 		super(startTime, sustain.getColor(), sustain.getVisibility(), sustain.isWide());
 
+		modelPedal = sustain;
 		musicFont = context.getMusicFont();
 
 		glyphs = switch (sustain.getStatus()) {
@@ -90,6 +92,10 @@ public class SustainPedalElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitSustainPedalElement(this);
+	}
+
+	public SustainPedal getModelPedal() {
+		return modelPedal;
 	}
 
 }

@@ -77,6 +77,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Custom text expressions | ✅ | ❌ | Stubbed in parser, not rendered |
 | Text "Preserve Width" | ✅ | ❌ | Not implemented |
 | Expression anchor symbols | ✅ | ❌ | Not implemented |
+| Sustain pedal (down/up) | ✅ | ✅ | Parse/render (SMuFL pedal glyphs) + playback CC64 (2026-07-06) + insert/edit via `U` dialog (2026-12-28) |
 | Lyricist field | ✅ | ❌ | Not implemented |
 
 ---

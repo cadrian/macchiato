@@ -68,7 +68,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|Tempo|` | Stub |
 | `|TempoVariance|` | Stub |
 | `|Text|` | Stub |
-| `|SustainPedal|` | Stub |
+| `|SustainPedal|` | **Supported** |
 | `|PerformanceStyle|` | Stub |
 | `|Marker|` | Stub |
 | `|MPC|` | Stub |

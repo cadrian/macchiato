@@ -93,7 +93,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ## `SustainPedal`
 - **Behavior**: Piano sustain pedal down/up markings
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Status in Macchiato**: Supported (parsed, rendered as SMuFL pedal glyphs, played as CC64, editable via `U`)
 
 ## `PerformanceStyle`
 - **Behavior**: Performance/style annotations
