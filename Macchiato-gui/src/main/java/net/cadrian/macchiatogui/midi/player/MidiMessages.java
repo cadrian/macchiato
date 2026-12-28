@@ -51,6 +51,13 @@ final class MidiMessages {
 		messages.computeIfAbsent(timestamp, k -> new ArrayList<>()).add(message);
 	}
 
+	void prependMessages(final long timestamp, final List<PlayerMessage> prefix) {
+		if (prefix.isEmpty()) {
+			return;
+		}
+		messages.computeIfAbsent(timestamp, k -> new ArrayList<>()).addAll(0, prefix);
+	}
+
 	public Iterable<Long> getTimestamps() {
 		return messages.keySet();
 	}

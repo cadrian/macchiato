@@ -16,7 +16,6 @@
 package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.Color;
-import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -137,9 +136,9 @@ public enum ThemeColor {
 		return MAP.getOrDefault(name, ACTIVE_STAFF);
 	}
 
-	private static Color getColor(final String code) {
-		// code is 32-bit with alpha, Color.decode() refuses it
-		final int argb = new BigInteger(code, 16).intValue();
+	public static Color parseColor(final String code) {
+		// code is 32-bit ARGB, Color.decode() refuses the alpha byte
+		final int argb = (int) Long.parseLong(code, 16);
 		return new Color(argb, true);
 	}
 
@@ -148,7 +147,7 @@ public enum ThemeColor {
 			final String hexDark = options.get(color.darkName);
 			if (hexDark != null) {
 				try {
-					final Color darkColor = getColor(hexDark);
+					final Color darkColor = parseColor(hexDark);
 					UIManager.put(color.darkName, darkColor);
 				} catch (final NumberFormatException e) {
 					// Invalid color format, ignore and use default
@@ -158,7 +157,7 @@ public enum ThemeColor {
 			final String hexLight = options.get(color.lightName);
 			if (hexLight != null) {
 				try {
-					final Color lightColor = getColor(hexLight);
+					final Color lightColor = parseColor(hexLight);
 					UIManager.put(color.lightName, lightColor);
 				} catch (final NumberFormatException e) {
 					// Invalid color format, ignore and use default

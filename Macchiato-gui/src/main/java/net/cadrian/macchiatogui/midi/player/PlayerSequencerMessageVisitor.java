@@ -16,25 +16,40 @@ class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 
 	private final Sequence masterSequence;
 	private final Map<MidiOutputDevice, Sequence> sequences;
+	private final long startTick;
 
 	private long lastTimestamp = -1L;
 
 	PlayerSequencerMessageVisitor(final Sequence masterSequence, final Map<MidiOutputDevice, Sequence> sequences) {
+		this(masterSequence, sequences, 0);
+	}
+
+	PlayerSequencerMessageVisitor(final Sequence masterSequence, final Map<MidiOutputDevice, Sequence> sequences,
+			final long startTick) {
 		this.masterSequence = masterSequence;
 		this.sequences = sequences;
+		this.startTick = startTick;
 	}
 
 	@Override
 	public void visitPlayerMidiMessage(final PlayerMidiMessage message) throws PlayerException {
-		addUiTrigger(message.getTimestamp());
+		final long timestamp = message.getTimestamp();
+		if (timestamp < startTick) {
+			return;
+		}
+		addUiTrigger(timestamp);
 
-		final MidiEvent event = new MidiEvent(message.getMessage(), message.getTimestamp());
+		final MidiEvent event = new MidiEvent(message.getMessage(), timestamp);
 		sequences.get(message.getDevice()).getTracks()[0].add(event);
 	}
 
 	@Override
 	public void visitPlayerUiMessage(final PlayerUiMessage message) throws PlayerException {
-		addUiTrigger(message.getTimestamp());
+		final long timestamp = message.getTimestamp();
+		if (timestamp < startTick) {
+			return;
+		}
+		addUiTrigger(timestamp);
 	}
 
 	// Max one UI trigger per timestamp, avoid Swing events multiplication
@@ -53,6 +68,9 @@ class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 
 	@Override
 	public void visitPlayerTempoChangeMessage(final PlayerTempoChangeMessage message) throws PlayerException {
+		if (message.getTimestamp() < startTick) {
+			return;
+		}
 		final int tempoBPM = message.getTempo();
 		final Duration tempoBeat = message.getBeat();
 

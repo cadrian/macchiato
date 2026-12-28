@@ -39,7 +39,7 @@ public class OptionsDialog extends JDialog {
 	public OptionsDialog(final MainFrame parent, final ApplicationContext context) {
 		super(parent, "Options", true);
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setSize(600, 400);
+		setSize(600, 470);
 		setLocationRelativeTo(parent);
 
 		final ColorOptionsPanel colorOptionsPanel = new ColorOptionsPanel(context);
@@ -82,6 +82,7 @@ public class OptionsDialog extends JDialog {
 				midiOptionsPanel.save();
 				recordOptionsPanel.save();
 				context.getOptions().save();
+				context.getMidiPortManager().applyPolicy();
 			} catch (final IOException ex) {
 				LOGGER.error("Error saving options", ex);
 				JOptionPane.showMessageDialog(this, "Error saving options: " + ex.getMessage(), "Error",

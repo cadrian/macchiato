@@ -29,4 +29,6 @@ public interface Player extends Closeable {
 
 	void stop() throws PlayerException;
 
+	long getTickPosition();
+
 }

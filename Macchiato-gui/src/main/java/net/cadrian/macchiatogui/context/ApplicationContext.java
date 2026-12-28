@@ -39,7 +39,9 @@ import net.cadrian.macchiatogui.gui.menu.DefaultToolBarActions;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.midi.MidiDriver;
 import net.cadrian.macchiatogui.midi.MidiDriverFactory;
+import net.cadrian.macchiatogui.midi.MidiNotePreview;
 import net.cadrian.macchiatogui.midi.MidiPortInfo;
+import net.cadrian.macchiatogui.midi.MidiPortManager;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
@@ -56,6 +58,8 @@ public class ApplicationContext {
 	private final AtomicReference<ToolBarActions> toolBarActions = new AtomicReference<>(new DefaultToolBarActions());
 
 	private final ApplicationOptions options;
+	private final MidiPortManager midiPortManager;
+	private final MidiNotePreview midiNotePreview;
 
 	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
 			new File(System.getProperty("user.home")));
@@ -80,6 +84,9 @@ public class ApplicationContext {
 		} catch (final IOException e) {
 			throw new RuntimeException("Failed to load application options", e);
 		}
+		midiPortManager = new MidiPortManager(midiDriver, options);
+		midiNotePreview = new MidiNotePreview(this);
+		midiPortManager.applyPolicy();
 
 		ActionInitializer.initialize(actionRegistry, this);
 	}
@@ -94,6 +101,14 @@ public class ApplicationContext {
 
 	public MidiDriver getMidiDriver() {
 		return midiDriver;
+	}
+
+	public MidiPortManager getMidiPortManager() {
+		return midiPortManager;
+	}
+
+	public MidiNotePreview getMidiNotePreview() {
+		return midiNotePreview;
 	}
 
 	public ToolBarActions getToolBarActions() {

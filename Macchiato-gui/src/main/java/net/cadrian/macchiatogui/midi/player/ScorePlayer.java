@@ -36,7 +36,12 @@ public class ScorePlayer {
 	}
 
 	public Player getPlayer(final ApplicationContext context, final Listener listener) throws PlayerException {
-		return new PlayerSequencerImpl(context, score, listener);
+		return getPlayer(context, listener, 0);
+	}
+
+	public Player getPlayer(final ApplicationContext context, final Listener listener, final long startTick)
+			throws PlayerException {
+		return new PlayerSequencerImpl(context, score, listener, Math.max(0, startTick));
 	}
 
 }

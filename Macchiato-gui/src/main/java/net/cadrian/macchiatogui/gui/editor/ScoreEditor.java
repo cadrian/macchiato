@@ -65,6 +65,7 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.context.Glyph;
+import net.cadrian.macchiatogui.context.PlayFrom;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.dialog.BarDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
@@ -91,6 +92,7 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.FileMenu;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.midi.player.PlaybackStartResolver;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzSelection;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
@@ -749,6 +751,38 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	private void previewEnteredNote(final StaffEditor staff, final Accidental accidental) {
+		final ApplicationOptions options = context.getOptions();
+		if (!options.isPlayNotesOnEntry() || !options.getMidiPortUsage().allowsNotesOnEntry()) {
+			return;
+		}
+		if (staff == null) {
+			return;
+		}
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return;
+		}
+		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
+		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final Clef clef = new Clef();
+		final KeySignature keySignature = new KeySignature();
+		int velocity = 64;
+		for (int i = 0; i < modelIndex; i++) {
+			final VisibleElement element = model.getElement(i);
+			if (element instanceof final Clef currentClef) {
+				clef.setType(currentClef.getType());
+				clef.setOctaveShift(currentClef.getOctaveShift());
+			} else if (element instanceof final KeySignature currentKey) {
+				keySignature.copy(currentKey);
+			} else if (element instanceof final Dynamic dynamic && dynamic.getStyle() != null) {
+				velocity = dynamic.getVelocity();
+			}
+		}
+		final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(cursor.getPos(), keySignature, accidental);
+		context.getMidiNotePreview().preview(model, midiNote, velocity);
+	}
+
 	private List<Articulation> entryArticulations() {
 		final List<Articulation> result = new ArrayList<>();
 		final ToolBarActions toolBar = context.getToolBarActions();
@@ -793,6 +827,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
+			previewEnteredNote(staff, accidental);
 		}
 		return edit;
 	}
@@ -808,6 +843,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
+			previewEnteredNote(staff, accidental);
 		}
 		return edit;
 	}
@@ -1374,6 +1410,19 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public List<StaffEditor> getStaves() {
 		return staves;
+	}
+
+	/**
+	 * Resolve the configured playback start mode against the focused staff cursor.
+	 */
+	public long getPlaybackStartTick(final PlayFrom playFrom) {
+		if (staves.isEmpty()) {
+			return 0;
+		}
+		final int focus = Math.max(0, Math.min(focusedStaff, staves.size() - 1));
+		final StaffEditor staff = staves.get(focus);
+		final long insertionTick = staff.getInsertionStartTime(cursor.getPosition());
+		return PlaybackStartResolver.resolve(playFrom, insertionTick, staff.getMeasureStartTicks());
 	}
 
 	public MgzUiState snapshotUiState() {

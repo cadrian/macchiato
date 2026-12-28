@@ -152,7 +152,10 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Mute staves | ✅ | 🟡 | UI toggle exists; playback wiring unclear |
 | Tempo variance playback | ✅ | 🟡 | Grace note tempo variance handled; full rit./accel. not implemented |
 | Note chase disable option | ✅ | ❌ | Always chases |
-| Start point configuration | ✅ | ❌ | Always starts from beginning |
+| Start point configuration | ✅ | ✅ | Midi options Play combo: beginning / insertion point / current measure / 1-3 measures back (2026-12-28) |
+| Start countdown | ✅ | ✅ | Midi options Start Countdown seconds (0 = off), 2026-12-28 |
+| Play notes on entry | ✅ | ✅ | Keyboard note/chord preview, disabled under While Playing port usage, 2026-12-28 |
+| MIDI port usage policy | ✅ | ✅ | While Active / While Playing / Always via MidiPortManager, 2026-12-28 |
 
 ---
 

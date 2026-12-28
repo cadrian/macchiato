@@ -39,6 +39,15 @@ public class ApplicationOptions {
 
 	public static final String USED_MIDI_DEVICES = "UsedMidiDevices";
 	public static final String FILE_HISTORY = "FileHistory";
+	public static final String PLAY_START_COUNTDOWN = "PlayStartCountdown";
+	public static final String PLAY_NOTES_ON_ENTRY = "PlayNotesOnEntry";
+	public static final String PLAY_FROM = "PlayFrom";
+	public static final String MIDI_PORT_USAGE = "MidiPortUsage";
+
+	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
+	public static final boolean DEFAULT_PLAY_NOTES_ON_ENTRY = true;
+	public static final PlayFrom DEFAULT_PLAY_FROM = PlayFrom.INSERTION_POINT;
+	public static final MidiPortUsage DEFAULT_MIDI_PORT_USAGE = MidiPortUsage.ALWAYS;
 
 	static {
 		final Path configRootDirectory;
@@ -69,6 +78,10 @@ public class ApplicationOptions {
 
 	private ApplicationOptions() throws IOException {
 		reload();
+	}
+
+	public ApplicationOptions(final Properties source) {
+		properties.putAll(source);
 	}
 
 	public void reload() throws IOException, FileNotFoundException {
@@ -129,6 +142,64 @@ public class ApplicationOptions {
 				properties.setProperty(key + "." + i, values.get(i));
 			}
 		}
+	}
+
+
+	public int getPlayStartCountdown() {
+		final String value = get(PLAY_START_COUNTDOWN);
+		if (value == null) {
+			return DEFAULT_PLAY_START_COUNTDOWN;
+		}
+		try {
+			return Math.max(0, Math.min(60, Integer.parseInt(value)));
+		} catch (final NumberFormatException e) {
+			return DEFAULT_PLAY_START_COUNTDOWN;
+		}
+	}
+
+	public void setPlayStartCountdown(final int seconds) {
+		set(PLAY_START_COUNTDOWN, Integer.toString(Math.max(0, Math.min(60, seconds))));
+	}
+
+	public boolean isPlayNotesOnEntry() {
+		final String value = get(PLAY_NOTES_ON_ENTRY);
+		return value == null ? DEFAULT_PLAY_NOTES_ON_ENTRY : Boolean.parseBoolean(value);
+	}
+
+	public void setPlayNotesOnEntry(final boolean playNotesOnEntry) {
+		set(PLAY_NOTES_ON_ENTRY, Boolean.toString(playNotesOnEntry));
+	}
+
+	public PlayFrom getPlayFrom() {
+		final String value = get(PLAY_FROM);
+		if (value == null) {
+			return DEFAULT_PLAY_FROM;
+		}
+		try {
+			return PlayFrom.valueOf(value);
+		} catch (final IllegalArgumentException e) {
+			return DEFAULT_PLAY_FROM;
+		}
+	}
+
+	public void setPlayFrom(final PlayFrom playFrom) {
+		set(PLAY_FROM, (playFrom == null ? DEFAULT_PLAY_FROM : playFrom).name());
+	}
+
+	public MidiPortUsage getMidiPortUsage() {
+		final String value = get(MIDI_PORT_USAGE);
+		if (value == null) {
+			return DEFAULT_MIDI_PORT_USAGE;
+		}
+		try {
+			return MidiPortUsage.valueOf(value);
+		} catch (final IllegalArgumentException e) {
+			return DEFAULT_MIDI_PORT_USAGE;
+		}
+	}
+
+	public void setMidiPortUsage(final MidiPortUsage portUsage) {
+		set(MIDI_PORT_USAGE, (portUsage == null ? DEFAULT_MIDI_PORT_USAGE : portUsage).name());
 	}
 
 	public void save() throws IOException {

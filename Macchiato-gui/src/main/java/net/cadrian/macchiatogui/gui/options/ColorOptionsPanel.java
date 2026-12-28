@@ -22,7 +22,6 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.math.BigInteger;
 import java.util.Vector;
 
 import javax.swing.BorderFactory;
@@ -209,14 +208,10 @@ class ColorOptionsPanel extends AbstractOptionsPanel {
 			final String name = themeColor.getPropertyName();
 			final String prop = options.get(name);
 			if (prop != null) {
-				final BigInteger c = new BigInteger("00" + prop, 16);
-				final byte[] ba = c.toByteArray();
-				final int a = ba[0] & 0x000000ff;
-				final int r = ba[1] & 0x000000ff;
-				final int g = ba[2] & 0x000000ff;
-				final int b = ba[3] & 0x000000ff;
-				LOGGER.debug("color {}: r={} g={} b={} a={}", name, r, g, b, a);
-				themeColor.setColor(new Color(r, g, b, a));
+				final Color color = ThemeColor.parseColor(prop);
+				LOGGER.debug("color {}: r={} g={} b={} a={}", name, color.getRed(), color.getGreen(), color.getBlue(),
+						color.getAlpha());
+				themeColor.setColor(color);
 			}
 		}
 	}

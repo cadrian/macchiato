@@ -23,19 +23,26 @@ import java.util.Collections;
 import java.util.Vector;
 
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.border.EmptyBorder;
+import javax.swing.border.TitledBorder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.ApplicationOptions;
+import net.cadrian.macchiatogui.context.MidiPortUsage;
+import net.cadrian.macchiatogui.context.PlayFrom;
 import net.cadrian.macchiatogui.midi.MidiPortInfo;
 
 class MidiOptionsPanel extends AbstractOptionsPanel {
@@ -69,6 +76,11 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 
 	private final JList<MidiDeviceName> availableList;
 	private final JList<MidiDeviceName> usedList;
+
+	private final JSpinner startCountdown;
+	private final JCheckBox playNotesOnEntry;
+	private final JComboBox<PlayFrom> playFrom;
+	private final JComboBox<MidiPortUsage> portUsage;
 
 	MidiOptionsPanel(final ApplicationContext context) {
 		super(context);
@@ -146,7 +158,51 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 			}
 		});
 
-		// TODO play options
+		// --- PLAY OPTIONS ---
+		startCountdown = new JSpinner(new SpinnerNumberModel(ApplicationOptions.DEFAULT_PLAY_START_COUNTDOWN, 0, 60,
+				1));
+		playNotesOnEntry = new JCheckBox("Play notes on entry");
+		playNotesOnEntry.setSelected(ApplicationOptions.DEFAULT_PLAY_NOTES_ON_ENTRY);
+		playFrom = new JComboBox<>(PlayFrom.values());
+		playFrom.setSelectedItem(ApplicationOptions.DEFAULT_PLAY_FROM);
+		portUsage = new JComboBox<>(MidiPortUsage.values());
+		portUsage.setSelectedItem(ApplicationOptions.DEFAULT_MIDI_PORT_USAGE);
+		portUsage.addActionListener(e -> updateNotesOnEntryAvailability());
+
+		final JPanel playOptions = new JPanel(new GridBagLayout());
+		playOptions.setBorder(new TitledBorder("Play Options"));
+		final GridBagConstraints pgbc = new GridBagConstraints();
+		pgbc.insets = new Insets(4, 6, 4, 6);
+		pgbc.anchor = GridBagConstraints.WEST;
+
+		pgbc.gridx = 0;
+		pgbc.gridy = 0;
+		playOptions.add(new JLabel("Start Countdown:"), pgbc);
+		pgbc.gridx = 1;
+		playOptions.add(startCountdown, pgbc);
+		pgbc.gridx = 2;
+		pgbc.gridwidth = 2;
+		playOptions.add(playNotesOnEntry, pgbc);
+
+		pgbc.gridwidth = 1;
+		pgbc.gridx = 0;
+		pgbc.gridy = 1;
+		playOptions.add(new JLabel("Play:"), pgbc);
+		pgbc.gridx = 1;
+		playOptions.add(playFrom, pgbc);
+		pgbc.gridx = 2;
+		playOptions.add(new JLabel("Port Usage:"), pgbc);
+		pgbc.gridx = 3;
+		playOptions.add(portUsage, pgbc);
+
+		addOptionSaver((final ApplicationOptions options) -> {
+			final MidiPortUsage usage = (MidiPortUsage) portUsage.getSelectedItem();
+			options.setPlayStartCountdown((Integer) startCountdown.getValue());
+			options.setPlayNotesOnEntry(
+					usage != null && usage.allowsNotesOnEntry() && playNotesOnEntry.isSelected());
+			options.setPlayFrom((PlayFrom) playFrom.getSelectedItem());
+			options.setMidiPortUsage(usage);
+		});
 
 		// --- GRIDBAG CONNECTIONS ---
 
@@ -178,6 +234,27 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		gbc.insets = new Insets(0, 0, 0, 0);
 		add(usedPanel, gbc);
 
+		// Attach the play options below the device lists
+		gbc.gridx = 0;
+		gbc.gridy = 1;
+		gbc.gridwidth = 3;
+		gbc.weightx = 1.0;
+		gbc.weighty = 0.0;
+		gbc.fill = GridBagConstraints.HORIZONTAL;
+		gbc.anchor = GridBagConstraints.WEST;
+		gbc.insets = new Insets(12, 0, 0, 0);
+		add(playOptions, gbc);
+
+		updateNotesOnEntryAvailability();
+	}
+
+	private void updateNotesOnEntryAvailability() {
+		final MidiPortUsage usage = (MidiPortUsage) portUsage.getSelectedItem();
+		final boolean allowed = usage != null && usage.allowsNotesOnEntry();
+		playNotesOnEntry.setEnabled(allowed);
+		if (!allowed) {
+			playNotesOnEntry.setSelected(false);
+		}
 	}
 
 	private void refreshDeviceLists() {
@@ -193,6 +270,11 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
+		startCountdown.setValue(options.getPlayStartCountdown());
+		playFrom.setSelectedItem(options.getPlayFrom());
+		portUsage.setSelectedItem(options.getMidiPortUsage());
+		playNotesOnEntry.setSelected(options.isPlayNotesOnEntry());
+		updateNotesOnEntryAvailability();
 		final String[] devices = options.getCollection(ApplicationOptions.USED_MIDI_DEVICES);
 		if (devices != null) {
 			for (final String device : devices) {

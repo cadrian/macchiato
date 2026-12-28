@@ -1,3 +1,18 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
 package net.cadrian.macchiatogui.midi.player;
 
 import java.io.IOException;
@@ -18,10 +33,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
-import net.cadrian.macchiatogui.context.ApplicationOptions;
-import net.cadrian.macchiatogui.midi.MidiDriver;
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
-import net.cadrian.macchiatogui.midi.MidiPortInfo;
+import net.cadrian.macchiatogui.midi.MidiPortManager;
 import net.cadrian.macchiatogui.midi.player.ScorePlayer.Listener;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -38,21 +51,21 @@ class PlayerSequencerImpl implements Player {
 	static final int META_UI_TRIGGER = 0x7F;
 
 	private final Listener listener;
+	private final MidiPortManager portManager;
 	private final List<MidiOutputDevice> midiDevices;
-	private final MidiMessages messages;
+	private final long initialStartTick;
 
-	private final Sequencer master;
+	private Sequencer master;
 	private final List<Sequencer> slaves = new ArrayList<>();
 	private final Map<MidiOutputDevice, Sequence> sequences = new HashMap<>();
+	private boolean closed;
 
-	PlayerSequencerImpl(final ApplicationContext context, final Score score, final Listener listener)
-			throws PlayerException {
+	PlayerSequencerImpl(final ApplicationContext context, final Score score, final Listener listener,
+			final long startTick) throws PlayerException {
 		this.listener = listener;
-
-		midiDevices = openMidiOutputDevices(context);
-		if (midiDevices == null) {
-			throw new PlayerException("No MIDI devices");
-		}
+		this.portManager = context.getMidiPortManager();
+		this.initialStartTick = startTick;
+		midiDevices = portManager.acquirePlayback();
 
 		try {
 			final MidiOutputDevice masterDevice = midiDevices.get(0);
@@ -71,7 +84,7 @@ class PlayerSequencerImpl implements Player {
 				slave.setSequence(slaveSequence);
 			}
 
-			messages = new MidiMessages();
+			final MidiMessages messages = new MidiMessages();
 			final ScorePlayerVisitor player = new ScorePlayerVisitor(messages);
 			final int staffCount = score.getStaffCount();
 			for (int staffIndex = 0; staffIndex < staffCount; staffIndex++) {
@@ -99,7 +112,9 @@ class PlayerSequencerImpl implements Player {
 				player.finalizeTies();
 			}
 
-			final PlayerSequencerMessageVisitor v = new PlayerSequencerMessageVisitor(masterSequence, sequences);
+			PlaybackStartSetup.prepare(messages, startTick);
+			final PlayerSequencerMessageVisitor v = new PlayerSequencerMessageVisitor(masterSequence, sequences,
+					startTick);
 			messages.accept(v);
 
 			master.addMetaEventListener((final MetaMessage m) -> {
@@ -110,12 +125,19 @@ class PlayerSequencerImpl implements Player {
 					break;
 				case META_END_OF_TRACK:
 					listener.onFinished();
+				default:
+					break;
 				}
 			});
 
-			master.setTickPosition(0);
+			master.setTickPosition(startTick);
 
-		} catch (final InvalidMidiDataException | MidiUnavailableException e) {
+		} catch (final InvalidMidiDataException | MidiUnavailableException | PlayerException | RuntimeException e) {
+			closeSequencers();
+			portManager.releasePlayback();
+			if (e instanceof final PlayerException playerException) {
+				throw playerException;
+			}
 			throw new PlayerException("MIDI error", e);
 		}
 	}
@@ -145,40 +167,46 @@ class PlayerSequencerImpl implements Player {
 		}
 	}
 
-	public List<MidiOutputDevice> openMidiOutputDevices(final ApplicationContext context) throws PlayerException {
-		final String[] usedDevices = context.getOptions().getCollection(ApplicationOptions.USED_MIDI_DEVICES);
-		if (usedDevices == null) {
-			throw new PlayerException("No configured MIDI device");
+	private void closeSequencers() {
+		if (master != null) {
+			try {
+				master.close();
+			} catch (final RuntimeException e) {
+				LOGGER.warn("Could not close master sequencer", e);
+			}
+			master = null;
 		}
-		final List<MidiOutputDevice> midiDevices = new ArrayList<>(usedDevices.length);
-		final MidiDriver midiDriver = context.getMidiDriver();
-		final List<MidiPortInfo> outputPorts = midiDriver.listOutputPorts();
-		for (final String device : usedDevices) {
-			for (final MidiPortInfo info : outputPorts) {
-				if (info.name().equalsIgnoreCase(device)) {
-					try {
-						midiDevices.add(midiDriver.openOutput(info));
-					} catch (final MidiUnavailableException e) {
-						throw new PlayerException("Device unavailable", e);
-					}
-					break;
-				}
+		for (final Sequencer slave : slaves) {
+			try {
+				slave.close();
+			} catch (final RuntimeException e) {
+				LOGGER.warn("Could not close slave sequencer", e);
 			}
 		}
-		return midiDevices;
+		slaves.clear();
 	}
 
 	@Override
 	public void close() throws IOException {
+		if (closed) {
+			return;
+		}
+		closed = true;
 		try {
-			stop();
+			pause();
 		} catch (final PlayerException e) {
 			throw new IOException(e);
+		} finally {
+			closeSequencers();
+			portManager.releasePlayback();
 		}
 	}
 
 	@Override
 	public void play() throws PlayerException {
+		if (closed || master == null) {
+			throw new PlayerException("Player is closed");
+		}
 		final long currentTick = master.getTickPosition();
 		for (final Sequencer slave : slaves) {
 			slave.setTickPosition(currentTick);
@@ -189,7 +217,9 @@ class PlayerSequencerImpl implements Player {
 
 	@Override
 	public void pause() throws PlayerException {
-		master.stop();
+		if (master != null) {
+			master.stop();
+		}
 		for (final Sequencer slave : slaves) {
 			slave.stop();
 		}
@@ -198,8 +228,14 @@ class PlayerSequencerImpl implements Player {
 	@Override
 	public void stop() throws PlayerException {
 		pause();
-		master.setTickPosition(0);
-		listener.onFinished();
+		if (master != null) {
+			master.setTickPosition(initialStartTick);
+		}
+	}
+
+	@Override
+	public long getTickPosition() {
+		return master == null ? initialStartTick : master.getTickPosition();
 	}
 
 }

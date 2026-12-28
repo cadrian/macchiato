@@ -68,6 +68,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.FileHistory;
+import net.cadrian.macchiatogui.context.MidiPortUsage;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
@@ -1127,6 +1128,20 @@ public class MainFrame extends JFrame {
 				closeApplication();
 			}
 		});
+		addWindowFocusListener(new WindowAdapter() {
+			@Override
+			public void windowGainedFocus(final WindowEvent e) {
+				context.getMidiPortManager().setWindowActive(true);
+			}
+
+			@Override
+			public void windowLostFocus(final WindowEvent e) {
+				if (context.getOptions().getMidiPortUsage() == MidiPortUsage.WHILE_ACTIVE) {
+					playPauseButton.stopFromPolicy();
+				}
+				context.getMidiPortManager().setWindowActive(false);
+			}
+		});
 
 		setupKeyBindings();
 
@@ -1147,6 +1162,7 @@ public class MainFrame extends JFrame {
 				return;
 			}
 		}
+		context.getMidiPortManager().shutdown();
 		dispose();
 		System.exit(0);
 	}

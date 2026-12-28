@@ -29,6 +29,23 @@ import net.cadrian.macchiatogui.midi.MidiPortInfo;
 
 public class JavaxMidiDriver implements MidiDriver {
 
+	@FunctionalInterface
+	interface DeviceProvider {
+		MidiDevice get(final MidiDevice.Info info) throws MidiUnavailableException;
+	}
+
+	private final DeviceProvider deviceProvider;
+	private final MidiDevice.Info[] deviceInfos;
+
+	public JavaxMidiDriver() {
+		this(MidiSystem::getMidiDevice, null);
+	}
+
+	JavaxMidiDriver(final DeviceProvider deviceProvider, final MidiDevice.Info[] deviceInfos) {
+		this.deviceProvider = deviceProvider;
+		this.deviceInfos = deviceInfos;
+	}
+
 	@Override
 	public List<MidiPortInfo> listInputPorts() {
 		return listPorts(MidiPortInfo.PortType.INPUT);
@@ -41,12 +58,16 @@ public class JavaxMidiDriver implements MidiDriver {
 
 	private List<MidiPortInfo> listPorts(final MidiPortInfo.PortType filterType) {
 		final List<MidiPortInfo> ports = new ArrayList<>();
-		final MidiDevice.Info[] infos = MidiSystem.getMidiDeviceInfo();
+		final MidiDevice.Info[] infos = deviceInfos != null ? deviceInfos : MidiSystem.getMidiDeviceInfo();
 
 		for (int i = 0; i < infos.length; i++) {
 			final MidiDevice.Info info = infos[i];
 
-			try (MidiDevice device = MidiSystem.getMidiDevice(info)) {
+			MidiDevice device = null;
+			boolean wasOpen = false;
+			try {
+				device = deviceProvider.get(info);
+				wasOpen = device.isOpen();
 				final boolean isInput = device.getMaxTransmitters() != 0;
 				final boolean isOutput = device.getMaxReceivers() != 0;
 
@@ -58,6 +79,10 @@ public class JavaxMidiDriver implements MidiDriver {
 			} catch (final MidiUnavailableException e) {
 				// Already locked by another app? (frequent with WinMM)
 				// Just ignore it.
+			} finally {
+				if (device != null && !wasOpen) {
+					device.close();
+				}
 			}
 		}
 		return ports;

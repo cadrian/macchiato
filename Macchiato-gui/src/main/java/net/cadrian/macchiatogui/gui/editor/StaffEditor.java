@@ -48,6 +48,7 @@ import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -763,6 +764,46 @@ public class StaffEditor {
 			return prevBarPosition < 0 ? getStartPosition() : getNextPosition(prevBarPosition);
 		}
 		return currentBarStart;
+	}
+
+	/**
+	 * The score tick at the cursor insertion slot for the given staff-local x. This
+	 * is the start time of the element immediately to the right of the insertion
+	 * point, or the staff end when the cursor is after the last element.
+	 */
+	long getInsertionStartTime(final double position) {
+		if (elements.isEmpty()) {
+			return 0;
+		}
+		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
+		final int rawIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int insertIndex = rawIndex >= 0 ? rawIndex : -rawIndex - 1;
+		if (insertIndex >= elements.size()) {
+			return getEndTick();
+		}
+		return Math.max(0, elements.get(insertIndex).getStartTime());
+	}
+
+	/**
+	 * Measure-start ticks, including the start of the staff and each measure bar,
+	 * excluding the closing bar.
+	 */
+	List<Long> getMeasureStartTicks() {
+		final List<Long> result = new ArrayList<>();
+		final Bar closingBar = modelStaff == null ? null : modelStaff.getClosingBar();
+		for (final BarElement bar : getBars()) {
+			if (bar.getModelElement() == closingBar) {
+				continue;
+			}
+			final long tick = Math.max(0, bar.getStartTime());
+			if (result.isEmpty() || result.get(result.size() - 1) != tick) {
+				result.add(tick);
+			}
+		}
+		if (result.isEmpty()) {
+			result.add(0L);
+		}
+		return result;
 	}
 
 	/** The cursor x of the very start of the staff (Home). */

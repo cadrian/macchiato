@@ -16,15 +16,18 @@
 package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.Font;
+import java.io.IOException;
 
 import javax.swing.JButton;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.MidiPortUsage;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.midi.player.Player;
 import net.cadrian.macchiatogui.midi.player.PlayerException;
@@ -51,6 +54,9 @@ class PlayPauseButton extends JToggleButton {
 	private ScoreEditor editor;
 	private ScorePlayer scorePlayer;
 	private Player player;
+	private Timer countdownTimer;
+	private long pausedTick;
+	private volatile int playGeneration;
 
 	public PlayPauseButton(final ApplicationContext context) {
 		super(SYMBOL_PLAY);
@@ -70,43 +76,20 @@ class PlayPauseButton extends JToggleButton {
 		addActionListener(e -> {
 			switch (currentState) {
 			case STOPPED:
+				startFromConfigured();
+				break;
 			case PAUSED:
-				setState(State.PLAYING);
-				try {
-					onPlay();
-				} catch (final PlayerException e1) {
-					LOGGER.error("Player play error", e1);
-					// TODO error dialog
-					setState(State.STOPPED);
-				}
+				resumePlayback();
 				break;
-
 			case PLAYING:
-				setState(State.PAUSED);
-				try {
-					onPause();
-				} catch (final PlayerException e1) {
-					LOGGER.error("Player pause error", e1);
-					// TODO error dialog? I think it should not happen
-					setState(State.STOPPED);
-				}
+				pausePlayback();
+				break;
+			default:
 				break;
 			}
 		});
 
-		stopButton.addActionListener(e -> {
-			if (currentState != State.STOPPED) {
-				setState(State.STOPPED);
-				try {
-					onStop();
-				} catch (final PlayerException e1) {
-					LOGGER.warn("Ignoring player stop error", e1);
-				}
-				if (editor != null) {
-					editor.stopPlaying();
-				}
-			}
-		});
+		stopButton.addActionListener(e -> stopPlayback());
 	}
 
 	/**
@@ -143,52 +126,169 @@ class PlayPauseButton extends JToggleButton {
 		return stopButton;
 	}
 
-	private void onPlay() throws PlayerException {
-		if (scorePlayer == null) {
+	private void startFromConfigured() {
+		if (scorePlayer == null || editor == null) {
 			return;
 		}
-		player = scorePlayer.getPlayer(context, new ScorePlayer.Listener() {
+		final long startTick = editor.getPlaybackStartTick(context.getOptions().getPlayFrom());
+		pausedTick = startTick;
+		setState(State.PLAYING);
+		final int countdown = context.getOptions().getPlayStartCountdown();
+		if (countdown > 0) {
+			countdownTimer = new Timer(countdown * 1000, event -> {
+				countdownTimer = null;
+				startPlayback(startTick);
+			});
+			countdownTimer.setRepeats(false);
+			countdownTimer.start();
+		} else {
+			startPlayback(startTick);
+		}
+	}
 
+	private void resumePlayback() {
+		if (scorePlayer == null || editor == null) {
+			return;
+		}
+		if (player != null) {
+			setState(State.PLAYING);
+			try {
+				player.play();
+			} catch (final PlayerException e) {
+				LOGGER.error("Player resume error", e);
+				resetAfterError();
+			}
+		} else {
+			setState(State.PLAYING);
+			startPlayback(pausedTick);
+		}
+	}
+
+	private void startPlayback(final long startTick) {
+		if (scorePlayer == null) {
+			setState(State.STOPPED);
+			return;
+		}
+		final int generation = ++playGeneration;
+		try {
+			final Player newPlayer = scorePlayer.getPlayer(context, createListener(generation), startTick);
+			player = newPlayer;
+			newPlayer.play();
+		} catch (final PlayerException e) {
+			LOGGER.error("Player play error", e);
+			resetAfterError();
+		}
+	}
+
+	private ScorePlayer.Listener createListener(final int generation) {
+		return new ScorePlayer.Listener() {
 			@Override
 			public void onFinished() {
-				SwingUtilities.invokeLater(() -> {
-					setState(State.STOPPED);
-					if (editor != null) {
-						editor.stopPlaying();
-					}
-				});
+				SwingUtilities.invokeLater(() -> handleFinished(generation));
 			}
 
 			@Override
 			public void onEvent(final long time) {
-				editor.playingAt(time);
+				if (generation != playGeneration) {
+					return;
+				}
+				final ScoreEditor current = editor;
+				if (current != null) {
+					current.playingAt(time);
+				}
 			}
-
-		});
-		player.play();
+		};
 	}
 
-	private void onPause() throws PlayerException {
-		if (player != null) {
-			player.pause();
+	private void handleFinished(final int generation) {
+		if (generation != playGeneration) {
+			return;
+		}
+		playGeneration++;
+		closePlayer();
+		setState(State.STOPPED);
+		if (editor != null) {
+			editor.stopPlaying();
 		}
 	}
 
-	private void onStop() throws PlayerException {
-		if (player != null) {
-			player.stop();
-			player = null;
+	private void pausePlayback() {
+		if (countdownTimer != null) {
+			countdownTimer.stop();
+			countdownTimer = null;
+			playGeneration++;
+			setState(State.STOPPED);
+			return;
+		}
+		if (player == null) {
+			setState(State.PAUSED);
+			return;
+		}
+		try {
+			player.pause();
+			pausedTick = player.getTickPosition();
+			if (context.getOptions().getMidiPortUsage() == MidiPortUsage.WHILE_PLAYING) {
+				playGeneration++;
+				closePlayer();
+			}
+			setState(State.PAUSED);
+		} catch (final PlayerException e) {
+			LOGGER.error("Player pause error", e);
+			resetAfterError();
+		}
+	}
+
+	private void stopPlayback() {
+		if (countdownTimer != null) {
+			countdownTimer.stop();
+			countdownTimer = null;
+		}
+		playGeneration++;
+		closePlayer();
+		setState(State.STOPPED);
+		if (editor != null) {
+			editor.stopPlaying();
+		}
+	}
+
+	/**
+	 * Stop and release playback when the application window becomes inactive under
+	 * the "While Active" policy.
+	 */
+	void stopFromPolicy() {
+		if (currentState != State.STOPPED || player != null || countdownTimer != null) {
+			stopPlayback();
+		}
+	}
+
+	private void resetAfterError() {
+		playGeneration++;
+		if (countdownTimer != null) {
+			countdownTimer.stop();
+			countdownTimer = null;
+		}
+		closePlayer();
+		setState(State.STOPPED);
+		if (editor != null) {
+			editor.stopPlaying();
+		}
+	}
+
+	private void closePlayer() {
+		final Player current = player;
+		player = null;
+		if (current != null) {
+			try {
+				current.close();
+			} catch (final IOException e) {
+				LOGGER.warn("Error closing player", e);
+			}
 		}
 	}
 
 	public void setScoreEditor(final ScoreEditor editor) {
-		if (player != null) {
-			try {
-				player.stop();
-			} catch (final PlayerException e) {
-				LOGGER.warn("Ignoring previous player error", e);
-			}
-			player = null;
+		if (currentState != State.STOPPED || player != null || countdownTimer != null) {
+			stopPlayback();
 		}
 		this.editor = editor;
 		scorePlayer = editor == null ? null : new ScorePlayer(editor.getScore());

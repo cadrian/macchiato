@@ -19,19 +19,19 @@ public class PlayerException extends Exception {
 
 	private static final long serialVersionUID = 931832889837832182L;
 
-	PlayerException() {
+	public PlayerException() {
 		super();
 	}
 
-	PlayerException(final String msg) {
+	public PlayerException(final String msg) {
 		super(msg);
 	}
 
-	PlayerException(final Throwable t) {
+	public PlayerException(final Throwable t) {
 		super(t);
 	}
 
-	PlayerException(final String msg, final Throwable t) {
+	public PlayerException(final String msg, final Throwable t) {
 		super(msg, t);
 	}
 

@@ -53,6 +53,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-09-02-slurs-and-ties-rendering-midi-playback.md`
 - `2026-09-03-articulations-display-playback-accent-staccato-staccatissimo-tenuto.md`
 - `2026-09-03-grace-notes-layout-zero-written-time-rendering-small-notes-nwc-like-playback.md`
+- `2026-12-28-midi-play-options-start-tick-port-policy.md`
 
 # Editing & Interaction
 - `2026-10-31-early-edit-cursor-scrolling.md`
