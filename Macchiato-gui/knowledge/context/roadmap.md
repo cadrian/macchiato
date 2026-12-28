@@ -17,7 +17,8 @@ description: "Macchiato-gui roadmap and backlog: current WIP, planned improvemen
     - [X] Grand Staff Brace
     - [X] Bars Connected
     - [X] Layer with Next Staff (=> already done)
-  - [ ] Layered Lower Voice Dot Placement (what is that??)
+  - [X] Staff Properties dialog (General/Visual/Midi/Instrument tabs, Ctrl+E with no selection)
+  - [ ] Layered Lower Voice Dot Placement (edited/saved; rendering semantics TBD)
 - [ ] MPC
 - [X] Staff lines (1-6 glyphs, dialogs/model)
 - [X] Headers
@@ -29,10 +30,10 @@ description: "Macchiato-gui roadmap and backlog: current WIP, planned improvemen
   - [X] Remove note
   - [X] Add chord
   - [X] Remove chord
-  - [ ] Save
+  - [X] Save
   - [ ] Add staff
   - [ ] Remove staff
-  - [ ] Select notes
+  - [X] Select notes
   - [ ] Read-only if the file cannot be written to
 - [X] REFACTOR the actions system to match Swing's way
 
@@ -68,9 +69,3 @@ These will impact the file format, hindering NWC compatibility:
 
 - Import/export to a standard file format such as MusicXML
 - Video sync
-
-# Agent Scrapbook
-
-Plan for edit cursor movements: currently the score moves when the cursor gets out of screen. That's annoying when editing big scores. I'd like the score to jump earlier: jump when reaching the last third of the screen, and in that case, position the cursor so that it is at the first third of the screen (and mirror the rules when moving the cursor backwards).
-
-Insert/remove time should not depend on if the event happens at the beginning or the end of the score. Consider doing only the minimal work; layout the "visible" part for only the modified staff, then defer the rest to a threaded worker?

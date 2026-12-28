@@ -60,6 +60,7 @@ description: "Ctrl-E with no selected element now opens a four-tab Staff Propert
 
 # Tests
 
+- `TestMgzScore.fullRoundTrip`: explicit assertions for every staff header, staff property, instrument, and dynamic-velocity field saved/read in `.mgz`.
 - `TestStaffPropertiesEdit`: parser checks for channel/piano velocity and send flags, full dialog-settings apply/rebuild/undo/redo assertions.
 - `TestMgzScore`: sample extended to round-trip the new staff/instrument fields.
 - `mvn -pl Macchiato-gui test`: 275 tests, 0 failures, 0 errors.

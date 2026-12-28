@@ -91,6 +91,46 @@ public class TestMgzScore {
 
 			Assert.assertEquals(GSON.toJson(MgzScoreCodec.toFile(score, uiState)),
 					GSON.toJson(MgzScoreCodec.toFile(read.score(), read.uiState())));
+
+			final Staff readStaff = read.score().getStaff(0);
+			Assert.assertEquals("Soprano", readStaff.getName());
+			Assert.assertEquals("S", readStaff.getLabel());
+			Assert.assertEquals("S", readStaff.getLabelAbbr());
+			Assert.assertEquals("Voices", readStaff.getGroup());
+
+			final StaffProperties readProperties = readStaff.getProperties();
+			Assert.assertEquals(EndingBar.MASTER_REPEAST_CLOSE, readProperties.getEndingBar());
+			Assert.assertTrue(readProperties.isVisible());
+			Assert.assertEquals(4, readProperties.getBoundaryTop());
+			Assert.assertEquals(5, readProperties.getBoundaryBottom());
+			Assert.assertEquals(5, readProperties.getLines());
+			final WithNextStaff readWithNext = readProperties.getWithNextStaff();
+			Assert.assertTrue(readWithNext.isBracket());
+			Assert.assertTrue(readWithNext.isBrace());
+			Assert.assertTrue(readWithNext.isConnectBars());
+			Assert.assertTrue(readWithNext.isLayer());
+			Assert.assertEquals("Black", readProperties.getColor());
+			Assert.assertTrue(readProperties.isMuted());
+			Assert.assertEquals(100, readProperties.getVolume());
+			Assert.assertEquals(50, readProperties.getStereoPan());
+			Assert.assertEquals(1, readProperties.getDevice());
+			Assert.assertEquals(2, readProperties.getChannel());
+			Assert.assertTrue(readProperties.isLayeredLowerVoiceDotPlacement());
+
+			final StaffInstrument readInstrument = readStaff.getInstrument();
+			Assert.assertEquals("Piano", readInstrument.getName());
+			Assert.assertTrue(readInstrument.isSendPatch());
+			Assert.assertEquals(1, readInstrument.getPatch());
+			Assert.assertTrue(readInstrument.isSendBankSelect());
+			Assert.assertEquals(2, readInstrument.getBankMSB());
+			Assert.assertEquals(3, readInstrument.getBankLSB());
+			Assert.assertEquals(4, readInstrument.getTransposition());
+			Assert.assertTrue(readInstrument.isPitchBendRangeEnabled());
+			Assert.assertEquals(12, readInstrument.getPitchBendRange());
+			for (final Dynamics dynamics : Dynamics.values()) {
+				Assert.assertEquals(dynamics.name(), readInstrument.getDynVel(dynamics),
+						score.getStaff(0).getInstrument().getDynVel(dynamics));
+			}
 		} finally {
 			Files.deleteIfExists(path);
 		}
