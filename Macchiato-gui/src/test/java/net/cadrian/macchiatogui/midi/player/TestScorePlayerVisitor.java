@@ -155,6 +155,19 @@ public class TestScorePlayerVisitor {
 	}
 
 	@Test
+	public void testDottedAndDoubleDottedDurations() {
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(new MidiMessages());
+		final Duration dotted = new Duration();
+		dotted.setDuration(NoteDuration.QUARTER);
+		dotted.setDotted(1);
+		assertEquals(Q * 3 / 2, visitor.computeDuration(dotted));
+		final Duration doubleDotted = new Duration();
+		doubleDotted.setDuration(NoteDuration.QUARTER);
+		doubleDotted.setDotted(2);
+		assertEquals(Q * 7 / 4, visitor.computeDuration(doubleDotted));
+	}
+
+	@Test
 	public void testStaccatoPlaysHalfValue() {
 		final Note staccato = quarter(0);
 		staccato.addArticulation(Articulation.STACCATO);

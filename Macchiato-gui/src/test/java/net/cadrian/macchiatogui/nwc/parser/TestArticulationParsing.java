@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.nwc.parser;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
@@ -80,6 +82,23 @@ public class TestArticulationParsing {
 		final SoundingElement note = element(score, 0);
 		assertTrue(note.isArticulation(Articulation.MARCATO));
 		assertTrue(note.isSlur());
+	}
+
+	@Test
+	public void testDottedDoubleDottedAndGrace() throws IOException {
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
+				"|Note|Dur:4th,Dotted,Grace,Accent|Pos:0", "|Rest|Dur:8th,DblDotted",
+				"|Note|Dur:16th,DblDotted,Tenuto|Pos:2");
+		final SoundingElement first = element(score, 0);
+		assertTrue(first.isGrace());
+		assertTrue(first.isArticulation(Articulation.ACCENT));
+		assertEquals(1, first.getDuration().getDotted());
+		final Staff staff = score.getStaff(0);
+		final Rest rest = (Rest) staff.getElement(2);
+		assertEquals(2, rest.getDuration().getDotted());
+		final SoundingElement last = element(score, 1);
+		assertEquals(2, last.getDuration().getDotted());
+		assertTrue(last.isArticulation(Articulation.TENUTO));
 	}
 
 	@Test

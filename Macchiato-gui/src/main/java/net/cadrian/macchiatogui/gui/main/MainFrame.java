@@ -71,6 +71,8 @@ import net.cadrian.macchiatogui.context.FileHistory;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
+import net.cadrian.macchiatogui.gui.action.NoteAttributeAction;
+import net.cadrian.macchiatogui.gui.action.NoteDotAction;
 import net.cadrian.macchiatogui.gui.action.OpenFileAction;
 import net.cadrian.macchiatogui.gui.action.PlayPauseScoreAction;
 import net.cadrian.macchiatogui.gui.action.QuitAction;
@@ -93,6 +95,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreReminderViewport;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreReader;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreWriter;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -120,8 +123,14 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
 	private final ToggleIconButton layeringMode;
+	private final ToggleIconButton dotted;
+	private final ToggleIconButton doubleDotted;
 	private final ToggleIconButton slur;
 	private final ToggleIconButton tie;
+	private final ToggleIconButton staccato;
+	private final ToggleIconButton tenuto;
+	private final ToggleIconButton accent;
+	private final ToggleIconButton grace;
 	private final ToggleIconButton stemUp;
 	private final ToggleIconButton stemDown;
 	private final PlayPauseButton playPauseButton;
@@ -130,10 +139,21 @@ public class MainFrame extends JFrame {
 	private boolean slurArmed;
 	private boolean tieArmed;
 	private StemDirection insertStemDirection = StemDirection.AUTO;
+	private int insertDots;
+	private boolean insertStaccato;
+	private boolean insertTenuto;
+	private boolean insertAccent;
+	private boolean insertGrace;
 	private SlurTieAction slurAction;
 	private SlurTieAction tieAction;
 	private StemDirectionAction stemUpAction;
 	private StemDirectionAction stemDownAction;
+	private NoteDotAction dotAction;
+	private NoteDotAction doubleDotAction;
+	private NoteAttributeAction staccatoAction;
+	private NoteAttributeAction tenutoAction;
+	private NoteAttributeAction accentAction;
+	private NoteAttributeAction graceAction;
 
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
@@ -284,6 +304,40 @@ public class MainFrame extends JFrame {
 				selected -> setInsertStemDirection(selected ? StemDirection.DOWN : StemDirection.AUTO));
 		reg.register(stemDownAction);
 
+		dotAction = new NoteDotAction(NoteDotAction.Mode.CYCLE, ActionId.NOTE_ARTICULATION_DOT, "Dot", KeyEvent.VK_O,
+				KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, 0), () -> isEffectiveDots(1), () -> insertDots,
+				this::setInsertDots);
+		reg.register(dotAction);
+
+		doubleDotAction = new NoteDotAction(NoteDotAction.Mode.DOUBLE, ActionId.NOTE_ARTICULATION_DOUBLE_DOT,
+				"Double Dot", KeyEvent.VK_O, KeyStroke.getKeyStroke(KeyEvent.VK_COLON, 0), () -> isEffectiveDots(2),
+				() -> insertDots, this::setInsertDots);
+		reg.register(doubleDotAction);
+
+		staccatoAction = new NoteAttributeAction(Articulation.STACCATO, ActionId.NOTE_ARTICULATION_STACCATO,
+				"Staccato", KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, 0),
+				() -> isEffectiveArticulation(Articulation.STACCATO),
+				selected -> setInsertArticulation(Articulation.STACCATO, selected));
+		reg.register(staccatoAction);
+
+		tenutoAction = new NoteAttributeAction(Articulation.TENUTO, ActionId.NOTE_ARTICULATION_TENUTO, "Tenuto",
+				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_UNDERSCORE, 0),
+				() -> isEffectiveArticulation(Articulation.TENUTO),
+				selected -> setInsertArticulation(Articulation.TENUTO, selected));
+		reg.register(tenutoAction);
+
+		accentAction = new NoteAttributeAction(Articulation.ACCENT, ActionId.NOTE_ARTICULATION_ACCENT, "Accent",
+				KeyEvent.VK_E, KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0),
+				() -> isEffectiveArticulation(Articulation.ACCENT),
+				selected -> setInsertArticulation(Articulation.ACCENT, selected));
+		reg.register(accentAction);
+
+		graceAction = new NoteAttributeAction(Articulation.GRACE, ActionId.NOTE_DURATION_GRACE, "Grace",
+				KeyEvent.VK_G, KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0),
+				() -> isEffectiveArticulation(Articulation.GRACE),
+				selected -> setInsertArticulation(Articulation.GRACE, selected));
+		reg.register(graceAction);
+
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {
 				playPauseButton.doClick();
@@ -361,6 +415,85 @@ public class MainFrame extends JFrame {
 		}
 	}
 
+	private void setInsertDots(final int dots) {
+		insertDots = Math.max(0, Math.min(2, dots));
+		refreshNoteAttributeButtons(currentEditor.get());
+	}
+
+	private boolean isEffectiveDots(final int dots) {
+		final ScoreEditor editor = currentEditor.get();
+		if (editor != null && editor.hasSelection()) {
+			return editor.isDotsOnSelection(dots);
+		}
+		return insertDots == dots;
+	}
+
+	private void setInsertArticulation(final Articulation articulation, final boolean selected) {
+		switch (articulation) {
+		case STACCATO -> insertStaccato = selected;
+		case TENUTO -> insertTenuto = selected;
+		case ACCENT -> insertAccent = selected;
+		case GRACE -> insertGrace = selected;
+		default -> throw new IllegalArgumentException("unsupported entry articulation: " + articulation);
+		}
+		refreshNoteAttributeButtons(currentEditor.get());
+	}
+
+	private boolean getInsertArticulation(final Articulation articulation) {
+		return switch (articulation) {
+		case STACCATO -> insertStaccato;
+		case TENUTO -> insertTenuto;
+		case ACCENT -> insertAccent;
+		case GRACE -> insertGrace;
+		default -> false;
+		};
+	}
+
+	private boolean isEffectiveArticulation(final Articulation articulation) {
+		final ScoreEditor editor = currentEditor.get();
+		if (editor != null && editor.hasSelection()) {
+			return editor.isArticulationOnSelection(articulation);
+		}
+		return getInsertArticulation(articulation);
+	}
+
+	private void refreshNoteAttributeButtons(final ScoreEditor editor) {
+		final boolean hasSelection = editor != null && editor.hasSelection();
+		if (hasSelection) {
+			dotted.setSelected(editor.isDotsOnSelection(1));
+			doubleDotted.setSelected(editor.isDotsOnSelection(2));
+			staccato.setSelected(editor.isArticulationOnSelection(Articulation.STACCATO));
+			tenuto.setSelected(editor.isArticulationOnSelection(Articulation.TENUTO));
+			accent.setSelected(editor.isArticulationOnSelection(Articulation.ACCENT));
+			grace.setSelected(editor.isArticulationOnSelection(Articulation.GRACE));
+		} else {
+			dotted.setSelected(insertDots == 1);
+			doubleDotted.setSelected(insertDots == 2);
+			staccato.setSelected(insertStaccato);
+			tenuto.setSelected(insertTenuto);
+			accent.setSelected(insertAccent);
+			grace.setSelected(insertGrace);
+		}
+		if (dotAction != null) {
+			dotAction.syncState();
+		}
+		if (doubleDotAction != null) {
+			doubleDotAction.syncState();
+		}
+		if (staccatoAction != null) {
+			staccatoAction.syncState();
+		}
+		if (tenutoAction != null) {
+			tenutoAction.syncState();
+		}
+		if (accentAction != null) {
+			accentAction.syncState();
+		}
+		if (graceAction != null) {
+			graceAction.syncState();
+		}
+	}
+
 	private class ToolBarActionsImpl implements ToolBarActions {
 
 		@Override
@@ -421,6 +554,56 @@ public class MainFrame extends JFrame {
 		@Override
 		public StemDirection getStemDirection() {
 			return insertStemDirection;
+		}
+
+		@Override
+		public void setDots(final int dots) {
+			setInsertDots(dots);
+		}
+
+		@Override
+		public int getDots() {
+			return insertDots;
+		}
+
+		@Override
+		public void setStaccato(final boolean selected) {
+			setInsertArticulation(Articulation.STACCATO, selected);
+		}
+
+		@Override
+		public boolean isStaccato() {
+			return insertStaccato;
+		}
+
+		@Override
+		public void setTenuto(final boolean selected) {
+			setInsertArticulation(Articulation.TENUTO, selected);
+		}
+
+		@Override
+		public boolean isTenuto() {
+			return insertTenuto;
+		}
+
+		@Override
+		public void setAccent(final boolean selected) {
+			setInsertArticulation(Articulation.ACCENT, selected);
+		}
+
+		@Override
+		public boolean isAccent() {
+			return insertAccent;
+		}
+
+		@Override
+		public void setGrace(final boolean selected) {
+			setInsertArticulation(Articulation.GRACE, selected);
+		}
+
+		@Override
+		public boolean isGrace() {
+			return insertGrace;
 		}
 
 		@Override
@@ -558,6 +741,37 @@ public class MainFrame extends JFrame {
 
 		tools.add(new ToolSeparator());
 
+		dotted = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.DOTTED));
+		dotted.setToolTipText("Dotted (.)");
+		dotted.setEnabled(false);
+		dotted.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleDotsOnSelection(1);
+			} else {
+				setInsertDots(dotted.isSelected() ? 1 : 0);
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		dotted.setFocusable(false);
+		tools.add(dotted);
+
+		doubleDotted = new ToggleIconButton(
+				new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.DOUBLE_DOTTED));
+		doubleDotted.setToolTipText("Double Dotted (:)");
+		doubleDotted.setEnabled(false);
+		doubleDotted.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleDotsOnSelection(2);
+			} else {
+				setInsertDots(doubleDotted.isSelected() ? 2 : 0);
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		doubleDotted.setFocusable(false);
+		tools.add(doubleDotted);
+
 		slur = new ToggleIconButton(new SlurTieIcon(context.getMusicFont(), SlurTieIcon.Type.SLUR));
 		slur.setToolTipText("Slur (;)");
 		slur.setEnabled(false);
@@ -587,6 +801,66 @@ public class MainFrame extends JFrame {
 		});
 		tie.setFocusable(false);
 		tools.add(tie);
+
+		staccato = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.STACCATO));
+		staccato.setToolTipText("Staccato (,)");
+		staccato.setEnabled(false);
+		staccato.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.STACCATO);
+			} else {
+				setInsertArticulation(Articulation.STACCATO, staccato.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		staccato.setFocusable(false);
+		tools.add(staccato);
+
+		tenuto = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.TENUTO));
+		tenuto.setToolTipText("Tenuto (_)");
+		tenuto.setEnabled(false);
+		tenuto.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.TENUTO);
+			} else {
+				setInsertArticulation(Articulation.TENUTO, tenuto.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		tenuto.setFocusable(false);
+		tools.add(tenuto);
+
+		accent = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.ACCENT));
+		accent.setToolTipText("Accent (!)");
+		accent.setEnabled(false);
+		accent.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.ACCENT);
+			} else {
+				setInsertArticulation(Articulation.ACCENT, accent.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		accent.setFocusable(false);
+		tools.add(accent);
+
+		grace = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.GRACE));
+		grace.setToolTipText("Grace (=)");
+		grace.setEnabled(false);
+		grace.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.GRACE);
+			} else {
+				setInsertArticulation(Articulation.GRACE, grace.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		grace.setFocusable(false);
+		tools.add(grace);
 
 		tools.add(new ToolSeparator());
 
@@ -636,6 +910,24 @@ public class MainFrame extends JFrame {
 		if (stemDownAction != null) {
 			stemDownAction.syncState();
 		}
+		if (dotAction != null) {
+			dotAction.syncState();
+		}
+		if (doubleDotAction != null) {
+			doubleDotAction.syncState();
+		}
+		if (staccatoAction != null) {
+			staccatoAction.syncState();
+		}
+		if (tenutoAction != null) {
+			tenutoAction.syncState();
+		}
+		if (accentAction != null) {
+			accentAction.syncState();
+		}
+		if (graceAction != null) {
+			graceAction.syncState();
+		}
 
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
@@ -650,8 +942,14 @@ public class MainFrame extends JFrame {
 				viewerMode.setEnabled(true);
 				layeringMode.setEnabled(true);
 				muteStaff.setEnabled(true);
+				dotted.setEnabled(true);
+				doubleDotted.setEnabled(true);
 				slur.setEnabled(true);
 				tie.setEnabled(true);
+				staccato.setEnabled(true);
+				tenuto.setEnabled(true);
+				accent.setEnabled(true);
+				grace.setEnabled(true);
 				stemUp.setEnabled(true);
 				stemDown.setEnabled(true);
 				playPauseButton.setEnabled(true);
@@ -661,6 +959,7 @@ public class MainFrame extends JFrame {
 				currentEditor.set(editor);
 				context.getActionRegistry().setActiveEditor(editor);
 				refreshSlurTieButtons(editor);
+				refreshNoteAttributeButtons(editor);
 				refreshStemDirectionButtons(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
@@ -673,12 +972,29 @@ public class MainFrame extends JFrame {
 				muteStaff.setEnabled(false);
 				slurArmed = false;
 				tieArmed = false;
+				dotted.setSelected(false);
+				dotted.setEnabled(false);
+				doubleDotted.setSelected(false);
+				doubleDotted.setEnabled(false);
 				slur.setEnabled(false);
 				tie.setEnabled(false);
+				staccato.setSelected(false);
+				staccato.setEnabled(false);
+				tenuto.setSelected(false);
+				tenuto.setEnabled(false);
+				accent.setSelected(false);
+				accent.setEnabled(false);
+				grace.setSelected(false);
+				grace.setEnabled(false);
 				refreshSlurTieButtons(null);
 				stemUp.setEnabled(false);
 				stemDown.setEnabled(false);
 				insertStemDirection = StemDirection.AUTO;
+				insertDots = 0;
+				insertStaccato = false;
+				insertTenuto = false;
+				insertAccent = false;
+				insertGrace = false;
 				playPauseButton.setSelected(false);
 				playPauseButton.setScoreEditor(null);
 				playPauseButton.setEnabled(false);
@@ -688,6 +1004,7 @@ public class MainFrame extends JFrame {
 				noteAccidentalButtons.setEnabled(false);
 				currentEditor.set(null);
 				context.getActionRegistry().setActiveEditor(null);
+				refreshNoteAttributeButtons(null);
 				refreshStemDirectionButtons(null);
 			}
 		});
@@ -737,6 +1054,7 @@ public class MainFrame extends JFrame {
 				noteAccidentalButtons);
 		result.addSelectionListener(() -> {
 			refreshSlurTieButtons(result);
+			refreshNoteAttributeButtons(result);
 			refreshStemDirectionButtons(result);
 		});
 

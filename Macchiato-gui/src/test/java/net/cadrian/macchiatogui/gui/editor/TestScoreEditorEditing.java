@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 
@@ -26,9 +27,11 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
@@ -333,6 +336,96 @@ public class TestScoreEditorEditing {
 			Assert.assertNotNull(editor.enterNote());
 			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
 			Assert.assertEquals(StemDirection.DOWN, inserted.getStemDirection());
+
+			editor.undo();
+			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());
+		});
+	}
+
+	@Test
+	public void dotsToggleCycleAndUndoOnSelection() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Rest|Dur:4th\n|Chord|Dur:4th|Pos:0,1\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 4);
+
+			Assert.assertNotNull(editor.toggleDotsOnSelection(1));
+			Assert.assertEquals(1, ((Note) editor.getScore().getStaff(0).getElement(1)).getDuration().getDotted());
+			Assert.assertEquals(1, ((Rest) editor.getScore().getStaff(0).getElement(2)).getDuration().getDotted());
+			Assert.assertEquals(1, ((Chord) editor.getScore().getStaff(0).getElement(3)).getDuration().getDotted());
+			Assert.assertTrue(editor.isDotsOnSelection(1));
+
+			editor.undo();
+			Assert.assertEquals(0, ((Note) editor.getScore().getStaff(0).getElement(1)).getDuration().getDotted());
+			editor.redo();
+			Assert.assertTrue(editor.isDotsOnSelection(1));
+
+			editor.cycleDotsOnSelection();
+			Assert.assertTrue(editor.isDotsOnSelection(2));
+			editor.cycleDotsOnSelection();
+			Assert.assertEquals(0, ((Note) editor.getScore().getStaff(0).getElement(1)).getDuration().getDotted());
+
+			Assert.assertNotNull(editor.toggleDotsOnSelection(2));
+			Assert.assertTrue(editor.isDotsOnSelection(2));
+			Assert.assertNotNull(editor.toggleDotsOnSelection(2));
+			Assert.assertEquals(0, ((Note) editor.getScore().getStaff(0).getElement(1)).getDuration().getDotted());
+		});
+	}
+
+	@Test
+	public void articulationSelectionToggleAndUndoRedo() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 4);
+
+			for (final Articulation articulation : List.of(Articulation.STACCATO, Articulation.TENUTO,
+					Articulation.ACCENT, Articulation.GRACE)) {
+				Assert.assertNotNull(editor.toggleArticulationOnSelection(articulation));
+				Assert.assertTrue(editor.isArticulationOnSelection(articulation));
+				for (int i = 1; i <= 3; i++) {
+					Assert.assertTrue(((Note) editor.getScore().getStaff(0).getElement(i))
+							.isArticulation(articulation));
+				}
+				Assert.assertNotNull(editor.toggleArticulationOnSelection(articulation));
+				Assert.assertFalse(editor.isArticulationOnSelection(articulation));
+			}
+
+			Assert.assertNotNull(editor.toggleArticulationOnSelection(Articulation.STACCATO));
+			Assert.assertTrue(editor.isArticulationOnSelection(Articulation.STACCATO));
+			editor.undo();
+			Assert.assertFalse(editor.isArticulationOnSelection(Articulation.STACCATO));
+			editor.redo();
+			Assert.assertTrue(editor.isArticulationOnSelection(Articulation.STACCATO));
+			Assert.assertTrue(editor.hasSelection());
+		});
+	}
+
+	@Test
+	public void armedDotsAndArticulationsApplyToNextEnteredNote() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final var toolBar = settings.context().getToolBarActions();
+			toolBar.setDots(2);
+			toolBar.setStaccato(true);
+			toolBar.setTenuto(true);
+			toolBar.setAccent(true);
+			toolBar.setGrace(true);
+
+			Assert.assertNotNull(editor.enterNote());
+			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
+			Assert.assertEquals(2, inserted.getDuration().getDotted());
+			Assert.assertTrue(inserted.isArticulation(Articulation.STACCATO));
+			Assert.assertTrue(inserted.isArticulation(Articulation.TENUTO));
+			Assert.assertTrue(inserted.isArticulation(Articulation.ACCENT));
+			Assert.assertTrue(inserted.isArticulation(Articulation.GRACE));
+			Assert.assertTrue(inserted.isGrace());
 
 			editor.undo();
 			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());

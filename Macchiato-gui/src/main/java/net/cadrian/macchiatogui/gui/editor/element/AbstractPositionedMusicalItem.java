@@ -75,13 +75,11 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 
-		extraGlyphs = switch (itemDuration.getDotted()) {
-		case 0 -> null;
-		case 1 -> Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
-		case 2 -> Character.toString(musicFont.getGlyph("augmentationDot").getCharacter())
-				+ Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
+		switch (itemDuration.getDotted()) {
+		case 0 -> extraGlyphs = null;
+		case 1, 2 -> extraGlyphs = Character.toString(musicFont.getGlyph("augmentationDot").getCharacter());
 		default -> throw new IllegalStateException("unexpected dot value");
-		};
+		}
 	}
 
 	@Override

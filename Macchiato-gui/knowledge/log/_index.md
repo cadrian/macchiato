@@ -73,6 +73,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-element-dialogs-insert-and-edit.md`
 - `2026-12-28-file-history.md`
 - `2026-12-28-staff-properties-dialog.md`
+- `2026-12-28-note-attributes-toolbar-editing.md`
 - `2026-12-28-octave-cursor-stem-direction-selection-shift.md`
 
 # Build & Tooling

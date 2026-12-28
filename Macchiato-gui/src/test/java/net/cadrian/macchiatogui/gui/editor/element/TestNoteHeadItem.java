@@ -55,6 +55,23 @@ public class TestNoteHeadItem {
 	}
 
 	@Test
+	public void testDoubleDottedUsesSingleDotGlyph() {
+		final ApplicationContext context = new ApplicationContext();
+		final Duration dotted = new Duration();
+		dotted.setDuration(NoteDuration.QUARTER);
+		dotted.setDotted(1);
+		final NoteHeadItem single = new NoteHeadItem(context, 2, dotted, null, false,
+				NoteHeadItem.StemPosition.LEFT, null);
+		final Duration doubleDotted = new Duration();
+		doubleDotted.setDuration(NoteDuration.QUARTER);
+		doubleDotted.setDotted(2);
+		final NoteHeadItem dbl = new NoteHeadItem(context, 2, doubleDotted, null, false,
+				NoteHeadItem.StemPosition.LEFT, null);
+		Assert.assertEquals(1, single.extraGlyphs.length());
+		Assert.assertEquals(1, dbl.extraGlyphs.length());
+	}
+
+	@Test
 	public void testGraceNoteheadScaledDown() {
 		final ApplicationContext context = new ApplicationContext();
 		final Duration duration = new Duration();

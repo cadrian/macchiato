@@ -94,6 +94,7 @@ import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzSelection;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
@@ -455,6 +456,128 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	private List<Duration> selectedDurationObjects(final StaffEditor staff, final Staff model) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		final List<Duration> result = new ArrayList<>();
+		if (from < 0 || to < from) {
+			return result;
+		}
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex < 0 || modelIndex >= model.getElementsCount()) {
+				continue;
+			}
+			final VisibleElement element = model.getElement(modelIndex);
+			if (element instanceof final SoundingElement sounding) {
+				if (sounding.getDuration() != null) {
+					result.add(sounding.getDuration());
+				}
+				if (sounding instanceof final Chord chord && chord.getDuration2() != null) {
+					result.add(chord.getDuration2());
+				}
+			} else if (element instanceof final Rest rest && rest.getDuration() != null) {
+				result.add(rest.getDuration());
+			}
+		}
+		return result;
+	}
+
+	public boolean isDotsOnSelection(final int dots) {
+		if (!hasSelection() || dots < 1 || dots > 2) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		return !durations.isEmpty() && durations.stream().allMatch(duration -> duration.getDotted() == dots);
+	}
+
+	public UndoableEdit toggleDotsOnSelection(final int dots) {
+		if (!hasSelection() || dots < 1 || dots > 2) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return null;
+		}
+		final boolean allMatch = durations.stream().allMatch(duration -> duration.getDotted() == dots);
+		return applyDots(staff, durations, allMatch ? 0 : dots);
+	}
+
+	public UndoableEdit cycleDotsOnSelection() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return null;
+		}
+		final int first = durations.get(0).getDotted();
+		final int next;
+		if (durations.stream().allMatch(duration -> duration.getDotted() == first)) {
+			next = (first + 1) % 3;
+		} else {
+			next = 1;
+		}
+		return applyDots(staff, durations, next);
+	}
+
+	private UndoableEdit applyDots(final StaffEditor staff, final List<Duration> durations, final int dots) {
+		final EditDots edit = new EditDots(this, staff, durations, dots);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public boolean isArticulationOnSelection(final Articulation articulation) {
+		if (!hasSelection() || articulation == null) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		return !elements.isEmpty() && elements.stream().allMatch(element -> element.isArticulation(articulation));
+	}
+
+	public UndoableEdit toggleArticulationOnSelection(final Articulation articulation) {
+		if (!hasSelection() || articulation == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final boolean allMatch = elements.stream().allMatch(element -> element.isArticulation(articulation));
+		final EditArticulation edit = new EditArticulation(this, staff, elements, articulation, !allMatch);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit moveSelectionUp() {
 		return moveSelection(1);
 	}
@@ -550,6 +673,24 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	private List<Articulation> entryArticulations() {
+		final List<Articulation> result = new ArrayList<>();
+		final ToolBarActions toolBar = context.getToolBarActions();
+		if (toolBar.isStaccato()) {
+			result.add(Articulation.STACCATO);
+		}
+		if (toolBar.isTenuto()) {
+			result.add(Articulation.TENUTO);
+		}
+		if (toolBar.isAccent()) {
+			result.add(Articulation.ACCENT);
+		}
+		if (toolBar.isGrace()) {
+			result.add(Articulation.GRACE);
+		}
+		return result;
+	}
+
 	public UndoableEdit enterNote() {
 		LOGGER.debug("ENTER NOTE");
 		final StaffEditor staff = staves.get(focusedStaff);
@@ -560,10 +701,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final boolean slur = context.getToolBarActions().isSlur();
 		final boolean tie = context.getToolBarActions().isTie();
 		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
+		final int dots = context.getToolBarActions().getDots();
+		final List<Articulation> articulations = entryArticulations();
 		final UndoableEdit edit;
-		if (slur || tie || stemDirection != StemDirection.AUTO) {
+		if (slur || tie || stemDirection != StemDirection.AUTO || dots != 0 || !articulations.isEmpty()) {
 			final EditAddArticulatedNote result = new EditAddArticulatedNote(this, staff, cursor, duration, accidental,
-					slur, tie, stemDirection);
+					slur, tie, stemDirection, dots, articulations);
 			result.execute();
 			edit = result;
 		} else {
@@ -654,6 +797,13 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			if (stemDirection != StemDirection.AUTO) {
 				sounding.setStemDirection(stemDirection);
 			}
+			final int dots = context.getToolBarActions().getDots();
+			if (dots != 0 && sounding.getDuration() != null) {
+				sounding.getDuration().setDotted(dots);
+			}
+			for (final Articulation articulation : entryArticulations()) {
+				sounding.addArticulation(articulation);
+			}
 		}
 		return insertElement(element);
 	}
@@ -668,7 +818,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (!dialog.showDialog()) {
 			return null;
 		}
-		return insertRest(dialog.getElement());
+		final Rest rest = dialog.getElement();
+		final int dots = context.getToolBarActions().getDots();
+		if (dots != 0 && rest.getDuration() != null) {
+			rest.getDuration().setDotted(dots);
+		}
+		return insertRest(rest);
 	}
 
 	public UndoableEdit insertRest(final Rest rest) {

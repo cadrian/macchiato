@@ -47,7 +47,7 @@ These should not impact NWC compatibility:
 - Horizontal scroll: keep clef/key sig/time sig visible on the left side (with a better display than MuseScore which partially hides running notes)
   - **DONE**
 - When inserting a new clef, option to keep the true value of the notes that follow the insertion point (until the next clef, of course)
-- MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc.
+- MIDI export fine-tuning: note length with/without extra info such as point, legato, accent, etc. (dots/articulations/grace playback already wired; export tuning remains)
 - Obviously native ability to use a Macchiato file for extra MIDI tuning
 
 ## Features

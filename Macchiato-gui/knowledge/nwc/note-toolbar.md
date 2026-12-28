@@ -44,14 +44,14 @@ remain listed so future toolbar work preserves this ordering.
 
 | # | Button | Icon | Macchiato-gui status |
 |---:|---|---|---|
-| 15 | Dotted | note + red single dot | No toolbar button; model/rendering support exists |
-| 16 | Double dotted | note + two red dots | No toolbar button; model/rendering support exists |
+| 15 | Dotted | note + red single dot | Toolbar button and `.` cycle implemented |
+| 16 | Double dotted | note + two red dots | Toolbar button and `:` toggle implemented; double-dot rendering fixed |
 | 17 | Slur | note + red slur below | Toolbar button exists |
 | 18 | Tie | note + red arc to the right | Toolbar button exists |
-| 19 | Staccato | note + red dot above | No toolbar button; model/rendering/playback support exists |
-| 20 | Tenuto | note + red line above | No toolbar button; model/rendering/playback support exists |
-| 21 | Accent | note + red accent above | No toolbar button; model/rendering/playback support exists |
-| 22 | Grace note | small red flagged note beside normal note | No toolbar button; model/rendering/playback support exists |
+| 19 | Staccato | note + red dot above | Toolbar button and `,` shortcut implemented |
+| 20 | Tenuto | note + red line above | Toolbar button and `_` shortcut implemented |
+| 21 | Accent | note + red accent above | Toolbar button and `!` shortcut implemented |
+| 22 | Grace note | small red flagged note beside normal note | Toolbar button and `=` shortcut implemented |
 
 ## Group 5 — Stem / beam direction
 

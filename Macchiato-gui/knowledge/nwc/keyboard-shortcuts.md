@@ -303,17 +303,22 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `F2` (Staff Properties) | 🟡 Ctrl+E with no selection opens Staff Properties; F2 not bound |
 | `K` (Insert Key) | ❌ Not implemented |
 | `R` (Rest) | ❌ Not implemented (stub) |
-| `.` (Dot) | ❌ Not implemented (stub) |
+| `.` (Dot cycle) | ✅ Implemented (cycles 0/1/2) |
+| `:` (Double dot) | ✅ Implemented |
 | `S` (Special Ending) | ✅ Implemented |
-| `,` (Staccato) | ❌ Not implemented |
-| `!` (Accent) | ❌ Not implemented |
+| `,` (Staccato) | ✅ Implemented |
+| `!` (Accent) | ✅ Implemented |
+| `_` (Tenuto) | ✅ Implemented |
+| `=` (Grace) | ✅ Implemented |
 | `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
 | `Ctrl+B` (Beam) | ❌ Not implemented |
 | `Ctrl+T` (Tuplet) | ❌ Not implemented |
 | `Ctrl+A` (New Staff) | ❌ Not implemented |
 | `Ctrl+D` (Delete Staff) | ❌ Not implemented |
 | `Alt+F` etc. (Menu mnemonics) | ✅ Swing handles automatically |
-| `Ctrl+Shift+↑/↓` (Move pitch) | ❌ Not implemented |
+| `Ctrl+Up/Down` (Octave cursor) | ✅ Implemented |
+| `Shift+↑/↓` (Stem/beam direction) | ✅ Implemented |
+| `Ctrl+Shift+↑/↓` (Move pitch) | ✅ Implemented |
 
 ---
 

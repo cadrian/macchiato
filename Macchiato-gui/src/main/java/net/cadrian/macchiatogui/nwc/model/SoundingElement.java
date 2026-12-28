@@ -56,6 +56,10 @@ public abstract class SoundingElement extends VisibleElement {
 		articulations.add(articulation);
 	}
 
+	public void removeArticulation(final Articulation articulation) {
+		articulations.remove(articulation);
+	}
+
 	public boolean isArticulation(final Articulation articulation) {
 		return articulations.contains(articulation);
 	}

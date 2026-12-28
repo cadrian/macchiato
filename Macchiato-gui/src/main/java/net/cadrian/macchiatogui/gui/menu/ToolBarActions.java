@@ -43,4 +43,24 @@ public interface ToolBarActions extends Actions {
 
 	StemDirection getStemDirection();
 
+	void setDots(int dots);
+
+	int getDots();
+
+	void setStaccato(boolean selected);
+
+	boolean isStaccato();
+
+	void setTenuto(boolean selected);
+
+	boolean isTenuto();
+
+	void setAccent(boolean selected);
+
+	boolean isAccent();
+
+	void setGrace(boolean selected);
+
+	boolean isGrace();
+
 }

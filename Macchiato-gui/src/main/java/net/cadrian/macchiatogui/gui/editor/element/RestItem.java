@@ -110,7 +110,9 @@ public class RestItem extends AbstractPositionedMusicalItem {
 	@Override
 	public double getWidth(final double zoom) {
 		return EditorUtils.getWidth(glyphs, musicFont, zoom)
-				+ (extraGlyphs == null ? 0 : EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10)
+				+ (extraGlyphs == null ? 0
+						: itemDuration.getDotted()
+								* (EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10))
 				+ EditorUtils.getDurationWidth(duration, zoom);
 	}
 

@@ -10,6 +10,11 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile boolean slur;
 	private volatile boolean tie;
 	private volatile StemDirection stemDirection = StemDirection.AUTO;
+	private volatile int dots;
+	private volatile boolean staccato;
+	private volatile boolean tenuto;
+	private volatile boolean accent;
+	private volatile boolean grace;
 
 	@Override
 	public void setMuteStaff(final boolean selected) {
@@ -69,6 +74,56 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public StemDirection getStemDirection() {
 		return stemDirection;
+	}
+
+	@Override
+	public void setDots(final int dots) {
+		this.dots = Math.max(0, Math.min(2, dots));
+	}
+
+	@Override
+	public int getDots() {
+		return dots;
+	}
+
+	@Override
+	public void setStaccato(final boolean selected) {
+		this.staccato = selected;
+	}
+
+	@Override
+	public boolean isStaccato() {
+		return staccato;
+	}
+
+	@Override
+	public void setTenuto(final boolean selected) {
+		this.tenuto = selected;
+	}
+
+	@Override
+	public boolean isTenuto() {
+		return tenuto;
+	}
+
+	@Override
+	public void setAccent(final boolean selected) {
+		this.accent = selected;
+	}
+
+	@Override
+	public boolean isAccent() {
+		return accent;
+	}
+
+	@Override
+	public void setGrace(final boolean selected) {
+		this.grace = selected;
+	}
+
+	@Override
+	public boolean isGrace() {
+		return grace;
 	}
 
 	@Override

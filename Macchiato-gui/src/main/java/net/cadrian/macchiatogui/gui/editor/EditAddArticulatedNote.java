@@ -15,11 +15,15 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -45,6 +49,8 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 	private final boolean slur;
 	private final boolean tie;
 	private final StemDirection stemDirection;
+	private final int dots;
+	private final List<Articulation> articulations;
 	private final int staffIndex;
 
 	private Staff modelStaff;
@@ -53,7 +59,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 
 	EditAddArticulatedNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor,
 			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie,
-			final StemDirection stemDirection) {
+			final StemDirection stemDirection, final int dots, final List<Articulation> articulations) {
 		this.editor = editor;
 		this.staff = staff;
 		this.cursor = cursor;
@@ -64,6 +70,8 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		this.slur = slur;
 		this.tie = tie;
 		this.stemDirection = stemDirection;
+		this.dots = dots;
+		this.articulations = new ArrayList<>(articulations);
 		staffIndex = editor.getStaves().indexOf(staff);
 	}
 
@@ -94,11 +102,15 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		modelNote.setPosition(0, pos);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);
+		modelDuration.setDotted(dots);
 		modelNote.setDuration(modelDuration);
 		modelNote.setAccidental(0, accidental);
 		modelNote.setSlur(slur);
 		modelNote.setTie(tie);
 		modelNote.setStemDirection(stemDirection);
+		for (final Articulation articulation : articulations) {
+			modelNote.addArticulation(articulation);
+		}
 		if (modelStaff != null) {
 			modelStaff.insertElement(modelIndex, modelNote);
 		}

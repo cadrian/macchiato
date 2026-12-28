@@ -189,6 +189,39 @@ public class TestMgzScore {
 		}
 	}
 
+	@Test
+	public void noteAttributesRoundTrip() throws Exception {
+		final Score score = new Score("ignored");
+		final Staff staff = new Staff();
+		staff.setName("S");
+		final Note note = new Note();
+		final Duration duration = new Duration();
+		duration.setDuration(NoteDuration.QUARTER);
+		duration.setDotted(2);
+		note.setDuration(duration);
+		note.addArticulation(Articulation.STACCATO);
+		note.addArticulation(Articulation.TENUTO);
+		note.addArticulation(Articulation.ACCENT);
+		note.addArticulation(Articulation.GRACE);
+		note.setPosition(0, 3.0f);
+		staff.addElement(note);
+		score.addStaff(staff);
+		final Path path = Files.createTempFile("macchiato-attrs", ".mgz");
+		try {
+			new MgzScoreWriter().write(score, new MgzUiState(false, new MgzCaret(0, 0.0, 0, null), List.of()), path);
+			final Score read = new MgzScoreReader().read(path).score();
+			final Note readNote = (Note) read.getStaff(0).getElement(0);
+			Assert.assertEquals(2, readNote.getDuration().getDotted());
+			Assert.assertTrue(readNote.isArticulation(Articulation.STACCATO));
+			Assert.assertTrue(readNote.isArticulation(Articulation.TENUTO));
+			Assert.assertTrue(readNote.isArticulation(Articulation.ACCENT));
+			Assert.assertTrue(readNote.isArticulation(Articulation.GRACE));
+			Assert.assertTrue(readNote.isGrace());
+		} finally {
+			Files.deleteIfExists(path);
+		}
+	}
+
 	private static Score sampleScore() {
 		final Score score = new Score("ignored");
 		final Editor editor = score.getProperties().getEditor();

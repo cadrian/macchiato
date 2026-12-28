@@ -36,8 +36,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Basic notes (whole to 64th) | ✅ | ✅ | All durations render correctly |
-| Dotted notes (single, double) | ✅ | 🟡 | Parsed and rendered; dot insertion/edit not implemented |
-| Grace notes | ✅ | 🟡 | Layout (zero written time) + small rendering + playback done (2026-09-03) |
+| Dotted notes (single, double) | ✅ | ✅ | Parsed/rendered; `.` cycles, toolbar buttons and selection edits toggle dots (double-dot rendering fixed 2026-12-28) |
+| Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
 | Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
 | Split-stem chords | ✅ | ❌ | Not implemented |
@@ -212,7 +212,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Customizable toolbars | ✅ | ❌ | Fixed toolbar layout |
-| Notes toolbar (accidentals + durations) | ✅ | 🟡 | Some buttons exist; not full palette |
+| Notes toolbar (accidentals + durations) | ✅ | 🟡 | Accidentals, durations, dots, note attributes, stem direction implemented; item color/notehead selectors remain |
 | Fast insert toolbar | ✅ | ❌ | |
 | On-screen piano | ✅ | ❌ | |
 
