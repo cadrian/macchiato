@@ -387,7 +387,7 @@ public class TestMgzScore {
 		note.setCourtesyAccidental(0, true);
 		note.setStemDirection(StemDirection.DOWN);
 		note.setBeamPosition(BeamPosition.END);
-		note.setStemLength(4);
+		note.setStemLength(4f);
 		note.setSlurDirection(SlurDirection.UPWARD);
 		note.setTieDirection(TieDirection.DOWNWARD);
 		note.setSlur(true);

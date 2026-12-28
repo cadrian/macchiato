@@ -46,7 +46,7 @@ public class NoteDialog extends ElementDialog {
 	private final JSpinner extraNoteSpace = DialogSupport.doubleSpinner(0.0, 0.0, 100.0, 0.5);
 	private final JSpinner extraDotSpacing = DialogSupport.doubleSpinner(0.0, -100.0, 100.0, 0.5);
 	private final JCheckBox overrideStemLength = new JCheckBox("Override Stem Length");
-	private final JSpinner stemLength = DialogSupport.intSpinner(7, 0, 100, 1);
+	private final JSpinner stemLength = DialogSupport.doubleSpinner(7.0, 0.0, 100.0, 0.5);
 	private final JCheckBox beamGroupStart = new JCheckBox("Beam group start");
 	private final JComboBox<LabeledValue<SlurDirection>> slurDirection;
 	private final JComboBox<LabeledValue<TieDirection>> tieDirection;
@@ -104,7 +104,8 @@ public class NoteDialog extends ElementDialog {
 		extraNoteSpace.setValue(Double.valueOf(source.getExtraNoteSpace()));
 		extraDotSpacing.setValue(Double.valueOf(source.getExtraDotSpacing()));
 		overrideStemLength.setSelected(source.getStemLength() != null);
-		stemLength.setValue(source.getStemLength() == null ? 7 : source.getStemLength());
+		stemLength.setValue(source.getStemLength() == null ? Double.valueOf(7.0)
+				: Double.valueOf(source.getStemLength()));
 		beamGroupStart.setSelected(source.getBeamPosition() == BeamPosition.FIRST);
 		DialogSupport.select(slurDirection, source.getSlurDirection());
 		DialogSupport.select(tieDirection, source.getTieDirection());
@@ -208,7 +209,7 @@ public class NoteDialog extends ElementDialog {
 			target.setBeamPosition(null);
 		}
 		target.setStemLength(overrideStemLength.isSelected()
-				? Integer.valueOf(((Number) stemLength.getValue()).intValue())
+				? Float.valueOf(((Number) stemLength.getValue()).floatValue())
 				: null);
 		target.setSlurDirection(DialogSupport.selected(slurDirection));
 		target.setTieDirection(DialogSupport.selected(tieDirection));

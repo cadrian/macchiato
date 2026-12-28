@@ -605,7 +605,7 @@ public final class MgzElementCodec {
 			element.setBeamPosition(BeamPosition.valueOf(obj.get("beamPosition").getAsString()));
 		}
 		if (obj.get("stemLength") != null && !obj.get("stemLength").isJsonNull()) {
-			element.setStemLength(obj.get("stemLength").getAsInt());
+			element.setStemLength(obj.get("stemLength").getAsFloat());
 		}
 		element.setSlurDirection(SlurDirection.valueOf(obj.get("slurDirection").getAsString()));
 		element.setTieDirection(TieDirection.valueOf(obj.get("tieDirection").getAsString()));

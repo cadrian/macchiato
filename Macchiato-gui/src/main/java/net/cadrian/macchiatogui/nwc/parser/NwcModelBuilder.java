@@ -901,7 +901,7 @@ public class NwcModelBuilder {
 							soundingElement.setBeamPosition(beamPosition);
 							break;
 						case "StemLength":
-							soundingElement.setStemLength(getInteger(property.getValue()));
+							soundingElement.setStemLength(getFloat(property.getValue()));
 							break;
 						case "Slur":
 							final SlurDirection slurDirection = SlurDirection.of(getSpecial(property.getValue()));

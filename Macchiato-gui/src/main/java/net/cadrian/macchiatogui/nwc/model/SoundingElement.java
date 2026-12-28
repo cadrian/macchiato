@@ -30,7 +30,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private final List<Accidental> accidentals = new ArrayList<>();
 	private StemDirection stemDirection = StemDirection.AUTO;
 	private BeamPosition beamPosition;
-	private Integer stemLength = null;
+	private Float stemLength = null;
 	private SlurDirection slurDirection = SlurDirection.AUTO;
 	private TieDirection tieDirection = TieDirection.AUTO;
 	private boolean slur;
@@ -276,11 +276,11 @@ public abstract class SoundingElement extends VisibleElement {
 		this.hairPin = hairPin;
 	}
 
-	public Integer getStemLength() {
+	public Float getStemLength() {
 		return stemLength;
 	}
 
-	public void setStemLength(final Integer stemLength) {
+	public void setStemLength(final Float stemLength) {
 		this.stemLength = stemLength;
 	}
 

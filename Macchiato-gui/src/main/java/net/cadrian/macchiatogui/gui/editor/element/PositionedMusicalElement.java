@@ -69,7 +69,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private final AtomicReference<NoteDuration> durationRest = new AtomicReference<>();
 	private final MusicFont musicFont;
 	private VisibleElement modelElement;
-	private final Integer stemLength;
+	private final Float stemLength;
 	private final float extraNoteSpace;
 	private final float extraAccidentalSpace;
 	private final boolean noLegerLines;
@@ -86,12 +86,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private boolean grace;
 	private List<LyricSyllable> lyrics = List.of();
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Float stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
 		this(startTime, context, stemLength, color, visibility, wide, extraNoteSpace, 0f, false);
 	}
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Integer stemLength,
+	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Float stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace,
 			final float extraAccidentalSpace, final boolean noLegerLines) {
 		super(startTime, color, visibility, wide);
@@ -420,7 +420,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			case SIXTY_FOURTH -> 4;
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
-			final int stemLength = effectiveStemLength(flagCount);
+			final double stemLength = effectiveStemLength(flagCount);
 			drawStem(g2, x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom, true, sdc,
 					this.stemLength == null, flagCount);
 		}
@@ -433,7 +433,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			case SIXTY_FOURTH -> 4;
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
-			final int stemLength = effectiveStemLength(flagCount);
+			final double stemLength = effectiveStemLength(flagCount);
 			drawStem(g2, x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom, false, sdc,
 					this.stemLength == null, flagCount);
 		}
@@ -634,9 +634,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return effectiveStemLength(flagCount) * 0.5 + 0.16 * NoteHeadItem.GRACE_SCALE + 0.35;
 	}
 
-	private int effectiveStemLength(final int flagCount) {
-		final int length = stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1) : stemLength;
-		return grace ? (int) Math.round(length * NoteHeadItem.GRACE_SCALE) : length;
+	private double effectiveStemLength(final int flagCount) {
+		final double length = stemLength == null ? DEFAULT_STEM_LENGTH + 2 * (flagCount - 1) : stemLength;
+		return grace ? length * NoteHeadItem.GRACE_SCALE : length;
 	}
 
 	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
@@ -1227,7 +1227,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		default -> 0;
 		};
 		final int delta = flagCount == 0 ? 2 : 0;
-		final int stemLength = effectiveStemLength(flagCount);
+		final double stemLength = effectiveStemLength(flagCount);
 		final float tip = (float) (above ? extremePosition + stemLength + delta : extremePosition - stemLength - delta);
 		final double cx = x + solverExtraNoteSpace + (above ? solverStemUpX : solverStemDownX);
 		final double cy = y - EditorUtils.getPosition(tip + 4, musicFont, zoom);
