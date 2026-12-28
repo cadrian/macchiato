@@ -66,6 +66,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.FileHistory;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
@@ -84,6 +85,7 @@ import net.cadrian.macchiatogui.gui.action.StopScoreAction;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
 import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
+import net.cadrian.macchiatogui.gui.dialog.FileHistoryDialog;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.editor.ScoreReminderViewport;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
@@ -103,6 +105,7 @@ public class MainFrame extends JFrame {
 	private static final AtomicInteger NEW_FILE_COUNTER = new AtomicInteger();
 
 	private final ApplicationContext context;
+	private final FileHistory fileHistory;
 	private final JToolBar tools;
 	private final JTabbedPane tabs;
 	private final MainMenuBar menubar;
@@ -141,35 +144,68 @@ public class MainFrame extends JFrame {
 		fc.setAcceptAllFileFilterUsed(true);
 		final int ret = fc.showOpenDialog(MainFrame.this);
 		if (ret == JFileChooser.APPROVE_OPTION) {
-			final File file = fc.getSelectedFile();
-			context.setCurrentDirectory(file.getParentFile());
-			final String fileName = file.getName();
-			LOGGER.debug("opening file: {}", fileName);
-
-			try {
-				if (fileName.toLowerCase().endsWith(".mgz")) {
-					final MgzScoreReader.Result result = new MgzScoreReader().read(file.toPath());
-					final ScoreEditor scoreEditor = createEditor(fileName, result.score(), file.toPath(), false);
-					scoreEditor.restoreUiState(result.uiState());
-					LOGGER.debug("file opened: {}", scoreEditor.getName());
-				} else {
-					final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
-					final Score score = converter.read();
-					final ScoreEditor scoreEditor = createEditor(fileName, score, file.toPath(), true);
-					LOGGER.debug("file imported: {}", scoreEditor.getName());
-				}
-			} catch (final IOException | RuntimeException e) {
-				LOGGER.debug("could not open file", e);
-				SwingUtilities.invokeLater(() -> {
-					JOptionPane.showMessageDialog(
-							null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
-									+ e.getMessage() + "</i></html>",
-							"Application Error", JOptionPane.ERROR_MESSAGE);
-				});
-			}
+			openFile(fc.getSelectedFile());
 		} else {
 			LOGGER.debug("cancelled");
 		}
+	}
+
+	private void openFile(final File file) {
+		final File parent = file.getParentFile();
+		if (parent != null && parent.isDirectory()) {
+			context.setCurrentDirectory(parent);
+		}
+		final String fileName = file.getName();
+		LOGGER.debug("opening file: {}", fileName);
+
+		try {
+			if (fileName.toLowerCase().endsWith(".mgz")) {
+				final MgzScoreReader.Result result = new MgzScoreReader().read(file.toPath());
+				final ScoreEditor scoreEditor = createEditor(fileName, result.score(), file.toPath(), false);
+				scoreEditor.restoreUiState(result.uiState());
+				LOGGER.debug("file opened: {}", scoreEditor.getName());
+			} else {
+				final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
+				final Score score = converter.read();
+				final ScoreEditor scoreEditor = createEditor(fileName, score, file.toPath(), true);
+				LOGGER.debug("file imported: {}", scoreEditor.getName());
+			}
+			rememberFile(file.toPath());
+		} catch (final IOException | RuntimeException e) {
+			LOGGER.debug("could not open file", e);
+			SwingUtilities.invokeLater(() -> {
+				JOptionPane.showMessageDialog(
+						null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
+								+ e.getMessage() + "</i></html>",
+						"Application Error", JOptionPane.ERROR_MESSAGE);
+			});
+		}
+	}
+
+	private void showFileHistory() {
+		final FileHistoryDialog dialog = new FileHistoryDialog(this, fileHistory, this::saveFileHistory);
+		dialog.showDialog().ifPresent(this::openHistoryFile);
+	}
+
+	private void openHistoryFile(final Path path) {
+		final File file = path.toFile();
+		if (!file.isFile()) {
+			JOptionPane.showMessageDialog(MainFrame.this,
+					"<html>File not found: <b>" + path + "</b></html>", "Application Error",
+					JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		openFile(file);
+	}
+
+	private void rememberFile(final Path path) {
+		if (fileHistory.add(path)) {
+			saveFileHistory();
+		}
+	}
+
+	private void saveFileHistory() {
+		fileHistory.save(context.getOptions());
 	}
 
 	private void initActions() {
@@ -183,7 +219,7 @@ public class MainFrame extends JFrame {
 		reg.register(new SaveFileAsAction(this::saveEditorAs));
 		reg.register(new SaveAllFilesAction(this::saveAllEditors));
 		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
-		reg.register(new ShowFileHistoryAction(editor -> LOGGER.debug("show file history: {}", editor.getName())));
+		reg.register(new ShowFileHistoryAction(this::showFileHistory));
 		reg.register(new QuitAction(this::closeApplication));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
 		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
@@ -401,6 +437,7 @@ public class MainFrame extends JFrame {
 		setResizable(true);
 
 		this.context = context;
+		fileHistory = FileHistory.load(context.getOptions());
 		ThemeColor.initializeColors(context.getOptions());
 
 		final ToolBarActions toolBarActions = new ToolBarActionsImpl();
@@ -700,6 +737,7 @@ public class MainFrame extends JFrame {
 	private void writeMgz(final ScoreEditor editor, final Path path) throws IOException {
 		new MgzScoreWriter().write(editor.getScore(), editor.snapshotUiState(), path);
 		editor.markClean();
+		rememberFile(path);
 	}
 
 	private void updateTabTitle(final ScoreEditor editor) {

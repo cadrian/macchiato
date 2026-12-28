@@ -38,6 +38,7 @@ public class ApplicationOptions {
 	private static final Path configDirectory;
 
 	public static final String USED_MIDI_DEVICES = "UsedMidiDevices";
+	public static final String FILE_HISTORY = "FileHistory";
 
 	static {
 		final Path configRootDirectory;
