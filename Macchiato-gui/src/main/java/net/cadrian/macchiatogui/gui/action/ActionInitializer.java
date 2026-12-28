@@ -105,6 +105,7 @@ public final class ActionInitializer {
 		for (final ZoomAction.Type type : ZoomAction.Type.values()) {
 			reg.register(new ZoomAction(type));
 		}
+		reg.register(new ZoomDialogAction());
 
 		// Edit stubs
 		reg.register(new StubAction(ActionId.EDIT_CUT, "Cut").withMnemonic(KeyEvent.VK_T)

@@ -59,6 +59,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-instrument-library-instrument-change.md`
 - `2026-12-28-lyrics.md`
 - `2026-12-28-fractional-stem-length.md`
+- `2026-12-28-zoom-levels-wheel-dialog.md`
 
 # Editing & Interaction
 - `2026-10-31-early-edit-cursor-scrolling.md`

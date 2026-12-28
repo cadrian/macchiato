@@ -70,6 +70,7 @@ public class TestActionRegistry {
 		Assert.assertNotNull(registry.get(ActionId.EDIT_UNDO));
 		Assert.assertNotNull(registry.get(ActionId.EDIT_REDO));
 		Assert.assertNotNull(registry.get(ActionId.VIEW_ZOOM_IN));
+		Assert.assertNotNull(registry.get(ActionId.VIEW_ZOOM_DIALOG));
 		Assert.assertNotNull(registry.get(ActionId.HELP_HELP));
 
 		for (final String insertId : new String[] { ActionId.INSERT_REST, ActionId.INSERT_BAR_LINE,

@@ -100,6 +100,7 @@ public final class ActionId {
 	public static final String VIEW_VIEWER_MODE = "toggleViewerMode";
 	public static final String VIEW_ZOOM_IN = "view.zoomIn";
 	public static final String VIEW_ZOOM_OUT = "view.zoomOut";
+	public static final String VIEW_ZOOM_DIALOG = "view.zoomDialog";
 	public static final String VIEW_RESET_ZOOM = "view.resetZoom";
 	public static final String VIEW_STATUS_BAR = "view.statusBar";
 

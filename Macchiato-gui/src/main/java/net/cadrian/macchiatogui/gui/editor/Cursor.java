@@ -49,6 +49,8 @@ class Cursor {
 	private boolean highlighted;
 	private volatile StaffEditor staff = null;
 	private volatile double position = 0;
+	private volatile MusicalElement elementAnchor;
+	private volatile boolean afterElementAnchor;
 	private volatile BarElement barAnchor;
 	private volatile int pos = 0;
 
@@ -92,8 +94,18 @@ class Cursor {
 	}
 
 	public double getPosition() {
+		if (staff == null) {
+			return position;
+		}
 		final BarElement anchor = barAnchor;
-		return anchor == null ? position : staff.getNextPosition(anchor.getPosition());
+		if (anchor != null) {
+			return staff.getNextPosition(anchor.getPosition());
+		}
+		final MusicalElement element = elementAnchor;
+		if (element != null) {
+			return afterElementAnchor ? staff.getNextPosition(element.getPosition()) : element.getPosition();
+		}
+		return position;
 	}
 
 	void setPosition(final StaffEditor staff, final double position, final double zoom) {
@@ -108,12 +120,38 @@ class Cursor {
 		}
 
 		final double newPosition = staff == null ? 0 : staff.getClosestPosition(position);
-		if (this.staff != staff || this.position != newPosition || barAnchor != anchor) {
+		final MusicalElement newElement = anchor == null ? findElementAnchor(staff, newPosition) : null;
+		final boolean newAfter = anchor == null && newElement != null
+				&& Math.abs(newPosition - newElement.getPosition()) > 0.01;
+		if (this.staff != staff || this.position != newPosition || barAnchor != anchor
+				|| elementAnchor != newElement || afterElementAnchor != newAfter) {
 			this.staff = staff;
 			this.position = newPosition;
 			barAnchor = anchor;
+			elementAnchor = newElement;
+			afterElementAnchor = newAfter;
 			repaintVisible(zoom);
 		}
+	}
+
+	private static MusicalElement findElementAnchor(final StaffEditor staff, final double position) {
+		if (staff == null) {
+			return null;
+		}
+		final int count = staff.getElementsCount();
+		for (int i = 0; i < count; i++) {
+			final MusicalElement element = staff.getElement(i);
+			if (Math.abs(element.getPosition() - position) <= 0.01) {
+				return element;
+			}
+		}
+		if (count > 0) {
+			final MusicalElement last = staff.getElement(count - 1);
+			if (Math.abs(staff.getNextPosition(last.getPosition()) - position) <= 0.01) {
+				return last;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -127,10 +165,12 @@ class Cursor {
 			return;
 		}
 
-		if (this.staff != staff || this.position != position || barAnchor != null) {
+		if (this.staff != staff || this.position != position || barAnchor != null || elementAnchor != null) {
 			this.staff = staff;
 			this.position = position;
 			barAnchor = null;
+			elementAnchor = null;
+			afterElementAnchor = false;
 			repaintVisible(zoom);
 		}
 	}
@@ -140,6 +180,9 @@ class Cursor {
 		this.position = staff.getClosestCursorPosition(position, zoom);
 		this.pos = pos;
 		barAnchor = null;
+		elementAnchor = findElementAnchor(staff, this.position);
+		afterElementAnchor = elementAnchor != null
+				&& Math.abs(this.position - elementAnchor.getPosition()) > 0.01;
 		repaintVisible(zoom, false);
 	}
 
@@ -192,6 +235,33 @@ class Cursor {
 		return result;
 	}
 
+	void flashHighlight(final double zoom) {
+		if (viewerMode.get()) {
+			return;
+		}
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> flashHighlight(zoom));
+			return;
+		}
+		visible = true;
+		blinkTimer.restart();
+		final Rectangle bounds = computeBounds(zoom);
+		final Rectangle oldPaint = paintBounds(currentBounds, highlighted);
+		currentBounds.setBounds(bounds);
+		highlighted = true;
+		highlightTimer.restart();
+		final Rectangle repaintBounds = combineBounds(oldPaint, paintBounds(bounds, true));
+		if (!repaintBounds.isEmpty()) {
+			scoreEditor.repaint(repaintBounds);
+		} else {
+			scoreEditor.repaint();
+		}
+	}
+
+	boolean isHighlighted() {
+		return highlighted;
+	}
+
 	private void clearHighlight() {
 		if (highlighted) {
 			scoreEditor.repaint(paintBounds(currentBounds, true));
@@ -211,6 +281,10 @@ class Cursor {
 		} else {
 			scoreEditor.repaint();
 		}
+	}
+
+	Rectangle getBoundsForZoom(final double zoom) {
+		return computeBounds(zoom);
 	}
 
 	private Rectangle computeBounds(final double zoom) {

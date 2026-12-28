@@ -47,6 +47,7 @@ public class TestTextAndPageSetupMgz {
 		setup.setNotationTypeface("EB Garamond");
 		setup.setMarginUnits(MarginUnits.INCHES);
 		setup.setStaffSize(18f);
+		setup.setZoom(6);
 		setup.getFonts().getFont(FontStyle.USER1).setTypeface("EB Garamond");
 		setup.getFonts().getFont(FontStyle.USER1).setSize(17f);
 		setup.getFonts().getFont(FontStyle.USER1).setItalic(true);
@@ -74,6 +75,7 @@ public class TestTextAndPageSetupMgz {
 			assertEquals("EB Garamond", readSetup.getNotationTypeface());
 			assertEquals(MarginUnits.INCHES, readSetup.getMarginUnits());
 			assertEquals(18f, readSetup.getStaffSize(), 0.001f);
+			assertEquals(6, readSetup.getZoom());
 			assertEquals("EB Garamond", readSetup.getFonts().getFont(FontStyle.USER1).getTypeface());
 			assertEquals(17f, readSetup.getFonts().getFont(FontStyle.USER1).getSize(), 0.001f);
 			assertTrue(readSetup.getFonts().getFont(FontStyle.USER1).isItalic());

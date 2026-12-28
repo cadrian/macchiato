@@ -279,7 +279,8 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `7` | Flat accidental |
 | `8` | Natural accidental |
 | `9` | Sharp accidental |
-| `Ctrl++` / `Ctrl+-` | Zoom in / out (common pattern) |
+| `Ctrl++` / `Ctrl+-` | Zoom in / out by NWC level |
+| `Ctrl+mouse wheel` | Zoom in/out at pointer |
 | `Ctrl+0` | Zoom reset |
 
 ---

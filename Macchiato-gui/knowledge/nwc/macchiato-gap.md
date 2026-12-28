@@ -198,7 +198,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Zoom in/out | ✅ | ✅ | Via action system |
+| Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
 | Print Preview | ✅ | ❌ | |
 | Print whole score / selected staves | ✅ | ❌ | |
 | Page setup (margins, fonts, etc.) | ✅ | 🟡 | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing and Preview out of scope (2026-12-28) |

@@ -1220,8 +1220,15 @@ public class StaffEditor {
 	 */
 	int findInsertionIndex(final double position) {
 		final MusicalElementQuery query = new MusicalElementQuery(0, 0, position);
-		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
-		final int insertIndex = index >= 0 ? index : -index - 1;
+		int insertIndex = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		if (insertIndex >= 0) {
+			while (insertIndex > 0
+					&& Double.compare(elements.get(insertIndex - 1).getPosition(), position) == 0) {
+				insertIndex--;
+			}
+		} else {
+			insertIndex = -insertIndex - 1;
+		}
 		return Math.max(1, insertIndex);
 	}
 

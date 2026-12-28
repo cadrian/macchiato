@@ -26,6 +26,7 @@ public class ViewMenu extends JMenu {
 		addSeparator();
 		add(reg.get(ActionId.VIEW_ZOOM_IN));
 		add(reg.get(ActionId.VIEW_ZOOM_OUT));
+		add(reg.get(ActionId.VIEW_ZOOM_DIALOG));
 		add(reg.get(ActionId.VIEW_RESET_ZOOM));
 		addSeparator();
 		add(reg.get(ActionId.VIEW_STATUS_BAR));

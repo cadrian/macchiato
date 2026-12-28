@@ -81,6 +81,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private double solverStemDownX;
 	private double solverExtraNoteSpace;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
+	private double layoutZoom = Double.NaN;
 	private String tupletGlyphs;
 	private List<Articulation> articulations = List.of();
 	private boolean grace;
@@ -1342,7 +1343,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void refreshLayout(final double zoom) {
-		if (mustRefreshLayout.getAndSet(false)) {
+		if (mustRefreshLayout.getAndSet(false) || Double.compare(layoutZoom, zoom) != 0) {
+			layoutZoom = zoom;
 			itemsUp.clear();
 			itemsDown.clear();
 			itemRest.set(null);
