@@ -85,9 +85,9 @@ This file documents the object types that appear in NWC scores. It is derived fr
 - **Status in Macchiato**: Supported; parsed, rendered, saved, insert/edit via `TempoDialog`, and played
 
 ## `TempoVariance`
-- **Examples**: *rit.*, *accel.*, Fermata, Caesura
+- **Examples**: *rit.*, *accel.*, *rall.*, Fermata, Caesura, Breath Mark
 - **Behavior**: Gradual tempo change or pause
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Status in Macchiato**: Supported; parsed, rendered, saved in `.mgz`, editable via `E`/Properties; non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. Pause delay metadata is stored; pause playback delay remains pending.
 
 ## `Text`
 - **Properties**: Content, Font, Size, Style, Color, Scale, Placement, Preserve Width

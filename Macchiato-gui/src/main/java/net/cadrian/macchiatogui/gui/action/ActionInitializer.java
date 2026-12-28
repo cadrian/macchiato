@@ -172,8 +172,7 @@ public final class ActionInitializer {
 		reg.register(new InsertSpecialEndingAction());
 		reg.register(new InsertSustainPedalAction());
 		reg.register(new InsertTempoAction());
-		reg.register(new StubAction(ActionId.INSERT_TEMPO_VARIANCE, "Tempo Variance…").withMnemonic(KeyEvent.VK_R)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, 0)));
+		reg.register(new InsertTempoVarianceAction());
 		reg.register(new InsertTimeSignatureAction());
 		reg.register(new InsertTextAction());
 		reg.register(new StubAction(ActionId.INSERT_INSTRUMENT_CHANGE, "Instrument Change…")

@@ -81,6 +81,7 @@ import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
 import net.cadrian.macchiatogui.gui.dialog.StaffPropertiesDialog;
 import net.cadrian.macchiatogui.gui.dialog.SustainPedalDialog;
 import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
+import net.cadrian.macchiatogui.gui.dialog.TempoVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.TextDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
@@ -121,6 +122,7 @@ import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -1079,6 +1081,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertTempoVariance() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final TempoVarianceDialog dialog = new TempoVarianceDialog(SwingUtilities.getWindowAncestor(this), null,
+				cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertTimeSignature() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -1280,6 +1294,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		if (modelElement instanceof final Tempo tempo) {
 			return new TempoDialog(parent, tempo);
+		}
+		if (modelElement instanceof final TempoVariance tempoVariance) {
+			return new TempoVarianceDialog(parent, tempoVariance);
 		}
 		if (modelElement instanceof final Clef clef) {
 			return new ClefDialog(parent, clef);

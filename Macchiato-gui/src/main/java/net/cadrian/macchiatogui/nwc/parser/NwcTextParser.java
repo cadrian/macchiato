@@ -156,7 +156,7 @@ public class NwcTextParser {
 			}
 			final NwcTextValue value = switch (identifier) {
 			case "Pos", "Pos2" -> parseSpecial(NwcTextValue.Type.POSITION, false);
-			case "Dur", "Dur2" -> parseSpecial(NwcTextValue.Type.DURATION, false);
+			case "Dur", "Dur2", "Base" -> parseSpecial(NwcTextValue.Type.DURATION, false);
 			case "Signature" -> parseSpecial(NwcTextValue.Type.SIGNATURE, false);
 			case "Endings" -> parseSpecial(NwcTextValue.Type.SPECIAL, false);
 			default -> parseValue(NwcTextValue.Type.SPECIAL, false);

@@ -27,7 +27,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 | `|Dynamic|` | **Supported** | `Dynamic` | **Supported** | Renders static dynamics (ppp–fff) as SMuFL glyphs; custom velocity/channel-volume overrides; insert/edit via `DynamicDialog`. |
 | `|DynamicVariance|` | **Supported** | `DynamicVariance` | **Supported** | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics; insert/edit (`Y`/`DynamicVarianceDialog`). |
 | `|Tempo|` | **Supported** | `Tempo` | **Supported** | Renders tempo markings (note glyph + BPM / text) using Page Setup fonts; insert/edit via `TempoDialog`; MIDI playback. |
-| `|TempoVariance|` | **Missing (Stub)** | None | **Missing** | Ignored. Gradual tempo changes (*rit.*, *accel.*) and fermatas are not displayed. |
+| `|TempoVariance|` | **Supported** | `TempoVariance` | **Supported** | Renders text/glyph tempo variances (Accelerando, Rallentando, Fermata, Caesura, etc.) and drives linear tempo ramps between surrounding Tempo marks; pause delay metadata stored. |
 | `|Text|` | **Supported** | `Text` | **Supported** | Renders free text expressions with Page Setup fonts, scale, justify, placement, visibility/color, and preserve-width/anchor modes; insert (`X`) and Properties edit. |
 | `|SustainPedal|` | **Supported** | `SustainPedal` | **Supported** | Renders pedal down/up glyphs; MIDI CC64; insert/edit (`U`/`SustainPedalDialog`). |
 | `|PerformanceStyle|` | **Missing (Stub)** | None | **Missing** | Ignored. Performance/style annotations are not displayed. |
@@ -80,7 +80,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 ### 2. Dynamics & Tempo Markings
 *   **Supported**: `|Dynamic|` (static dynamics ppp–fff) and `|Tempo|` (note glyph + BPM/text) are parsed, built, and drawn.
 *   **Implemented**: `|DynamicVariance|` parses, renders, saves in `.mgz`, and drives MIDI velocity/channel-volume ramps. Graphic note hairpins (`Opts:Crescendo`/`Diminuendo`) are also rendered and played.
-*   **The Gap**: `|TempoVariance|` (*rit.*, *accel.*, fermatas/caesuras) remains stubbed in `NwcModelBuilder` and never drawn; no tempo curves/automation are produced.
+*   **Implemented**: `|TempoVariance|` is parsed (`Style`, `Pause`, `Justify`, `Placement`, visibility/position), rendered, saved in `.mgz`, editable via `TempoVarianceDialog`, and non-pause styles feed linear `TEMPO` automation curves. Pause delay metadata is stored; actual pause playback delay remains a follow-up.
 
 ### 3. Text Blocks
 *   **Implemented**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties.

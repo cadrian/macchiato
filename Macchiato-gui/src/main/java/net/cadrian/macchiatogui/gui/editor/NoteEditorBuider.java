@@ -43,6 +43,7 @@ import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
+import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -65,6 +66,7 @@ import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
@@ -764,6 +766,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Dynamic: {}", dynamic);
 		lastControlPos = dynamic.getPosition(0);
 		staffEditor.addElement(new DynamicElement(time, context, dynamic));
+		bar = false;
+	}
+
+	@Override
+	public void visitTempoVariance(final TempoVariance tempoVariance) {
+		LOGGER.debug("    TempoVariance: {}", tempoVariance);
+		lastControlPos = tempoVariance.getPosition(0);
+		staffEditor.addElement(new TempoVarianceElement(time, context, tempoVariance));
 		bar = false;
 	}
 

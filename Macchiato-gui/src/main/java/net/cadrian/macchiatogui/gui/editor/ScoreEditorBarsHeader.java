@@ -44,6 +44,7 @@ import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
+import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -123,6 +124,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
 			@Override
 			public void visitTextElement(final TextElement textElement) {
+			}
+
+			@Override
+			public void visitTempoVarianceElement(final TempoVarianceElement tempoVarianceElement) {
 			}
 
 			@Override

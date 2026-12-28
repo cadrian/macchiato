@@ -73,7 +73,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Crescendo / decrescendo (hairpins) | ✅ | ✅ | Parsed from note `Opts`, rendered as wedges, toolbar/global state + `<`/`>` shortcuts, MIDI ramps |
 | Dynamics (p, f, mf, etc.) | ✅ | ✅ | Rendered/played; custom note velocity and channel-volume overrides via dialog |
 | Tempo marks | ✅ | ✅ | Parsed, rendered, saved; insert/edit via `TempoDialog`; playback tempo changes |
-| Tempo variance (rit., accel.) | ✅ | ❌ | Stubbed in parser, not rendered |
+| Tempo variance (rit., accel., fermata, caesura) | ✅ | 🟡 | Parsed/rendered/editable; linear tempo ramps between surrounding tempos; pause playback delay pending (2026-12-28) |
 | Custom text expressions | ✅ | ✅ | Parsed/rendered with Page Setup fonts, scale/justify/placement/preserve width; insert `X` + Properties edit (2026-12-28) |
 | Text "Preserve Width" | ✅ | ✅ | `Wide` model + Placement tab/anchor mode implemented (2026-12-28) |
 | Expression anchor symbols | ✅ | ❌ | Not implemented |
@@ -150,7 +150,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Pitch Bend Range | ✅ | ❌ | |
 | Mute individual notes | ✅ | 🟡 | Parsed; playback muting unclear |
 | Mute staves | ✅ | 🟡 | UI toggle exists; playback wiring unclear |
-| Tempo variance playback | ✅ | 🟡 | Grace note tempo variance handled; full rit./accel. not implemented |
+| Tempo variance playback | ✅ | 🟡 | Linear tempo ramps implemented between surrounding Tempo marks; pause-mark delay pending |
 | Note chase disable option | ✅ | ❌ | Always chases |
 | Start point configuration | ✅ | ✅ | Midi options Play combo: beginning / insertion point / current measure / 1-3 measures back (2026-12-28) |
 | Start countdown | ✅ | ✅ | Midi options Start Countdown seconds (0 = off), 2026-12-28 |

@@ -66,6 +66,8 @@ import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
+import net.cadrian.macchiatogui.nwc.model.TempoVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TextJustify;
 import net.cadrian.macchiatogui.nwc.model.TextPlacement;
@@ -1107,8 +1109,37 @@ public class NwcModelBuilder {
 	}
 
 	private void parseTempoVariance(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final TempoVariance variance = new TempoVariance();
+		final NwcTextValue style = element.getValue("Style");
+		if (style != null) {
+			final TempoVarianceStyle value = TempoVarianceStyle.of(getSpecial(style));
+			if (value == null) {
+				throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			variance.setStyle(value);
+		}
+		final NwcTextValue pause = element.getValue("Pause");
+		if (pause != null) {
+			variance.setPause(getInteger(pause));
+		}
+		final NwcTextValue justify = element.getValue("Justify");
+		if (justify != null) {
+			final TextJustify value = TextJustify.of(getSpecial(justify));
+			if (value == null) {
+				throw new ParserException(justify.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			variance.setJustify(value);
+		}
+		final NwcTextValue placement = element.getValue("Placement");
+		if (placement != null) {
+			final TextPlacement value = TextPlacement.of(getSpecial(placement));
+			if (value == null) {
+				throw new ParserException(placement.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			variance.setPlacement(value);
+		}
+		parseVisibility(variance, element);
+		staff.addElement(variance);
 	}
 
 	private void parseText(final Staff staff, final NwcTextElement element) {

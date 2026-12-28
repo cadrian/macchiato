@@ -66,7 +66,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|Dynamic|` | **Supported** (velocity/volume overrides in `Opts`) |
 | `|DynamicVariance|` | **Supported** (styles, position, visibility) |
 | `|Tempo|` | **Supported** |
-| `|TempoVariance|` | Stub |
+| `|TempoVariance|` | **Supported** |
 | `|Text|` | **Supported** |
 | `|SustainPedal|` | **Supported** |
 | `|PerformanceStyle|` | Stub |

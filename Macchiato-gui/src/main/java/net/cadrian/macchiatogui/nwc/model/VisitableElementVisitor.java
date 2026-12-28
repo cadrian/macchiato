@@ -48,4 +48,6 @@ public interface VisitableElementVisitor {
 
 	void visitText(Text text);
 
+	void visitTempoVariance(TempoVariance tempoVariance);
+
 }
