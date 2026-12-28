@@ -56,6 +56,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-midi-play-options-start-tick-port-policy.md`
 - `2026-12-28-page-setup-bundled-fonts-text.md`
 - `2026-12-28-tempo-variance-and-automation.md`
+- `2026-12-28-instrument-library-instrument-change.md`
 
 # Editing & Interaction
 - `2026-10-31-early-edit-cursor-scrolling.md`

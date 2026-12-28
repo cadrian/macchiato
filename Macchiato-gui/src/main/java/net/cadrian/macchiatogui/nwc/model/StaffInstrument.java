@@ -31,7 +31,7 @@ public class StaffInstrument {
 	private int pitchBendRange;
 	private final Map<Dynamics, Integer> dynVel = new EnumMap<>(Dynamics.class);
 
-	StaffInstrument() {
+	public StaffInstrument() {
 		// package only
 		for (final Dynamics dyn : Dynamics.values()) {
 			dynVel.put(dyn, dyn.defaultVelocity);

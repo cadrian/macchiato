@@ -72,6 +72,7 @@ import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
+import net.cadrian.macchiatogui.gui.dialog.InstrumentChangeDialog;
 import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
 import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
 import net.cadrian.macchiatogui.gui.dialog.PageSetupDialog;
@@ -109,6 +110,7 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -1093,6 +1095,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertInstrumentChange() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final InstrumentChangeDialog dialog = new InstrumentChangeDialog(SwingUtilities.getWindowAncestor(this), null,
+				context, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertTimeSignature() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -1221,7 +1235,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final StaffPropertiesDialog dialog = new StaffPropertiesDialog(SwingUtilities.getWindowAncestor(this), model,
-				collectStaffGroups(), collectMidiDevices());
+				collectStaffGroups(), collectMidiDevices(), context);
 		if (!dialog.showDialog()) {
 			return null;
 		}
@@ -1297,6 +1311,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		if (modelElement instanceof final TempoVariance tempoVariance) {
 			return new TempoVarianceDialog(parent, tempoVariance);
+		}
+		if (modelElement instanceof final InstrumentChange instrumentChange) {
+			return new InstrumentChangeDialog(parent, instrumentChange, context);
 		}
 		if (modelElement instanceof final Clef clef) {
 			return new ClefDialog(parent, clef);

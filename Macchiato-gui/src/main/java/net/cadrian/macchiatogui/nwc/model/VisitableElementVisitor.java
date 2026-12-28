@@ -50,4 +50,6 @@ public interface VisitableElementVisitor {
 
 	void visitTempoVariance(TempoVariance tempoVariance);
 
+	void visitInstrumentChange(InstrumentChange instrumentChange);
+
 }

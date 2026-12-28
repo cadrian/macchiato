@@ -83,6 +83,7 @@ public class OptionsDialog extends JDialog {
 				recordOptionsPanel.save();
 				context.getOptions().save();
 				context.getMidiPortManager().applyPolicy();
+				context.reloadInstrumentLibrary();
 			} catch (final IOException ex) {
 				LOGGER.error("Error saving options", ex);
 				JOptionPane.showMessageDialog(this, "Error saving options: " + ex.getMessage(), "Error",

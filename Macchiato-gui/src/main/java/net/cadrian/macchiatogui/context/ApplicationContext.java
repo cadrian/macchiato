@@ -42,6 +42,7 @@ import net.cadrian.macchiatogui.midi.MidiDriverFactory;
 import net.cadrian.macchiatogui.midi.MidiNotePreview;
 import net.cadrian.macchiatogui.midi.MidiPortInfo;
 import net.cadrian.macchiatogui.midi.MidiPortManager;
+import net.cadrian.macchiatogui.nwc.instrument.InstrumentLibrary;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
@@ -60,6 +61,7 @@ public class ApplicationContext {
 	private final ApplicationOptions options;
 	private final MidiPortManager midiPortManager;
 	private final MidiNotePreview midiNotePreview;
+	private volatile InstrumentLibrary instrumentLibrary;
 
 	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
 			new File(System.getProperty("user.home")));
@@ -87,6 +89,7 @@ public class ApplicationContext {
 		midiPortManager = new MidiPortManager(midiDriver, options);
 		midiNotePreview = new MidiNotePreview(this);
 		midiPortManager.applyPolicy();
+		instrumentLibrary = InstrumentLibrary.load(options.getInstrumentTreeFile());
 
 		ActionInitializer.initialize(actionRegistry, this);
 	}
@@ -138,6 +141,14 @@ public class ApplicationContext {
 
 	public ApplicationOptions getOptions() {
 		return options;
+	}
+
+	public InstrumentLibrary getInstrumentLibrary() {
+		return instrumentLibrary;
+	}
+
+	public void reloadInstrumentLibrary() {
+		instrumentLibrary = InstrumentLibrary.load(options.getInstrumentTreeFile());
 	}
 
 }

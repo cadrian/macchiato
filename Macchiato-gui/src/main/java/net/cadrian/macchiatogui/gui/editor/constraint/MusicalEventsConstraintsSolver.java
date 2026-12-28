@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
+import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -200,6 +201,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitEndingElement(final EndingElement endingElement) {
 		getComparableEventsFor("Ending").add(endingElement);
+	}
+
+	@Override
+	public void visitInstrumentChangeElement(final InstrumentChangeElement instrumentChangeElement) {
+		getComparableEventsFor("InstrumentChange").add(instrumentChangeElement);
 	}
 
 	@Override

@@ -32,6 +32,7 @@ import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
+import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
@@ -55,6 +56,7 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -766,6 +768,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Dynamic: {}", dynamic);
 		lastControlPos = dynamic.getPosition(0);
 		staffEditor.addElement(new DynamicElement(time, context, dynamic));
+		bar = false;
+	}
+
+	@Override
+	public void visitInstrumentChange(final InstrumentChange instrumentChange) {
+		LOGGER.debug("    InstrumentChange: {}", instrumentChange);
+		staffEditor.addElement(new InstrumentChangeElement(time, context, instrumentChange));
 		bar = false;
 	}
 

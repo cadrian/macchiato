@@ -140,8 +140,8 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ## `Instrument`
 - **Purpose**: Mid-staff instrument changes
-- **Properties**: Patch number, pitch bend range
-- **Status in Macchiato**: Stubbed, not rendered
+- **Properties**: Name, Patch, Bank, Transposition, DynVel, Pitch Bend Range, Placement, Visibility
+- **Status in Macchiato**: Supported; parsed, rendered as instrument name, saved in `.mgz`, editable via Instrument Change dialog (shared Instrument panel plus Placement/Visibility), emits bank/program changes at its timestamp
 
 ---
 

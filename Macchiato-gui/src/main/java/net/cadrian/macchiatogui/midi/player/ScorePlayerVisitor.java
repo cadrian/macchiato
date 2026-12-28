@@ -35,12 +35,14 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TempoVariance;
@@ -498,6 +500,31 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitTempoVariance(final TempoVariance tempoVariance) {
 		// tempo curves are precomputed by TempoAutomationPlanner
+	}
+
+	@Override
+	public void visitInstrumentChange(final InstrumentChange instrumentChange) {
+		emitInstrumentChange(instrumentChange.getInstrument());
+	}
+
+	private void emitInstrumentChange(final StaffInstrument instrument) {
+		if (instrument == null) {
+			return;
+		}
+		try {
+			if (instrument.isSendBankSelect()) {
+				messages.addShortMessage(device, timestamp, ShortMessage.CONTROL_CHANGE, channel, 0,
+						instrument.getBankMSB());
+				messages.addShortMessage(device, timestamp, ShortMessage.CONTROL_CHANGE, channel, 32,
+						instrument.getBankLSB());
+			}
+			if (instrument.isSendPatch()) {
+				messages.addShortMessage(device, timestamp, ShortMessage.PROGRAM_CHANGE, channel,
+						instrument.getPatch(), 0);
+			}
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not change instrument", e);
+		}
 	}
 
 }

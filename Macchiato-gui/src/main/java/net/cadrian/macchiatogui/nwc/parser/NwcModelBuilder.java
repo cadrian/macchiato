@@ -45,6 +45,7 @@ import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Font;
 import net.cadrian.macchiatogui.nwc.model.Fonts;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
@@ -756,8 +757,10 @@ public class NwcModelBuilder {
 	}
 
 	private void parseInstrument(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final InstrumentChange instrumentChange = new InstrumentChange();
+		parseStaffInstrumentElement(instrumentChange.getInstrument(), element);
+		parseVisibility(instrumentChange, element);
+		staff.addElement(instrumentChange);
 	}
 
 	private void parseKey(final Staff staff, final NwcTextElement element) {

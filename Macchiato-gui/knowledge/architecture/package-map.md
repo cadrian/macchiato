@@ -213,3 +213,9 @@ Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
 
 ---
 
+
+
+## Instrument library (`nwc.instrument`)
+- `InstrumentDefinition` — immutable predefined instrument entry.
+- `NwcitreeParser` — recursive-descent `.nwcitree` parser (`ParserBuffer`/`Position`/`ParserException`).
+- `InstrumentLibrary` — loads the active `.nwcitree` (bundled General MIDI fallback) exposed via `ApplicationContext.getInstrumentLibrary()`.

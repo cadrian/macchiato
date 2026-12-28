@@ -41,10 +41,9 @@ import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 
-import net.cadrian.macchiatogui.nwc.model.Dynamics;
+import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Staff;
-import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 
@@ -76,22 +75,12 @@ public class StaffPropertiesDialog extends JDialog {
 	private final JComboBox<String> playbackDevice;
 	private final JSpinner channel;
 
-	private final JTextField instrumentNameField = new JTextField();
-	private final JButton predefinedInstrumentsButton = new JButton("Predefined instruments…");
-	private final JCheckBox sendPatch = new JCheckBox("Send Patch");
-	private final JSpinner patch;
-	private final JCheckBox sendBankSelect = new JCheckBox("Send Bank Select");
-	private final JSpinner bankMSB;
-	private final JSpinner bankLSB;
-	private final Map<Dynamics, JSpinner> dynVel = new EnumMap<>(Dynamics.class);
-	private final JSpinner transposition;
-	private final JCheckBox pitchBendRangeEnabled = new JCheckBox("Set Pitch Bend Range");
-	private final JSpinner pitchBendRange;
+	private final InstrumentPanel instrumentPanel;
 
 	private boolean ok;
 
 	public StaffPropertiesDialog(final Window parent, final Staff staff, final List<String> groupNames,
-			final List<String> midiDevices) {
+			final List<String> midiDevices, final ApplicationContext context) {
 		super(parent, "Staff Properties", ModalityType.APPLICATION_MODAL);
 		settings = new StaffSettings(staff);
 
@@ -124,23 +113,8 @@ public class StaffPropertiesDialog extends JDialog {
 		playbackDevice = createDeviceCombo(midiDevices, properties.getDevice());
 		channel = DialogSupport.intSpinner(properties.getChannel(), 0, 16, 1);
 
-		final StaffInstrument instrument = settings.getInstrument();
-		instrumentNameField.setText(text(instrument.getName()));
-		predefinedInstrumentsButton.setEnabled(false);
-		predefinedInstrumentsButton.setToolTipText("Predefined instrument selection is not available yet");
-		sendPatch.setSelected(instrument.isSendPatch());
-		patch = DialogSupport.intSpinner(instrument.getPatch(), 0, 127, 1);
-		sendBankSelect.setSelected(instrument.isSendBankSelect());
-		bankMSB = DialogSupport.intSpinner(instrument.getBankMSB(), 0, 127, 1);
-		bankLSB = DialogSupport.intSpinner(instrument.getBankLSB(), 0, 127, 1);
-		for (final Dynamics dynamics : Dynamics.values()) {
-			dynVel.put(dynamics, DialogSupport.intSpinner(instrument.getDynVel(dynamics), 0, 127, 1));
-		}
-		transposition = DialogSupport.intSpinner(instrument.getTransposition(), -1000, 1000, 1);
-		pitchBendRangeEnabled.setSelected(instrument.isPitchBendRangeEnabled());
-		pitchBendRange = DialogSupport.intSpinner(instrument.getPitchBendRange(), 0, 127, 1);
-		pitchBendRange.setEnabled(pitchBendRangeEnabled.isSelected());
-		pitchBendRangeEnabled.addActionListener(e -> pitchBendRange.setEnabled(pitchBendRangeEnabled.isSelected()));
+		instrumentPanel = new InstrumentPanel(context);
+		instrumentPanel.load(settings.getInstrument());
 
 		final JTabbedPane tabs = new JTabbedPane();
 		tabs.addTab("General", createGeneralPanel());
@@ -215,67 +189,7 @@ public class StaffPropertiesDialog extends JDialog {
 	}
 
 	private JPanel createInstrumentPanel() {
-		final JPanel namePanel = new JPanel(new BorderLayout(8, 0));
-		namePanel.add(new JLabel("Name:"), BorderLayout.WEST);
-		namePanel.add(instrumentNameField, BorderLayout.CENTER);
-		namePanel.add(predefinedInstrumentsButton, BorderLayout.EAST);
-
-		final JPanel patchPanel = new JPanel(new GridBagLayout());
-		patchPanel.setBorder(BorderFactory.createTitledBorder("MIDI Patch Instructions"));
-		final GridBagConstraints patchConstraints = new GridBagConstraints();
-		patchConstraints.anchor = GridBagConstraints.WEST;
-		patchConstraints.insets = new Insets(2, 4, 2, 4);
-		patchConstraints.gridy = 0;
-		patchPanel.add(sendPatch, patchConstraints);
-		patchConstraints.gridx = 1;
-		patchPanel.add(patch, patchConstraints);
-		patchConstraints.gridx = 2;
-		patchPanel.add(sendBankSelect, patchConstraints);
-		patchConstraints.gridx = 3;
-		patchPanel.add(new JLabel("MSB"), patchConstraints);
-		patchConstraints.gridx = 4;
-		patchPanel.add(bankMSB, patchConstraints);
-		patchConstraints.gridx = 5;
-		patchPanel.add(new JLabel("LSB"), patchConstraints);
-		patchConstraints.gridx = 6;
-		patchPanel.add(bankLSB, patchConstraints);
-
-		final JPanel dynPanel = new JPanel(new GridBagLayout());
-		dynPanel.setBorder(BorderFactory.createTitledBorder("Default Dynamic Velocities"));
-		final GridBagConstraints dynConstraints = new GridBagConstraints();
-		dynConstraints.anchor = GridBagConstraints.WEST;
-		dynConstraints.insets = new Insets(2, 4, 2, 8);
-		for (final Dynamics dynamics : Dynamics.values()) {
-			final int index = dynamics.ordinal();
-			final int row = index % 4;
-			final int column = index < 4 ? 0 : 2;
-			dynConstraints.gridx = column;
-			dynConstraints.gridy = row;
-			dynPanel.add(new JLabel(dynamics.getLabel()), dynConstraints);
-			dynConstraints.gridx = column + 1;
-			dynPanel.add(dynVel.get(dynamics), dynConstraints);
-		}
-
-		final JPanel pitchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-		pitchPanel.add(pitchBendRangeEnabled);
-		pitchPanel.add(Box.createHorizontalStrut(8));
-		pitchPanel.add(pitchBendRange);
-
-		final FormPanel right = new FormPanel();
-		right.addRow("Transposition", transposition);
-		right.addWide(pitchPanel);
-
-		final JPanel bottom = new JPanel(new BorderLayout(16, 0));
-		bottom.add(dynPanel, BorderLayout.WEST);
-		bottom.add(right, BorderLayout.CENTER);
-
-		final JPanel panel = new JPanel();
-		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-		panel.add(namePanel);
-		panel.add(patchPanel);
-		panel.add(bottom);
-		return panel;
+		return instrumentPanel;
 	}
 
 	private static JComboBox<String> createEditableCombo(final List<String> values, final String current) {
@@ -351,19 +265,7 @@ public class StaffPropertiesDialog extends JDialog {
 		properties.setDevice(Math.max(0, playbackDevice.getSelectedIndex()));
 		properties.setChannel(intValue(channel));
 
-		final StaffInstrument instrument = settings.getInstrument();
-		instrument.setName(textOrNull(instrumentNameField));
-		instrument.setSendPatch(sendPatch.isSelected());
-		instrument.setPatch(intValue(patch));
-		instrument.setSendBankSelect(sendBankSelect.isSelected());
-		instrument.setBankMSB(intValue(bankMSB));
-		instrument.setBankLSB(intValue(bankLSB));
-		for (final Dynamics dynamics : Dynamics.values()) {
-			instrument.setDynVel(dynamics, intValue(dynVel.get(dynamics)));
-		}
-		instrument.setTransposition(intValue(transposition));
-		instrument.setPitchBendRangeEnabled(pitchBendRangeEnabled.isSelected());
-		instrument.setPitchBendRange(intValue(pitchBendRange));
+		instrumentPanel.applyTo(settings.getInstrument());
 		return settings;
 	}
 

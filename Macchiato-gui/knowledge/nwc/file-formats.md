@@ -72,7 +72,17 @@ From `gap_analysis.md` and NWC documentation:
 | `|PerformanceStyle|` | Stub |
 | `|Marker|` | Stub |
 | `|MPC|` | Stub |
-| `|Instrument|` | Stub |
+| `|Instrument|` | **Supported** (Name, Patch, Bank, Trans, DynVel, Pos, Wide, Visibility, Color) |
+
+## Instrument Trees (`.nwcitree`)
+
+NWC-compatible instrument tree text format, parsed by `NwcitreeParser`
+(recursive descent, ISO-8859-1). Supports `#` comments, `\Branch` paths,
+root `\=` defaults, branch inheritance, `Name=Patch` entries, and
+`Bank(msb,lsb)`, `DynVel(ppp..fff)`, `Trans(n)` properties. Macchiato bundles
+`instruments/general-midi.nwcitree`, and one active `.nwcitree` file can be
+selected globally through the `Change List…` file browser starting in the
+configured Instrument Tree folder.
 | `|RestChord|` | Stub |
 | `|User|` | Stub |
 

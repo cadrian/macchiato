@@ -79,6 +79,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Expression anchor symbols | ✅ | ❌ | Not implemented |
 | Sustain pedal (down/up) | ✅ | ✅ | Parse/render (SMuFL pedal glyphs) + playback CC64 (2026-07-06) + insert/edit via `U` dialog (2026-12-28) |
 | Lyricist field | ✅ | ❌ | Not implemented |
+| Predefined instrument trees (.nwcitree) | ✅ | ✅ | Bundled General MIDI default or globally selected user `.nwcitree`; `Change List…` file browser in configured folder; recursive-descent parser; shared Instrument panel applies templates to editable fields (2026-12-28) |
 
 ---
 
@@ -156,6 +157,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Start countdown | ✅ | ✅ | Midi options Start Countdown seconds (0 = off), 2026-12-28 |
 | Play notes on entry | ✅ | ✅ | Keyboard note/chord preview, disabled under While Playing port usage, 2026-12-28 |
 | MIDI port usage policy | ✅ | ✅ | While Active / While Playing / Always via MidiPortManager, 2026-12-28 |
+| Mid-staff instrument change | ✅ | ✅ | Parsed, rendered, saved, editable; bank/program events at change timestamp; 2026-12-28 |
 
 ---
 

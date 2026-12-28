@@ -43,6 +43,8 @@ public class ApplicationOptions {
 	public static final String PLAY_NOTES_ON_ENTRY = "PlayNotesOnEntry";
 	public static final String PLAY_FROM = "PlayFrom";
 	public static final String MIDI_PORT_USAGE = "MidiPortUsage";
+	public static final String INSTRUMENT_TREE_FOLDER = "InstrumentTreeFolder";
+	public static final String INSTRUMENT_TREE_FILE = "InstrumentTreeFile";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
 	public static final boolean DEFAULT_PLAY_NOTES_ON_ENTRY = true;
@@ -200,6 +202,31 @@ public class ApplicationOptions {
 
 	public void setMidiPortUsage(final MidiPortUsage portUsage) {
 		set(MIDI_PORT_USAGE, (portUsage == null ? DEFAULT_MIDI_PORT_USAGE : portUsage).name());
+	}
+
+	public static Path getDefaultInstrumentTreeFolder() {
+		return configDirectory.resolve("instruments");
+	}
+
+	public Path getInstrumentTreeFolder() {
+		final String value = get(INSTRUMENT_TREE_FOLDER);
+		if (value == null || value.isBlank()) {
+			return getDefaultInstrumentTreeFolder();
+		}
+		return Paths.get(value);
+	}
+
+	public void setInstrumentTreeFolder(final String folder) {
+		set(INSTRUMENT_TREE_FOLDER, folder == null || folder.isBlank() ? null : folder);
+	}
+
+	public Path getInstrumentTreeFile() {
+		final String value = get(INSTRUMENT_TREE_FILE);
+		return value == null || value.isBlank() ? null : Paths.get(value);
+	}
+
+	public void setInstrumentTreeFile(final String file) {
+		set(INSTRUMENT_TREE_FILE, file == null || file.isBlank() ? null : file);
 	}
 
 	public void save() throws IOException {

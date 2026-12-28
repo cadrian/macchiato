@@ -175,8 +175,7 @@ public final class ActionInitializer {
 		reg.register(new InsertTempoVarianceAction());
 		reg.register(new InsertTimeSignatureAction());
 		reg.register(new InsertTextAction());
-		reg.register(new StubAction(ActionId.INSERT_INSTRUMENT_CHANGE, "Instrument Change…")
-				.withMnemonic(KeyEvent.VK_H).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, 0)));
+		reg.register(new InsertInstrumentChangeAction());
 		reg.register(new StubAction(ActionId.INSERT_MPC, "Multi-Point Controller…").withMnemonic(KeyEvent.VK_M)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, 0)));
 		reg.register(new StubAction(ActionId.INSERT_OBJECT, "Object…").withMnemonic(KeyEvent.VK_J)

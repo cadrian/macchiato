@@ -33,7 +33,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 | `|PerformanceStyle|` | **Missing (Stub)** | None | **Missing** | Ignored. Performance/style annotations are not displayed. |
 | `|Marker|` | **Missing (Stub)** | None | **Missing** | Ignored. Placement marks affecting adjacent notation (articulation/slur/triplet) are not displayed. |
 | `|MPC|` | **Missing (Stub)** | None | **Missing** | Ignored. Multi-point controllers (e.g. tempo/velocity sweeps) are not displayed. |
-| `|Instrument|` | **Missing (Stub)** | None | **Missing** | Ignored. Mid-staff instrument changes are ignored. |
+| `|Instrument|` | **Supported** | `InstrumentChange` | **Supported** | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | **Missing (Stub)** | None | **Missing** | Ignored. Chords composed of rests are ignored. |
 | `|User|` | **Missing (Stub)** | None | **Missing** | Ignored. Custom user objects are ignored. |
 
@@ -69,6 +69,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 
 ### 6. Properties and Insert Dialogs
 *   All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable. With no selection, the same action opens `Staff Properties` (General, Visual, Midi, Instrument tabs) (2026-12-28).
+*   Staff Properties and the standalone Instrument Change dialog use the shared `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI by default). `Change List…` opens a file browser in the configured Instrument Tree folder; selections apply Name, Patch, Bank, Transposition and dynamic velocities as editable snapshots (2026-12-28).
 *   Insert actions exist for Rest (`Space`), Bar (`Tab`; decorated dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
 
 ## B. Completely Missing/Stubbed Features

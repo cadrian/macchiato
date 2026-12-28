@@ -38,8 +38,10 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
+import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -47,6 +49,7 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
@@ -218,6 +221,12 @@ public final class MgzElementCodec {
 			result.addProperty("justify", tempoVariance.getJustify().name());
 			result.addProperty("placement", tempoVariance.getPlacement().name());
 		}
+		@Override
+		public void visitInstrumentChange(final InstrumentChange instrumentChange) {
+			result.addProperty("type", "instrumentChange");
+			writeCommon(result, instrumentChange);
+			writeInstrument(result, instrumentChange.getInstrument());
+		}
 
 		@Override
 		public void visitText(final Text text) {
@@ -250,6 +259,7 @@ public final class MgzElementCodec {
 			case "ending" -> readEnding(obj);
 			case "text" -> readText(obj);
 			case "tempoVariance" -> readTempoVariance(obj);
+			case "instrumentChange" -> readInstrumentChange(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -482,6 +492,69 @@ public final class MgzElementCodec {
 			result.setPlacement(TextPlacement.valueOf(obj.get("placement").getAsString()));
 		}
 		return result;
+	}
+
+	private static InstrumentChange readInstrumentChange(final JsonObject obj) {
+		final InstrumentChange result = new InstrumentChange();
+		readCommon(obj, result);
+		readInstrument(obj, result.getInstrument());
+		return result;
+	}
+
+	private static void writeInstrument(final JsonObject obj, final StaffInstrument instrument) {
+		obj.add("name", instrument.getName() == null ? JsonNull.INSTANCE : new JsonPrimitive(instrument.getName()));
+		obj.addProperty("sendPatch", instrument.isSendPatch());
+		obj.addProperty("patch", instrument.getPatch());
+		obj.addProperty("sendBankSelect", instrument.isSendBankSelect());
+		obj.addProperty("bankMSB", instrument.getBankMSB());
+		obj.addProperty("bankLSB", instrument.getBankLSB());
+		obj.addProperty("transposition", instrument.getTransposition());
+		obj.addProperty("pitchBendRangeEnabled", instrument.isPitchBendRangeEnabled());
+		obj.addProperty("pitchBendRange", instrument.getPitchBendRange());
+		final JsonObject dynVel = new JsonObject();
+		for (final Dynamics dynamics : Dynamics.values()) {
+			dynVel.addProperty(dynamics.name(), instrument.getDynVel(dynamics));
+		}
+		obj.add("dynVel", dynVel);
+	}
+
+	private static void readInstrument(final JsonObject obj, final StaffInstrument instrument) {
+		if (obj.has("name") && !obj.get("name").isJsonNull()) {
+			instrument.setName(obj.get("name").getAsString());
+		}
+		if (obj.has("sendPatch")) {
+			instrument.setSendPatch(obj.get("sendPatch").getAsBoolean());
+		}
+		if (obj.has("patch")) {
+			instrument.setPatch(obj.get("patch").getAsInt());
+		}
+		if (obj.has("sendBankSelect")) {
+			instrument.setSendBankSelect(obj.get("sendBankSelect").getAsBoolean());
+		}
+		if (obj.has("bankMSB")) {
+			instrument.setBankMSB(obj.get("bankMSB").getAsInt());
+		}
+		if (obj.has("bankLSB")) {
+			instrument.setBankLSB(obj.get("bankLSB").getAsInt());
+		}
+		if (obj.has("transposition")) {
+			instrument.setTransposition(obj.get("transposition").getAsInt());
+		}
+		if (obj.has("pitchBendRangeEnabled")) {
+			instrument.setPitchBendRangeEnabled(obj.get("pitchBendRangeEnabled").getAsBoolean());
+		}
+		if (obj.has("pitchBendRange")) {
+			instrument.setPitchBendRange(obj.get("pitchBendRange").getAsInt());
+		}
+		final JsonElement dynVel = obj.get("dynVel");
+		if (dynVel != null && dynVel.isJsonObject()) {
+			final JsonObject map = dynVel.getAsJsonObject();
+			for (final Dynamics dynamics : Dynamics.values()) {
+				if (map.has(dynamics.name())) {
+					instrument.setDynVel(dynamics, map.get(dynamics.name()).getAsInt());
+				}
+			}
+		}
 	}
 
 	private static Text readText(final JsonObject obj) {
