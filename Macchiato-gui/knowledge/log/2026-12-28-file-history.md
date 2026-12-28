@@ -31,6 +31,18 @@ description: "Implemented the File > History dialog backed by a persisted recent
 
 - `FileHistoryDialog` now uses a left-aligned default header renderer for `Filename`, `Type`, and `Location`.
 
+# Follow-up: Unified dialog button bars
+
+- Added `DialogSupport.createButtonBar(...)`: non-floatable `JToolBar` with a horizontal glue pushing all buttons to the right.
+- `OptionsDialog`, `ElementDialog` (all element dialogs), and `FileHistoryDialog` now use the same toolbar button bar.
+- `FileHistoryDialog` buttons are all right-aligned in the toolbar: `Clear Selected`, `Clear All`, `Open`, `Cancel`.
+- Added a `TestDialogPanels` check for the toolbar alignment structure.
+
+# Follow-up: History button separator and Enter-to-open
+
+- `FileHistoryDialog` toolbar now separates `Clear Selected`/`Clear All` from `Open`/`Cancel` with a toolbar separator.
+- Enter on the history table opens the selected file (in addition to double-click and the default `Open` button).
+
 # Tests
 
-`mvn -pl Macchiato-gui test`: 272 tests, 0 failures, 0 errors.
+`mvn -pl Macchiato-gui test`: 273 tests, 0 failures, 0 errors.

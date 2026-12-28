@@ -17,8 +17,9 @@ package net.cadrian.macchiatogui.gui.dialog;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
@@ -27,12 +28,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JToolBar;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
@@ -141,6 +146,16 @@ public class FileHistoryDialog extends JDialog {
 				}
 			}
 		});
+		final String openActionKey = "macchiato.fileHistory.open";
+		table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), openActionKey);
+		table.getActionMap().put(openActionKey, new AbstractAction() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				openSelected();
+			}
+		});
 
 		final JScrollPane scroll = new JScrollPane(table);
 		scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -155,17 +170,8 @@ public class FileHistoryDialog extends JDialog {
 		clearAllButton = new JButton("Clear All");
 		clearAllButton.addActionListener(e -> clearAll());
 
-		final JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-		leftButtons.add(openButton);
-		leftButtons.add(cancelButton);
-
-		final JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-		rightButtons.add(clearSelectedButton);
-		rightButtons.add(clearAllButton);
-
-		final JPanel buttons = new JPanel(new BorderLayout());
-		buttons.add(leftButtons, BorderLayout.WEST);
-		buttons.add(rightButtons, BorderLayout.EAST);
+		final JToolBar buttons = DialogSupport.createButtonBar(clearSelectedButton, clearAllButton,
+				new JToolBar.Separator(), openButton, cancelButton);
 
 		final JPanel content = new JPanel(new BorderLayout(0, 8));
 		content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));

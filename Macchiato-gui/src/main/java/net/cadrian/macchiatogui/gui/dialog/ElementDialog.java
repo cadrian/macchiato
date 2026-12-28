@@ -24,6 +24,7 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.JToolBar;
 
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
@@ -55,8 +56,7 @@ public abstract class ElementDialog extends JDialog {
 		tabs.setSelectedIndex(index);
 	}
 
-	private JPanel createButtons() {
-		final JPanel panel = new JPanel();
+	private JToolBar createButtons() {
 		final JButton okButton = new JButton("OK");
 		final JButton cancelButton = new JButton("Cancel");
 		okButton.addActionListener(e -> {
@@ -66,9 +66,7 @@ public abstract class ElementDialog extends JDialog {
 			}
 		});
 		cancelButton.addActionListener(e -> cancel());
-		panel.add(okButton);
-		panel.add(cancelButton);
-		return panel;
+		return DialogSupport.createButtonBar(okButton, cancelButton);
 	}
 
 	private void cancel() {

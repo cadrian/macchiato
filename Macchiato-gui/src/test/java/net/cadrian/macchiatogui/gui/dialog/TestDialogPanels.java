@@ -20,8 +20,11 @@ import java.awt.event.KeyEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.Action;
+import javax.swing.Box;
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JRootPane;
+import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
 
 import org.junit.Assert;
@@ -83,6 +86,19 @@ public class TestDialogPanels {
 
 		Assert.assertEquals(2.5f, pedal.getPosition(0), 0f);
 		Assert.assertFalse(pedal.isWide());
+	}
+
+	@Test
+	public void buttonBarRightAlignsButtonsInToolbar() {
+		final JButton okButton = new JButton("OK");
+		final JButton cancelButton = new JButton("Cancel");
+		final JToolBar toolbar = DialogSupport.createButtonBar(okButton, cancelButton);
+
+		Assert.assertFalse(toolbar.isFloatable());
+		Assert.assertEquals(3, toolbar.getComponentCount());
+		Assert.assertTrue(toolbar.getComponent(0) instanceof Box.Filler);
+		Assert.assertSame(okButton, toolbar.getComponent(1));
+		Assert.assertSame(cancelButton, toolbar.getComponent(2));
 	}
 
 	@Test

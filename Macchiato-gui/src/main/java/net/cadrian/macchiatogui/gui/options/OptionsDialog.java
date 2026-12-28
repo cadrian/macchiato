@@ -18,12 +18,10 @@ package net.cadrian.macchiatogui.gui.options;
 import java.awt.BorderLayout;
 import java.io.IOException;
 
-import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
-import javax.swing.JToolBar;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,8 +71,6 @@ public class OptionsDialog extends JDialog {
 
 		add(tabs, BorderLayout.CENTER);
 
-		final JToolBar toolbar = new JToolBar();
-		toolbar.setFloatable(false);
 		final JButton okButton = new JButton("OK");
 		okButton.addActionListener(e -> {
 			try {
@@ -115,11 +111,8 @@ public class OptionsDialog extends JDialog {
 		};
 		cancelButton.addActionListener(e -> cancelAction.run());
 		DialogSupport.bindEscapeToCancel(this, cancelAction);
-		toolbar.add(Box.createHorizontalGlue());
-		toolbar.add(okButton);
-		toolbar.add(cancelButton);
 
-		add(toolbar, BorderLayout.SOUTH);
+		add(DialogSupport.createButtonBar(okButton, cancelButton), BorderLayout.SOUTH);
 	}
 
 }

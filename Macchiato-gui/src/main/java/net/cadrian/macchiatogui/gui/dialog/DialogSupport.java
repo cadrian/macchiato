@@ -15,18 +15,21 @@
  */
 package net.cadrian.macchiatogui.gui.dialog;
 
+import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.Objects;
 import java.util.function.Function;
 
 import javax.swing.AbstractAction;
+import javax.swing.Box;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JRootPane;
 import javax.swing.JSpinner;
+import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
 import javax.swing.SpinnerNumberModel;
 
@@ -42,6 +45,16 @@ public final class DialogSupport {
 
 	public static void bindEscapeToCancel(final JDialog dialog, final Runnable cancelAction) {
 		bindEscapeToCancel(dialog.getRootPane(), cancelAction);
+	}
+
+	public static JToolBar createButtonBar(final Component... buttons) {
+		final JToolBar toolbar = new JToolBar();
+		toolbar.setFloatable(false);
+		toolbar.add(Box.createHorizontalGlue());
+		for (final Component button : buttons) {
+			toolbar.add(button);
+		}
+		return toolbar;
 	}
 
 	static void bindEscapeToCancel(final JRootPane rootPane, final Runnable cancelAction) {
