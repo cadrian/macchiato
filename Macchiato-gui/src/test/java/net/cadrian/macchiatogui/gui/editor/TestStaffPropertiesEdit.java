@@ -63,7 +63,7 @@ public class TestStaffPropertiesEdit {
 			properties.setEndingBar(EndingBar.DOUBLE);
 			properties.setBoundaryTop(14);
 			properties.setBoundaryBottom(16);
-			properties.setLines(5);
+			properties.setLines(3);
 			properties.setColor("Highlight 2");
 			properties.getWithNextStaff().setBracket(true);
 			properties.getWithNextStaff().setBrace(false);
@@ -96,6 +96,7 @@ public class TestStaffPropertiesEdit {
 			Assert.assertEquals(BarStyle.DOUBLE, model.getClosingBar().getStyle());
 			Assert.assertEquals(14, model.getProperties().getBoundaryTop());
 			Assert.assertEquals(16, model.getProperties().getBoundaryBottom());
+			Assert.assertEquals(3, model.getProperties().getLines());
 			Assert.assertEquals("Highlight 2", model.getProperties().getColor());
 			Assert.assertTrue(model.getProperties().getWithNextStaff().isBracket());
 			Assert.assertTrue(model.getProperties().getWithNextStaff().isConnectBars());
@@ -122,6 +123,11 @@ public class TestStaffPropertiesEdit {
 			Assert.assertEquals("Violin", rebuilt.getLabel());
 			Assert.assertEquals("Vln", rebuilt.getLabelAbbr());
 			Assert.assertEquals("Strings", rebuilt.getGroup());
+			Assert.assertEquals(3, rebuilt.getLines());
+			Assert.assertEquals("staff3LinesWide", rebuilt.getStaffGlyphName());
+			final double expectedSpan = EditorUtils.getPosition(2 * (rebuilt.getLines() - 1), rebuilt.getMusicFont(),
+					editor.getZoom());
+			Assert.assertEquals(expectedSpan, rebuilt.getStaffBottomY() - rebuilt.getStaffTopY(), 1e-6);
 
 			edit.undo();
 			Assert.assertEquals("S", model.getName());
@@ -137,13 +143,31 @@ public class TestStaffPropertiesEdit {
 		});
 	}
 
+	@Test
+	public void staffPositionZeroIsClosestCenterLine() throws Exception {
+		for (final int lines : new int[] { 3, 4, 6 }) {
+			final ScoreEditor editor = build(lines);
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = editor.getStaves().get(0);
+				final double pps = EditorUtils.getPixelsPerStaffSpace(staff.getMusicFont(), editor.getZoom());
+				final int lineFromTop = (lines - 1) / 2;
+				final double expectedY = staff.getStaffTopY() + lineFromTop * pps;
+				Assert.assertEquals(expectedY, staff.getStaffPositionY(0), 1e-6);
+			});
+		}
+	}
+
 	private static ScoreEditor build() throws Exception {
+		return build(5);
+	}
+
+	private static ScoreEditor build(final int lines) throws Exception {
 		final Path file = Files.createTempFile("macchiato-staff-properties", ".nwctxt");
 		final Score score;
 		try {
 			Files.writeString(file, "!NoteWorthyComposer(2.751)\n"
 					+ "|AddStaff|Name:\"S\"|Label:\"Sop\"|LabelAbbr:\"S\"|Group:\"G\"\n"
-					+ "|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:42|BoundaryBottom:10|Lines:5"
+					+ "|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:42|BoundaryBottom:10|Lines:" + lines + ""
 					+ "|WithNextStaff:Brace,ConnectBars|Color:Default|Muted:N|Volume:127|StereoPan:64|Device:0|Channel:3\n"
 					+ "|StaffInstrument|Name:\"Piano\"|Patch:1|Bank:2,3|Trans:4|DynVel:10,30,45,60,75,92,108,127\n"
 					+ "|Clef|Type:Treble\n" + "!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);

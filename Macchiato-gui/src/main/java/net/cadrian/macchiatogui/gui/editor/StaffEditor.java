@@ -37,7 +37,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.undo.UndoableEdit;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
-import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
@@ -82,7 +81,6 @@ public class StaffEditor {
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
-	private final Glyph staffGlyph;
 	private double x;
 	private double y;
 	private int width;
@@ -119,7 +117,6 @@ public class StaffEditor {
 		this.context = context;
 
 		musicFont = context.getMusicFont();
-		staffGlyph = musicFont.getGlyph("staff5LinesWide");
 	}
 
 	public int getId() {
@@ -215,10 +212,11 @@ public class StaffEditor {
 	}
 
 	/**
-	 * Y of the bottom staff line (the baseline used to draw the staff glyphs).
+	 * Y of the bottom staff line.
 	 */
 	public double getStaffBottomY() {
-		return getStaffBaselineY();
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
+		return getStaffCenterY() + (getLines() - 1) * pps / 2.0;
 	}
 
 	/**
@@ -226,16 +224,57 @@ public class StaffEditor {
 	 */
 	public double getStaffTopY() {
 		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
-		return getStaffBaselineY() - 4 * pps;
+		return getStaffCenterY() - (getLines() - 1) * pps / 2.0;
 	}
 
-	private double getStaffBaselineY() {
+	public int getLines() {
+		final int lines = properties != null ? properties.getLines() : 0;
+		if (lines <= 0) {
+			return 5;
+		}
+		return Math.min(6, Math.max(1, lines));
+	}
+
+	String getStaffGlyphName() {
+		final int lines = getLines();
+		return lines == 1 ? "staff1LineWide" : "staff" + lines + "LinesWide";
+	}
+
+	public double getStaffCenterY() {
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
+		return getStaffOriginY() - 2 * pps;
+	}
+
+	private int getStaffPositionZeroOffset() {
+		return getLines() % 2 == 0 ? 5 : 4;
+	}
+
+	/**
+	 * Screen Y of a staff position using NWC's convention: position 0 is the line
+	 * closest to the staff center (middle line for odd line counts, upper central
+	 * line for even line counts).
+	 */
+	public double getStaffPositionY(final double position) {
+		final double zoom = scoreEditor.getZoom();
+		return getStaffOriginY() - EditorUtils.getPosition(getStaffPositionZeroOffset() + position, musicFont, zoom);
+	}
+
+	private double getElementOriginY() {
+		final double zoom = scoreEditor.getZoom();
+		return getStaffOriginY() + EditorUtils.getPosition(4 - getStaffPositionZeroOffset(), musicFont, zoom);
+	}
+
+	private double getStaffOriginY() {
 		final int boundaryTop = getBoundaryTop();
 		final int boundaryBottom = getBoundaryBottom();
+		final double zoom = scoreEditor.getZoom();
 		if (boundaryTop == 0 && boundaryBottom == 0) {
-			return y + height * 3 / 4;
+			if (getLines() == 5) {
+				return y + height * 3 / 4;
+			}
+			return y + height / 2.0 + EditorUtils.getPosition(4, musicFont, zoom);
 		}
-		return y + EditorUtils.getPosition(boundaryTop + 4, musicFont, scoreEditor.getZoom());
+		return y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
 	}
 
 	/**
@@ -372,17 +411,11 @@ public class StaffEditor {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		final double ey;
-		final int boundaryTop = getBoundaryTop();
-		final int boundaryBottom = getBoundaryBottom();
-		if (boundaryTop == 0 && boundaryBottom == 0) {
-			ey = y + height * 3 / 4;
-		} else {
-			ey = y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
-		}
+		final double staffOriginY = getStaffOriginY();
+		final double ey = getElementOriginY();
 		g2.setColor(g2Color);
 
-		drawStaff(g2, zoom, ey, clip);
+		drawStaff(g2, zoom, staffOriginY, clip);
 
 		final double sx = x;
 		if (hasSelection()) {
@@ -435,10 +468,7 @@ public class StaffEditor {
 
 		final Graphics2D g2 = (Graphics2D) g.create();
 		try {
-			final int boundaryTop = getBoundaryTop();
-			final int boundaryBottom = getBoundaryBottom();
-			final double ey = boundaryTop == 0 && boundaryBottom == 0 ? y + height * 3 / 4
-					: y + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+			final double ey = getElementOriginY();
 			g2.setColor(getColor());
 			g2.setComposite(AlphaComposite.SrcOver.derive(REMINDER_ALPHA));
 
@@ -472,7 +502,7 @@ public class StaffEditor {
 	private void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
 		g2.setFont(musicFont.getFont(zoom));
 
-		final String glyph = Character.toString(staffGlyph.getCharacter());
+		final String glyph = Character.toString(musicFont.getGlyph(getStaffGlyphName()).getCharacter());
 		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
 
 		final int ws = (int) (width - dx);

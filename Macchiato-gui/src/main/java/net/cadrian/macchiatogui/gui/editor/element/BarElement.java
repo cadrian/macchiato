@@ -196,6 +196,10 @@ public class BarElement extends AbstractTimelessMusicalElement {
 		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
+	public static double staffHeightScale(final int lines) {
+		return (lines - 1) / 4.0;
+	}
+
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
@@ -212,7 +216,23 @@ public class BarElement extends AbstractTimelessMusicalElement {
 		final int posx = (int) (x + .5);
 		final int posy = (int) (y + .5);
 		g2.setFont(musicFont.getFont(zoom));
-		g2.drawString(glyphs, posx, posy);
+		final double scaleY = staffHeightScale(getStaff() != null ? getStaff().getLines() : 5);
+		if (scaleY == 1.0) {
+			g2.drawString(glyphs, posx, posy);
+		} else {
+			final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+			final double centerY = getStaff() != null ? getStaff().getStaffCenterY() : posy - 2 * pps;
+			final Graphics2D bg = (Graphics2D) g2.create();
+			try {
+				// SMuFL staff and barline glyphs are centered on the geometric staff
+				// center at two staff spaces above the drawing origin.
+				bg.translate(posx, centerY);
+				bg.scale(1.0, scaleY);
+				bg.drawString(glyphs, 0, (int) (2 * pps + .5));
+			} finally {
+				bg.dispose();
+			}
+		}
 	}
 
 	@Override

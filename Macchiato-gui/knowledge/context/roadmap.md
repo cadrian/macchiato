@@ -19,7 +19,7 @@ description: "Macchiato-gui roadmap and backlog: current WIP, planned improvemen
     - [X] Layer with Next Staff (=> already done)
   - [ ] Layered Lower Voice Dot Placement (what is that??)
 - [ ] MPC
-- [ ] Staff lines (currently hard-coded to 5)
+- [X] Staff lines (1-6 glyphs, dialogs/model)
 - [X] Headers
   - [X] Top header (measure numbers) should always be visible (never scrolled out)
   - [X] Staff header. NWC only shows the name or abbrev. — should we keep the connections too?

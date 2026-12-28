@@ -193,8 +193,8 @@ class Cursor {
 	}
 
 	private Rectangle computeBounds(final double zoom) {
-		final double cursorY = staff == null ? 0 : staff.getStaffBottomY();
-		final int posy = (int) (cursorY - .5 - EditorUtils.getPosition(pos + 4, musicFont, zoom));
+		final int posy = staff == null ? 0
+				: (int) (staff.getStaffPositionY(pos) - .5);
 
 		final Font font = musicFont.getFont(zoom);
 		final double staffSpace = font.getSize2D() / 4.0;

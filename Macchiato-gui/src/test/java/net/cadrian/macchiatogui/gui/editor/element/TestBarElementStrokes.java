@@ -69,6 +69,14 @@ public class TestBarElementStrokes {
 	}
 
 	@Test
+	public void barlineVerticalScaleFollowsStaffLineCount() {
+		assertEquals(1.0, BarElement.staffHeightScale(5), 1e-9);
+		assertEquals(0.5, BarElement.staffHeightScale(3), 1e-9);
+		assertEquals(0.75, BarElement.staffHeightScale(4), 1e-9);
+		assertEquals(1.25, BarElement.staffHeightScale(6), 1e-9);
+	}
+
+	@Test
 	public void brokenBarIsDetected() {
 		assertTrue(bar(BarStyle.BROKEN_SINGLE).isBrokenBarline(35.0));
 		assertTrue(bar(BarStyle.BROKEN_DOUBLE).isBrokenBarline(35.0));

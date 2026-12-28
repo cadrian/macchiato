@@ -1174,7 +1174,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			repaint();
 		}
 		final double step = EditorUtils.getPosition(1, staff.getMusicFont(), zoom);
-		final int pos = (int) Math.round((staff.getStaffBottomY() - y) / step - 4);
+		final int pos = (int) Math.round((staff.getStaffPositionY(0) - y) / step);
 		cursor.setFromClick(staff, x - staff.getX(), pos, zoom);
 	}
 
@@ -1494,7 +1494,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 						// dashed/dotted bars: repeat the glyph at its natural
 						// size, anchored on the upper staff's barline, so the
 						// dash pitch continues through the gap
-						final double tileHeight = 4 * pps;
+						final double naturalTileHeight = 4 * pps;
+						final double tileScaleY = BarElement.staffHeightScale(upper.getLines());
+						final double tileHeight = naturalTileHeight * tileScaleY;
 						final double anchorBaseline = (int) (upper.getStaffBottomY() + .5);
 						final double advance = EditorUtils.getWidth(bar.getGlyphString(), musicFont(zoom), zoom);
 						if (!PlayHighlight.elementNeeded(posx, posx + advance, Double.NaN, Double.NaN, clip)) {
@@ -1505,7 +1507,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 								y1 - y0 + 2 * CONNECTOR_OVERLAP));
 						bg.setFont(musicFont(zoom).getFont(zoom));
 						for (double baseline = anchorBaseline; baseline < y1 + tileHeight; baseline += tileHeight) {
-							bg.drawString(bar.getGlyphString(), posx, (int) (baseline + .5));
+							if (tileScaleY == 1.0) {
+								bg.drawString(bar.getGlyphString(), posx, (int) (baseline + .5));
+							} else {
+								final Graphics2D tile = (Graphics2D) bg.create();
+								tile.translate(posx, baseline - tileHeight / 2.0);
+								tile.scale(1.0, tileScaleY);
+								tile.drawString(bar.getGlyphString(), 0, (int) (2 * pps + .5));
+								tile.dispose();
+							}
 						}
 						bg.dispose();
 					} else {

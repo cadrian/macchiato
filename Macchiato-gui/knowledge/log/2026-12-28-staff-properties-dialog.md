@@ -31,6 +31,33 @@ description: "Ctrl-E with no selected element now opens a four-tab Staff Propert
 - Color swatch combo now accepts NWC `Highlight N` aliases; staff color rendering uses `ThemeColor.highlight`.
 - `StaffPropertiesDialog` uses the shared right-aligned toolbar button bar.
 
+# Follow-up: Staff lines change is visible
+
+- `StaffEditor` now selects the SMuFL `staffNLinesWide` glyph from `StaffProperties.Lines` (1-6, default 5), instead of hard-coding `staff5LinesWide`.
+- Staff baseline/top-line geometry uses `(lines - 1)` staff spaces, so fewer/more lines visibly change the staff.
+- `StaffPropertiesDialog` limits `Staff Lines` to 1-6 and treats stored `0` as the default `5`.
+- Added geometry/glyph assertions to `TestStaffPropertiesEdit`.
+- `Predefined instruments…` remains disabled.
+
+# Follow-up: Barlines span non-5-line staves
+
+- `BarElement.draw` scales barline glyphs vertically around the bottom staff line by `(lines - 1) / 4`, so bars span the full staff for 1-6 lines.
+- `ConnectBars` broken-bar tiling uses the same scaled tile height/scale; solid-bar stretching already derives from the staff top/bottom geometry.
+- Added `TestBarElementStrokes.barlineVerticalScaleFollowsStaffLineCount`.
+
+# Follow-up: Correct staff-center barline scaling
+
+- SMuFL staff glyphs stay centered on the middle line at two staff spaces above the drawing origin. `StaffEditor` now derives `getStaffTopY`/`getStaffBottomY` symmetrically from that center, keeping the origin formula independent of line count.
+- `BarElement` scales barlines around the staff center (not the glyph origin), matching the staff line span for 1-6 lines.
+- `ConnectBars` broken-bar tiles use the same center-anchored scaling.
+
+# Follow-up: NWC position 0 reference line
+
+- NWC staff position 0 is the line closest to the center: the middle line for odd line counts, the upper central line for even counts (6 lines -> 3rd from top, 4 lines -> 3rd from bottom, 3 lines -> middle).
+- `StaffEditor.getStaffPositionY(...)` implements this shared coordinate frame; element drawing uses the NWC position origin, while staff glyphs and barlines stay anchored to the geometric staff center.
+- Clef offsets, key-signature accidental offsets, note/rest positions, cursor/mouse position conversion, and reminders now all compute from that same reference (existing offsets are preserved as NWC position offsets).
+- Added `TestStaffPropertiesEdit.staffPositionZeroIsClosestCenterLine` for 3-, 4-, and 6-line staves.
+
 # Tests
 
 - `TestStaffPropertiesEdit`: parser checks for channel/piano velocity and send flags, full dialog-settings apply/rebuild/undo/redo assertions.
