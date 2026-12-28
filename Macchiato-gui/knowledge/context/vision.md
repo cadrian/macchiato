@@ -32,8 +32,10 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 # MIDI on Linux
 
-To run on Linux with virtual MIDI devices, run:
+`gui.sh` loads the virtual MIDI devices on Linux. To do it manually:
 
 ```bash
-sudo modprobe snd-virmidi
+sudo modprobe snd-virmidi index=6
 ```
+
+Card index 6 exposes the configured `VirMIDI [hw:6,0,0..7]` devices.
