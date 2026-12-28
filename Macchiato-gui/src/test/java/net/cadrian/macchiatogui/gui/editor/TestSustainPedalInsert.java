@@ -30,6 +30,7 @@ import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestSustainPedalInsert {
@@ -103,6 +104,65 @@ public class TestSustainPedalInsert {
 
 			Assert.assertNotNull(edit);
 			Assert.assertEquals(SustainPedal.Status.Released, ((SustainPedal) model.getElement(0)).getStatus());
+		});
+	}
+
+	@Test
+	public void insertPedalUsesDialogModelProperties() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff model = editor.getStaves().get(0).getModelStaff();
+			final SustainPedal pedal = new SustainPedal();
+			pedal.setStatus(SustainPedal.Status.Released);
+			pedal.setPosition(0, 3.5f);
+			pedal.setWide(false);
+			pedal.setVisibility(Visibility.NEVER);
+			pedal.setColor("2");
+
+			final UndoableEdit edit = editor.insertSustainPedal(pedal);
+
+			Assert.assertNotNull(edit);
+			final SustainPedal inserted = (SustainPedal) model.getElement(0);
+			Assert.assertEquals(SustainPedal.Status.Released, inserted.getStatus());
+			Assert.assertEquals(3.5f, inserted.getPosition(0), 0f);
+			Assert.assertFalse(inserted.isWide());
+			Assert.assertEquals(Visibility.NEVER, inserted.getVisibility());
+			Assert.assertEquals("2", inserted.getColor());
+		});
+	}
+
+	@Test
+	public void editPedalUsesDialogModelProperties() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff model = editor.getStaves().get(0).getModelStaff();
+			editor.insertSustainPedal(SustainPedal.Status.Down);
+
+			final StaffEditor rebuilt = editor.getStaves().get(0);
+			final SustainPedalElement element = (SustainPedalElement) rebuilt.getElement(1);
+			final SustainPedal updated = new SustainPedal();
+			updated.setStatus(SustainPedal.Status.Released);
+			updated.setPosition(0, -2.5f);
+			updated.setWide(false);
+			updated.setVisibility(Visibility.ALWAYS);
+			updated.setColor("5");
+
+			final UndoableEdit edit = editor.editSustainPedal(element, updated);
+
+			Assert.assertNotNull(edit);
+			final SustainPedal edited = (SustainPedal) model.getElement(0);
+			Assert.assertEquals(SustainPedal.Status.Released, edited.getStatus());
+			Assert.assertEquals(-2.5f, edited.getPosition(0), 0f);
+			Assert.assertFalse(edited.isWide());
+			Assert.assertEquals(Visibility.ALWAYS, edited.getVisibility());
+			Assert.assertEquals("5", edited.getColor());
+
+			edit.undo();
+			final SustainPedal restored = (SustainPedal) model.getElement(0);
+			Assert.assertEquals(SustainPedal.Status.Down, restored.getStatus());
+			Assert.assertTrue(restored.isWide());
 		});
 	}
 

@@ -69,6 +69,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-11-23-selection-consistency-shift-left-right.md`
 - `2026-11-23-non-wide-anchor-elements.md`
 - `2026-12-28-sustain-pedal-insert-gui.md`
+- `2026-12-28-dialog-tabs-escape-cancel.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

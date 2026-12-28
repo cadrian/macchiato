@@ -29,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.dialog.DialogSupport;
 import net.cadrian.macchiatogui.gui.main.MainFrame;
 
 public class OptionsDialog extends JDialog {
@@ -94,7 +95,7 @@ public class OptionsDialog extends JDialog {
 			}
 		});
 		final JButton cancelButton = new JButton("Cancel");
-		cancelButton.addActionListener(e -> {
+		final Runnable cancelAction = () -> {
 			try {
 				colorOptionsPanel.cancel();
 				editorOptionsPanel.cancel();
@@ -111,7 +112,9 @@ public class OptionsDialog extends JDialog {
 			} finally {
 				dispose();
 			}
-		});
+		};
+		cancelButton.addActionListener(e -> cancelAction.run());
+		DialogSupport.bindEscapeToCancel(this, cancelAction);
 		toolbar.add(Box.createHorizontalGlue());
 		toolbar.add(okButton);
 		toolbar.add(cancelButton);

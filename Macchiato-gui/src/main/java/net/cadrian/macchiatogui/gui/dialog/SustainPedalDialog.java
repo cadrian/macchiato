@@ -21,36 +21,60 @@ import java.awt.Window;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
-import javax.swing.JButton;
-import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 
+import net.cadrian.macchiatogui.gui.dialog.PlacementPanel.Option;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
 
-public class SustainPedalDialog extends JDialog {
+public class SustainPedalDialog extends ElementDialog {
 
 	private static final long serialVersionUID = 1L;
 
 	private final JRadioButton down = new JRadioButton("Down", true);
 	private final JRadioButton released = new JRadioButton("Released");
-
-	private boolean ok;
+	private final PlacementPanel placement = new PlacementPanel(Option.STAFF_POSITION, Option.PRESERVE_WIDTH);
+	private final VisibilityPanel visibility = new VisibilityPanel();
 
 	public SustainPedalDialog(final Window parent) {
-		this(parent, null);
+		this(parent, null, 0f);
 	}
 
-	public SustainPedalDialog(final Window parent, final SustainPedal.Status initial) {
-		super(parent, "Sustain Pedal", ModalityType.APPLICATION_MODAL);
-		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+	public SustainPedalDialog(final Window parent, final float initialPosition) {
+		this(parent, null, initialPosition);
+	}
 
-		if (initial == SustainPedal.Status.Released) {
-			released.setSelected(true);
+	public SustainPedalDialog(final Window parent, final SustainPedal existing) {
+		this(parent, existing, existing == null ? 0f : existing.getPosition(0));
+	}
+
+	private SustainPedalDialog(final Window parent, final SustainPedal existing, final float initialPosition) {
+		super(parent, "Sustain Pedal");
+
+		final JPanel stylePanel = createStylePanel();
+		if (existing == null) {
+			down.setSelected(true);
+			placement.load(initialPosition, true);
+			visibility.load(Visibility.DEFAULT, null);
+		} else {
+			if (existing.getStatus() == SustainPedal.Status.Released) {
+				released.setSelected(true);
+			} else {
+				down.setSelected(true);
+			}
+			placement.load(existing);
+			visibility.load(existing);
 		}
 
-		final JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		addTab("Sustain Pedal", stylePanel);
+		addTab("Placement", placement);
+		addTab("Visibility", visibility);
+	}
+
+	private JPanel createStylePanel() {
+		final JPanel panel = new JPanel(new BorderLayout());
+		panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
 		final JPanel style = new JPanel(new GridLayout(1, 2, 8, 4));
 		style.setBorder(BorderFactory.createTitledBorder("Style"));
@@ -60,31 +84,21 @@ public class SustainPedalDialog extends JDialog {
 		style.add(down);
 		style.add(released);
 
-		content.add(style, BorderLayout.CENTER);
-		content.add(createButtons(), BorderLayout.SOUTH);
-
-		setContentPane(content);
-		pack();
-		setLocationRelativeTo(parent);
-	}
-
-	private JPanel createButtons() {
-		final JPanel panel = new JPanel();
-		final JButton okButton = new JButton("OK");
-		final JButton cancelButton = new JButton("Cancel");
-		okButton.addActionListener(e -> {
-			ok = true;
-			dispose();
-		});
-		cancelButton.addActionListener(e -> dispose());
-		panel.add(okButton);
-		panel.add(cancelButton);
+		panel.add(style, BorderLayout.NORTH);
 		return panel;
 	}
 
-	public boolean showDialog() {
-		setVisible(true);
-		return ok;
+	@Override
+	protected boolean apply() {
+		return true;
+	}
+
+	public SustainPedal getPedal() {
+		final SustainPedal result = new SustainPedal();
+		result.setStatus(getStatus());
+		placement.applyTo(result);
+		visibility.applyTo(result);
+		return result;
 	}
 
 	public SustainPedal.Status getStatus() {

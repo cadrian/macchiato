@@ -1,0 +1,103 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.dialog;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.swing.Action;
+import javax.swing.JComponent;
+import javax.swing.JRootPane;
+import javax.swing.KeyStroke;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import net.cadrian.macchiatogui.gui.dialog.PlacementPanel.Option;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
+
+public class TestDialogPanels {
+
+	@Test
+	public void visibilityPanelLoadsAndAppliesVisibilityAndColor() {
+		final VisibilityPanel panel = new VisibilityPanel();
+		final SustainPedal pedal = new SustainPedal();
+
+		panel.load(Visibility.TOP_STAFF, "3");
+		panel.applyTo(pedal);
+		Assert.assertEquals(Visibility.TOP_STAFF, pedal.getVisibility());
+		Assert.assertEquals("3", pedal.getColor());
+
+		panel.load(Visibility.NEVER, null);
+		panel.applyTo(pedal);
+		Assert.assertEquals(Visibility.NEVER, pedal.getVisibility());
+		Assert.assertNull(pedal.getColor());
+
+		panel.load(null, "1");
+		Assert.assertEquals(Visibility.DEFAULT, panel.getVisibility());
+		Assert.assertEquals("1", panel.getColor());
+	}
+
+	@Test
+	public void placementPanelLoadsAndAppliesPositionAndWidth() {
+		final PlacementPanel panel = new PlacementPanel(Option.STAFF_POSITION, Option.PRESERVE_WIDTH);
+		final SustainPedal pedal = new SustainPedal();
+
+		panel.load(9.5f, false);
+		Assert.assertEquals(9.5f, panel.getStaffPosition(), 0f);
+		Assert.assertFalse(panel.isPreserveWidth());
+
+		panel.applyTo(pedal);
+		Assert.assertEquals(9.5f, pedal.getPosition(0), 0f);
+		Assert.assertFalse(pedal.isWide());
+
+		panel.load(pedal);
+		Assert.assertEquals(9.5f, panel.getStaffPosition(), 0f);
+		Assert.assertFalse(panel.isPreserveWidth());
+	}
+
+	@Test
+	public void placementPanelOnlyAppliesConfiguredFields() {
+		final SustainPedal pedal = new SustainPedal();
+		pedal.setPosition(0, 2.5f);
+		pedal.setWide(true);
+
+		final PlacementPanel panel = new PlacementPanel(Option.PRESERVE_WIDTH);
+		panel.load(0f, false);
+		panel.applyTo(pedal);
+
+		Assert.assertEquals(2.5f, pedal.getPosition(0), 0f);
+		Assert.assertFalse(pedal.isWide());
+	}
+
+	@Test
+	public void escapeBindingInvokesCancelAction() {
+		final JRootPane rootPane = new JRootPane();
+		final AtomicBoolean cancelled = new AtomicBoolean();
+		DialogSupport.bindEscapeToCancel(rootPane, () -> cancelled.set(true));
+
+		final KeyStroke escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
+		final Object actionKey = rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(escape);
+		Assert.assertNotNull(actionKey);
+		final Action action = rootPane.getActionMap().get(actionKey);
+		Assert.assertNotNull(action);
+		action.actionPerformed(new ActionEvent(rootPane, ActionEvent.ACTION_PERFORMED, "cancel"));
+		Assert.assertTrue(cancelled.get());
+	}
+
+}

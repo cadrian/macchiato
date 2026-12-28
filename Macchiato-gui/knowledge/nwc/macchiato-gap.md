@@ -183,7 +183,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Ctrl+Shift+↑/↓ move pitch | ✅ | ❌ | No pitch editing yet |
 | Ctrl+Enter chord member | ✅ | ✅ | |
 | Ctrl+Backspace remove chord | ✅ | ✅ | |
-| Alt+Enter edit properties | ✅ | ❌ | No property dialogs for score elements |
+| Alt+Enter edit properties | ✅ | 🟡 | Dialogs for special endings and sustain pedals only, with Placement/Visibility tabs where applicable |
 | Right-click notehead context | ✅ | ❌ | |
 | Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
@@ -266,7 +266,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | F5 Play/Pause | ✅ | ✅ | |
 | F6 / Esc Stop | ✅ | ✅ | |
 | F11 Viewer Mode | ✅ | ✅ | Via toggle action |
-| Alt+Enter edit | ✅ | ❌ | |
+| Alt+Enter edit | ✅ | 🟡 | Special endings and sustain pedals only |
 | Ctrl+F Find | ✅ | ❌ | |
 | Ctrl+L Lyrics | ✅ | ❌ | |
 | Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9) done; not full NWC parity |

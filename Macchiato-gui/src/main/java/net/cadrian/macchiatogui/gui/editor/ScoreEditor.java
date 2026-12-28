@@ -542,15 +542,23 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			LOGGER.debug("no focused staff");
 			return null;
 		}
-		final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this));
+		final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this), cursor.getPos());
 		if (!dialog.showDialog()) {
 			return null;
 		}
-		return insertSustainPedal(dialog.getStatus());
+		return insertSustainPedal(dialog.getPedal());
 	}
 
 	public UndoableEdit insertSustainPedal(final SustainPedal.Status status) {
-		LOGGER.debug("INSERT SUSTAIN PEDAL status={}", status);
+		final SustainPedal sustain = new SustainPedal();
+		sustain.setStatus(status);
+		sustain.setPosition(0, cursor.getPos());
+		sustain.setWide(true);
+		return insertSustainPedal(sustain);
+	}
+
+	public UndoableEdit insertSustainPedal(final SustainPedal sustain) {
+		LOGGER.debug("INSERT SUSTAIN PEDAL status={}", sustain.getStatus());
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			LOGGER.debug("no focused staff");
 			return null;
@@ -559,10 +567,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
 		final Staff model = staff.getModelStaff();
 		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
-		final SustainPedal sustain = new SustainPedal();
-		sustain.setStatus(status);
-		sustain.setPosition(0, cursor.getPos());
-		sustain.setWide(true);
 		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, sustain);
 		edit.execute();
 		addUndo(edit);
@@ -620,18 +624,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		if (selected instanceof final SustainPedalElement sustainElement) {
 			final SustainPedalDialog dialog = new SustainPedalDialog(SwingUtilities.getWindowAncestor(this),
-					sustainElement.getModelPedal().getStatus());
+					sustainElement.getModelPedal());
 			if (!dialog.showDialog()) {
 				return null;
 			}
-			return editSustainPedal(sustainElement, dialog.getStatus());
+			return editSustainPedal(sustainElement, dialog.getPedal());
 		}
 		LOGGER.debug("selected element is not editable");
 		return null;
 	}
 
-	public UndoableEdit editSustainPedal(final SustainPedalElement sustainElement, final SustainPedal.Status newStatus) {
-		LOGGER.debug("EDIT SUSTAIN PEDAL status={}", newStatus);
+	public UndoableEdit editSustainPedal(final SustainPedalElement sustainElement, final SustainPedal updated) {
+		LOGGER.debug("EDIT SUSTAIN PEDAL status={}", updated.getStatus());
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
@@ -641,6 +645,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (modelIndex < 0) {
 			return null;
 		}
+		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, existing, updated, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit editSustainPedal(final SustainPedalElement sustainElement, final SustainPedal.Status newStatus) {
+		final SustainPedal existing = sustainElement.getModelPedal();
 		final SustainPedal updated = new SustainPedal();
 		updated.setStatus(newStatus);
 		updated.setWide(existing.isWide());
@@ -650,11 +663,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		for (int i = 0; i < positionCount; i++) {
 			updated.setPosition(i, existing.getPosition(i));
 		}
-		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, existing, updated, false);
-		edit.execute();
-		addUndo(edit);
-		context.getActionRegistry().setActiveEditor(this);
-		return edit;
+		return editSustainPedal(sustainElement, updated);
 	}
 
 	public void setZoom(final double zoom) {

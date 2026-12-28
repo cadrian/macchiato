@@ -22,9 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -34,7 +32,7 @@ import javax.swing.SpinnerNumberModel;
 
 import net.cadrian.macchiatogui.nwc.model.Ending;
 
-public class SpecialEndingDialog extends JDialog {
+public class SpecialEndingDialog extends ElementDialog {
 
 	private static final long serialVersionUID = 1L;
 
@@ -44,28 +42,26 @@ public class SpecialEndingDialog extends JDialog {
 	private final SpinnerNumberModel bracketHeight = new SpinnerNumberModel(4, 0, 100, 1);
 	private final SpinnerNumberModel verticalOffset = new SpinnerNumberModel(0, -100, 100, 1);
 	private final JTextField text = new JTextField();
+	private final VisibilityPanel visibility = new VisibilityPanel();
 
 	private final Ending existing;
-	private boolean ok;
 
 	public SpecialEndingDialog(final Window parent, final Ending existing) {
-		super(parent, "Special Ending", ModalityType.APPLICATION_MODAL);
+		super(parent, "Special Ending");
 		this.existing = existing;
 
-		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-
-		final JPanel content = new JPanel(new BorderLayout(0, 8));
-		content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-
-		content.add(createEndingsPanel(), BorderLayout.NORTH);
-		content.add(createBracketPanel(), BorderLayout.CENTER);
-		content.add(createButtons(), BorderLayout.SOUTH);
-
-		setContentPane(content);
-		pack();
-		setLocationRelativeTo(parent);
-
+		final JPanel mainPanel = createMainPanel();
 		load(existing);
+		addTab("Special Ending", mainPanel);
+		addTab("Visibility", visibility);
+	}
+
+	private JPanel createMainPanel() {
+		final JPanel panel = new JPanel(new BorderLayout(0, 8));
+		panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		panel.add(createEndingsPanel(), BorderLayout.NORTH);
+		panel.add(createBracketPanel(), BorderLayout.CENTER);
+		return panel;
 	}
 
 	private JPanel createEndingsPanel() {
@@ -94,17 +90,6 @@ public class SpecialEndingDialog extends JDialog {
 		return panel;
 	}
 
-	private JPanel createButtons() {
-		final JPanel panel = new JPanel();
-		final JButton okButton = new JButton("OK");
-		final JButton cancelButton = new JButton("Cancel");
-		okButton.addActionListener(e -> apply());
-		cancelButton.addActionListener(e -> dispose());
-		panel.add(okButton);
-		panel.add(cancelButton);
-		return panel;
-	}
-
 	private void load(final Ending ending) {
 		if (ending == null) {
 			return;
@@ -118,17 +103,19 @@ public class SpecialEndingDialog extends JDialog {
 		bracketHeight.setValue(ending.getBracketHeight());
 		verticalOffset.setValue(ending.getVerticalOffset());
 		text.setText(ending.getText() == null ? "" : ending.getText());
+		visibility.load(ending);
 	}
 
-	private void apply() {
+	@Override
+	protected boolean apply() {
 		final List<String> selected = selectedEndings();
 		if (selected.isEmpty()) {
 			JOptionPane.showMessageDialog(this, "At least one ending must be selected.", "Special Ending",
 					JOptionPane.WARNING_MESSAGE);
-			return;
+			selectTab(0);
+			return false;
 		}
-		ok = true;
-		dispose();
+		return true;
 	}
 
 	private List<String> selectedEndings() {
@@ -144,11 +131,6 @@ public class SpecialEndingDialog extends JDialog {
 		return result;
 	}
 
-	public boolean showDialog() {
-		setVisible(true);
-		return ok;
-	}
-
 	public Ending getEnding() {
 		final Ending result = new Ending();
 		result.setEndings(selectedEndings());
@@ -158,10 +140,9 @@ public class SpecialEndingDialog extends JDialog {
 		result.setVerticalOffset(((Number) verticalOffset.getValue()).intValue());
 		final String override = text.getText().trim();
 		result.setText(override.isEmpty() ? null : override);
+		visibility.applyTo(result);
 
 		if (existing != null) {
-			result.setVisibility(existing.getVisibility());
-			result.setColor(existing.getColor());
 			result.setWide(existing.isWide());
 			for (int i = 0; i < existing.getPositionCount(); i++) {
 				result.setPosition(i, existing.getPosition(i));
