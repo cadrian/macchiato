@@ -108,9 +108,7 @@ public class StaffEditor {
 
 	/** Extra left margin (pixels) reserved for brace/bracket symbols. */
 	private double groupIndent;
-	/**
-	 * Vertical override (pixels) for the staff label, centered on a brace group.
-	 */
+	/** Vertical override (pixels) for a single label centered on its group. */
 	private Double labelYOverride;
 
 	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {

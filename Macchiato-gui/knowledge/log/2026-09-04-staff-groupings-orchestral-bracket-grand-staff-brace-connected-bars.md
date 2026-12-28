@@ -57,3 +57,26 @@ Answering "how will broken barlines show?": they previously fell back to a *soli
 - `BarElement.isBrokenBarline(zoom)` (new, from the stroke-detection cache): true when no full-height stroke column exists. Detection was also refined to use the **longest contiguous ink run** per column instead of total ink: Bravura's `barlineDashed` has 1px gaps that made its coverage 32/36 rows — exactly at the 90% tolerance — so a dashed bar was misdetected as solid. With the run criterion, dashes (11px runs) and repeat dots are clearly excluded while solid barlines (34+ contiguous rows) still pass.
 - `drawConnectBars` for broken bars: the glyph is **repeated at its natural size** (no stretching — stretching would distort the dash pitch), anchored on the upper staff's barline baseline and tiled at 4-space intervals, clipped to the gap ±2px. The dash pattern therefore continues through the gap at exactly the same pitch as the upper staff's bar. Verified headlessly: the vertical strip across the connected broken bar shows the dash gaps continuing uninterrupted from the staff into the gap.
 - New test `brokenBarIsDetected` (BROKEN_SINGLE/BROKEN_DOUBLE broken; SINGLE/final/repeat not). `mvn -pl Macchiato-gui test`: 177 tests, 0 failures.
+
+# Follow-up 7: show every staff label in grouped staves
+
+User observed a missing staff label in Macchiato on `Symphoman-0-TEST.nwctxt`
+("Left Hand" was absent while NWC showed both "Right Hand" and "Left Hand").
+Root cause: the earlier brace-label rule suppressed every label in a brace
+group except the first and centered that one on the brace. `ScoreLayout` now
+calls `ScoreEditorStavesHeader.setLabel` for every staff; each label stays on
+its own staff midline (removed the brace-center override). Added
+`TestStaffLabels` for a braced two-staff score.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 315, Failures: 0,
+Errors: 0`.
+
+# Follow-up 8: single-label group centering
+
+If a brace or bracket group has exactly one labeled staff, that single label is
+centered on the whole group again. Multiple labels in the same group remain on
+their individual staves. Added brace and bracket single-label layout tests to
+`TestStaffLabels`.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 317, Failures: 0,
+Errors: 0`.

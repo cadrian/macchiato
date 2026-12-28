@@ -225,7 +225,6 @@ public class ScoreLayout {
 		final double groupIndent = getGroupIndent();
 		for (final StaffEditor staff : staves) {
 			staff.setGroupIndent(groupIndent);
-			staff.setLabelYOverride(null);
 		}
 
 		final List<StaffEditor> layeredStaves = new ArrayList<>();
@@ -255,31 +254,46 @@ public class ScoreLayout {
 			}
 		}
 
-		// Label pass: for staves linked by a brace, only the first staff having
-		// a label keeps it, vertically centered on the brace; the other labels
-		// of the group are suppressed.
+		// Labels: every labeled staff keeps its own label on its own vertical
+		// center. When a brace or bracket group has exactly one label, that
+		// single label is centered on the whole group instead.
+		final boolean[] hasLabel = new boolean[n];
 		for (int i = 0; i < n; i++) {
 			final StaffEditor staff = staves.get(i);
-			final StaffGrouping.Group braceGroup = grouping.braceGroupOf(i);
-			final double headerWidth;
-			if (braceGroup == null) {
-				headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
-			} else {
-				int firstLabeled = -1;
-				for (int k = braceGroup.firstStaff(); k <= braceGroup.lastStaff(); k++) {
-					if (staves.get(k).getLabel() != null || staves.get(k).getLabelAbbr() != null) {
-						firstLabeled = k;
-						break;
-					}
-				}
-				if (i == firstLabeled) {
-					staff.setLabelYOverride(braceCenter(braceGroup));
-					headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
-				} else {
-					stavesHeader.clearLabel(i);
-					headerWidth = 0;
+			hasLabel[i] = staff.getLabel() != null || staff.getLabelAbbr() != null;
+			staff.setLabelYOverride(null);
+		}
+		final Double[] labelOverrides = new Double[n];
+		final double[] labelSpans = new double[n];
+		for (final StaffGrouping.Group group : allLabelGroups()) {
+			int labeledIndex = -1;
+			int labeledCount = 0;
+			for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
+				if (hasLabel[k]) {
+					labeledCount++;
+					labeledIndex = k;
 				}
 			}
+			if (labeledCount != 1) {
+				continue;
+			}
+			double top = Double.MAX_VALUE;
+			double bottom = Double.NEGATIVE_INFINITY;
+			for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
+				final StaffEditor member = staves.get(k);
+				top = Math.min(top, member.getStaffTopY());
+				bottom = Math.max(bottom, member.getStaffBottomY());
+			}
+			final double span = bottom - top;
+			if (labelOverrides[labeledIndex] == null || span > labelSpans[labeledIndex]) {
+				labelOverrides[labeledIndex] = (top + bottom) / 2.0;
+				labelSpans[labeledIndex] = span;
+			}
+		}
+		for (int i = 0; i < n; i++) {
+			final StaffEditor staff = staves.get(i);
+			staff.setLabelYOverride(labelOverrides[i]);
+			final double headerWidth = stavesHeader.setLabel(i, staff, starty, zoom);
 			if (headerWidth > staffHeaderWidth) {
 				staffHeaderWidth = headerWidth;
 			}
@@ -290,15 +304,10 @@ public class ScoreLayout {
 		scoreEditor.setPreferredSize(new Dimension(preferredWidth, preferredHeight));
 	}
 
-	private double braceCenter(final StaffGrouping.Group group) {
-		double topY = Double.MAX_VALUE;
-		double bottomY = Double.NEGATIVE_INFINITY;
-		for (int k = group.firstStaff(); k <= group.lastStaff(); k++) {
-			final StaffEditor staff = staves.get(k);
-			topY = Math.min(topY, staff.getStaffTopY());
-			bottomY = Math.max(bottomY, staff.getStaffBottomY());
-		}
-		return (topY + bottomY) / 2.0;
+	private List<StaffGrouping.Group> allLabelGroups() {
+		final List<StaffGrouping.Group> result = new ArrayList<>(grouping.getBraceGroups());
+		result.addAll(grouping.getBracketGroups());
+		return result;
 	}
 
 	public int reconcileLayeredStavesSize(final int preferredHeight, final List<StaffEditor> layeredStaves) {

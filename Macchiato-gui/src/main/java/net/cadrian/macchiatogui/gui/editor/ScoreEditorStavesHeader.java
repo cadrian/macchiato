@@ -49,11 +49,11 @@ public class ScoreEditorStavesHeader extends ScoreEditorAbstractHeader {
 		super(context, scoreEditor);
 	}
 
-	public void clearLabel(final int index) {
-		while (labels.size() <= index) {
-			labels.add(null);
+	String getLabelText(final int index) {
+		if (index < 0 || index >= labels.size() || labels.get(index) == null) {
+			return null;
 		}
-		labels.set(index, null);
+		return labels.get(index).label;
 	}
 
 	public double setLabel(final int index, final StaffEditor staff, final int y, final double zoom) {
