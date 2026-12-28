@@ -56,6 +56,7 @@ public class Chord extends SoundingElement {
 		setMuted(note.isMuted());
 		setArticulationsOnStem(note.isArticulationsOnStem());
 		setLyricNever(note.isLyricNever());
+		setHairPin(note.getHairPin());
 
 		final int n = note.getPositionCount();
 		for (int i = 0; i < n; i++) {

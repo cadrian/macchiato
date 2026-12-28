@@ -33,7 +33,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractMusicalElement.class);
 
 	private static final Font FONT_BOLD = new Font(Font.SERIF, Font.BOLD, 2);
-	private static final Font FONT_ITALIC = new Font(Font.SERIF, Font.BOLD & Font.ITALIC, 2);
+	private static final Font FONT_ITALIC = new Font(Font.SERIF, Font.ITALIC, 2);
 
 	private StaffEditor staff;
 

@@ -310,6 +310,8 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `!` (Accent) | ✅ Implemented |
 | `_` (Tenuto) | ✅ Implemented |
 | `=` (Grace) | ✅ Implemented |
+| `<` / `>` (Crescendo/Diminuendo hairpin) | ✅ Implemented |
+| `Y` (Insert Dynamic Variance) | ✅ Implemented |
 | `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
 | `Ctrl+B` (Beam) | ❌ Not implemented |
 | `Ctrl+T` (Tuplet) | ❌ Not implemented |
@@ -318,7 +320,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `Alt+F` etc. (Menu mnemonics) | ✅ Swing handles automatically |
 | `Ctrl+Up/Down` (Octave cursor) | ✅ Implemented |
 | `Shift+↑/↓` (Stem/beam direction) | ✅ Implemented |
-| `Ctrl+Shift+↑/↓` (Move pitch) | ✅ Implemented |
+| `Ctrl+Shift+↑/↓` (Move pitch) | ✅ Implemented (notes > other elements > rests > barlines; barlines cycle style) |
 
 ---
 

@@ -186,6 +186,7 @@ public class NoteDialog extends ElementDialog {
 		target.setMuted(source.isMuted());
 		target.setArticulationsOnStem(source.isArticulationsOnStem());
 		target.setLyricNever(source.isLyricNever());
+		target.setHairPin(source.getHairPin());
 	}
 
 	private static Duration copyDuration(final Duration source) {

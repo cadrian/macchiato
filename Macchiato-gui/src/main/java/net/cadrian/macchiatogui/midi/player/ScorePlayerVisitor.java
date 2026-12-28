@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.midi.player;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import javax.sound.midi.InvalidMidiDataException;
@@ -32,6 +33,7 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
@@ -65,6 +67,9 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	// Time stolen from the head of the next note by pending grace notes (they
 	// take no written time — see visitNote)
 	private long graceDelay = 0;
+
+	private AutomationTimeline automation;
+	private List<Long> automationSampleTicks = List.of();
 
 	private final Map<MidiOutputDevice, int[]> velocities = new HashMap<>();
 	private final Map<MidiOutputDevice, long[]> sustainDownTimestamps = new HashMap<>();
@@ -102,6 +107,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	public void resetTimestamp() {
 		timestamp = 0;
 		graceDelay = 0;
+	}
+
+	void setAutomation(final AutomationTimeline automation, final List<Long> sampleTicks) {
+		this.automation = automation;
+		this.automationSampleTicks = sampleTicks == null ? List.of() : sampleTicks;
 	}
 
 	@Override
@@ -162,17 +172,31 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 		try {
 			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote,
-					getVelocity(velocityFactor));
+					getVelocity(start, velocityFactor));
 			messages.addShortMessage(device, end, ShortMessage.NOTE_OFF, channel, midiNote, 0);
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
 	}
 
-	private int getVelocity(final int velocityFactor) {
+	private int getVelocity(final long tick, final int velocityFactor) {
+		int velocity;
+		if (automation != null) {
+			final double ramped = automation.valueAt(AutomationTarget.NOTE_VELOCITY, tick, Double.NaN);
+			if (!Double.isNaN(ramped)) {
+				velocity = (int) Math.round(ramped);
+			} else {
+				velocity = currentBaseVelocity();
+			}
+		} else {
+			velocity = currentBaseVelocity();
+		}
+		return Math.min(127, Math.max(0, velocity) * velocityFactor / 100);
+	}
+
+	private int currentBaseVelocity() {
 		final int[] vel = velocities.get(device);
-		final int velocity = vel == null ? 64 : vel[channel];
-		return Math.min(127, velocity * velocityFactor / 100);
+		return vel == null ? 64 : vel[channel];
 	}
 
 	/**
@@ -237,7 +261,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private void addNoteOn(final int midiNote, final long start, final int velocityFactor) {
 		try {
 			messages.addShortMessage(device, start, ShortMessage.NOTE_ON, channel, midiNote,
-					getVelocity(velocityFactor));
+					getVelocity(start, velocityFactor));
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not play note", e);
 		}
@@ -288,44 +312,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	}
 
 	public long computeDuration(final Duration itemDuration) {
-		final long num;
-		final long den;
-		switch (itemDuration.getDotted()) {
-		case 0:
-			den = itemDuration.getTupletDivisor();
-			if (den == 1) {
-				num = 1;
-			} else {
-				num = Long.highestOneBit(den - 1);
-			}
-			break;
-		case 1:
-			num = 3;
-			den = 2;
-			break;
-		case 2:
-			num = 7;
-			den = 4;
-			break;
-		default:
-			throw new IllegalStateException("unexpected dotted value");
-		}
-
-		return getDuration(itemDuration.getDuration(), num, den);
+		return PlaybackTiming.computeDuration(itemDuration);
 	}
 
 	public long getDuration(final NoteDuration noteDuration, final long num, final long den) {
-		final long duration = switch (noteDuration) {
-		case WHOLE -> NoteDuration.Tick.WHOLE * num / den;
-		case HALF -> NoteDuration.Tick.HALF * num / den;
-		case QUARTER -> NoteDuration.Tick.QUARTER * num / den;
-		case EIGHTH -> NoteDuration.Tick.EIGHTH * num / den;
-		case SIXTEENTH -> NoteDuration.Tick.SIXTEENTH * num / den;
-		case THIRTY_SECOND -> NoteDuration.Tick.THIRTY_SECOND * num / den;
-		case SIXTY_FOURTH -> NoteDuration.Tick.SIXTY_FOURTH * num / den;
-		default -> throw new IllegalStateException("unexpected duration");
-		};
-		return duration;
+		return PlaybackTiming.getDuration(noteDuration, num, den);
 	}
 
 	@Override
@@ -417,9 +408,48 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitDynamic(final Dynamic dynamic) {
-		final int velocity = dynamic.getVelocity();
 		velocities.computeIfAbsent(device,
-				d -> new int[] { 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 })[channel] = velocity;
+				d -> new int[] { 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 })[channel] = dynamic
+						.getVelocity();
+		if (dynamic.isVolumeOverridden()) {
+			final Integer volume = dynamic.getVolumeOverride();
+			if (volume != null && (automation == null
+					|| !automation.hasCurveAt(AutomationTarget.controlChange(7), timestamp))) {
+				emitControlChange(timestamp, 7, volume);
+			}
+		}
+	}
+
+	@Override
+	public void visitDynamicVariance(final DynamicVariance dynamicVariance) {
+		// curves are precomputed by DynamicAutomationPlanner
+	}
+
+	void finishStaff() {
+		if (automation == null) {
+			return;
+		}
+		AutomationEmitter.emit(automation, automationSampleTicks, new AutomationEmitter.Sink() {
+			@Override
+			public void controlChange(final long tick, final int controller, final int value) {
+				emitControlChange(tick, controller, value);
+			}
+
+			@Override
+			public void tempoChange(final long tick, final int bpm) {
+				final Duration beat = new Duration();
+				beat.setDuration(NoteDuration.QUARTER);
+				messages.addMessage(new PlayerTempoChangeMessage(bpm, beat, tick), tick);
+			}
+		});
+	}
+
+	private void emitControlChange(final long tick, final int controller, final int value) {
+		try {
+			messages.addShortMessage(device, tick, ShortMessage.CONTROL_CHANGE, channel, controller, value);
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not emit control change", e);
+		}
 	}
 
 	@Override

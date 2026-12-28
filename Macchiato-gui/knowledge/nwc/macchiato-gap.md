@@ -70,8 +70,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Fermata | ✅ | ❌ | Parsed (in tempo variance), not rendered |
 | Breath mark | ✅ | ❌ | Not implemented |
 | Caesura | ✅ | ❌ | Not implemented |
-| Crescendo / decrescendo (hairpins) | ✅ | ❌ | Parsed but not rendered |
-| Dynamics (p, f, mf, etc.) | ✅ | ❌ | Stubbed in parser, not rendered |
+| Crescendo / decrescendo (hairpins) | ✅ | ✅ | Parsed from note `Opts`, rendered as wedges, toolbar/global state + `<`/`>` shortcuts, MIDI ramps |
+| Dynamics (p, f, mf, etc.) | ✅ | ✅ | Rendered/played; custom note velocity and channel-volume overrides via dialog |
 | Tempo marks | ✅ | ❌ | Stubbed in parser, not rendered |
 | Tempo variance (rit., accel.) | ✅ | ❌ | Stubbed in parser, not rendered |
 | Custom text expressions | ✅ | ❌ | Stubbed in parser, not rendered |

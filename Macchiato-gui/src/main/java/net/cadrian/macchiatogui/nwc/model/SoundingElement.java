@@ -43,6 +43,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private boolean muted;
 	private boolean articulationsOnStem;
 	private boolean lyricNever;
+	private HairPin hairPin;
 
 	public Duration getDuration() {
 		return duration;
@@ -257,6 +258,14 @@ public abstract class SoundingElement extends VisibleElement {
 
 	public void setLyricNever(final boolean lyricNever) {
 		this.lyricNever = lyricNever;
+	}
+
+	public HairPin getHairPin() {
+		return hairPin;
+	}
+
+	public void setHairPin(final HairPin hairPin) {
+		this.hairPin = hairPin;
 	}
 
 	public Integer getStemLength() {

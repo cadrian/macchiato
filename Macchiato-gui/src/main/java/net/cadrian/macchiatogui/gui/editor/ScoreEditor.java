@@ -69,6 +69,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.dialog.BarDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
+import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
 import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
 import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
@@ -100,7 +101,9 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -578,6 +581,40 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public boolean isHairPinOnSelection(final HairPin hairPin) {
+		if (!hasSelection() || hairPin == null) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		return !elements.isEmpty() && elements.stream().allMatch(element -> element.getHairPin() == hairPin);
+	}
+
+	public UndoableEdit toggleHairPinOnSelection(final HairPin hairPin) {
+		if (!hasSelection() || hairPin == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final boolean allMatch = elements.stream().allMatch(element -> element.getHairPin() == hairPin);
+		final EditHairPin edit = new EditHairPin(this, staff, elements, allMatch ? null : hairPin);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit moveSelectionUp() {
 		return moveSelection(1);
 	}
@@ -595,12 +632,51 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (model == null) {
 			return null;
 		}
-		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
-		if (elements.isEmpty()) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		if (from < 0 || to < from) {
 			return null;
 		}
-		final EditMoveSelection edit = new EditMoveSelection(this, staff, elements, delta);
-		edit.execute();
+		final List<VisibleElement> notes = new ArrayList<>();
+		final List<VisibleElement> others = new ArrayList<>();
+		final List<VisibleElement> rests = new ArrayList<>();
+		final List<Bar> barlines = new ArrayList<>();
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex < 0 || modelIndex >= model.getElementsCount()) {
+				continue;
+			}
+			final VisibleElement element = model.getElement(modelIndex);
+			if (element instanceof SoundingElement) {
+				notes.add(element);
+			} else if (element instanceof Rest) {
+				rests.add(element);
+			} else if (element instanceof final Bar bar) {
+				barlines.add(bar);
+			} else {
+				others.add(element);
+			}
+		}
+		final UndoableEdit edit;
+		if (!notes.isEmpty()) {
+			final EditMoveSelection move = new EditMoveSelection(this, staff, notes, delta);
+			move.execute();
+			edit = move;
+		} else if (!others.isEmpty()) {
+			final EditMoveSelection move = new EditMoveSelection(this, staff, others, delta);
+			move.execute();
+			edit = move;
+		} else if (!rests.isEmpty()) {
+			final EditMoveSelection move = new EditMoveSelection(this, staff, rests, delta);
+			move.execute();
+			edit = move;
+		} else if (!barlines.isEmpty()) {
+			final EditBarStyle style = new EditBarStyle(this, staff, barlines, delta);
+			style.execute();
+			edit = style;
+		} else {
+			return null;
+		}
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return edit;
@@ -703,10 +779,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
 		final int dots = context.getToolBarActions().getDots();
 		final List<Articulation> articulations = entryArticulations();
+		final HairPin hairPin = context.getToolBarActions().getHairPin();
 		final UndoableEdit edit;
-		if (slur || tie || stemDirection != StemDirection.AUTO || dots != 0 || !articulations.isEmpty()) {
+		if (slur || tie || stemDirection != StemDirection.AUTO || dots != 0 || !articulations.isEmpty()
+				|| hairPin != null) {
 			final EditAddArticulatedNote result = new EditAddArticulatedNote(this, staff, cursor, duration, accidental,
-					slur, tie, stemDirection, dots, articulations);
+					slur, tie, stemDirection, dots, articulations, hairPin);
 			result.execute();
 			edit = result;
 		} else {
@@ -804,6 +882,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			for (final Articulation articulation : entryArticulations()) {
 				sounding.addArticulation(articulation);
 			}
+			final HairPin hairPin = context.getToolBarActions().getHairPin();
+			if (hairPin != null) {
+				sounding.setHairPin(hairPin);
+			}
 		}
 		return insertElement(element);
 	}
@@ -872,6 +954,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final DynamicDialog dialog = new DynamicDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
+	public UndoableEdit insertDynamicVariance() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final DynamicVarianceDialog dialog = new DynamicVarianceDialog(SwingUtilities.getWindowAncestor(this), null,
+				cursor.getPos());
 		if (!dialog.showDialog()) {
 			return null;
 		}
@@ -1092,6 +1186,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		if (modelElement instanceof final Dynamic dynamic) {
 			return new DynamicDialog(parent, dynamic);
+		}
+		if (modelElement instanceof final DynamicVariance dynamicVariance) {
+			return new DynamicVarianceDialog(parent, dynamicVariance);
 		}
 		if (modelElement instanceof final Tempo tempo) {
 			return new TempoDialog(parent, tempo);

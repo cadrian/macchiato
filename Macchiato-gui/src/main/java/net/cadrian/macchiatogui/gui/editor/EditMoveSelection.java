@@ -24,6 +24,7 @@ import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 class EditMoveSelection extends AbstractUndoableEdit {
 
@@ -31,7 +32,7 @@ class EditMoveSelection extends AbstractUndoableEdit {
 
 	private final ScoreEditor editor;
 	private final StaffEditor staff;
-	private final List<SoundingElement> elements;
+	private final List<VisibleElement> elements;
 	private final int delta;
 	private final List<float[]> oldPositions = new ArrayList<>();
 	private final List<float[]> oldSecondaryPositions = new ArrayList<>();
@@ -40,7 +41,7 @@ class EditMoveSelection extends AbstractUndoableEdit {
 	private final int selectionTo;
 	private boolean captured;
 
-	EditMoveSelection(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
+	EditMoveSelection(final ScoreEditor editor, final StaffEditor staff, final List<VisibleElement> elements,
 			final int delta) {
 		this.editor = editor;
 		this.staff = staff;
@@ -75,9 +76,14 @@ class EditMoveSelection extends AbstractUndoableEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			final float[] primary = oldPositions.get(i);
 			final float[] secondary = oldSecondaryPositions.get(i);
-			final float[] shiftedPrimary = new float[primary.length];
-			for (int p = 0; p < primary.length; p++) {
-				shiftedPrimary[p] = primary[p] + delta;
+			final float[] shiftedPrimary;
+			if (primary.length == 0) {
+				shiftedPrimary = new float[] { delta };
+			} else {
+				shiftedPrimary = new float[primary.length];
+				for (int p = 0; p < primary.length; p++) {
+					shiftedPrimary[p] = primary[p] + delta;
+				}
 			}
 			final float[] shiftedSecondary = secondary == null ? null : new float[secondary.length];
 			if (shiftedSecondary != null) {
@@ -94,7 +100,7 @@ class EditMoveSelection extends AbstractUndoableEdit {
 	private void capture() {
 		oldPositions.clear();
 		oldSecondaryPositions.clear();
-		for (final SoundingElement element : elements) {
+		for (final VisibleElement element : elements) {
 			final float[] primary = new float[element.getPositionCount()];
 			for (int p = 0; p < primary.length; p++) {
 				primary[p] = element.getPosition(p);
@@ -112,9 +118,13 @@ class EditMoveSelection extends AbstractUndoableEdit {
 		}
 	}
 
-	private void apply(final SoundingElement element, final float[] primary, final float[] secondary) {
-		for (int p = 0; p < primary.length; p++) {
-			element.setPosition(p, primary[p]);
+	private void apply(final VisibleElement element, final float[] primary, final float[] secondary) {
+		if (primary.length == 0) {
+			element.clearPositions();
+		} else {
+			for (int p = 0; p < primary.length; p++) {
+				element.setPosition(p, primary[p]);
+			}
 		}
 		if (secondary != null && element instanceof final Chord chord) {
 			for (int p = 0; p < secondary.length; p++) {

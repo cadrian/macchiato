@@ -28,12 +28,19 @@ import org.junit.Test;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestScoreEditorEditing {
@@ -429,6 +436,132 @@ public class TestScoreEditorEditing {
 
 			editor.undo();
 			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());
+		});
+	}
+
+	@Test
+	public void hairpinSelectionToggleAndGlobalEntry() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			Assert.assertNotNull(editor.toggleHairPinOnSelection(HairPin.CRESCENDO));
+			Assert.assertEquals(HairPin.CRESCENDO,
+					((Note) editor.getScore().getStaff(0).getElement(1)).getHairPin());
+			Assert.assertEquals(HairPin.CRESCENDO,
+					((Note) editor.getScore().getStaff(0).getElement(2)).getHairPin());
+			Assert.assertTrue(editor.isHairPinOnSelection(HairPin.CRESCENDO));
+			editor.undo();
+			Assert.assertNull(((Note) editor.getScore().getStaff(0).getElement(1)).getHairPin());
+			editor.redo();
+			Assert.assertEquals(HairPin.CRESCENDO,
+					((Note) editor.getScore().getStaff(0).getElement(1)).getHairPin());
+			Assert.assertNotNull(editor.toggleHairPinOnSelection(HairPin.CRESCENDO));
+			Assert.assertNull(((Note) editor.getScore().getStaff(0).getElement(1)).getHairPin());
+			Assert.assertNotNull(editor.toggleHairPinOnSelection(HairPin.CRESCENDO));
+			Assert.assertEquals(HairPin.CRESCENDO,
+					((Note) editor.getScore().getStaff(0).getElement(1)).getHairPin());
+		});
+	}
+
+	@Test
+	public void armedHairpinAppliesToEnteredNote() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			settings.context().getToolBarActions().setHairPin(HairPin.CRESCENDO);
+			Assert.assertNotNull(editor.enterNote());
+			Assert.assertEquals(HairPin.CRESCENDO,
+					((Note) editor.getScore().getStaff(0).getElement(0)).getHairPin());
+		});
+	}
+
+	@Test
+	public void hairpinsFormRunsAcrossBarsAndTakeVariancePosition() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Dynamic|Style:p|Pos:3\n|DynamicVariance|Style:Crescendo|Pos:7\n"
+				+ "|Note|Dur:4th|Pos:0|Opts:Crescendo\n|Bar\n"
+				+ "|Note|Dur:4th|Pos:0|Opts:Crescendo\n|Rest|Dur:4th\n"
+				+ "|Note|Dur:4th|Pos:0|Opts:Crescendo\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = settings.editor().getStaves().get(0);
+			final var hairpins = staff.getHairpins();
+			Assert.assertEquals(2, hairpins.size());
+			final HairpinElement first = hairpins.get(0);
+			Assert.assertEquals(HairPin.CRESCENDO, first.getType());
+			Assert.assertTrue(first.getSpanX1(settings.editor().getZoom()) > first.getSpanX0(settings.editor().getZoom()));
+		});
+	}
+
+	@Test
+	public void moveSelectionUsesNotesThenOtherElementsThenRestsPriority() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Dynamic|Style:p|Pos:2\n"
+				+ "|DynamicVariance|Style:Crescendo|Pos:3\n|Rest|Dur:4th\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			editor.getStaves().get(0).restoreSelection(2, 5);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			Staff staff = editor.getScore().getStaff(0);
+			Assert.assertEquals(1f, ((Note) staff.getElement(1)).getPosition(0), 0f);
+			Assert.assertEquals(2f, ((Dynamic) staff.getElement(2)).getPosition(0), 0f);
+			Assert.assertEquals(3f, ((DynamicVariance) staff.getElement(3)).getPosition(0), 0f);
+			Assert.assertEquals(0f, ((Rest) staff.getElement(4)).getPosition(0), 0f);
+
+			editor.getStaves().get(0).restoreSelection(3, 5);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			staff = editor.getScore().getStaff(0);
+			Assert.assertEquals(3f, ((Dynamic) staff.getElement(2)).getPosition(0), 0f);
+			Assert.assertEquals(4f, ((DynamicVariance) staff.getElement(3)).getPosition(0), 0f);
+			Assert.assertEquals(0f, ((Rest) staff.getElement(4)).getPosition(0), 0f);
+
+			editor.getStaves().get(0).restoreSelection(5, 5);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			staff = editor.getScore().getStaff(0);
+			Assert.assertEquals(1f, ((Rest) staff.getElement(4)).getPosition(0), 0f);
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.undo();
+			Assert.assertEquals(0f, ((Rest) editor.getScore().getStaff(0).getElement(4)).getPosition(0), 0f);
+			editor.redo();
+			Assert.assertEquals(1f, ((Rest) editor.getScore().getStaff(0).getElement(4)).getPosition(0), 0f);
+		});
+	}
+
+	@Test
+	public void moveSelectionPrioritizesRestsOverBarlinesAndCyclesBarStyle() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Rest|Dur:4th\n|Bar|Style:Single\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			editor.getStaves().get(0).restoreSelection(3, 4);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			Staff staff = editor.getScore().getStaff(0);
+			Assert.assertEquals(1f, ((Rest) staff.getElement(2)).getPosition(0), 0f);
+			Assert.assertEquals(BarStyle.SINGLE, ((Bar) staff.getElement(3)).getStyle());
+
+			editor.getStaves().get(0).restoreSelection(4, 4);
+			Assert.assertNotNull(editor.moveSelectionDown());
+			Assert.assertEquals(BarStyle.DOUBLE, ((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			editor.getStaves().get(0).restoreSelection(4, 4);
+			Assert.assertNotNull(editor.moveSelectionDown());
+			Assert.assertEquals(BarStyle.BROKEN_SINGLE,
+					((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			editor.getStaves().get(0).restoreSelection(4, 4);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			Assert.assertEquals(BarStyle.DOUBLE, ((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			editor.getStaves().get(0).restoreSelection(4, 4);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			editor.getStaves().get(0).restoreSelection(4, 4);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			Assert.assertEquals(BarStyle.TRANSPARENT, ((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			editor.undo();
+			Assert.assertEquals(BarStyle.SINGLE, ((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			editor.redo();
+			Assert.assertEquals(BarStyle.TRANSPARENT,
+					((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
+			Assert.assertTrue(editor.hasSelection());
 		});
 	}
 

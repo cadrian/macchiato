@@ -25,7 +25,7 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 | `|Lyrics|`, `|Lyric1..8|` | **Supported** | `Lyrics` | **Missing** | Ignored by the GUI builder; lyrics text is not rendered. |
 | `|Boundary|` | **Missing (Stub)** | None | **Missing** | Ignored. Visual page/system formatting boundaries are not displayed. |
 | `|Dynamic|` | **Supported** | `Dynamic` | **Supported** | Renders static dynamics (ppp–fff) as SMuFL glyphs. |
-| `|DynamicVariance|` | **Missing (Stub)** | None | **Missing** | Ignored. Dynamic lines/hairpins (crescendo, decrescendo) are not displayed. |
+| `|DynamicVariance|` | **Supported** | `DynamicVariance` | **Supported** | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics. |
 | `|Tempo|` | **Supported** | `Tempo` | **Supported** | Renders tempo markings (note glyph + BPM / text). |
 | `|TempoVariance|` | **Missing (Stub)** | None | **Missing** | Ignored. Gradual tempo changes (*rit.*, *accel.*) and fermatas are not displayed. |
 | `|Text|` | **Missing (Stub)** | None | **Missing** | Ignored. Free text labels on the score are not displayed. |
@@ -68,7 +68,8 @@ This document details the feature gaps between NoteWorthy Composer (NWC) `.nwctx
 
 ### 2. Dynamics & Tempo Markings
 *   **Supported**: `|Dynamic|` (static dynamics ppp–fff) and `|Tempo|` (note glyph + BPM/text) are parsed, built, and drawn.
-*   **The Gap**: `|DynamicVariance|` (crescendo/decrescendo hairpins) and `|TempoVariance|` (*rit.*, *accel.*, fermatas/caesuras) are stubbed in `NwcModelBuilder` and never drawn.
+*   **Implemented**: `|DynamicVariance|` parses, renders, saves in `.mgz`, and drives MIDI velocity/channel-volume ramps. Graphic note hairpins (`Opts:Crescendo`/`Diminuendo`) are also rendered and played.
+*   **The Gap**: `|TempoVariance|` (*rit.*, *accel.*, fermatas/caesuras) remains stubbed in `NwcModelBuilder` and never drawn.
 
 ### 3. Text Blocks
 *   **Current Parsing**: General `|Text|` elements are stubbed.

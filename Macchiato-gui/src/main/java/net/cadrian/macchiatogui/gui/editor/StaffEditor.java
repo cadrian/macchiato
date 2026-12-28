@@ -41,6 +41,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
@@ -95,6 +96,7 @@ public class StaffEditor {
 	private boolean focused;
 
 	private final List<MusicalElement> elements = new ArrayList<>();
+	private final List<HairpinElement> hairpins = new ArrayList<>();
 	private final Set<MusicalElement> playingElements = new HashSet<>();
 	private ClefKeyCache clefKeyCache = null;
 
@@ -151,6 +153,14 @@ public class StaffEditor {
 		element.setStaff(null);
 		invalidateClefKeyCache();
 		refresh();
+	}
+
+	public void addHairpin(final HairpinElement hairpin) {
+		hairpins.add(hairpin);
+	}
+
+	List<HairpinElement> getHairpins() {
+		return Collections.unmodifiableList(hairpins);
 	}
 
 	public void setProperties(final StaffProperties properties) {
@@ -448,6 +458,14 @@ public class StaffEditor {
 				} else {
 					// ignored
 				}
+			}
+		}
+		for (final HairpinElement hairpin : hairpins) {
+			final double x0 = sx + hairpin.getSpanX0(zoom);
+			final double x1 = sx + hairpin.getSpanX1(zoom);
+			if (clip == null || x1 >= clip.x && x0 <= clip.x + clip.width) {
+				g2.setColor(g2Color);
+				hairpin.draw(g2, sx, ey, zoom);
 			}
 		}
 

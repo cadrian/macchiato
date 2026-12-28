@@ -68,12 +68,16 @@ This file documents the object types that appear in NWC scores. It is derived fr
 ## `Dynamic`
 - **Examples**: *p*, *f*, *mf*, *mp*, *pp*, *ff*, etc.
 - **Behavior**: Static volume marking
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Status in Macchiato**: Supported; rendered, parsed, editable, with optional custom velocity/channel-volume overrides and MIDI playback
 
 ## `DynamicVariance`
-- **Examples**: Crescendo, Decrescendo hairpins
-- **Behavior**: Gradual volume change
-- **Status in Macchiato**: Stubbed in parser, not rendered
+- **Examples**: Crescendo, Decrescendo, Diminuendo, Rinforzando, Sforzando
+- **Behavior**: Gradual volume change over surrounding dynamics
+- **Status in Macchiato**: Supported; rendered as short italic labels, saved in `.mgz`, MIDI velocity/channel-volume ramps (first three styles)
+
+## Graphic hairpins
+- **Representation**: `Opts:Crescendo` / `Opts:Diminuendo` on notes/chords
+- **Status in Macchiato**: Supported; toolbar state buttons, `<`/`>` shortcuts, rendered wedges, MIDI ramps
 
 ## `Tempo`
 - **Examples**: Quarter = 120, *Andante*

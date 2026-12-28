@@ -82,6 +82,7 @@ import net.cadrian.macchiatogui.gui.action.SaveFileAsAction;
 import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
+import net.cadrian.macchiatogui.gui.action.HairPinAction;
 import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
 import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
 import net.cadrian.macchiatogui.gui.action.SlurTieAction;
@@ -96,6 +97,7 @@ import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreReader;
 import net.cadrian.macchiatogui.nwc.mgz.MgzScoreWriter;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -133,6 +135,8 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton grace;
 	private final ToggleIconButton stemUp;
 	private final ToggleIconButton stemDown;
+	private final ToggleIconButton hairpinCrescendo;
+	private final ToggleIconButton hairpinDiminuendo;
 	private final PlayPauseButton playPauseButton;
 	private final JButton stopButton;
 
@@ -144,6 +148,7 @@ public class MainFrame extends JFrame {
 	private boolean insertTenuto;
 	private boolean insertAccent;
 	private boolean insertGrace;
+	private HairPin insertHairPin;
 	private SlurTieAction slurAction;
 	private SlurTieAction tieAction;
 	private StemDirectionAction stemUpAction;
@@ -154,6 +159,8 @@ public class MainFrame extends JFrame {
 	private NoteAttributeAction tenutoAction;
 	private NoteAttributeAction accentAction;
 	private NoteAttributeAction graceAction;
+	private HairPinAction hairpinCrescendoAction;
+	private HairPinAction hairpinDiminuendoAction;
 
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
@@ -338,6 +345,18 @@ public class MainFrame extends JFrame {
 				selected -> setInsertArticulation(Articulation.GRACE, selected));
 		reg.register(graceAction);
 
+		hairpinCrescendoAction = new HairPinAction(HairPin.CRESCENDO, ActionId.NOTE_DYNAMICS_CRESCENDO, "Crescendo",
+				KeyEvent.VK_R, KeyStroke.getKeyStroke(KeyEvent.VK_LESS, 0),
+				() -> isEffectiveHairPin(HairPin.CRESCENDO),
+				selected -> setInsertHairPin(selected ? HairPin.CRESCENDO : null));
+		reg.register(hairpinCrescendoAction);
+
+		hairpinDiminuendoAction = new HairPinAction(HairPin.DIMINUENDO, ActionId.NOTE_DYNAMICS_DIMINUENDO,
+				"Diminuendo", KeyEvent.VK_I, KeyStroke.getKeyStroke(KeyEvent.VK_GREATER, 0),
+				() -> isEffectiveHairPin(HairPin.DIMINUENDO),
+				selected -> setInsertHairPin(selected ? HairPin.DIMINUENDO : null));
+		reg.register(hairpinDiminuendoAction);
+
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {
 				playPauseButton.doClick();
@@ -494,6 +513,36 @@ public class MainFrame extends JFrame {
 		}
 	}
 
+	private void setInsertHairPin(final HairPin hairPin) {
+		insertHairPin = hairPin;
+		refreshHairPinButtons(currentEditor.get());
+	}
+
+	private boolean isEffectiveHairPin(final HairPin hairPin) {
+		final ScoreEditor editor = currentEditor.get();
+		if (editor != null && editor.hasSelection()) {
+			return editor.isHairPinOnSelection(hairPin);
+		}
+		return insertHairPin == hairPin;
+	}
+
+	private void refreshHairPinButtons(final ScoreEditor editor) {
+		final boolean hasSelection = editor != null && editor.hasSelection();
+		if (hasSelection) {
+			hairpinCrescendo.setSelected(editor.isHairPinOnSelection(HairPin.CRESCENDO));
+			hairpinDiminuendo.setSelected(editor.isHairPinOnSelection(HairPin.DIMINUENDO));
+		} else {
+			hairpinCrescendo.setSelected(insertHairPin == HairPin.CRESCENDO);
+			hairpinDiminuendo.setSelected(insertHairPin == HairPin.DIMINUENDO);
+		}
+		if (hairpinCrescendoAction != null) {
+			hairpinCrescendoAction.syncState();
+		}
+		if (hairpinDiminuendoAction != null) {
+			hairpinDiminuendoAction.syncState();
+		}
+	}
+
 	private class ToolBarActionsImpl implements ToolBarActions {
 
 		@Override
@@ -604,6 +653,16 @@ public class MainFrame extends JFrame {
 		@Override
 		public boolean isGrace() {
 			return insertGrace;
+		}
+
+		@Override
+		public void setHairPin(final HairPin hairPin) {
+			setInsertHairPin(hairPin);
+		}
+
+		@Override
+		public HairPin getHairPin() {
+			return insertHairPin;
 		}
 
 		@Override
@@ -894,6 +953,38 @@ public class MainFrame extends JFrame {
 		stemDown.setFocusable(false);
 		tools.add(stemDown);
 
+		tools.add(new ToolSeparator());
+
+		hairpinCrescendo = new ToggleIconButton(new HairpinIcon(HairPin.CRESCENDO));
+		hairpinCrescendo.setToolTipText("Crescendo (<)");
+		hairpinCrescendo.setEnabled(false);
+		hairpinCrescendo.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleHairPinOnSelection(HairPin.CRESCENDO);
+			} else {
+				setInsertHairPin(hairpinCrescendo.isSelected() ? HairPin.CRESCENDO : null);
+			}
+			refreshHairPinButtons(editor);
+		});
+		hairpinCrescendo.setFocusable(false);
+		tools.add(hairpinCrescendo);
+
+		hairpinDiminuendo = new ToggleIconButton(new HairpinIcon(HairPin.DIMINUENDO));
+		hairpinDiminuendo.setToolTipText("Diminuendo (>)");
+		hairpinDiminuendo.setEnabled(false);
+		hairpinDiminuendo.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor.get();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleHairPinOnSelection(HairPin.DIMINUENDO);
+			} else {
+				setInsertHairPin(hairpinDiminuendo.isSelected() ? HairPin.DIMINUENDO : null);
+			}
+			refreshHairPinButtons(editor);
+		});
+		hairpinDiminuendo.setFocusable(false);
+		tools.add(hairpinDiminuendo);
+
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
 
@@ -928,6 +1019,12 @@ public class MainFrame extends JFrame {
 		if (graceAction != null) {
 			graceAction.syncState();
 		}
+		if (hairpinCrescendoAction != null) {
+			hairpinCrescendoAction.syncState();
+		}
+		if (hairpinDiminuendoAction != null) {
+			hairpinDiminuendoAction.syncState();
+		}
 
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
@@ -952,6 +1049,8 @@ public class MainFrame extends JFrame {
 				grace.setEnabled(true);
 				stemUp.setEnabled(true);
 				stemDown.setEnabled(true);
+				hairpinCrescendo.setEnabled(true);
+				hairpinDiminuendo.setEnabled(true);
 				playPauseButton.setEnabled(true);
 				playPauseButton.setScoreEditor(editor);
 				noteDurationButtons.setEnabled(true);
@@ -961,6 +1060,7 @@ public class MainFrame extends JFrame {
 				refreshSlurTieButtons(editor);
 				refreshNoteAttributeButtons(editor);
 				refreshStemDirectionButtons(editor);
+				refreshHairPinButtons(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
 				SwingUtilities.invokeLater(editor::requestFocusInWindow);
 			} else {
@@ -989,7 +1089,12 @@ public class MainFrame extends JFrame {
 				refreshSlurTieButtons(null);
 				stemUp.setEnabled(false);
 				stemDown.setEnabled(false);
+				hairpinCrescendo.setSelected(false);
+				hairpinCrescendo.setEnabled(false);
+				hairpinDiminuendo.setSelected(false);
+				hairpinDiminuendo.setEnabled(false);
 				insertStemDirection = StemDirection.AUTO;
+				insertHairPin = null;
 				insertDots = 0;
 				insertStaccato = false;
 				insertTenuto = false;
@@ -1006,6 +1111,7 @@ public class MainFrame extends JFrame {
 				context.getActionRegistry().setActiveEditor(null);
 				refreshNoteAttributeButtons(null);
 				refreshStemDirectionButtons(null);
+				refreshHairPinButtons(null);
 			}
 		});
 
@@ -1056,6 +1162,7 @@ public class MainFrame extends JFrame {
 			refreshSlurTieButtons(result);
 			refreshNoteAttributeButtons(result);
 			refreshStemDirectionButtons(result);
+			refreshHairPinButtons(result);
 		});
 
 		result.lockCompute();

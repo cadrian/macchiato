@@ -87,12 +87,15 @@ class PlayerSequencerImpl implements Player {
 				final MidiOutputDevice device = midiDevices.get(deviceIndex);
 				player.setDevice(device);
 				player.resetTimestamp();
+				final DynamicAutomationPlanner.Plan plan = DynamicAutomationPlanner.plan(staff);
+				player.setAutomation(plan.timeline(), plan.sampleTicks());
 				sendProgramChange(messages, staff, staffProperties, device);
 				final int elementCount = staff.getElementsCount();
 				for (int elementIndex = 0; elementIndex < elementCount; elementIndex++) {
 					final VisibleElement element = staff.getElement(elementIndex);
 					element.accept(player);
 				}
+				player.finishStaff();
 				player.finalizeTies();
 			}
 

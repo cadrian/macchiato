@@ -80,3 +80,26 @@ the same top and bottom pixel rows.
 
 Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 282, Failures: 0,
 Errors: 0`.
+
+# Follow-up: Ctrl+Shift moves non-note elements too
+
+`EditMoveSelection` now moves any `VisibleElement` vertical position as well as
+notes/chords (including chord secondary positions). Selection priority is:
+notes > other elements (dynamics, dynamic variance, etc.) > rests; only the
+highest-priority category present in the selection moves. Elements with no
+existing position get a position 0 added on move and cleared on undo. Added
+coverage for mixed note/dynamic/variance/rest selections.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 313, Failures: 0,
+Errors: 0`.
+
+# Follow-up: bar lines priority and style cycling
+
+Bar lines are the lowest Ctrl+Shift priority (notes > other elements > rests >
+bar lines). When barlines are the active selected category, Ctrl+Shift+Down
+cycles each selected bar's `BarStyle` forward through `BarStyle.values()`
+(Single -> Double -> Broken Single -> ... -> Transparent -> wrap) and Up cycles
+backward; undo/redo and selection restoration use `EditBarStyle`.
+
+Verification: `mvn -pl Macchiato-gui -am test` → `Tests run: 314, Failures: 0,
+Errors: 0`.

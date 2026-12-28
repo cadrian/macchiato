@@ -1,5 +1,6 @@
 package net.cadrian.macchiatogui.gui.menu;
 
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 public class DefaultToolBarActions implements ToolBarActions {
@@ -15,6 +16,7 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile boolean tenuto;
 	private volatile boolean accent;
 	private volatile boolean grace;
+	private volatile HairPin hairPin;
 
 	@Override
 	public void setMuteStaff(final boolean selected) {
@@ -124,6 +126,16 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public boolean isGrace() {
 		return grace;
+	}
+
+	@Override
+	public void setHairPin(final HairPin hairPin) {
+		this.hairPin = hairPin;
+	}
+
+	@Override
+	public HairPin getHairPin() {
+		return hairPin;
 	}
 
 	@Override

@@ -44,10 +44,14 @@ import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
+import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Editor;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Font;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
@@ -217,6 +221,50 @@ public class TestMgzScore {
 			Assert.assertTrue(readNote.isArticulation(Articulation.ACCENT));
 			Assert.assertTrue(readNote.isArticulation(Articulation.GRACE));
 			Assert.assertTrue(readNote.isGrace());
+		} finally {
+			Files.deleteIfExists(path);
+		}
+	}
+
+	@Test
+	public void dynamicAttributesRoundTrip() throws Exception {
+		final Score score = new Score("ignored");
+		final Staff staff = new Staff();
+		staff.setName("S");
+		final Dynamic dynamic = new Dynamic();
+		dynamic.setStyle(DynamicStyle.pp);
+		dynamic.setVelocityOverride(55);
+		dynamic.setVolumeOverride(80);
+		dynamic.setPosition(0, 3f);
+		staff.addElement(dynamic);
+		final DynamicVariance variance = new DynamicVariance();
+		variance.setStyle(DynamicVarianceStyle.DIMINUENDO);
+		variance.setPosition(0, -2f);
+		variance.setVisibility(Visibility.NEVER);
+		staff.addElement(variance);
+		final Note note = new Note();
+		final Duration duration = new Duration();
+		duration.setDuration(NoteDuration.QUARTER);
+		note.setDuration(duration);
+		note.setPosition(0, 1f);
+		note.setHairPin(HairPin.CRESCENDO);
+		staff.addElement(note);
+		score.addStaff(staff);
+		final Path path = Files.createTempFile("macchiato-dynamics", ".mgz");
+		try {
+			new MgzScoreWriter().write(score, new MgzUiState(false, new MgzCaret(0, 0.0, 0, null), List.of()), path);
+			final Score read = new MgzScoreReader().read(path).score();
+			final Staff rs = read.getStaff(0);
+			final Dynamic rd = (Dynamic) rs.getElement(0);
+			Assert.assertTrue(rd.isVelocityOverridden());
+			Assert.assertEquals(55, rd.getVelocityOverride().intValue());
+			Assert.assertTrue(rd.isVolumeOverridden());
+			Assert.assertEquals(80, rd.getVolumeOverride().intValue());
+			final DynamicVariance rv = (DynamicVariance) rs.getElement(1);
+			Assert.assertEquals(DynamicVarianceStyle.DIMINUENDO, rv.getStyle());
+			Assert.assertEquals(-2f, rv.getPosition(0), 0f);
+			Assert.assertEquals(Visibility.NEVER, rv.getVisibility());
+			Assert.assertEquals(HairPin.CRESCENDO, ((Note) rs.getElement(2)).getHairPin());
 		} finally {
 			Files.deleteIfExists(path);
 		}

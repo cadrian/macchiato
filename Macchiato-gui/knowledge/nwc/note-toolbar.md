@@ -60,6 +60,13 @@ remain listed so future toolbar work preserves this ordering.
 | 23 | Stem Up | black notehead + red arrow up | Toolbar button and `Shift+Up` implemented |
 | 24 | Stem Down | black notehead + red arrow down | Toolbar button and `Shift+Down` implemented |
 
+## Group 6 — Dynamic hairpins
+
+| # | Button | Icon | Macchiato-gui status |
+|---:|---|---|---|
+| 25 | Crescendo hairpin | `<` opening wedge | Toolbar state button and `<` shortcut implemented |
+| 26 | Diminuendo hairpin | `>` closing wedge | Toolbar state button and `>` shortcut implemented |
+
 # NWC Config Cross-Check
 
 The NWC toolbar layout is stored in
@@ -77,15 +84,13 @@ The NWC toolbar layout is stored in
 [230, 231]
 ```
 
-The screenshot covers the five middle groups: accidental buttons, duration
-buttons, the two selectors, note attributes, and stem direction. The config
-also has a leading single-button group `[216]` before the accidentals and a
-trailing two-button group `[230, 231]` after the stem buttons, both outside the
-captured crop.
+The updated screenshot covers the accidental buttons, duration buttons, the
+two selectors, note attributes, stem direction, and the trailing hairpin state
+buttons `[230, 231]`. The config also has a leading single-button group `[216]`
+before the accidentals, outside the captured crop.
 
 # Not In This Screenshot
 
 - Persistent Note Tools, Accidental selector, Duration selector, Beam (`Ctrl+B`),
-  and Triplet (`Ctrl+T`) are absent from the captured five middle groups.
-- The config's leading `[216]` group and trailing `[230, 231]` group are not
-  shown in the screenshot crop.
+  and Triplet (`Ctrl+T`) are absent from the captured toolbar groups.
+- The config's leading `[216]` group is not shown in the screenshot crop.

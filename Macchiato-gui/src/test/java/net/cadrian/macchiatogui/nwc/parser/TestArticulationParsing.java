@@ -27,10 +27,16 @@ import java.nio.file.Path;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
 
 public class TestArticulationParsing {
 
@@ -99,6 +105,27 @@ public class TestArticulationParsing {
 		final SoundingElement last = element(score, 1);
 		assertEquals(2, last.getDuration().getDotted());
 		assertTrue(last.isArticulation(Articulation.TENUTO));
+	}
+
+	@Test
+	public void testDynamicOverridesAndVariance() throws IOException {
+		final Score score = parse("|AddStaff|Name:\"T\"", "|Clef|Type:Treble",
+				"|Dynamic|Style:p|Opts:Velocity=55,Volume=80|Pos:2",
+				"|DynamicVariance|Style:Crescendo|Pos:5|Visibility:Never",
+				"|Note|Dur:4th|Pos:0|Opts:Crescendo",
+				"|Note|Dur:4th|Pos:0|Opts:Diminuendo");
+		final Staff staff = score.getStaff(0);
+		final Dynamic dynamic = (Dynamic) staff.getElement(1);
+		assertTrue(dynamic.isVelocityOverridden());
+		assertEquals(55, dynamic.getVelocityOverride().intValue());
+		assertTrue(dynamic.isVolumeOverridden());
+		assertEquals(80, dynamic.getVolumeOverride().intValue());
+		final DynamicVariance variance = (DynamicVariance) staff.getElement(2);
+		assertEquals(DynamicVarianceStyle.CRESCENDO, variance.getStyle());
+		assertEquals(5f, variance.getPosition(0), 0f);
+		assertEquals(Visibility.NEVER, variance.getVisibility());
+		assertEquals(HairPin.CRESCENDO, ((SoundingElement) element(score, 0)).getHairPin());
+		assertEquals(HairPin.DIMINUENDO, ((SoundingElement) element(score, 1)).getHairPin());
 	}
 
 	@Test

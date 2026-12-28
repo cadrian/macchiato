@@ -19,6 +19,7 @@ public class Dynamic extends VisibleElement {
 
 	private DynamicStyle style;
 	private Integer velocity;
+	private Integer volume;
 
 	public Dynamic() {
 	}
@@ -34,11 +35,22 @@ public class Dynamic extends VisibleElement {
 
 	public void setStyle(final DynamicStyle style) {
 		this.style = style;
-		velocity = null;
 	}
 
 	public boolean isDefaultVelocity() {
 		return velocity == null;
+	}
+
+	public boolean isVelocityOverridden() {
+		return velocity != null;
+	}
+
+	public Integer getVelocityOverride() {
+		return velocity;
+	}
+
+	public void setVelocityOverride(final Integer velocity) {
+		this.velocity = velocity;
 	}
 
 	public int getVelocity() {
@@ -47,6 +59,18 @@ public class Dynamic extends VisibleElement {
 
 	public void setVelocity(final int velocity) {
 		this.velocity = velocity;
+	}
+
+	public boolean isVolumeOverridden() {
+		return volume != null;
+	}
+
+	public Integer getVolumeOverride() {
+		return volume;
+	}
+
+	public void setVolumeOverride(final Integer volume) {
+		this.volume = volume;
 	}
 
 }

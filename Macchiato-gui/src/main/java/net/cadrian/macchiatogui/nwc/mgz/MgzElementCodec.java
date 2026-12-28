@@ -35,8 +35,11 @@ import net.cadrian.macchiatogui.nwc.model.ClefOctaveShift;
 import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -167,6 +170,15 @@ public final class MgzElementCodec {
 			result.add("style", enumOrNull(dynamic.getStyle()));
 			result.add("velocity", dynamic.isDefaultVelocity() ? JsonNull.INSTANCE
 					: new JsonPrimitive(dynamic.getVelocity()));
+			result.add("volume", dynamic.isVolumeOverridden() ? new JsonPrimitive(dynamic.getVolumeOverride())
+					: JsonNull.INSTANCE);
+		}
+
+		@Override
+		public void visitDynamicVariance(final DynamicVariance dynamicVariance) {
+			result.addProperty("type", "dynamicVariance");
+			writeCommon(result, dynamicVariance);
+			result.addProperty("style", dynamicVariance.getStyle().name());
 		}
 
 		@Override
@@ -206,6 +218,7 @@ public final class MgzElementCodec {
 			case "keySignature" -> readKeySignature(obj);
 			case "timeSignature" -> readTimeSignature(obj);
 			case "dynamic" -> readDynamic(obj);
+			case "dynamicVariance" -> readDynamicVariance(obj);
 			case "tempo" -> readTempo(obj);
 			case "sustainPedal" -> readSustainPedal(obj);
 			case "ending" -> readEnding(obj);
@@ -301,7 +314,19 @@ public final class MgzElementCodec {
 			result.setStyle(DynamicStyle.valueOf(obj.get("style").getAsString()));
 		}
 		if (obj.get("velocity") != null && !obj.get("velocity").isJsonNull()) {
-			result.setVelocity(obj.get("velocity").getAsInt());
+			result.setVelocityOverride(obj.get("velocity").getAsInt());
+		}
+		if (obj.get("volume") != null && !obj.get("volume").isJsonNull()) {
+			result.setVolumeOverride(obj.get("volume").getAsInt());
+		}
+		return result;
+	}
+
+	private static DynamicVariance readDynamicVariance(final JsonObject obj) {
+		final DynamicVariance result = new DynamicVariance();
+		readCommon(obj, result);
+		if (obj.get("style") != null && !obj.get("style").isJsonNull()) {
+			result.setStyle(DynamicVarianceStyle.valueOf(obj.get("style").getAsString()));
 		}
 		return result;
 	}
@@ -384,6 +409,7 @@ public final class MgzElementCodec {
 		obj.addProperty("muted", element.isMuted());
 		obj.addProperty("articulationsOnStem", element.isArticulationsOnStem());
 		obj.addProperty("lyricNever", element.isLyricNever());
+		obj.add("hairPin", enumOrNull(element.getHairPin()));
 	}
 
 	private static Ending readEnding(final JsonObject obj) {
@@ -460,6 +486,9 @@ public final class MgzElementCodec {
 		}
 		if (obj.has("lyricNever")) {
 			element.setLyricNever(obj.get("lyricNever").getAsBoolean());
+		}
+		if (obj.has("hairPin") && !obj.get("hairPin").isJsonNull()) {
+			element.setHairPin(HairPin.valueOf(obj.get("hairPin").getAsString()));
 		}
 	}
 

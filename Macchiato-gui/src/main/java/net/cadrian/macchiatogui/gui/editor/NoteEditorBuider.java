@@ -29,6 +29,8 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
+import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
+import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
@@ -48,7 +50,9 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -112,6 +116,12 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	private TimeSignature currentTimeSignature = new TimeSignature();
 
+	private Float lastControlPos;
+	private HairPin currentHairpin;
+	private PositionedMusicalElement hairpinFirst;
+	private PositionedMusicalElement hairpinLast;
+	private float hairpinPos;
+
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
 		this.scoreEditor = scoreEditor;
@@ -129,6 +139,10 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			lastElement = null;
 			lastStemUp = null;
 			pendingTieBreakClef = null;
+			lastControlPos = null;
+			currentHairpin = null;
+			hairpinFirst = null;
+			hairpinLast = null;
 			resetSlurChain();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
@@ -152,6 +166,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				staff.getElement(e).accept(this);
 			}
 			staff.getClosingBar().accept(this);
+			flushHairpin();
 			flushSlurChainAtStaffEnd();
 		}
 	}
@@ -492,6 +507,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = chord.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
+		updateHairpin(chord, newNote);
 		newNote.setArticulations(chord.getArticulations());
 		final boolean graceSlur = grace && chord.isSlur();
 		flushGraceSlurs(newNote, graceSlur);
@@ -605,6 +621,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = note.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
+		updateHairpin(note, newNote);
 		newNote.setArticulations(note.getArticulations());
 		final boolean graceSlur = grace && note.isSlur();
 		flushGraceSlurs(newNote, graceSlur);
@@ -648,9 +665,36 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		bar = false;
 	}
 
+	private void updateHairpin(final SoundingElement sounding, final PositionedMusicalElement newNote) {
+		final HairPin hairPin = sounding.getHairPin();
+		if (hairPin == null) {
+			flushHairpin();
+			return;
+		}
+		if (currentHairpin == hairPin) {
+			hairpinLast = newNote;
+			return;
+		}
+		flushHairpin();
+		currentHairpin = hairPin;
+		hairpinFirst = newNote;
+		hairpinLast = newNote;
+		hairpinPos = lastControlPos != null ? lastControlPos : 0f;
+	}
+
+	private void flushHairpin() {
+		if (currentHairpin != null) {
+			staffEditor.addHairpin(new HairpinElement(context.getMusicFont(), currentHairpin, hairpinFirst, hairpinLast, hairpinPos));
+			currentHairpin = null;
+			hairpinFirst = null;
+			hairpinLast = null;
+		}
+	}
+
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
+		flushHairpin();
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;
@@ -716,7 +760,16 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitDynamic(final Dynamic dynamic) {
 		LOGGER.debug("    Dynamic: {}", dynamic);
+		lastControlPos = dynamic.getPosition(0);
 		staffEditor.addElement(new DynamicElement(time, context, dynamic));
+		bar = false;
+	}
+
+	@Override
+	public void visitDynamicVariance(final DynamicVariance dynamicVariance) {
+		LOGGER.debug("    DynamicVariance: {}", dynamicVariance);
+		lastControlPos = dynamicVariance.getPosition(0);
+		staffEditor.addElement(new DynamicVarianceElement(time, context, dynamicVariance));
 		bar = false;
 	}
 

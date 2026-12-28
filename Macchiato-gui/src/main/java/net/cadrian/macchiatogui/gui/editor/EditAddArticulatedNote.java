@@ -25,6 +25,7 @@ import javax.swing.undo.CannotUndoException;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Staff;
@@ -51,6 +52,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 	private final StemDirection stemDirection;
 	private final int dots;
 	private final List<Articulation> articulations;
+	private final HairPin hairPin;
 	private final int staffIndex;
 
 	private Staff modelStaff;
@@ -59,7 +61,8 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 
 	EditAddArticulatedNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor,
 			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie,
-			final StemDirection stemDirection, final int dots, final List<Articulation> articulations) {
+			final StemDirection stemDirection, final int dots, final List<Articulation> articulations,
+			final HairPin hairPin) {
 		this.editor = editor;
 		this.staff = staff;
 		this.cursor = cursor;
@@ -72,6 +75,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		this.stemDirection = stemDirection;
 		this.dots = dots;
 		this.articulations = new ArrayList<>(articulations);
+		this.hairPin = hairPin;
 		staffIndex = editor.getStaves().indexOf(staff);
 	}
 
@@ -108,6 +112,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		modelNote.setSlur(slur);
 		modelNote.setTie(tie);
 		modelNote.setStemDirection(stemDirection);
+		modelNote.setHairPin(hairPin);
 		for (final Articulation articulation : articulations) {
 			modelNote.addArticulation(articulation);
 		}

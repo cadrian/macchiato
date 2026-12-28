@@ -162,8 +162,7 @@ public final class ActionInitializer {
 		reg.register(new InsertDecoratedBarAction());
 		reg.register(new InsertClefAction());
 		reg.register(new InsertDynamicAction());
-		reg.register(new StubAction(ActionId.INSERT_DYNAMIC_VARIANCE, "Dynamic Variance…").withMnemonic(KeyEvent.VK_V)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Y, 0)));
+		reg.register(new InsertDynamicVarianceAction());
 		reg.register(new StubAction(ActionId.INSERT_FLOW_DIRECTION, "Flow Direction…").withMnemonic(KeyEvent.VK_F)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W, 0)));
 		reg.register(new InsertKeySignatureAction());

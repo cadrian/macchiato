@@ -35,6 +35,8 @@ import net.cadrian.macchiatogui.nwc.model.ClefOctaveShift;
 import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Editor;
@@ -42,6 +44,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Font;
 import net.cadrian.macchiatogui.nwc.model.Fonts;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
@@ -700,7 +703,11 @@ public class NwcModelBuilder {
 						switch (property.getKey()) {
 						case "Velocity":
 							final int velocity = getInteger(property.getValue());
-							dynamic.setVelocity(velocity);
+							dynamic.setVelocityOverride(velocity);
+							break;
+						case "Volume":
+							final int volume = getInteger(property.getValue());
+							dynamic.setVolumeOverride(volume < 0 ? null : volume);
 							break;
 						default:
 							throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
@@ -717,8 +724,18 @@ public class NwcModelBuilder {
 	}
 
 	private void parseDynamicVariance(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final DynamicVariance variance = new DynamicVariance();
+		final NwcTextValue styleValue = element.getValue("Style");
+		if (styleValue == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final DynamicVarianceStyle style = DynamicVarianceStyle.of(getSpecial(styleValue));
+		if (style == null) {
+			throw new ParserException(styleValue.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		variance.setStyle(style);
+		parseVisibility(variance, element);
+		staff.addElement(variance);
 	}
 
 	private void parseInstrument(final Staff staff, final NwcTextElement element) {
@@ -923,6 +940,12 @@ public class NwcModelBuilder {
 							break;
 						case "NoLegerLines":
 							soundingElement.setNoLegerLines(true);
+							break;
+						case "Crescendo":
+							soundingElement.setHairPin(HairPin.CRESCENDO);
+							break;
+						case "Diminuendo":
+							soundingElement.setHairPin(HairPin.DIMINUENDO);
 							break;
 						default:
 							throw new ParserException(string.getStartPosition().error(ERROR_INVALID_VALUE));

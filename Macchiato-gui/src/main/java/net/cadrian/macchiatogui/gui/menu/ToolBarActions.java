@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.menu;
 
+import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 public interface ToolBarActions extends Actions {
@@ -62,5 +63,9 @@ public interface ToolBarActions extends Actions {
 	void setGrace(boolean selected);
 
 	boolean isGrace();
+
+	void setHairPin(HairPin hairPin);
+
+	HairPin getHairPin();
 
 }

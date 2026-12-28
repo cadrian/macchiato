@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
+import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
@@ -177,6 +178,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitDynamicElement(final DynamicElement dynamicElement) {
 		getComparableEventsFor("Dynamic").add(dynamicElement);
+	}
+
+	@Override
+	public void visitDynamicVarianceElement(final DynamicVarianceElement dynamicVarianceElement) {
+		getComparableEventsFor("DynamicVariance").add(dynamicVarianceElement);
 	}
 
 	@Override

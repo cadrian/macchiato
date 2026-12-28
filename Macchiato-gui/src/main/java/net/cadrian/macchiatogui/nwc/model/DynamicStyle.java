@@ -20,12 +20,24 @@ import java.util.Map;
 
 public enum DynamicStyle {
 
-	fff(127), ff(108), f(92), mf(75), mp(60), p(45), pp(30), ppp(10);
+	fff(127, "Fortississimo"), ff(108, "Fortissimo"), f(92, "Forte"), mf(75, "Mezzo Forte"),
+	mp(60, "Mezzo Piano"), p(45, "Piano"), pp(30, "Pianissimo"), ppp(10, "Pianississimo");
 
 	public final int velocity;
+	private final String label;
 
-	private DynamicStyle(final int velocity) {
+	private DynamicStyle(final int velocity, final String label) {
 		this.velocity = velocity;
+		this.label = label;
+	}
+
+	public String getLabel() {
+		return label;
+	}
+
+	@Override
+	public String toString() {
+		return label;
 	}
 
 	private static final Map<String, DynamicStyle> MAP = new HashMap<>();
