@@ -1,13 +1,14 @@
 ---
 type: Plan
 title: "Architecture Design Refactoring"
-description: "Prioritized, independently committable steps to reduce edit-sync drift, layout and playback duplication, and editor god-class coupling without feature changes."
+description: "Completed architecture refactoring plan: edit-sync consistency, layout and playback pipelines, god-class seams, narrowed context dependencies, small hygiene, and parameter-list legibility without feature changes."
 ---
 
 # Status
 
-**IN PROGRESS** — Steps 1–20 complete; Step 21 (parameter-list legibility)
-proposed and awaiting review before implementation.
+**COMPLETED** (2026-12-29, user-approved) — Steps 1–21 complete. All
+behavior-preserving refactoring steps have been implemented, tested, and
+documented in the architecture pages and dated log entries.
 
 # Goal
 
@@ -384,6 +385,16 @@ focused tests, and updates the relevant architecture documentation.
 
 ## Step 21: make long and primitive-heavy parameter lists legible
 
+- Status: DONE (all four increments implemented and reviewed):
+  1. Element metadata + construction specs (`ElementStyle`, `NoteHeadSpec`,
+     `AccidentalMark`, `GraceKind`, `ArcPlacement`, `LayoutSpec`).
+  2. Drawing geometry/flag records (`ViewportBounds`, `StaffGroupGraphics`,
+     `PreviewFrame`, `StemGeometry`/`StemFlags`, `ArcDrawRequest`, record
+     `BeamPosition`, `StemSide`, `StemPresence`).
+  3. Range/event/action metadata (`RampSpec`, `NoteSpan`, `ActionMetadata`,
+     `ToggleBinding`, `IntBinding`).
+  4. Solver configuration (`PositionedMusicalElementConstraintsSolver.Config`,
+     `Sinks`, `SideSinks`).
 - Commit message: `Make long parameter lists legible`
 
 - Goal: reduce long positional parameter lists and make call sites
@@ -459,8 +470,25 @@ focused tests, and updates the relevant architecture documentation.
   `TestNonWideAnchor`, `TestActionRegistry`, `TestEnterNoteAction`, playback
   automation tests, layout tests) then the full module suite; export docs.
 
-# Immediate next step
+# Outcome
 
-Review the Step 21 parameter-list proposal and choose the preferred pattern(s)
-and first target family before implementation. Steps 1–20 are complete and
-independently reviewed/committed.
+- Edit synchronization: rebuild-only edits share `AbstractRebuildEdit`;
+  targeted edit sync covers articulation, stem, bar style, hairpins, slur/tie,
+  and lyrics; `TestEditModelSync` protects incremental/undo/redo contracts.
+- Layout: positioned-element solver is compute-only, slice solver graphs are
+  reused, cross-staff cycle conflicts are structurally resolved, accidental
+  overhang is reserved, and monotonic spacing uses an explicit epsilon.
+- Playback: `StaffPlaybackTimeline` is shared by all automation planners and
+  `ScorePlayerVisitor`; MIDI output and the known bar-accidental approximation
+  remain unchanged.
+- God-class seams: `ScoreEditorLayoutScheduler`, `ViewportAnchorController`,
+  `PlaybackHighlightController`, `StaffGeometry`, `StaffClefKeyCache`, and
+  `MainFrameFileController` extracted with focused tests.
+- Context coupling: view element families take `MusicFont`/metadata records
+  directly; `ApplicationContext` remains the composition root, with
+  `MultiBarRestStartElement` intentionally left app-scoped.
+- Small hygiene: `ActionRegistry.register` rejects duplicates and
+  `overrideStub` replaces initializer stubs explicitly; `DocExporter` is split
+  into tested pipeline helpers.
+- API legibility: long primitive/boolean/geometry/metadata/solver parameter
+  lists replaced by named records, enums, specs, and bindings in Steps 21.1–21.4.
