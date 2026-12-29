@@ -31,8 +31,8 @@ description: "Macchiato-gui roadmap and backlog: current WIP, planned improvemen
   - [X] Add chord
   - [X] Remove chord
   - [X] Save
-  - [ ] Add staff
-  - [ ] Remove staff
+  - [X] Add staff
+  - [X] Remove staff
   - [X] Select notes
   - [ ] Read-only if the file cannot be written to
 - [X] REFACTOR the actions system to match Swing's way

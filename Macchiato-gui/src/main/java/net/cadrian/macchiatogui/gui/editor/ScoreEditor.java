@@ -1022,6 +1022,63 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(dialog.getElement());
 	}
 
+	public boolean canDeleteStaff() {
+		return focusedStaff >= 0 && focusedStaff < staves.size() && score.getStaffCount() > 1;
+	}
+
+	public boolean canMoveStaffUp() {
+		return focusedStaff > 0 && focusedStaff < staves.size();
+	}
+
+	public boolean canMoveStaffDown() {
+		return focusedStaff >= 0 && focusedStaff < staves.size() - 1;
+	}
+
+	public UndoableEdit appendStaff() {
+		final int index = score.getStaffCount();
+		final Staff staff = new Staff();
+		final EditStaff edit = new EditStaff(this, EditStaff.Mode.ADD, staff, index, -1, focusedStaff);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit removeFocusedStaff() {
+		if (!canDeleteStaff()) {
+			return null;
+		}
+		final int index = focusedStaff;
+		final Staff staff = score.getStaff(index);
+		final EditStaff edit = new EditStaff(this, EditStaff.Mode.REMOVE, staff, index, -1, index);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit moveFocusedStaff(final int delta) {
+		if (delta == 0 || focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final int target = focusedStaff + delta;
+		if (target < 0 || target >= score.getStaffCount()) {
+			return null;
+		}
+		final EditStaff edit = new EditStaff(this, EditStaff.Mode.MOVE, score.getStaff(focusedStaff), focusedStaff,
+				target, focusedStaff);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	void focusStaffIndex(final int index) {
+		if (index >= 0 && index < staves.size()) {
+			setFocusedStaff(index);
+		}
+	}
+
 	public UndoableEdit insertClef() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -1820,6 +1877,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		focusedStaff = index;
 		staves.get(index).setFocused(true);
+		if (context != null) {
+			context.getActionRegistry().setActiveEditor(this);
+		}
 	}
 
 	private void positionCursorFromClick(final int x, final int y) {

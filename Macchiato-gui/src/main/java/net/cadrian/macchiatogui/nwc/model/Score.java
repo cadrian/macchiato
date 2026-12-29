@@ -41,6 +41,21 @@ public class Score {
 		staves.add(staff);
 	}
 
+	public void insertStaff(final int index, final Staff staff) {
+		staff.reconcileProperties();
+		staves.add(index, staff);
+	}
+
+	public void removeStaff(final int index) {
+		staves.remove(index);
+	}
+
+	public void moveStaff(final int from, final int to) {
+		final Staff staff = staves.remove(from);
+		staff.reconcileProperties();
+		staves.add(to, staff);
+	}
+
 	public int getStaffCount() {
 		return staves.size();
 	}

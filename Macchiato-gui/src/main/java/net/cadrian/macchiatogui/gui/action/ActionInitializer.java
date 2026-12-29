@@ -134,17 +134,10 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.VIEW_BAR_NUMBER_PANEL, "Measure Numbers").withMnemonic(KeyEvent.VK_B));
 		reg.register(new StubAction(ActionId.VIEW_STATUS_BAR, "Status Bar").withMnemonic(KeyEvent.VK_S));
 
-		// Staff stubs
-		reg.register(new StubAction(ActionId.STAFF_ADD, "Add Staff").withMnemonic(KeyEvent.VK_A)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_A, InputEvent.CTRL_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.STAFF_DELETE, "Delete Staff").withMnemonic(KeyEvent.VK_D)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.STAFF_MOVE_UP, "Move Staff Up").withMnemonic(KeyEvent.VK_U)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP,
-						InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.STAFF_MOVE_DOWN, "Move Staff Down").withMnemonic(KeyEvent.VK_O)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN,
-						InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)));
+		// Staff editing
+		for (final StaffEditAction.Operation operation : StaffEditAction.Operation.values()) {
+			reg.register(new StaffEditAction(operation));
+		}
 		reg.register(new StubAction(ActionId.STAFF_BRACKET_WITH_NEXT, "Bracket with Next").withMnemonic(KeyEvent.VK_B));
 		reg.register(new StubAction(ActionId.STAFF_BRACE_WITH_NEXT, "Brace with Next").withMnemonic(KeyEvent.VK_R));
 		reg.register(new StubAction(ActionId.STAFF_CONNECT_BARS, "Connect Bars").withMnemonic(KeyEvent.VK_C));
