@@ -37,18 +37,12 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
@@ -148,9 +142,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final ApplicationContext context;
 
-	private final AtomicBoolean computingPreferredSize = new AtomicBoolean();
-	private final AtomicBoolean lockComputePreferredSize = new AtomicBoolean();
-
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
@@ -184,12 +175,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private boolean dirty;
 	private UndoableEdit cleanUndoTop;
 
-	private static final ExecutorService LAYOUT_EXECUTOR = Executors
-			.newSingleThreadExecutor(r -> {
-				final Thread thread = new Thread(r, "macchiato-layout");
-				thread.setDaemon(true);
-				return thread;
-			});
+	private final ScoreEditorLayoutScheduler layoutScheduler;
 
 	/**
 	 * For tests: block until this editor settles its background layout chain (a
@@ -197,39 +183,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	 * pending), so element positions are deterministic before a test asserts.
 	 */
 	public void awaitLayout() {
-		for (int i = 0; i < 1000; i++) {
-			try {
-				LAYOUT_EXECUTOR.submit(() -> {
-				}).get(10, TimeUnit.SECONDS);
-			} catch (final InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return;
-			} catch (final ExecutionException | TimeoutException e) {
-				throw new IllegalStateException(e);
-			}
-			try {
-				SwingUtilities.invokeAndWait(() -> {
-				});
-			} catch (final InvocationTargetException e) {
-				throw new IllegalStateException(e);
-			} catch (final InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return;
-			}
-			if (!layoutRunning.get() && !layoutDirty.get()) {
-				return;
-			}
-		}
-		throw new IllegalStateException("layout did not settle");
+		layoutScheduler.awaitLayout();
 	}
-
-	/**
-	 * Guards the single background layout task: {@code layoutRunning} is true while
-	 * a solve is in flight; {@code layoutDirty} coalesces edits that arrive during
-	 * it so they are folded into one follow-up solve.
-	 */
-	private final AtomicBoolean layoutRunning = new AtomicBoolean();
-	private final AtomicBoolean layoutDirty = new AtomicBoolean();
 
 	public void previousStaff() {
 		final StaffEditor oldStaff = staves.get(focusedStaff);
@@ -1635,6 +1590,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public ScoreEditor(final String name, final Score score, final ApplicationContext context,
 			final MainMenuBar menubar, final NoteDurationButtons noteDurationButtons,
 			final NoteAccidentalButtons noteAccidentalButtons) {
+		layoutScheduler = new ScoreEditorLayoutScheduler(this);
 		this.context = context;
 		this.score = score != null ? score : newBlankScore();
 		scoreFonts = new ScoreFonts(this.score.getProperties().getPageSetup());
@@ -1723,19 +1679,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	 * race the background solver. Call from a worker thread, not the EDT.
 	 */
 	public void warmUpLayout() {
-		if (SwingUtilities.isEventDispatchThread()) {
-			computePreferredSize();
-			return;
-		}
-		try {
-			SwingUtilities.invokeAndWait(this::computePreferredSize);
-		} catch (final InvocationTargetException e) {
-			throw new IllegalStateException(e);
-		} catch (final InterruptedException e) {
-			Thread.currentThread().interrupt();
-			return;
-		}
-		awaitLayout();
+		layoutScheduler.warmUpLayout();
 	}
 
 	public List<StaffEditor> getStaves() {
@@ -1821,7 +1765,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	 * Anchor for viewport restoration after relayout. Captures focused staff index,
 	 * Y offset within that staff, and bar-pinning data.
 	 */
-	private static final class ViewportAnchor {
+	static final class ViewportAnchor {
 		final int focusedStaffIndex;
 		final int yInStaff;
 		final int viewX;
@@ -2434,64 +2378,40 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return false;
 	}
 
+	record LayoutState(ViewportAnchor anchor, boolean viewerMode, double zoom) {
+	}
+
+	LayoutState snapshotLayoutState() {
+		return new LayoutState(snapshotViewportAnchor(), viewerMode.get(), zoom);
+	}
+
+	ScoreLayout createLayout(final boolean vm, final double z) {
+		return new ScoreLayout(this, barsHeader, stavesHeader, staves, vm, z);
+	}
+
+	boolean applyLayoutResult(final ScoreLayout layout, final List<TimeSlice> timeSlices, final ViewportAnchor anchor,
+			final boolean vm, final double z) {
+		if (vm != viewerMode.get() || z != zoom) {
+			return false;
+		}
+		layout.apply(timeSlices);
+		layout.setSizes(0, 0);
+		revalidate();
+		final Rectangle visible = getVisibleRect();
+		if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
+			final Dimension pref = getPreferredSize();
+			restoreViewport(anchor, pref.width, pref.height);
+		}
+		repaint();
+		return true;
+	}
+
 	void computePreferredSize() {
-		computePreferredSize(null);
+		layoutScheduler.computePreferredSize();
 	}
 
 	void computePreferredSize(final Runnable run) {
-		if (lockComputePreferredSize.get()) {
-			layoutDirty.set(true);
-			return;
-		}
-		if (layoutRunning.get() || computingPreferredSize.getAndSet(true)) {
-			layoutDirty.set(true);
-			return; // coalesce: a solve is already scheduled or in flight
-		}
-
-		// Everything here runs synchronously on the EDT; keep it to the absolute
-		// minimum (a viewport snapshot + a queue submit). The heavy layout is done
-		// below on the background thread.
-		final long edt0 = System.nanoTime();
-		final ViewportAnchor anchor = snapshotViewportAnchor();
-		final boolean vm = viewerMode.get();
-		final double z = zoom;
-		final long edt1 = System.nanoTime();
-
-		layoutRunning.set(true);
-		LAYOUT_EXECUTOR.execute(() -> {
-			final long w0 = System.nanoTime();
-			final ScoreLayout layout = new ScoreLayout(this, barsHeader, stavesHeader, staves, vm, z);
-			final List<TimeSlice> timeSlices = layout.solve(0, 0);
-			final long w1 = System.nanoTime();
-			SwingUtilities.invokeLater(() -> {
-				try {
-					if (vm == viewerMode.get() && z == zoom) {
-						final long a0 = System.nanoTime();
-						layout.apply(timeSlices);
-						layout.setSizes(0, 0);
-						revalidate();
-						final Rectangle visible = getVisibleRect();
-						if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
-							final Dimension pref = getPreferredSize();
-							restoreViewport(anchor, pref.width, pref.height);
-						}
-						repaint();
-						final long a1 = System.nanoTime();
-						LOGGER.info("layout EDT dispatch={}ms worker(build+solve)={}ms EDT apply={}ms",
-								(edt1 - edt0) / 1_000_000.0, (w1 - w0) / 1_000_000.0, (a1 - a0) / 1_000_000.0);
-					}
-				} finally {
-					layoutRunning.set(false);
-					computingPreferredSize.set(false);
-					if (layoutDirty.get()) {
-						layoutDirty.set(false);
-						computePreferredSize(run);
-					} else if (run != null) {
-						run.run();
-					}
-				}
-			});
-		});
+		layoutScheduler.computePreferredSize(run);
 	}
 
 	public double getZoom() {
@@ -2499,14 +2419,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void lockCompute() {
-		lockComputePreferredSize.set(true);
+		layoutScheduler.lockCompute();
 	}
 
 	public void unlockCompute() {
-		lockComputePreferredSize.set(false);
-		SwingUtilities.invokeLater(() -> {
-			computePreferredSize();
-		});
+		layoutScheduler.unlockCompute();
 	}
 
 	public void refreshToolBar() {

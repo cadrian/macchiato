@@ -162,12 +162,15 @@ flowchart TB
 
 - Swing painting, input, model/view mutations, and layout application run on
   the event dispatch thread (EDT).
-- Heavy layout work runs on one daemon `LAYOUT_EXECUTOR` in `ScoreEditor`.
-  Layout requests are coalesced with `layoutRunning` / `layoutDirty`; a change
-  to zoom or viewer mode while a solve is running discards the stale result.
-  `lockCompute()` / `unlockCompute()` pause relayout during editor assembly,
-  and a warm-up thread pre-runs the initial layout so the first edit does not
-  race the solver.
+- Heavy layout work runs on one daemon `LAYOUT_EXECUTOR` owned by
+  `ScoreEditorLayoutScheduler`, the package-private collaborator that schedules
+  editor layout. Layout requests are coalesced with `layoutRunning` /
+  `layoutDirty`; a change to zoom or viewer mode while a solve is running
+  discards the stale result. `ScoreEditor` delegates `computePreferredSize`,
+  `awaitLayout`, `warmUpLayout`, and `lockCompute` / `unlockCompute` to the
+  scheduler, and supplies the EDT snapshot/apply hooks around the worker solve.
+  The lock pauses relayout during editor assembly, and a warm-up thread
+  pre-runs the initial layout so the first edit does not race the solver.
 - Playback runs on MIDI sequencer threads. UI highlight timestamps arrive
   through `ScoreEditor.playingAt(...)` and are queued to the EDT for dirty-rect
   repaint and optional auto-scroll.

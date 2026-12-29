@@ -28,6 +28,27 @@ flowchart TD
     GROUPINGS --> HEADERS["Bars header + staves header paint"]
 ```
 
+# Layout and paint handoff
+
+`ScoreEditorLayoutScheduler` owns the single daemon layout executor, coalescing
+flags (`layoutRunning` / `layoutDirty`), compute lock, and warm-up wait.
+`ScoreEditor` remains responsible for the EDT-side snapshot and apply hooks:
+
+```mermaid
+flowchart TD
+    START["EDT: computePreferredSize"] --> SNAP["ScoreEditor.snapshotLayoutState (viewport anchor + viewer mode + zoom)"]
+    SNAP --> WORKER["LAYOUT_EXECUTOR: createLayout + ScoreLayout.solve"]
+    WORKER --> APPLY["EDT: ScoreEditor.applyLayoutResult"]
+    APPLY -->|viewer mode or zoom changed| DROP["Discard stale result; rerun if dirty"]
+    APPLY -->|still current| PAINT["Apply layout + sizes, revalidate, restore viewport anchor, repaint"]
+    PAINT --> LOG["Log EDT dispatch / worker / EDT apply timings"]
+```
+
+Edits arriving while a solve is in flight set `layoutDirty` and trigger one
+follow-up solve after the current EDT apply completes. `lockCompute()` defers
+requests until `unlockCompute()`; `warmUpLayout()` runs the initial pass from a
+worker thread and waits for settlement.
+
 # ScoreEditor paint passes
 
 `ScoreEditor.paintComponent` enables antialiasing and text antialiasing,
