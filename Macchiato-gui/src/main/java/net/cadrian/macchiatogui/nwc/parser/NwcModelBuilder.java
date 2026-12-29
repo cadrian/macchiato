@@ -1366,6 +1366,7 @@ public class NwcModelBuilder {
 					break;
 				case "Triplet":
 					duration.setTupletDivisor(3);
+					duration.setTupletTime(2);
 					duration.setTupletPosition(TupletPosition.MIDDLE);
 					break;
 				default:
@@ -1389,6 +1390,7 @@ public class NwcModelBuilder {
 				switch (prop.getKey()) {
 				case "Triplet":
 					duration.setTupletDivisor(3);
+					duration.setTupletTime(2);
 					@SuppressWarnings("unchecked")
 					final List<NwcTextSpecial<?>> pos = (List<NwcTextSpecial<?>>) prop.getValue().getValue();
 					if (pos == null || pos.size() != 1 || !(pos.get(0) instanceof final NwcTextString string)) {

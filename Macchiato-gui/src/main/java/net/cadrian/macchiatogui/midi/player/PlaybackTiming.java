@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.midi.player;
 
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
@@ -28,29 +29,7 @@ final class PlaybackTiming {
 	}
 
 	static long computeDuration(final Duration itemDuration) {
-		final long num;
-		final long den;
-		switch (itemDuration.getDotted()) {
-		case 0:
-			den = itemDuration.getTupletDivisor();
-			if (den == 1) {
-				num = 1;
-			} else {
-				num = Long.highestOneBit(den - 1);
-			}
-			break;
-		case 1:
-			num = 3;
-			den = 2;
-			break;
-		case 2:
-			num = 7;
-			den = 4;
-			break;
-		default:
-			throw new IllegalStateException("unexpected dotted value");
-		}
-		return getDuration(itemDuration.getDuration(), num, den);
+		return DurationTiming.ticks(itemDuration);
 	}
 
 	static long getDuration(final NoteDuration noteDuration, final long num, final long den) {

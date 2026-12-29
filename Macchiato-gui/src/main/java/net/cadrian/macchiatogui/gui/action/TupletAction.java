@@ -28,14 +28,14 @@ public class TupletAction extends EditorAction {
 	private static final long serialVersionUID = 1L;
 
 	public TupletAction() {
-		super(ActionId.EDIT_TRIPLET, "Triplet");
+		super(ActionId.EDIT_TRIPLET, "Tuplet");
 		withMnemonic(KeyEvent.VK_T);
 		withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK));
 	}
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		editor.toggleTripletOnSelection();
+		editor.toggleTupletOnSelection();
 	}
 
 }

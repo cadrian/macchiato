@@ -84,6 +84,7 @@ public class RestDialog extends ElementDialog {
 			restDuration.setDuration(existing.getDuration().getDuration());
 			restDuration.setDotted(existing.getDuration().getDotted());
 			restDuration.setTupletDivisor(existing.getDuration().getTupletDivisor());
+			restDuration.setTupletTime(existing.getDuration().getTupletTime());
 			restDuration.setTupletPosition(existing.getDuration().getTupletPosition());
 		} else {
 			restDuration.setDuration(initialDuration);

@@ -791,6 +791,10 @@ public final class MgzElementCodec {
 		result.addProperty("dotted", duration.getDotted());
 		result.addProperty("tupletDivisor", duration.getTupletDivisor());
 		result.add("tupletPosition", enumOrNull(duration.getTupletPosition()));
+		if (duration.getTupletDivisor() > 1 || duration.getTupletTime() > 1
+				|| duration.getTupletPosition() != null) {
+			result.addProperty("tupletTime", duration.getTupletTime());
+		}
 		return result;
 	}
 
@@ -811,6 +815,11 @@ public final class MgzElementCodec {
 		}
 		if (obj.get("tupletPosition") != null && !obj.get("tupletPosition").isJsonNull()) {
 			result.setTupletPosition(TupletPosition.valueOf(obj.get("tupletPosition").getAsString()));
+		}
+		if (obj.get("tupletTime") != null && !obj.get("tupletTime").isJsonNull()) {
+			result.setTupletTime(obj.get("tupletTime").getAsInt());
+		} else if (result.getTupletDivisor() > 1) {
+			result.setTupletTime(Duration.legacyTupletTime(result.getTupletDivisor()));
 		}
 		return result;
 	}

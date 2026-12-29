@@ -49,10 +49,12 @@ menus, and action availability are the same effective map as before.
 marker changes (including split/merge normalization of affected old groups and
 skipping grace notes in mixed selections) and `EditBeam` applies them through
 the staff-scoped rebuild path. `TupletAction` replaces the `EDIT_TRIPLET` stub
-under `Ctrl+T` and calls `ScoreEditor.toggleTripletOnSelection()`;
-`TupletEditPlanner` validates 3 equal non-grace rhythmic elements and
-`EditTuplet` applies/clears `tupletDivisor`/`TupletPosition` on primary and
-chord secondary durations via the same staff-scoped rebuild path.
+under `Ctrl+T` and calls `ScoreEditor.toggleTupletOnSelection()`;
+`TupletEditPlanner` inspects eligible non-grace rhythmic selection count
+(2 -> 2-on-3 duplet, 3 -> 3-on-2 triplet), validates equal durations and exact
+complete-group toggle-off, and `EditTuplet` applies/clears
+`tupletDivisor`/`tupletTime`/`TupletPosition` on primary and chord secondary
+durations via the same staff-scoped rebuild path.
 
 Duration/accidental toolbar buttons and numeric actions share
 `ScoreEditor.selectDuration`/`selectAccidental`. With no selection they update

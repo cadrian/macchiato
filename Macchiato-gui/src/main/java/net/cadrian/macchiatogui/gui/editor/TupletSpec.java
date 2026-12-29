@@ -23,6 +23,7 @@ package net.cadrian.macchiatogui.gui.editor;
 public record TupletSpec(int notes, int time) {
 
 	public static final TupletSpec TRIPLET = new TupletSpec(3, 2);
+	public static final TupletSpec DUPLET = new TupletSpec(2, 3);
 
 	public TupletSpec {
 		if (notes < 2) {

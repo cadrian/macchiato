@@ -36,6 +36,7 @@ class EditTuplet extends AbstractRebuildEdit {
 		super.undo();
 		for (final TupletEditPlanner.Change change : changes) {
 			change.duration().setTupletDivisor(change.oldDivisor());
+			change.duration().setTupletTime(change.oldTime());
 			change.duration().setTupletPosition(change.oldPosition());
 		}
 		rebuildStaff();
@@ -50,6 +51,7 @@ class EditTuplet extends AbstractRebuildEdit {
 	void execute() {
 		for (final TupletEditPlanner.Change change : changes) {
 			change.duration().setTupletDivisor(change.newDivisor());
+			change.duration().setTupletTime(change.newTime());
 			change.duration().setTupletPosition(change.newPosition());
 		}
 		rebuildStaff();

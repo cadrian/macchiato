@@ -20,6 +20,7 @@ public class Duration {
 	private NoteDuration duration = NoteDuration.WHOLE;
 	private int dotted;
 	private int tupletDivisor = 1;
+	private int tupletTime;
 	private TupletPosition tupletPosition;
 
 	public Duration() {
@@ -47,7 +48,28 @@ public class Duration {
 	}
 
 	public void setTupletDivisor(final int nuppletDivisor) {
-		tupletDivisor = nuppletDivisor;
+		tupletDivisor = Math.max(1, nuppletDivisor);
+		tupletTime = 0;
+	}
+
+	/**
+	 * Number of normal notes replaced by the tuplet (e.g. 2 for a 3-on-2
+	 * triplet, 3 for a 2-on-3 duplet). When unset, falls back to the legacy
+	 * divisor-only calculation for NWC files.
+	 */
+	public int getTupletTime() {
+		return tupletTime > 0 ? tupletTime : legacyTupletTime(tupletDivisor);
+	}
+
+	public void setTupletTime(final int tupletTime) {
+		this.tupletTime = Math.max(1, tupletTime);
+	}
+
+	public static int legacyTupletTime(final int divisor) {
+		if (divisor <= 1) {
+			return 1;
+		}
+		return (int) Long.highestOneBit(divisor - 1);
 	}
 
 	public TupletPosition getTupletPosition() {

@@ -1017,8 +1017,29 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	public UndoableEdit toggleTupletOnSelection() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<VisibleElement> elements = selectedRhythmicElements(staff, model);
+		final TupletSpec spec = TupletEditPlanner.inferSpec(elements);
+		if (spec == null) {
+			return null;
+		}
+		return applyTupletEdit(staff, elements, spec);
+	}
+
 	public UndoableEdit toggleTripletOnSelection() {
 		return toggleTupletOnSelection(TupletSpec.TRIPLET);
+	}
+
+	public UndoableEdit toggleDupletOnSelection() {
+		return toggleTupletOnSelection(TupletSpec.DUPLET);
 	}
 
 	public UndoableEdit toggleTupletOnSelection(final TupletSpec spec) {
@@ -1031,6 +1052,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final List<VisibleElement> elements = selectedRhythmicElements(staff, model);
+		return applyTupletEdit(staff, elements, spec);
+	}
+
+	private UndoableEdit applyTupletEdit(final StaffEditor staff, final List<VisibleElement> elements,
+			final TupletSpec spec) {
 		final List<TupletEditPlanner.Change> changes = TupletEditPlanner.plan(elements, spec);
 		if (changes.isEmpty()) {
 			return null;

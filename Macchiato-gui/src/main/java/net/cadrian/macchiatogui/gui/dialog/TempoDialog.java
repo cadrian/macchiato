@@ -83,6 +83,7 @@ public class TempoDialog extends ElementDialog {
 		final Duration tempoBase = new Duration();
 		if (existing != null) {
 			tempoBase.setTupletDivisor(existing.getBase().getTupletDivisor());
+			tempoBase.setTupletTime(existing.getBase().getTupletTime());
 			tempoBase.setTupletPosition(existing.getBase().getTupletPosition());
 		}
 		tempoBase.setDuration(DialogSupport.selected(base));

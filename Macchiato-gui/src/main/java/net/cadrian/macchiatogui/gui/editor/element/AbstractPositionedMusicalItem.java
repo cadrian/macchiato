@@ -22,6 +22,7 @@ import java.awt.font.GlyphVector;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 
 abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
@@ -40,39 +41,7 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 		this.itemDuration = itemDuration;
 		this.itemPosition = itemPosition;
 
-		final long num;
-		final long den;
-		switch (itemDuration.getDotted()) {
-		case 0:
-			den = itemDuration.getTupletDivisor();
-			if (den == 1) {
-				num = 1;
-			} else {
-				num = Long.highestOneBit(den - 1);
-			}
-			break;
-		case 1:
-			num = 3;
-			den = 2;
-			break;
-		case 2:
-			num = 7;
-			den = 4;
-			break;
-		default:
-			throw new IllegalStateException("unexpected dotted value");
-		}
-
-		duration = switch (itemDuration.getDuration()) {
-		case WHOLE -> NoteDuration.Tick.WHOLE * num / den;
-		case HALF -> NoteDuration.Tick.HALF * num / den;
-		case QUARTER -> NoteDuration.Tick.QUARTER * num / den;
-		case EIGHTH -> NoteDuration.Tick.EIGHTH * num / den;
-		case SIXTEENTH -> NoteDuration.Tick.SIXTEENTH * num / den;
-		case THIRTY_SECOND -> NoteDuration.Tick.THIRTY_SECOND * num / den;
-		case SIXTY_FOURTH -> NoteDuration.Tick.SIXTY_FOURTH * num / den;
-		default -> throw new IllegalStateException("unexpected duration");
-		};
+		duration = DurationTiming.ticks(itemDuration);
 
 		switch (itemDuration.getDotted()) {
 		case 0 -> extraGlyphs = null;

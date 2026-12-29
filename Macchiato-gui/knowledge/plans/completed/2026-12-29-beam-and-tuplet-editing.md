@@ -1,12 +1,12 @@
 ---
 type: Plan
 title: "Beam edit (Ctrl+B) and tuplet edit (Ctrl+T)"
-description: "Status: PROPOSED — implement selection-based beam grouping/toggling on Ctrl+B, NWC-parity triplet editing on Ctrl+T, and explicit 2-on-3 duplet editing on the same hotkey."
+description: "Status: COMPLETED — implemented beam editing (Ctrl+B), NWC 3-on-2 triplet editing, and non-NWC 2-on-3 duplet editing on the same Ctrl+T shortcut."
 ---
 
 # Status
 
-**PROPOSED** — awaiting review before Step 1.
+**COMPLETED** — all three steps implemented and verified; see Outcome below.
 
 # Goal
 
@@ -351,3 +351,29 @@ produce `1/2`). Step 3 therefore makes the ratio explicit:
 - Add focused tests, then run
   `mvn -q -pl Macchiato-gui -Dmacchiato.test=true test`; run
   `./bin/export_doc.sh` after knowledge updates.
+
+# Outcome
+
+All three steps completed:
+
+1. **Beam edit (Ctrl+B)**: `BeamEditPlanner` + `EditBeam` + `BeamAction` with
+   toggle/split/merge normalization, grace-note skipping in mixed selections,
+   grace-only groups, rest gaps, several-beam-groups un-beam-all-first behavior,
+   malformed recovery, and tests (`TestBeamEdit`, 11 tests).
+2. **Triplet edit (Ctrl+T)**: `TupletSpec`/`TupletEditPlanner`/`EditTuplet` +
+   `TupletAction`; NWC 3-on-2 triplet on 3 equal non-grace rhythmic elements
+   (notes/chords/rests), chord duration2 consistency, exact complete-group
+   toggle-off, grace skipping; rest-safe group glyph storage and unified
+   tuplet bracket/beam-number rendering (`TestTupletEdit`).
+3. **Non-NWC 2-on-3 duplet**: selection count chooses 2 -> duplet `(2,3)`
+   (`FIRST, END`, glyph `2`) vs 3 -> triplet `(3,2)` (`FIRST, MIDDLE, END`,
+   glyph `3`); explicit `Duration.tupletTime` ratio persisted in optional
+   `.mgz` field with legacy divisor fallback; `.nwctxt` remains NWC Triplet
+   only; shared `DurationTiming` drives layout/playback with dotted composition
+   and half-up 64th rounding; tests in `TestDurationTiming`, `TestTupletEdit`,
+   and `TestMgzScore`.
+
+Final verification: full suite 505 tests, 0 failures, 0 errors; docs
+re-exported. Residual future work: arbitrary n-uplet selection/UI can reuse the
+same ratio-aware spec/model/edit/rendering seam; 64th-note 2-on-3 has the
+intentional documented half-tick rounding at the current tick resolution.

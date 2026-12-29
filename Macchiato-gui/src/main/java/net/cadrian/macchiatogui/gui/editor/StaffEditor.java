@@ -1093,6 +1093,7 @@ public class StaffEditor {
 		copy.setDuration(source.getDuration());
 		copy.setDotted(source.getDotted());
 		copy.setTupletDivisor(source.getTupletDivisor());
+		copy.setTupletTime(source.getTupletTime());
 		copy.setTupletPosition(source.getTupletPosition());
 		return copy;
 	}

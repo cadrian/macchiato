@@ -73,7 +73,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
 | Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
-| Tuplets | ✅ | ✅ | Parsed/rendered; NWC triplet `3-on-2` edit (`Ctrl+T`, 2026-12-29) with rest-safe grouping/brackets and chord duration2 consistency; non-NWC 2-on-3 duplet planned in Step 3. |
+| Tuplets | ✅ | ✅ | Parsed/rendered/editable (`Ctrl+T`, 2026-12-29): NWC triplet `3-on-2` and non-NWC 2-on-3 duplet (2 selected -> duplet, 3 -> triplet), rest-safe grouping/brackets, chord duration2 consistency, explicit `.mgz` ratio persistence with legacy fallback. |
 | Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
 | RestChords | ✅ | ❌ | Stubbed in parser |
 | Muted notes | ✅ | 🟡 | Parsed; indicator in bar number panel done; playback muting unclear |

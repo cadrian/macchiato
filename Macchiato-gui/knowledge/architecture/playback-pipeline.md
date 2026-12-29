@@ -134,6 +134,13 @@ staff it resets the visitor timestamp and runs:
   starting mid-score: last tempo, bank/program, control changes, and notes that
   were already sounding at the start tick.
 
+`DurationTiming.ticks` is the shared dotted + tuplet `time/notes` duration
+translation used by both layout (`AbstractPositionedMusicalItem`) and playback
+(`PlaybackTiming`), preserving legacy divisor-only ratios for old files while
+supporting explicit 2-on-3 duplet and 3-on-2 triplet ratios. Note: 64th-note
+2-on-3 is the only half-tick case at the current tick resolution and rounds
+half-up consistently.
+
 `PlayerSequencerMessageVisitor` writes messages into per-device sequences at
 their timestamps and deduplicates UI trigger meta events (`META_UI_TRIGGER` =
 `0x7F`, payload is the tick timestamp) on the master sequence. Tempo changes

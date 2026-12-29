@@ -197,6 +197,7 @@ public class NoteDialog extends ElementDialog {
 			result.setDuration(source.getDuration());
 			result.setDotted(source.getDotted());
 			result.setTupletDivisor(source.getTupletDivisor());
+			result.setTupletTime(source.getTupletTime());
 			result.setTupletPosition(source.getTupletPosition());
 		}
 		return result;

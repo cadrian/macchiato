@@ -18,7 +18,7 @@ The data layer has two formats and one shared domain model:
 | Format | Direction | Main components | Notes |
 |---|---|---|---|
 | `.nwctxt` | Import only | `NwcTextParser`, `NwcText`, `NwcModelBuilder` | Text token stream becomes model elements. Saving an import redirects to Save As `.mgz`. |
-| `.mgz` | Open and save | `MgzScoreReader`, `MgzScoreWriter`, `MgzScoreCodec`, `MgzElementCodec` | ZIP with one `score.json` entry, UTF-8 JSON envelope `format = macchiato-score`, `formatVersion = 1`. |
+| `.mgz` | Open and save | `MgzScoreReader`, `MgzScoreWriter`, `MgzScoreCodec`, `MgzElementCodec` | ZIP with one `score.json` entry, UTF-8 JSON envelope `format = macchiato-score`, `formatVersion = 1`. Duration JSON optionally includes `tupletTime` for non-NWC ratios (e.g. 2-on-3 duplet); legacy files without it derive the legacy divisor ratio on load. |
 
 The `.mgz` payload contains the full score model and a `uiState` block with
 viewer mode, caret staff/pitch/position, and per-staff selection ranges.
@@ -102,6 +102,10 @@ flowchart TB
 Model elements implement `VisitableElement` and carry positions, visibility,
 color, width flag, and type-specific fields such as durations, ties,
 accidentals, articulations, beam markers, lyrics, hairpins, and endings.
+`Duration` carries the legacy NWC `tupletDivisor`/`TupletPosition` plus an
+explicit `tupletTime` normal-count ratio (triplet `3:2`, duplet `2:3`);
+`DurationTiming` centralizes dotted plus `time/notes` tick conversion for
+layout and playback.
 `VisitableElementVisitor` is the contract used by both `NoteEditorBuider`
 (model to view) and `ScorePlayerVisitor` (model to MIDI events).
 
@@ -224,7 +228,7 @@ This is the complete current classification of the `Edit*` classes in
 | `EditStaff` | Full rebuild | Staff add/remove/move changes the entire staff tree; focus is restored explicitly. |
 | `EditStaffProperties` | Full rebuild | Staff labels, lines, groups, instrument/device and geometry settings affect multiple views. |
 | `EditStemDirection` | Targeted update | Updates notehead stem direction and shared stem side in place (`updateStemDirection`). |
-| `EditTuplet` | Staff-scoped rebuild | Applies/undoes `TupletEditPlanner` divisor/position changes on selected non-grace durations (including chord `duration2`) and calls `rebuildStaff()` so tuplet groups/rest-safe brackets regenerate while selection/cursor/other staff views are preserved. |
+| `EditTuplet` | Staff-scoped rebuild | Applies/undoes `TupletEditPlanner` divisor/time/position ratio changes on selected non-grace durations (including chord `duration2`) and calls `rebuildStaff()` so tuplet groups/rest-safe brackets regenerate while selection/cursor/other staff views are preserved; selection count 2 chooses 2-on-3 duplet, 3 chooses 3-on-2 triplet. |
 | `EditSustainPedal` | Full rebuild | Insertion/replacement of the pedal model element goes through the builder. |
 | `EditTieSelection` | Targeted update | Relinks per-notehead tie arcs in place via shared `SlurTieLinker`; view elements and selection kept. |
 | `EditPageSetup` | Editor-level rebuild | Applies model page setup/visibility then calls `applyPageSetupChange()` (rebuilds font/zoom/tree). |

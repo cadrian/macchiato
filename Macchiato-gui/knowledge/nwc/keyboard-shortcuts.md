@@ -58,7 +58,7 @@ from the toolbar but has no numeric key.
 | `,` (comma) | Staccato |
 | `!` (exclamation mark) | Accent |
 | `Ctrl+B` | Beam selected notes (requires selection of ≥2 flagged notes) |
-| `Ctrl+T` | Tuplet (triplet; requires valid note selection) |
+| `Ctrl+T` | Tuplet (2 selected normal notes/rests -> 2-on-3 duplet; 3 -> 3-on-2 triplet) |
 
 ---
 
@@ -82,7 +82,7 @@ Many NWC commands require a **selection** (highlighted items) before they activa
 These only work once something is selected:
 
 - **Beam** (`Ctrl+B`) — needs ≥2 flagged (eighth or shorter) notes
-- **Triplet** (`Ctrl+T`) — needs a valid triplet-eligible note group
+- **Tuplet** (`Ctrl+T`) — 2 selected equal normal notes/rests -> 2-on-3 duplet, 3 -> 3-on-2 triplet; grace notes skipped
 - **Cut** (`Ctrl+X`), **Copy** (`Ctrl+C`) — any selection
 - **Properties** (`Alt+Enter`) — single item
 - **Slur** (`;`) / **Tie** (`/`) — select the notes to apply/toggle on the selection; without a selection they arm the next-note slur/tie mode
@@ -240,7 +240,7 @@ When inside a tabbed dialog (e.g., Staff Properties, Tools→Options):
 A quick reminder of which commands are gated by selection:
 
 - **Beam** (`Ctrl+B`): Requires ≥2 flagged notes selected
-- **Triplet** (`Ctrl+T`): Requires a valid triplet-eligible selection
+- **Tuplet** (`Ctrl+T`): Requires 2 or 3 equal-duration normal notes/rests (2-on-3 duplet / 3-on-2 triplet)
 - **Cut** (`Ctrl+X`): Requires selection
 - **Properties** (`Alt+Enter`): Requires selecting a single item first
 - **Slur** (`;`) / **Tie** (`/`): Select notes first, then apply
@@ -325,7 +325,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `Y` (Insert Dynamic Variance) | ✅ Implemented |
 | `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
 | `Ctrl+B` (Beam) | ✅ Implemented (selection toggle with split/merge normalization, grace skip, rest gaps) |
-| `Ctrl+T` (Tuplet) | ✅ Implemented (NWC triplet `3-on-2`; rest-safe tuplet grouping/bracket/beam number; non-NWC duplet in Step 3) |
+| `Ctrl+T` (Tuplet) | ✅ Implemented (triplet `3-on-2` + non-NWC duplet `2-on-3`; selection count chooses ratio; rest-safe rendering) |
 | `Ctrl+A` (New Staff) | ❌ Not implemented |
 | `Ctrl+D` (Delete Staff) | ❌ Not implemented |
 | `Alt+F` etc. (Menu mnemonics) | ✅ Swing handles automatically |

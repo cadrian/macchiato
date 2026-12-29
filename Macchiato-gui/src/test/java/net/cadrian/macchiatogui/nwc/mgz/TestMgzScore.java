@@ -75,6 +75,7 @@ import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.Tonic;
+import net.cadrian.macchiatogui.nwc.model.TupletPosition;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.WithNextStaff;
 
@@ -265,6 +266,65 @@ public class TestMgzScore {
 			Assert.assertEquals(-2f, rv.getPosition(0), 0f);
 			Assert.assertEquals(Visibility.NEVER, rv.getVisibility());
 			Assert.assertEquals(HairPin.CRESCENDO, ((Note) rs.getElement(2)).getHairPin());
+		} finally {
+			Files.deleteIfExists(path);
+		}
+	}
+
+	@Test
+	public void tupletExplicitTimeAndLegacyFallback() throws Exception {
+		final Duration triplet = new Duration();
+		triplet.setDuration(NoteDuration.QUARTER);
+		triplet.setTupletDivisor(3);
+		triplet.setTupletTime(2);
+		triplet.setTupletPosition(TupletPosition.MIDDLE);
+		final Duration duplet = new Duration();
+		duplet.setDuration(NoteDuration.QUARTER);
+		duplet.setTupletDivisor(2);
+		duplet.setTupletTime(3);
+		duplet.setTupletPosition(TupletPosition.FIRST);
+
+		final com.google.gson.JsonElement encoded = MgzElementCodec.duration(duplet);
+		Assert.assertEquals(3, encoded.getAsJsonObject().get("tupletTime").getAsInt());
+		final Duration decoded = MgzElementCodec.duration(encoded);
+		Assert.assertEquals(2, decoded.getTupletDivisor());
+		Assert.assertEquals(3, decoded.getTupletTime());
+		Assert.assertEquals(TupletPosition.FIRST, decoded.getTupletPosition());
+
+		// Legacy JSON without tupletTime falls back to the divisor-only heuristic.
+		final com.google.gson.JsonObject legacyJson = com.google.gson.JsonParser.parseString(
+				"{\"duration\":\"QUARTER\",\"tupletDivisor\":3,\"tupletPosition\":\"MIDDLE\"}")
+				.getAsJsonObject();
+		final Duration legacy = MgzElementCodec.duration(legacyJson);
+		Assert.assertEquals(3, legacy.getTupletDivisor());
+		Assert.assertEquals(2, legacy.getTupletTime());
+		Assert.assertEquals(TupletPosition.MIDDLE, legacy.getTupletPosition());
+
+		// Full score round-trip preserves both ratios and positions.
+		final Score score = new Score("ignored");
+		final Staff staff = new Staff();
+		staff.setName("S");
+		final Note tripletNote = new Note();
+		tripletNote.setDuration(triplet);
+		tripletNote.setPosition(0, 0f);
+		staff.addElement(tripletNote);
+		final Note dupletNote = new Note();
+		dupletNote.setDuration(duplet);
+		dupletNote.setPosition(0, 1f);
+		staff.addElement(dupletNote);
+		score.addStaff(staff);
+		final Path path = Files.createTempFile("macchiato-tuplets", ".mgz");
+		try {
+			new MgzScoreWriter().write(score, new MgzUiState(false, new MgzCaret(0, 0.0, 0, null), List.of()), path);
+			final Score read = new MgzScoreReader().read(path).score();
+			final Note readTriplet = (Note) read.getStaff(0).getElement(0);
+			final Note readDuplet = (Note) read.getStaff(0).getElement(1);
+			Assert.assertEquals(3, readTriplet.getDuration().getTupletDivisor());
+			Assert.assertEquals(2, readTriplet.getDuration().getTupletTime());
+			Assert.assertEquals(TupletPosition.MIDDLE, readTriplet.getDuration().getTupletPosition());
+			Assert.assertEquals(2, readDuplet.getDuration().getTupletDivisor());
+			Assert.assertEquals(3, readDuplet.getDuration().getTupletTime());
+			Assert.assertEquals(TupletPosition.FIRST, readDuplet.getDuration().getTupletPosition());
 		} finally {
 			Files.deleteIfExists(path);
 		}

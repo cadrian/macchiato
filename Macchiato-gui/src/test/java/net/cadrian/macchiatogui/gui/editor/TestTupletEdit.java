@@ -93,6 +93,118 @@ public class TestTupletEdit {
 	}
 
 	@Test
+	public void dupletAppliesToTwoEqualNotesWithTimingAndUndoRedo() throws Exception {
+		final Note n1 = note(NoteDuration.QUARTER, 0f);
+		final Note n2 = note(NoteDuration.QUARTER, 2f);
+		final ScoreEditor editor = build(staff(n1, n2));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			assertNotNull(editor.toggleTupletOnSelection());
+			assertEquals(2, n1.getDuration().getTupletDivisor());
+			assertEquals(3, n1.getDuration().getTupletTime());
+			assertEquals(TupletPosition.FIRST, n1.getDuration().getTupletPosition());
+			assertEquals(2, n2.getDuration().getTupletDivisor());
+			assertEquals(3, n2.getDuration().getTupletTime());
+			assertEquals(TupletPosition.END, n2.getDuration().getTupletPosition());
+			assertTupletGroup(editor, n1, n2);
+			assertEquals(Q * 3 / 2, view(editor, n1).getDuration());
+
+			editor.undo();
+			assertEquals(1, n1.getDuration().getTupletDivisor());
+			assertEquals(1, n1.getDuration().getTupletTime());
+			assertNull(n1.getDuration().getTupletPosition());
+			assertEquals(Q, view(editor, n1).getDuration());
+
+			editor.redo();
+			assertEquals(TupletPosition.END, n2.getDuration().getTupletPosition());
+			assertEquals(Q * 3 / 2, view(editor, n1).getDuration());
+		});
+	}
+
+	@Test
+	public void dupletAppliesToRestAndChordIncludingDuration2() throws Exception {
+		final Rest rest = rest(NoteDuration.EIGHTH);
+		final Chord chord = chord(NoteDuration.EIGHTH, NoteDuration.EIGHTH);
+		final ScoreEditor editor = build(staff(rest, chord));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			assertNotNull(editor.toggleTupletOnSelection());
+			assertEquals(2, rest.getDuration().getTupletDivisor());
+			assertEquals(3, rest.getDuration().getTupletTime());
+			assertEquals(TupletPosition.FIRST, rest.getDuration().getTupletPosition());
+			assertEquals(TupletPosition.END, chord.getDuration().getTupletPosition());
+			assertEquals(3, chord.getDuration2().getTupletTime());
+			assertEquals(TupletPosition.END, chord.getDuration2().getTupletPosition());
+			assertTupletGroup(editor, rest, chord);
+
+			editor.undo();
+			assertEquals(1, chord.getDuration2().getTupletTime());
+			assertNull(chord.getDuration2().getTupletPosition());
+		});
+	}
+
+	@Test
+	public void mixedGraceNormalSelectionSelectsDupletForTwoNormals() throws Exception {
+		final Note normal1 = note(NoteDuration.QUARTER, 0f);
+		final Note grace = graceNote(NoteDuration.QUARTER, 1f);
+		final Note normal2 = note(NoteDuration.QUARTER, 2f);
+		final ScoreEditor editor = build(staff(normal1, grace, normal2));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 4);
+			assertNotNull(editor.toggleTupletOnSelection());
+			assertEquals(2, normal1.getDuration().getTupletDivisor());
+			assertEquals(3, normal1.getDuration().getTupletTime());
+			assertEquals(TupletPosition.FIRST, normal1.getDuration().getTupletPosition());
+			assertEquals(TupletPosition.END, normal2.getDuration().getTupletPosition());
+			assertEquals(1, grace.getDuration().getTupletDivisor());
+			assertNull(grace.getDuration().getTupletPosition());
+		});
+	}
+
+	@Test
+	public void completeDupletTogglesOffAndUndoRestoresRatio() throws Exception {
+		final Note n1 = note(NoteDuration.QUARTER, 0f);
+		final Note n2 = note(NoteDuration.QUARTER, 2f);
+		n1.getDuration().setTupletDivisor(2);
+		n1.getDuration().setTupletTime(3);
+		n1.getDuration().setTupletPosition(TupletPosition.FIRST);
+		n2.getDuration().setTupletDivisor(2);
+		n2.getDuration().setTupletTime(3);
+		n2.getDuration().setTupletPosition(TupletPosition.END);
+		final ScoreEditor editor = build(staff(n1, n2));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			assertNotNull(editor.toggleTupletOnSelection());
+			assertEquals(1, n1.getDuration().getTupletDivisor());
+			assertEquals(1, n1.getDuration().getTupletTime());
+			assertNull(n1.getDuration().getTupletPosition());
+			assertNull(n2.getDuration().getTupletPosition());
+
+			editor.undo();
+			assertEquals(2, n1.getDuration().getTupletDivisor());
+			assertEquals(3, n1.getDuration().getTupletTime());
+			assertEquals(TupletPosition.FIRST, n1.getDuration().getTupletPosition());
+			assertEquals(TupletPosition.END, n2.getDuration().getTupletPosition());
+		});
+	}
+
+	@Test
+	public void explicitSpecRequiresMatchingMemberCount() throws Exception {
+		final Note n1 = note(NoteDuration.QUARTER, 0f);
+		final Note n2 = note(NoteDuration.QUARTER, 2f);
+		final Note n3 = note(NoteDuration.QUARTER, 4f);
+		final ScoreEditor editor = build(staff(n1, n2, n3));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			assertNull(editor.toggleTripletOnSelection());
+			assertFalse(editor.canUndo());
+			editor.getStaves().get(0).restoreSelection(2, 4);
+			assertNull(editor.toggleDupletOnSelection());
+			assertFalse(editor.canUndo());
+		});
+	}
+
+	@Test
 	public void tripletAppliesToMixedNotesChordsAndRests() throws Exception {
 		final Note n1 = note(NoteDuration.EIGHTH, 0f);
 		final Rest rest = rest(NoteDuration.EIGHTH);
@@ -222,6 +334,24 @@ public class TestTupletEdit {
 			assertNotNull(editor.toggleTripletOnSelection());
 			editor.getStaves().get(0).restoreSelection(5, 7); // rest, n4, n5
 			assertNotNull(editor.toggleTripletOnSelection());
+			renderEditor(editor);
+			assertNotNull(view(editor, rest).getTupletGroup());
+		});
+	}
+
+	@Test
+	public void beamedDupletAndRestDupletRenderOffscreenWithoutErrors() throws Exception {
+		final Note n1 = note(NoteDuration.EIGHTH, 0f);
+		final Note n2 = note(NoteDuration.EIGHTH, 1f);
+		final Rest rest = rest(NoteDuration.QUARTER);
+		final Note n3 = note(NoteDuration.QUARTER, 3f);
+		final ScoreEditor editor = build(staff(n1, n2, rest, n3));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			assertNotNull(editor.toggleBeamOnSelection());
+			assertNotNull(editor.toggleTupletOnSelection());
+			editor.getStaves().get(0).restoreSelection(4, 5);
+			assertNotNull(editor.toggleTupletOnSelection());
 			renderEditor(editor);
 			assertNotNull(view(editor, rest).getTupletGroup());
 		});

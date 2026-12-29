@@ -35,11 +35,30 @@ import net.cadrian.macchiatogui.nwc.model.VisibleElement;
  */
 final class TupletEditPlanner {
 
-	record Change(Duration duration, int oldDivisor, int newDivisor, TupletPosition oldPosition,
-			TupletPosition newPosition) {
+	record Change(Duration duration, int oldDivisor, int newDivisor, int oldTime, int newTime,
+			TupletPosition oldPosition, TupletPosition newPosition) {
 	}
 
 	private TupletEditPlanner() {
+	}
+
+	static TupletSpec inferSpec(final List<VisibleElement> selectedRhythmic) {
+		int count = 0;
+		for (final VisibleElement element : selectedRhythmic) {
+			if (element instanceof final SoundingElement sounding && sounding.isGrace()) {
+				continue;
+			}
+			if (element instanceof SoundingElement || element instanceof Rest) {
+				count++;
+			}
+		}
+		if (count == TupletSpec.DUPLET.notes()) {
+			return TupletSpec.DUPLET;
+		}
+		if (count == TupletSpec.TRIPLET.notes()) {
+			return TupletSpec.TRIPLET;
+		}
+		return null;
 	}
 
 	static List<Change> plan(final List<VisibleElement> selectedRhythmic, final TupletSpec spec) {
@@ -85,10 +104,12 @@ final class TupletEditPlanner {
 		for (int i = 0; i < eligible.size(); i++) {
 			final TupletPosition expected = positionFor(i, eligible.size());
 			for (final Duration target : targets.get(i)) {
-				if (target.getTupletDivisor() != 1 || target.getTupletPosition() != null) {
+				if (target.getTupletDivisor() != 1 || target.getTupletTime() != 1
+						|| target.getTupletPosition() != null) {
 					hasMetadata = true;
 				}
-				if (target.getTupletDivisor() != spec.notes() || target.getTupletPosition() != expected) {
+				if (target.getTupletDivisor() != spec.notes() || target.getTupletTime() != spec.time()
+						|| target.getTupletPosition() != expected) {
 					completeGroup = false;
 				}
 			}
@@ -101,11 +122,14 @@ final class TupletEditPlanner {
 		for (int i = 0; i < eligible.size(); i++) {
 			final TupletPosition targetPosition = completeGroup ? null : positionFor(i, eligible.size());
 			final int targetDivisor = completeGroup ? 1 : spec.notes();
+			final int targetTime = completeGroup ? 1 : spec.time();
 			for (final Duration target : targets.get(i)) {
 				final int oldDivisor = target.getTupletDivisor();
+				final int oldTime = target.getTupletTime();
 				final TupletPosition oldPosition = target.getTupletPosition();
-				if (oldDivisor != targetDivisor || oldPosition != targetPosition) {
-					changes.add(new Change(target, oldDivisor, targetDivisor, oldPosition, targetPosition));
+				if (oldDivisor != targetDivisor || oldTime != targetTime || oldPosition != targetPosition) {
+					changes.add(new Change(target, oldDivisor, targetDivisor, oldTime, targetTime, oldPosition,
+							targetPosition));
 				}
 			}
 		}
