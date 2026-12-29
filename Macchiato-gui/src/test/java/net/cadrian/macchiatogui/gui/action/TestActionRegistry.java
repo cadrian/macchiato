@@ -15,8 +15,37 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
+import net.cadrian.macchiatogui.nwc.model.Articulation;
 
 public class TestActionRegistry {
+
+	@Test
+	public void actionMetadataAndBindingsConfigureStatefulAction() {
+		final boolean[] selected = { false };
+		final ToggleBinding binding = new ToggleBinding(() -> selected[0], value -> selected[0] = value);
+		final ActionMetadata metadata = new ActionMetadata("noteAccent", "Accent", KeyEvent.VK_E,
+				KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0));
+		final NoteAttributeAction action = new NoteAttributeAction(Articulation.ACCENT, metadata, binding);
+		Assert.assertEquals("noteAccent", action.getId());
+		Assert.assertEquals("Accent", action.getValue(Action.NAME));
+		Assert.assertEquals(KeyEvent.VK_E, action.getValue(Action.MNEMONIC_KEY));
+		Assert.assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0),
+				action.getValue(Action.ACCELERATOR_KEY));
+		action.syncState();
+		Assert.assertFalse((Boolean) action.getValue(Action.SELECTED_KEY));
+		binding.setSelected(true);
+		Assert.assertTrue(selected[0]);
+		action.syncState();
+		Assert.assertTrue((Boolean) action.getValue(Action.SELECTED_KEY));
+		Assert.assertTrue(binding.canToggle());
+		Assert.assertTrue(binding.hasSupplier());
+		final int[] dots = { 1 };
+		final IntBinding dotsBinding = new IntBinding(() -> dots[0], value -> dots[0] = value);
+		Assert.assertTrue(dotsBinding.canUpdate());
+		Assert.assertEquals(1, dotsBinding.get());
+		dotsBinding.set(2);
+		Assert.assertEquals(2, dots[0]);
+	}
 
 	@Test
 	public void testRegistrationAndLookup() {

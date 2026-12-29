@@ -16,12 +16,8 @@
 package net.cadrian.macchiatogui.gui.action;
 
 import java.awt.event.ActionEvent;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 import javax.swing.Action;
-import javax.swing.KeyStroke;
-
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 
@@ -30,24 +26,17 @@ public class NoteAttributeAction extends EditorAction {
 	private static final long serialVersionUID = 1L;
 
 	private final Articulation articulation;
-	private final BooleanSupplier isSelectedSupplier;
-	private final Consumer<Boolean> onToggleConsumer;
+	private final ToggleBinding toggle;
 
-	public NoteAttributeAction(final Articulation articulation, final String id, final String name, final int mnemonic,
-			final KeyStroke accelerator, final BooleanSupplier isSelectedSupplier,
-			final Consumer<Boolean> onToggleConsumer) {
-		super(id, name);
+	public NoteAttributeAction(final Articulation articulation, final ActionMetadata metadata, final ToggleBinding toggle) {
+		super(metadata);
 		this.articulation = articulation;
-		this.isSelectedSupplier = isSelectedSupplier;
-		this.onToggleConsumer = onToggleConsumer;
-		withMnemonic(mnemonic);
-		withAccelerator(accelerator);
-		withDescription(name);
+		this.toggle = toggle == null ? new ToggleBinding(null, null) : toggle;
 	}
 
 	public void syncState() {
-		if (isSelectedSupplier != null) {
-			putValue(Action.SELECTED_KEY, isSelectedSupplier.getAsBoolean());
+		if (toggle.hasSupplier()) {
+			putValue(Action.SELECTED_KEY, toggle.isSelected());
 		}
 	}
 
@@ -56,10 +45,10 @@ public class NoteAttributeAction extends EditorAction {
 		if (editor.hasSelection()) {
 			editor.toggleArticulationOnSelection(articulation);
 			syncState();
-		} else if (isSelectedSupplier != null && onToggleConsumer != null) {
-			final boolean next = !isSelectedSupplier.getAsBoolean();
+		} else if (toggle.canToggle()) {
+			final boolean next = !toggle.isSelected();
 			putValue(Action.SELECTED_KEY, next);
-			onToggleConsumer.accept(next);
+			toggle.setSelected(next);
 		}
 	}
 

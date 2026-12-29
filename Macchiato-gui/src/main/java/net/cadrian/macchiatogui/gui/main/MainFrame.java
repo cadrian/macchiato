@@ -48,6 +48,8 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MidiPortUsage;
 import net.cadrian.macchiatogui.gui.action.ActionId;
+import net.cadrian.macchiatogui.gui.action.ActionMetadata;
+import net.cadrian.macchiatogui.gui.action.IntBinding;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
 import net.cadrian.macchiatogui.gui.action.NoteAttributeAction;
@@ -66,6 +68,7 @@ import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
 import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
 import net.cadrian.macchiatogui.gui.action.SlurTieAction;
 import net.cadrian.macchiatogui.gui.action.StopScoreAction;
+import net.cadrian.macchiatogui.gui.action.ToggleBinding;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
 import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
@@ -175,72 +178,84 @@ public class MainFrame extends JFrame {
 					}
 				}));
 
-		slurAction = new SlurTieAction(SlurTieAction.Type.SLUR, ActionId.NOTE_ARTICULATION_SLUR, "Slur",
-				KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_SEMICOLON, 0), () -> slurArmed,
-				selected -> setSlurArmed(selected));
+		slurAction = new SlurTieAction(SlurTieAction.Type.SLUR,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_SLUR, "Slur", KeyEvent.VK_S,
+						KeyStroke.getKeyStroke(KeyEvent.VK_SEMICOLON, 0)),
+				new ToggleBinding(() -> slurArmed, selected -> setSlurArmed(selected)));
 		reg.overrideStub(slurAction);
 
-		tieAction = new SlurTieAction(SlurTieAction.Type.TIE, ActionId.NOTE_ARTICULATION_TIE, "Tie",
-				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0), () -> tieArmed,
-				selected -> setTieArmed(selected));
+		tieAction = new SlurTieAction(SlurTieAction.Type.TIE,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_TIE, "Tie", KeyEvent.VK_T,
+						KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0)),
+				new ToggleBinding(() -> tieArmed, selected -> setTieArmed(selected)));
 		reg.overrideStub(tieAction);
 
-		stemUpAction = new StemDirectionAction(StemDirection.UP, ActionId.NOTE_STEM_UP, "Stem Up", KeyEvent.VK_M,
-				KeyStroke.getKeyStroke(KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK),
-				() -> isEffectiveStemDirection(StemDirection.UP),
-				selected -> setInsertStemDirection(selected ? StemDirection.UP : StemDirection.AUTO));
+		stemUpAction = new StemDirectionAction(StemDirection.UP,
+				new ActionMetadata(ActionId.NOTE_STEM_UP, "Stem Up", KeyEvent.VK_M,
+						KeyStroke.getKeyStroke(KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK)),
+				new ToggleBinding(() -> isEffectiveStemDirection(StemDirection.UP),
+						selected -> setInsertStemDirection(selected ? StemDirection.UP : StemDirection.AUTO)));
 		reg.overrideStub(stemUpAction);
 
-		stemDownAction = new StemDirectionAction(StemDirection.DOWN, ActionId.NOTE_STEM_DOWN, "Stem Down", KeyEvent.VK_M,
-				KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK),
-				() -> isEffectiveStemDirection(StemDirection.DOWN),
-				selected -> setInsertStemDirection(selected ? StemDirection.DOWN : StemDirection.AUTO));
+		stemDownAction = new StemDirectionAction(StemDirection.DOWN,
+				new ActionMetadata(ActionId.NOTE_STEM_DOWN, "Stem Down", KeyEvent.VK_M,
+						KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK)),
+				new ToggleBinding(() -> isEffectiveStemDirection(StemDirection.DOWN),
+						selected -> setInsertStemDirection(selected ? StemDirection.DOWN : StemDirection.AUTO)));
 		reg.overrideStub(stemDownAction);
 
-		dotAction = new NoteDotAction(NoteDotAction.Mode.CYCLE, ActionId.NOTE_ARTICULATION_DOT, "Dot", KeyEvent.VK_O,
-				KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, 0), () -> isEffectiveDots(1), () -> insertDots,
-				this::setInsertDots);
+		dotAction = new NoteDotAction(NoteDotAction.Mode.CYCLE,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_DOT, "Dot", KeyEvent.VK_O,
+						KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, 0)),
+				new ToggleBinding(() -> isEffectiveDots(1), null), new IntBinding(() -> insertDots, this::setInsertDots));
 		reg.overrideStub(dotAction);
 
-		doubleDotAction = new NoteDotAction(NoteDotAction.Mode.DOUBLE, ActionId.NOTE_ARTICULATION_DOUBLE_DOT,
-				"Double Dot", KeyEvent.VK_O, KeyStroke.getKeyStroke(KeyEvent.VK_COLON, 0), () -> isEffectiveDots(2),
-				() -> insertDots, this::setInsertDots);
+		doubleDotAction = new NoteDotAction(NoteDotAction.Mode.DOUBLE,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_DOUBLE_DOT, "Double Dot", KeyEvent.VK_O,
+						KeyStroke.getKeyStroke(KeyEvent.VK_COLON, 0)),
+				new ToggleBinding(() -> isEffectiveDots(2), null), new IntBinding(() -> insertDots, this::setInsertDots));
 		reg.overrideStub(doubleDotAction);
 
-		staccatoAction = new NoteAttributeAction(Articulation.STACCATO, ActionId.NOTE_ARTICULATION_STACCATO,
-				"Staccato", KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, 0),
-				() -> isEffectiveArticulation(Articulation.STACCATO),
-				selected -> setInsertArticulation(Articulation.STACCATO, selected));
+		staccatoAction = new NoteAttributeAction(Articulation.STACCATO,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_STACCATO, "Staccato", KeyEvent.VK_S,
+						KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.STACCATO),
+						selected -> setInsertArticulation(Articulation.STACCATO, selected)));
 		reg.overrideStub(staccatoAction);
 
-		tenutoAction = new NoteAttributeAction(Articulation.TENUTO, ActionId.NOTE_ARTICULATION_TENUTO, "Tenuto",
-				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_UNDERSCORE, 0),
-				() -> isEffectiveArticulation(Articulation.TENUTO),
-				selected -> setInsertArticulation(Articulation.TENUTO, selected));
+		tenutoAction = new NoteAttributeAction(Articulation.TENUTO,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_TENUTO, "Tenuto", KeyEvent.VK_T,
+						KeyStroke.getKeyStroke(KeyEvent.VK_UNDERSCORE, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.TENUTO),
+						selected -> setInsertArticulation(Articulation.TENUTO, selected)));
 		reg.overrideStub(tenutoAction);
 
-		accentAction = new NoteAttributeAction(Articulation.ACCENT, ActionId.NOTE_ARTICULATION_ACCENT, "Accent",
-				KeyEvent.VK_E, KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0),
-				() -> isEffectiveArticulation(Articulation.ACCENT),
-				selected -> setInsertArticulation(Articulation.ACCENT, selected));
+		accentAction = new NoteAttributeAction(Articulation.ACCENT,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_ACCENT, "Accent", KeyEvent.VK_E,
+						KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.ACCENT),
+						selected -> setInsertArticulation(Articulation.ACCENT, selected)));
 		reg.overrideStub(accentAction);
 
-		graceAction = new NoteAttributeAction(Articulation.GRACE, ActionId.NOTE_DURATION_GRACE, "Grace",
-				KeyEvent.VK_G, KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0),
-				() -> isEffectiveArticulation(Articulation.GRACE),
-				selected -> setInsertArticulation(Articulation.GRACE, selected));
+		graceAction = new NoteAttributeAction(Articulation.GRACE,
+				new ActionMetadata(ActionId.NOTE_DURATION_GRACE, "Grace", KeyEvent.VK_G,
+						KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.GRACE),
+						selected -> setInsertArticulation(Articulation.GRACE, selected)));
 		reg.overrideStub(graceAction);
 
-		hairpinCrescendoAction = new HairPinAction(HairPin.CRESCENDO, ActionId.NOTE_DYNAMICS_CRESCENDO, "Crescendo",
-				KeyEvent.VK_R, KeyStroke.getKeyStroke(KeyEvent.VK_LESS, 0),
-				() -> isEffectiveHairPin(HairPin.CRESCENDO),
-				selected -> setInsertHairPin(selected ? HairPin.CRESCENDO : null));
+		hairpinCrescendoAction = new HairPinAction(HairPin.CRESCENDO,
+				new ActionMetadata(ActionId.NOTE_DYNAMICS_CRESCENDO, "Crescendo", KeyEvent.VK_R,
+						KeyStroke.getKeyStroke(KeyEvent.VK_LESS, 0)),
+				new ToggleBinding(() -> isEffectiveHairPin(HairPin.CRESCENDO),
+						selected -> setInsertHairPin(selected ? HairPin.CRESCENDO : null)));
 		reg.overrideStub(hairpinCrescendoAction);
 
-		hairpinDiminuendoAction = new HairPinAction(HairPin.DIMINUENDO, ActionId.NOTE_DYNAMICS_DIMINUENDO,
-				"Diminuendo", KeyEvent.VK_I, KeyStroke.getKeyStroke(KeyEvent.VK_GREATER, 0),
-				() -> isEffectiveHairPin(HairPin.DIMINUENDO),
-				selected -> setInsertHairPin(selected ? HairPin.DIMINUENDO : null));
+		hairpinDiminuendoAction = new HairPinAction(HairPin.DIMINUENDO,
+				new ActionMetadata(ActionId.NOTE_DYNAMICS_DIMINUENDO, "Diminuendo", KeyEvent.VK_I,
+						KeyStroke.getKeyStroke(KeyEvent.VK_GREATER, 0)),
+				new ToggleBinding(() -> isEffectiveHairPin(HairPin.DIMINUENDO),
+						selected -> setInsertHairPin(selected ? HairPin.DIMINUENDO : null)));
 		reg.overrideStub(hairpinDiminuendoAction);
 
 		reg.register(new PlayPauseScoreAction(() -> {

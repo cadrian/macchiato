@@ -39,8 +39,10 @@ frame-level completion of initializer placeholders uses
 `MainFrame.initActions()` registers frame-level actions (file operations,
 options, about, playback controls, toggles) and uses explicit stub overrides
 for stateful note/toolbar actions (slur/tie, stem direction, dots,
-articulations, grace, hairpins). Shortcuts, menus, and action availability are
-the same effective map as before.
+articulations, grace, hairpins). These stateful actions are constructed from
+`ActionMetadata` (ID, label, mnemonic, accelerator) plus typed `ToggleBinding`
+and `IntBinding` records instead of long positional callback lists. Shortcuts,
+menus, and action availability are the same effective map as before.
 
 Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
 extends `JMenu` and receives the context/registry. `ActionId` centralizes

@@ -20,6 +20,13 @@ public abstract class EditorAction extends BaseAction {
 		setEnabled(false);
 	}
 
+	protected EditorAction(final ActionMetadata metadata) {
+		this(metadata.id(), metadata.name());
+		withMnemonic(metadata.mnemonic());
+		withAccelerator(metadata.accelerator());
+		withDescription(metadata.name());
+	}
+
 	public void setEditor(final ScoreEditor editor) {
 		this.currentEditor = editor;
 		updateState(editor);

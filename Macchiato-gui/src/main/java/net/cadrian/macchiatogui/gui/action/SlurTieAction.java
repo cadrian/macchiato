@@ -16,11 +16,7 @@
 package net.cadrian.macchiatogui.gui.action;
 
 import java.awt.event.ActionEvent;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-
 import javax.swing.Action;
-import javax.swing.KeyStroke;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,24 +42,17 @@ public class SlurTieAction extends EditorAction {
 	}
 
 	private final Type type;
-	private final BooleanSupplier isSelectedSupplier;
-	private final Consumer<Boolean> onToggleConsumer;
+	private final ToggleBinding toggle;
 
-	public SlurTieAction(final Type type, final String id, final String name, final int mnemonic,
-			final KeyStroke accelerator, final BooleanSupplier isSelectedSupplier,
-			final Consumer<Boolean> onToggleConsumer) {
-		super(id, name);
+	public SlurTieAction(final Type type, final ActionMetadata metadata, final ToggleBinding toggle) {
+		super(metadata);
 		this.type = type;
-		this.isSelectedSupplier = isSelectedSupplier;
-		this.onToggleConsumer = onToggleConsumer;
-		withMnemonic(mnemonic);
-		withAccelerator(accelerator);
-		withDescription(name);
+		this.toggle = toggle == null ? new ToggleBinding(null, null) : toggle;
 	}
 
 	public void syncState() {
-		if (isSelectedSupplier != null) {
-			putValue(Action.SELECTED_KEY, isSelectedSupplier.getAsBoolean());
+		if (toggle.hasSupplier()) {
+			putValue(Action.SELECTED_KEY, toggle.isSelected());
 		}
 	}
 
@@ -77,10 +66,10 @@ public class SlurTieAction extends EditorAction {
 				editor.toggleTieOnSelection();
 			}
 			syncState();
-		} else if (isSelectedSupplier != null && onToggleConsumer != null) {
-			final boolean next = !isSelectedSupplier.getAsBoolean();
+		} else if (toggle.canToggle()) {
+			final boolean next = !toggle.isSelected();
 			putValue(Action.SELECTED_KEY, next);
-			onToggleConsumer.accept(next);
+			toggle.setSelected(next);
 		}
 	}
 

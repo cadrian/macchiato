@@ -161,8 +161,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			for (int i = 0; i < n; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
 						note.getAccidental(i));
-				playNote(midiNote, start, start + length, start + length, note.isTie() || note.isTie(i),
-						velocityFactor(note));
+				playNote(new NoteSpan(midiNote, start, start + length, start + length, note.isTie() || note.isTie(i),
+						velocityFactor(note)));
 			}
 			graceDelay += length;
 			return;
@@ -177,7 +177,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(note.getPosition(i), barKeySignature,
 					note.getAccidental(i));
-			playNote(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i), velocityFactor(note));
+			playNote(new NoteSpan(midiNote, start, soundingEnd, end, note.isTie() || note.isTie(i), velocityFactor(note)));
 		}
 
 		// a tie chain not extended by this element is broken: end it at its
@@ -230,8 +230,17 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	 * @param chainEnd    full written end of this note, used as the tie chain
 	 *                    extent (a tied note plays its full value)
 	 */
-	private void playNote(final int midiNote, final long start, final long soundingEnd, final long chainEnd,
-			final boolean tie, final int velocityFactor) {
+	private record NoteSpan(int midiNote, long start, long soundingEnd, long chainEnd, boolean tie,
+			int velocityFactor) {
+	}
+
+	private void playNote(final NoteSpan span) {
+		final int midiNote = span.midiNote();
+		final long start = span.start();
+		final long soundingEnd = span.soundingEnd();
+		final long chainEnd = span.chainEnd();
+		final boolean tie = span.tie();
+		final int velocityFactor = span.velocityFactor();
 		final PendingTie pending = pendingTies.get(midiNote);
 		if (pending != null) {
 			// this note continues the tied chain started earlier
@@ -373,15 +382,15 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			for (int i = 0; i < n; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 						chord.getAccidental(i));
-				playNote(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie(i),
-						velocityFactor(chord));
+				playNote(new NoteSpan(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie(i),
+						velocityFactor(chord)));
 			}
 			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				playNote(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie2(i),
-						velocityFactor(chord));
+				playNote(new NoteSpan(midiNote, start, start + length, start + length, chord.isTie() || chord.isTie2(i),
+						velocityFactor(chord)));
 			}
 			graceDelay += length;
 			return;
@@ -397,7 +406,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		for (int i = 0; i < n; i++) {
 			final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition(i), barKeySignature,
 					chord.getAccidental(i));
-			playNote(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i), velocityFactor);
+			playNote(new NoteSpan(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i), velocityFactor));
 		}
 
 		if (chord.getDuration2() == null) {
@@ -411,7 +420,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
 						chord.getAccidental2(i));
-				playNote(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i), velocityFactor);
+				playNote(new NoteSpan(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i), velocityFactor));
 			}
 
 			timestamp = end < end2 ? end : end2;

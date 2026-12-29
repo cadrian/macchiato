@@ -16,13 +16,8 @@
 package net.cadrian.macchiatogui.gui.action;
 
 import java.awt.event.ActionEvent;
-import java.util.function.BooleanSupplier;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
 
 import javax.swing.Action;
-import javax.swing.KeyStroke;
-
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 
 public class NoteDotAction extends EditorAction {
@@ -34,26 +29,20 @@ public class NoteDotAction extends EditorAction {
 	}
 
 	private final Mode mode;
-	private final BooleanSupplier isSelectedSupplier;
-	private final IntSupplier globalDotsSupplier;
-	private final IntConsumer globalDotsConsumer;
+	private final ToggleBinding selection;
+	private final IntBinding globalDots;
 
-	public NoteDotAction(final Mode mode, final String id, final String name, final int mnemonic,
-			final KeyStroke accelerator, final BooleanSupplier isSelectedSupplier,
-			final IntSupplier globalDotsSupplier, final IntConsumer globalDotsConsumer) {
-		super(id, name);
+	public NoteDotAction(final Mode mode, final ActionMetadata metadata, final ToggleBinding selection,
+			final IntBinding globalDots) {
+		super(metadata);
 		this.mode = mode;
-		this.isSelectedSupplier = isSelectedSupplier;
-		this.globalDotsSupplier = globalDotsSupplier;
-		this.globalDotsConsumer = globalDotsConsumer;
-		withMnemonic(mnemonic);
-		withAccelerator(accelerator);
-		withDescription(name);
+		this.selection = selection == null ? new ToggleBinding(null, null) : selection;
+		this.globalDots = globalDots == null ? new IntBinding(null, null) : globalDots;
 	}
 
 	public void syncState() {
-		if (isSelectedSupplier != null) {
-			putValue(Action.SELECTED_KEY, isSelectedSupplier.getAsBoolean());
+		if (selection.hasSupplier()) {
+			putValue(Action.SELECTED_KEY, selection.isSelected());
 		}
 	}
 
@@ -66,15 +55,15 @@ public class NoteDotAction extends EditorAction {
 				editor.toggleDotsOnSelection(2);
 			}
 			syncState();
-		} else if (globalDotsSupplier != null && globalDotsConsumer != null) {
-			final int current = globalDotsSupplier.getAsInt();
+		} else if (globalDots.canUpdate()) {
+			final int current = globalDots.get();
 			final int next;
 			if (mode == Mode.CYCLE) {
 				next = (current + 1) % 3;
 			} else {
 				next = current == 2 ? 0 : 2;
 			}
-			globalDotsConsumer.accept(next);
+			globalDots.set(next);
 			syncState();
 		}
 	}

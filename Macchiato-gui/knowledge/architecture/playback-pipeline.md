@@ -112,7 +112,10 @@ staff it resets the visitor timestamp and runs:
 `PlayerSequencerMessageVisitor` writes messages into per-device sequences at
 their timestamps and deduplicates UI trigger meta events (`META_UI_TRIGGER` =
 `0x7F`, payload is the tick timestamp) on the master sequence. Tempo changes
-are broadcast to every device sequence.
+are broadcast to every device sequence. Internal playback helpers use named
+records for repeated timing inputs: `DynamicAutomationPlanner.RampSpec` groups
+start/end/mark data, and `ScorePlayerVisitor.NoteSpan` groups note pitch,
+timing window, tie continuation, and velocity factor.
 
 # Highlight and lifecycle
 

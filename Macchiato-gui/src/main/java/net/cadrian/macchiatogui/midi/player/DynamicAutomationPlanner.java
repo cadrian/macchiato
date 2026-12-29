@@ -48,6 +48,9 @@ final class DynamicAutomationPlanner {
 	private record HairpinRun(int startIndex, int endIndex, long startTick, HairPin type) {
 	}
 
+	private record RampSpec(long start, long end, DynamicMark previous, DynamicMark next) {
+	}
+
 	private DynamicAutomationPlanner() {
 	}
 
@@ -87,7 +90,7 @@ final class DynamicAutomationPlanner {
 			if (next == null) {
 				continue;
 			}
-			addRamp(timeline, sampleTicks, variance.tick, next.tick, previous, next);
+			addRamp(timeline, sampleTicks, new RampSpec(variance.tick, next.tick, previous, next));
 		}
 
 		for (final HairpinRun run : hairpinRuns) {
@@ -103,14 +106,18 @@ final class DynamicAutomationPlanner {
 			if (next == null) {
 				continue;
 			}
-			addRamp(timeline, sampleTicks, run.startTick, next.tick, previous, next);
+			addRamp(timeline, sampleTicks, new RampSpec(run.startTick, next.tick, previous, next));
 		}
 
 		return new Plan(timeline, List.copyOf(sampleTicks));
 	}
 
-	private static void addRamp(final AutomationTimeline timeline, final Set<Long> sampleTicks, final long start,
-			final long end, final DynamicMark previous, final DynamicMark next) {
+	private static void addRamp(final AutomationTimeline timeline, final Set<Long> sampleTicks,
+			final RampSpec ramp) {
+		final long start = ramp.start();
+		final long end = ramp.end();
+		final DynamicMark previous = ramp.previous();
+		final DynamicMark next = ramp.next();
 		if (end <= start) {
 			return;
 		}

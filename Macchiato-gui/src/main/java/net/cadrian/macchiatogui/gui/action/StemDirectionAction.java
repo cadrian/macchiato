@@ -18,12 +18,8 @@ package net.cadrian.macchiatogui.gui.action;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 import javax.swing.Action;
-import javax.swing.KeyStroke;
-
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
@@ -32,24 +28,17 @@ public class StemDirectionAction extends EditorAction {
 	private static final long serialVersionUID = 1L;
 
 	private final StemDirection direction;
-	private final BooleanSupplier isSelectedSupplier;
-	private final Consumer<Boolean> onToggleConsumer;
+	private final ToggleBinding toggle;
 
-	public StemDirectionAction(final StemDirection direction, final String id, final String name, final int mnemonic,
-			final KeyStroke accelerator, final BooleanSupplier isSelectedSupplier,
-			final Consumer<Boolean> onToggleConsumer) {
-		super(id, name);
+	public StemDirectionAction(final StemDirection direction, final ActionMetadata metadata, final ToggleBinding toggle) {
+		super(metadata);
 		this.direction = direction;
-		this.isSelectedSupplier = isSelectedSupplier;
-		this.onToggleConsumer = onToggleConsumer;
-		withMnemonic(mnemonic);
-		withAccelerator(accelerator);
-		withDescription(name);
+		this.toggle = toggle == null ? new ToggleBinding(null, null) : toggle;
 	}
 
 	public void syncState() {
-		if (isSelectedSupplier != null) {
-			putValue(Action.SELECTED_KEY, isSelectedSupplier.getAsBoolean());
+		if (toggle.hasSupplier()) {
+			putValue(Action.SELECTED_KEY, toggle.isSelected());
 		}
 	}
 
@@ -58,10 +47,10 @@ public class StemDirectionAction extends EditorAction {
 		if (editor.hasSelection()) {
 			editor.toggleStemDirectionOnSelection(direction);
 			syncState();
-		} else if (isSelectedSupplier != null && onToggleConsumer != null) {
-			final boolean next = !isSelectedSupplier.getAsBoolean();
+		} else if (toggle.canToggle()) {
+			final boolean next = !toggle.isSelected();
 			putValue(Action.SELECTED_KEY, next);
-			onToggleConsumer.accept(next);
+			toggle.setSelected(next);
 		}
 	}
 

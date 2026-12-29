@@ -147,6 +147,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `Insert*Action` | Insertion commands for bars, rests, clefs, signatures, tempo/dynamics, text, endings, pedals, instruments, MPC. |
 | `StaffEditAction` / `Toggle*Action` | Staff add/remove/move and mode toggles. |
 | `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` | File/frame commands. |
+| `ActionMetadata` / `ToggleBinding` / `IntBinding` | Named action registration metadata and typed state toggle/update bindings used by stateful editor actions. |
 | `PlayPauseScoreAction` / `StopScoreAction` | Playback control commands. |
 
 ## Editor view and layout
@@ -199,6 +200,6 @@ This reference comes last; see the subsystem pages for behavior.
 |---|---|
 | `ScorePlayer` / `Player` / `PlayerSequencerImpl` / `PlayerException` | Player creation and sequencer master/slave lifecycle. |
 | `ScorePlayerVisitor` / `MidiMessages` / `PlayerMessage*` / `PlayerSequencerMessageVisitor` | Model-to-MIDI event generation, message ordering, and sequence insertion. |
-| `PlaybackStartResolver` / `PlaybackStartSetup` / `PlaybackTiming` / `StaffPlaybackTimeline` | Start tick resolution, mid-score MIDI state restoration, written duration timing, and single-pass staff playback timing/context projection. |
+| `PlaybackStartResolver` / `PlaybackStartSetup` / `PlaybackTiming` / `StaffPlaybackTimeline` / `DynamicAutomationPlanner.RampSpec` / `ScorePlayerVisitor.NoteSpan` | Start tick resolution, mid-score MIDI state restoration, written duration timing, single-pass staff playback timing/context projection, and named internal ramp/note timing records. |
 | `ScoreAutomationPlanner` / `DynamicAutomationPlanner` / `TempoAutomationPlanner` / `MpcAutomationPlanner` / `AutomationTimeline` / `AutomationTarget` / `AutomationCurve` / `AutomationEmitter` / `LinearAutomationCurve` / `StepAutomationCurve` | Automation planning, curves, and MIDI emission. |
 | `MidiDriver` / `JavaxMidiDriver` / `MidiOutputDevice` / `MidiInputDevice` / `MidiPortManager` / `MidiNotePreview` / `SilentMidiDriver` | MIDI device/port infrastructure and test driver. |
