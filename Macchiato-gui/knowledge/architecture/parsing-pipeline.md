@@ -146,16 +146,30 @@ flowchart TB
     MODEL --> DIRTY["Dirty flag via undo position"]
 ```
 
-Two synchronization strategies share the same model-first rule:
+The edit sync contract is protected by `TestEditModelSync`: after execute and
+redo the model and view tree must agree, and after undo both must return to
+their previous state. View rebuilds replace `StaffEditor` instances, so callers
+must re-fetch them from `ScoreEditor` rather than retain an old staff reference.
 
-- **Incremental edits** update the view cache and the linked model together:
-  note/chord insert and removal, chord note add/remove, selection-level
-  property edits, and movement edits. These avoid a full tree rebuild.
-- **Structural edits** mutate the model, then call `ScoreEditor.rebuild()`,
-  which clears and regenerates the view via `NoteEditorBuider` while preserving
-  focused staff, cursor pitch/position, and selections (matched by horizontal
-  position when needed). Examples include slur/tie armed inserts, staff
-  add/remove/move, element replacement/insertion, and page setup changes.
+Three edit shapes currently share the same model-first rule:
+
+- **Incremental view-cache edits** update the linked model and the view cache
+  in place without a tree rebuild: `EditAddNote`, `EditAddChordNote`,
+  `EditRemoveChordNote`, and `EditRemoveElement`. In these paths the view
+  element is synchronized by position/index rather than always carrying a
+  `getModelElement()` back-reference.
+- **Model-mutate-then-rebuild edits** mutate the model and call
+  `ScoreEditor.rebuild()`, which clears and regenerates the view via
+  `NoteEditorBuider` while preserving focused staff, cursor pitch/position, and
+  selections: `EditArticulation`, `EditDots`, `EditHairPin`,
+  `EditStemDirection`, `EditMoveSelection`, `EditBarStyle`, `EditLyrics`,
+  `EditSlurTie`, `EditTieSelection`, `EditSustainPedal`, `EditSpecialEnding`,
+  `EditStaffProperties`, `EditAddArticulatedNote`,
+  `EditAddArticulatedChordNote`, and `EditElement`.
+- **Structural and editor-level rebuild edits** include `EditStaff`
+  (staff add/remove/move), `EditPageSetup` (page setup and font/zoom changes
+  through `applyPageSetupChange()`), and `EditZoom` (zoom relayout through
+  `applyZoomLevel()`).
 
 Undo/redo is managed by `TrackedUndoManager` with a 255-step limit. Dirty
 state is derived by comparing the current undo position with `cleanUndoTop`;

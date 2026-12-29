@@ -91,6 +91,7 @@ All past and future design investigations live here as individually loadable fil
 # Documentation
 - `2026-12-29-architecture-docs-general-to-detailed-mermaid.md`
 - `2026-12-29-mermaid-diagram-readability.md`
+- `2026-12-29-architecture-refactoring-step-1-edit-sync-tests.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
