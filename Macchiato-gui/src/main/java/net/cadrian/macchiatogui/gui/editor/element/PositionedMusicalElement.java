@@ -508,8 +508,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
 			final double stemLength = effectiveStemLength(flagCount);
-			drawStem(g2, x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom, true, sdc,
-					this.stemLength == null, flagCount);
+			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom), sdc,
+					new StemFlags(StemSide.UP, this.stemLength == null, flagCount));
 		}
 		if (hasStemDown) {
 			final int flagCount = switch (durationDown.get() == null ? NoteDuration.WHOLE : durationDown.get()) {
@@ -521,11 +521,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
 			final double stemLength = effectiveStemLength(flagCount);
-			drawStem(g2, x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom, false, sdc,
-					this.stemLength == null, flagCount);
+			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom), sdc,
+					new StemFlags(StemSide.DOWN, this.stemLength == null, flagCount));
 		}
 
-		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, hasStemUp, hasStemDown);
+		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, StemPresence.of(hasStemUp, hasStemDown));
 
 		if (DEBUG_POSITION) {
 			final Font defaultFont = Font.decode(null);
@@ -629,7 +629,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	 * collision avoidance yet (slurs, dots, ledger lines).
 	 */
 	private void drawArticulations(final Graphics2D g2, final double x, final double y, final double zoom,
-			final boolean hasStemUp, final boolean hasStemDown) {
+			final StemPresence stems) {
 		if (articulations.isEmpty()) {
 			return;
 		}
@@ -640,7 +640,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			maxPosition = Math.max(maxPosition, item.getPositionY());
 			minPosition = Math.min(minPosition, item.getPositionY());
 		}
-		final boolean above = ArticulationItem.isAbove(hasStemUp, hasStemDown, (int) maxPosition);
+		final boolean above = ArticulationItem.isAbove(stems, (int) maxPosition);
 
 		final double anchor;
 		if (above) {
@@ -726,9 +726,16 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return grace ? length * NoteHeadItem.GRACE_SCALE : length;
 	}
 
-	private void drawStem(final Graphics2D g2, final double x, final double y, final double y0, final double y1,
-			final double zoom, final boolean up, final ScoreDrawContext sdc, final boolean isDefaultStem,
-			final int flagCount) {
+	private void drawStem(final Graphics2D g2, final StemGeometry geometry, final ScoreDrawContext sdc,
+			final StemFlags flags) {
+		final double x = geometry.x();
+		final double y = geometry.y();
+		final double y0 = geometry.y0();
+		final double y1 = geometry.y1();
+		final double zoom = geometry.zoom();
+		final boolean up = flags.side().isUp();
+		final boolean isDefaultStem = flags.isDefaultStem();
+		final int flagCount = flags.flagCount();
 		assert y1 > y0;
 
 		final double stemThickness = musicFont.getEngravingDefault("stemThickness", 0.16);
@@ -793,8 +800,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 				// Draw all stems
 				for (final BeamPosition bps : straightenedBeamPositions) {
-					final Rectangle2D stem = new Rectangle2D.Double(bps.posx, bps.posy1, stemWidth,
-							bps.posy0 - bps.posy1);
+					final Rectangle2D stem = new Rectangle2D.Double(bps.posx(), bps.posy1(), stemWidth,
+							bps.posy0() - bps.posy1());
 					g2.fill(stem);
 				}
 
@@ -809,11 +816,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 							tupletGlyphs);
 					final Rectangle2D numBounds = gv.getVisualBounds();
 
-					final double tupletX = bp0.posx + (bpn.posx - bp0.posx - numBounds.getWidth()) / 2;
+					final double tupletX = bp0.posx() + (bpn.posx() - bp0.posx() - numBounds.getWidth()) / 2;
 
-					final double beamSlope = (bpn.posy1 - bp0.posy1) / (bpn.posx - bp0.posx);
-					final double tupletY = up ? posy1 + beamSlope * (bpn.posx - bp0.posx) - zoom / 10
-							: posy0 + beamSlope * (bpn.posx - bp0.posx) + zoom / 10;
+					final double beamSlope = (bpn.posy1() - bp0.posy1()) / (bpn.posx() - bp0.posx());
+					final double tupletY = up ? posy1 + beamSlope * (bpn.posx() - bp0.posx()) - zoom / 10
+							: posy0 + beamSlope * (bpn.posx() - bp0.posx()) + zoom / 10;
 
 					final Shape tupletShape = gv.getOutline((float) tupletX, (float) tupletY);
 					g2.fill(tupletShape);
@@ -888,20 +895,20 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final Rectangle2D numBounds = gv.getVisualBounds();
 
 		final double numWidth = numBounds.getWidth();
-		final double centerX = (start.xleft + end.xright) / 2.0;
+		final double centerX = (start.xleft() + end.xright()) / 2.0;
 		final double gapStart = centerX - numWidth / 2.0 - zoom / 10;
 		final double gapEnd = centerX + numWidth / 2.0 + zoom / 10;
 
-		final double posy = up ? Math.max(start.posy1, end.posy1) - (2 + ypad) * hookHeight
-				: Math.min(start.posy0, end.posy0) + (2 + ypad) * hookHeight;
+		final double posy = up ? Math.max(start.posy1(), end.posy1()) - (2 + ypad) * hookHeight
+				: Math.min(start.posy0(), end.posy0()) + (2 + ypad) * hookHeight;
 
 		final double bracketY = up ? posy - hookHeight : posy + hookHeight;
 
 		g2.setStroke(new BasicStroke((float) bracketWidth));
-		g2.draw(new Line2D.Double(start.xleft, bracketY, gapStart, bracketY));
-		g2.draw(new Line2D.Double(gapEnd, bracketY, end.xright, bracketY));
-		g2.draw(new Line2D.Double(start.xleft, bracketY, start.xleft, posy));
-		g2.draw(new Line2D.Double(end.xright, bracketY, end.xright, posy));
+		g2.draw(new Line2D.Double(start.xleft(), bracketY, gapStart, bracketY));
+		g2.draw(new Line2D.Double(gapEnd, bracketY, end.xright(), bracketY));
+		g2.draw(new Line2D.Double(start.xleft(), bracketY, start.xleft(), posy));
+		g2.draw(new Line2D.Double(end.xright(), bracketY, end.xright(), posy));
 
 		final double numberX = centerX - numWidth / 2f;
 		final double numberY = up ? posy - 1 : posy + numBounds.getHeight();
@@ -916,16 +923,16 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final BeamPosition bp0 = beamPositions.get(0);
 		final BeamPosition bpn = beamPositions.get(beamPositions.size() - 1);
 
-		final double bx0 = bp0.posx;
-		final double bx1 = bpn.posx + stemWidth;
+		final double bx0 = bp0.posx();
+		final double bx1 = bpn.posx() + stemWidth;
 		final double by0;
 		final double by1;
 		if (up) {
-			by0 = bp0.posy1;
-			by1 = bpn.posy1;
+			by0 = bp0.posy1();
+			by1 = bpn.posy1();
 		} else {
-			by0 = bp0.posy0;
-			by1 = bpn.posy0;
+			by0 = bp0.posy0();
+			by1 = bpn.posy0();
 		}
 
 		// Draw first beam
@@ -940,7 +947,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				int runEnd = -1; // index of the last note seen so far that qualifies (n >= b)
 				for (int i = 0; i < nb; i++) {
 					final BeamPosition bpi = beamPositions.get(i);
-					if (bpi.n >= b) {
+					if (bpi.n() >= b) {
 						if (runStart == -1) {
 							runStart = i; // start a new run
 						}
@@ -972,29 +979,29 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			final boolean up) {
 		final BeamPosition startBp = beamPositions.get(runStart);
 		final double levelOffset = interBeamWidth * (up ? b - 1 : 1 - b);
-		final double ys = (up ? startBp.posy1 : startBp.posy0) + levelOffset;
+		final double ys = (up ? startBp.posy1() : startBp.posy0()) + levelOffset;
 		if (runEnd > runStart) {
 			// Two or more consecutive notes need this beam level: draw a full segment
 			// between the first and the last note that actually qualifies.
 			final BeamPosition endBp = beamPositions.get(runEnd);
-			final double ye = (up ? endBp.posy1 : endBp.posy0) + levelOffset;
-			drawBeam(g2, startBp.posx, ys, endBp.posx, ye, beamWidth);
+			final double ye = (up ? endBp.posy1() : endBp.posy0()) + levelOffset;
+			drawBeam(g2, startBp.posx(), ys, endBp.posx(), ye, beamWidth);
 		} else {
 			// A single, isolated note needs this beam level: draw a short beamlet
 			// stub pointing toward its nearest neighbour in the beam group (toward
 			// the previous note, unless this is the very first note of the group).
 			final int neighbourIndex = runStart > 0 ? runStart - 1 : runStart + 1;
 			final BeamPosition neighbourBp = beamPositions.get(neighbourIndex);
-			final double stubX = startBp.posx + (neighbourBp.posx - startBp.posx) / 2.0;
-			drawBeam(g2, startBp.posx, ys, stubX, ys, beamWidth);
+			final double stubX = startBp.posx() + (neighbourBp.posx() - startBp.posx()) / 2.0;
+			drawBeam(g2, startBp.posx(), ys, stubX, ys, beamWidth);
 		}
 	}
 
 	private int getMaxBeams(final List<BeamPosition> beamPositions) {
 		int result = 0;
 		for (final BeamPosition bps : beamPositions) {
-			if (bps.n > result) {
-				result = bps.n;
+			if (bps.n() > result) {
+				result = bps.n();
 			}
 		}
 		return result;
@@ -1009,7 +1016,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		} else {
 			final BeamPosition first = beamPositions.get(0);
 			final BeamPosition last = beamPositions.get(beamPositions.size() - 1);
-			final double noteheadSlope = (last.posy0 - first.posy0) / (last.posx - first.posx);
+			final double noteheadSlope = (last.posy0() - first.posy0()) / (last.posx() - first.posx());
 
 			// First: gather all non-default stem, compare the resulting slope
 			// with the noteheads slope, adjust to keep the good slope
@@ -1023,13 +1030,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			// noteheads. It either goes in the same direction, or flat.
 
 			double slope = noteheadSlope;
-			if (!first.isDefaultStem || !last.isDefaultStem) {
+			if (!first.isDefaultStem() || !last.isDefaultStem()) {
 				// If the first or last stem is non-default, allow contrary slope
-				slope = (up ? last.posy1 - first.posy1 : last.posy0 - first.posy0) / (last.posx - first.posx);
+				slope = (up ? last.posy1() - first.posy1() : last.posy0() - first.posy0()) / (last.posx() - first.posx());
 			} else {
 				boolean hasMiddleNonDefault = false;
 				for (int i = 1; i < beamPositions.size() - 1; i++) {
-					if (!beamPositions.get(i).isDefaultStem) {
+					if (!beamPositions.get(i).isDefaultStem()) {
 						hasMiddleNonDefault = true;
 						break;
 					}
@@ -1039,9 +1046,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					double adjustedSlope = 0;
 					int count = 0;
 					for (final BeamPosition bp : beamPositions) {
-						if (!bp.isDefaultStem) {
-							adjustedSlope += (up ? bp.posy1 - first.posy1 : bp.posy0 - first.posy0)
-									/ (bp.posx - first.posx);
+						if (!bp.isDefaultStem()) {
+							adjustedSlope += (up ? bp.posy1() - first.posy1() : bp.posy0() - first.posy0())
+									/ (bp.posx() - first.posx());
 							count++;
 						}
 					}
@@ -1057,7 +1064,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			// Cap the slope so extreme intervals don't produce an overly steep beam:
 			// the total rise across the beam should not exceed about one staff space,
 			// regardless of how big the underlying pitch interval is.
-			final double dx = last.posx - first.posx;
+			final double dx = last.posx() - first.posx();
 			if (dx != 0) {
 				final double maxSlope = pixelsPerStaffSpace / dx;
 				if (slope > maxSlope) {
@@ -1071,30 +1078,30 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			// then assign adjusted Y values along the chosen slope.
 			// For up: intercept = min(posy1 - slope*(posx-x0)) over all notes.
 			// For down: intercept = max(posy0 - slope*(posx-x0)) over all notes.
-			final double x0 = first.posx;
+			final double x0 = first.posx();
 			if (up) {
 				double intercept = Double.MAX_VALUE;
 				for (final BeamPosition bp : beamPositions) {
-					intercept = Math.min(intercept, bp.posy1 - slope * (bp.posx - x0));
+					intercept = Math.min(intercept, bp.posy1() - slope * (bp.posx() - x0));
 				}
 				result = new ArrayList<>(beamPositions.size());
 				for (final BeamPosition bp : beamPositions) {
-					final double adjustedY1 = intercept + slope * (bp.posx - x0);
-					final double adjustedY0 = bp.posy0;
-					result.add(new BeamPosition(bp.posx, bp.xleft, bp.xright, adjustedY0, adjustedY1, bp.n,
-							bp.isDefaultStem));
+					final double adjustedY1 = intercept + slope * (bp.posx() - x0);
+					final double adjustedY0 = bp.posy0();
+					result.add(new BeamPosition(bp.posx(), bp.xleft(), bp.xright(), adjustedY0, adjustedY1, bp.n(),
+							bp.isDefaultStem()));
 				}
 			} else {
 				double intercept = -Double.MAX_VALUE;
 				for (final BeamPosition bp : beamPositions) {
-					intercept = Math.max(intercept, bp.posy0 - slope * (bp.posx - x0));
+					intercept = Math.max(intercept, bp.posy0() - slope * (bp.posx() - x0));
 				}
 				result = new ArrayList<>(beamPositions.size());
 				for (final BeamPosition bp : beamPositions) {
-					final double adjustedY0 = intercept + slope * (bp.posx - x0) - beamWidth;
-					final double adjustedY1 = bp.posy1;
-					result.add(new BeamPosition(bp.posx, bp.xleft, bp.xright, adjustedY0, adjustedY1, bp.n,
-							bp.isDefaultStem));
+					final double adjustedY0 = intercept + slope * (bp.posx() - x0) - beamWidth;
+					final double adjustedY1 = bp.posy1();
+					result.add(new BeamPosition(bp.posx(), bp.xleft(), bp.xright(), adjustedY0, adjustedY1, bp.n(),
+							bp.isDefaultStem()));
 				}
 			}
 		}
@@ -1142,25 +1149,27 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				// the curve is lifted so that it clears every notehead of the chain,
 				// including accidentals (a sharp stands about one staff space above
 				// its notehead center)
-				final boolean above = arc.isAbove();
+				final ArcPlacement placement = arc.getPlacement();
+				final boolean above = placement.isAbove();
 				final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
-				drawArc(g2, outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above), above, false, zoom,
-						arc.getScale(), constraints);
+				drawArc(g2, new ArcDrawRequest(outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above),
+						placement, SlurTieArc.Type.SLUR, zoom, arc.getScale(), constraints));
 			} else if (arc.getTieBreakClef() != null) {
 				drawBrokenTies(g2, arc, sourceAnchors, targetAnchors, originX, zoom);
 			} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
-				final boolean above = arc.isAbove();
+				final ArcPlacement placement = arc.getPlacement();
+				final boolean above = placement.isAbove();
 				final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
 				final SlurTieArc.Anchor targetOuter = outerAnchor(targetAnchors, above);
-				drawArc(g2, sourceOuter, targetOuter, above, arc.getType() == SlurTieArc.Type.TIE, zoom, 1, null);
+				drawArc(g2, new ArcDrawRequest(sourceOuter, targetOuter, placement, SlurTieArc.Type.TIE, zoom, 1, null));
 			} else {
 				for (final SlurTieArc.Anchor sourceAnchor : sourceAnchors) {
 					for (final SlurTieArc.Anchor targetAnchor : targetAnchors) {
 						if (sourceAnchor.position == targetAnchor.position) {
-							drawArc(g2, sourceAnchor, targetAnchor, arc.isAbove(), arc.getType() == SlurTieArc.Type.TIE,
-									zoom, 1, null);
+							drawArc(g2, new ArcDrawRequest(sourceAnchor, targetAnchor, arc.getPlacement(),
+									SlurTieArc.Type.TIE, zoom, 1, null));
 						}
 					}
 				}
@@ -1173,7 +1182,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		final double gap = 0.5 * pixelsPerStaffSpace;
 		final double breakX = originX + arc.getTieBreakClef().getPosition();
-		final boolean above = arc.isAbove();
+		final ArcPlacement placement = arc.getPlacement();
 
 		for (final SlurTieArc.Anchor source : sourceAnchors) {
 			for (final SlurTieArc.Anchor target : targetAnchors) {
@@ -1182,8 +1191,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				}
 				final SlurTieArc.Anchor left = new SlurTieArc.Anchor(source.position, breakX - gap, source.cy, 0);
 				final SlurTieArc.Anchor right = new SlurTieArc.Anchor(target.position, breakX + gap, target.cy, 0);
-				drawArc(g2, source, left, above, true, zoom, 1, null);
-				drawArc(g2, right, target, above, true, zoom, 1, null);
+				drawArc(g2, new ArcDrawRequest(source, left, placement, SlurTieArc.Type.TIE, zoom, 1, null));
+				drawArc(g2, new ArcDrawRequest(right, target, placement, SlurTieArc.Type.TIE, zoom, 1, null));
 			}
 		}
 	}
@@ -1329,9 +1338,18 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return new SlurTieArc.Anchor(position, cx, cy, noteheadWidth);
 	}
 
-	private void drawArc(final Graphics2D g2, final SlurTieArc.Anchor source, final SlurTieArc.Anchor target,
-			final boolean above, final boolean isTie, final double zoom, final double scale,
-			final List<double[]> constraints) {
+	private record ArcDrawRequest(SlurTieArc.Anchor source, SlurTieArc.Anchor target, ArcPlacement placement,
+			SlurTieArc.Type type, double zoom, double scale, List<double[]> constraints) {
+	}
+
+	private void drawArc(final Graphics2D g2, final ArcDrawRequest request) {
+		final SlurTieArc.Anchor source = request.source();
+		final SlurTieArc.Anchor target = request.target();
+		final boolean above = request.placement().isAbove();
+		final boolean isTie = request.type() == SlurTieArc.Type.TIE;
+		final double zoom = request.zoom();
+		final double scale = request.scale();
+		final List<double[]> constraints = request.constraints();
 		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		final double clearance = 0.75 * scale * pixelsPerStaffSpace;
 		final double curveHeight = (isTie ? 0.5 : 1.0) * scale * pixelsPerStaffSpace;
@@ -1427,25 +1445,14 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	}
 
-	static class BeamPosition {
-		final double posx;
-		final double xleft;
-		final double xright;
-		final double posy0;
-		final double posy1;
-		final int n;
-		final boolean isDefaultStem;
+	private record StemGeometry(double x, double y, double y0, double y1, double zoom) {
+	}
 
-		BeamPosition(final double posx, final double xleft, final double xright, final double posy0, final double posy1,
-				final int n, final boolean isDefaultStem) {
-			this.posx = posx;
-			this.xleft = xleft;
-			this.xright = xright;
-			this.posy0 = posy0;
-			this.posy1 = posy1;
-			this.n = n;
-			this.isDefaultStem = isDefaultStem;
-		}
+	private record StemFlags(StemSide side, boolean isDefaultStem, int flagCount) {
+	}
+
+	record BeamPosition(double posx, double xleft, double xright, double posy0, double posy1, int n,
+			boolean isDefaultStem) {
 	}
 
 }

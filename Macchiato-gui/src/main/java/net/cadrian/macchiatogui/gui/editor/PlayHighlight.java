@@ -112,22 +112,12 @@ final class PlayHighlight {
 	}
 
 	/**
-	 * Clamp view position to valid range.
-	 *
-	 * @param viewX desired view X
-	 * @param viewY desired view Y
-	 * @param prefW preferred width
-	 * @param prefH preferred height
-	 * @param visW  visible width
-	 * @param visH  visible height
-	 * @return new Point clamped to [0, max(0, prefW-visW)] x [0, max(0,
-	 *         prefH-visH)]
+	 * Clamp a desired view position to the valid scroll range.
 	 */
-	static Point clampView(final int viewX, final int viewY, final int prefW, final int prefH, final int visW,
-			final int visH) {
-		final int maxX = Math.max(0, prefW - visW);
-		final int maxY = Math.max(0, prefH - visH);
-		return new Point(Math.max(0, Math.min(viewX, maxX)), Math.max(0, Math.min(viewY, maxY)));
+	static Point clampView(final Point desired, final ViewportBounds bounds) {
+		final int maxX = Math.max(0, bounds.preferredWidth() - bounds.visibleWidth());
+		final int maxY = Math.max(0, bounds.preferredHeight() - bounds.visibleHeight());
+		return new Point(Math.max(0, Math.min(desired.x, maxX)), Math.max(0, Math.min(desired.y, maxY)));
 	}
 
 	/**

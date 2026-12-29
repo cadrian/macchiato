@@ -46,6 +46,9 @@ final class InsertChoices {
 	record TimeChoice(TimeSignature element, boolean custom) {
 	}
 
+	private record PreviewFrame(Graphics2D g, MusicFont musicFont, int width, int height, Color foreground) {
+	}
+
 	private static final char[] SHARP_ORDER = { 'F', 'C', 'G', 'D', 'A', 'E', 'B' };
 	private static final char[] FLAT_ORDER = { 'B', 'E', 'A', 'D', 'G', 'C', 'F' };
 
@@ -77,13 +80,17 @@ final class InsertChoices {
 		value.setType(type);
 		value.setOctaveShift(shift);
 		return new InsertChoicePopup.Choice<>(value,
-				(g, width, height, foreground) -> paintClef(g, musicFont, type, shift, label, width, height, foreground));
+				(g, width, height, foreground) -> paintClef(new PreviewFrame(g, musicFont, width, height, foreground), type,
+						shift, label));
 	}
 
-	private static void paintClef(final Graphics2D g, final MusicFont musicFont, final ClefType type,
-			final ClefOctaveShift shift, final String label, final int width, final int height,
-			final Color foreground) {
-		g.setColor(foreground);
+	private static void paintClef(final PreviewFrame frame, final ClefType type, final ClefOctaveShift shift,
+			final String label) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		final int width = frame.width();
+		final int height = frame.height();
+		g.setColor(frame.foreground());
 		final String glyph = switch (type) {
 		case TREBLE -> switch (shift) {
 		case NONE -> "gClef";
@@ -158,8 +165,8 @@ final class InsertChoices {
 				final KeySignature key = entry.key();
 				final String label = entry.label();
 				result.add(new InsertChoicePopup.Choice<>(key,
-						(g, width, height, foreground) -> paintKeySignature(g, musicFont, key, label, width, height,
-								foreground)));
+						(g, width, height, foreground) -> paintKeySignature(
+								new PreviewFrame(g, musicFont, width, height, foreground), key, label)));
 			}
 		}
 		return result;
@@ -180,8 +187,12 @@ final class InsertChoices {
 		return new KeyEntry(label, result);
 	}
 
-	private static void paintKeySignature(final Graphics2D g, final MusicFont musicFont, final KeySignature key,
-			final String label, final int width, final int height, final Color foreground) {
+	private static void paintKeySignature(final PreviewFrame frame, final KeySignature key, final String label) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		final int width = frame.width();
+		final int height = frame.height();
+		final Color foreground = frame.foreground();
 		g.setColor(foreground);
 		final List<KeySignatureElement.SignatureGlyph> glyphs = KeySignatureElement.computeSignatureGlyphs(key, null,
 				ClefType.TREBLE);
@@ -267,57 +278,65 @@ final class InsertChoices {
 		element.setBeats(beats);
 		element.setBeatValue(beatValue);
 		return new InsertChoicePopup.Choice<>(new TimeChoice(element, false),
-				(g, width, height, foreground) -> paintTimeSignature(g, musicFont, element, false, width, height,
-						foreground));
+				(g, width, height, foreground) -> paintTimeSignature(new PreviewFrame(g, musicFont, width, height, foreground),
+						element));
 	}
 
 	private static InsertChoicePopup.Choice<TimeChoice> time(final MusicFont musicFont, final TimeSig sig) {
 		final TimeSignature element = new TimeSignature();
 		element.setSig(sig);
 		return new InsertChoicePopup.Choice<>(new TimeChoice(element, false),
-				(g, width, height, foreground) -> paintTimeSignature(g, musicFont, element, false, width, height,
-						foreground));
+				(g, width, height, foreground) -> paintTimeSignature(new PreviewFrame(g, musicFont, width, height, foreground),
+						element));
 	}
 
 	private static InsertChoicePopup.Choice<TimeChoice> customTime(final MusicFont musicFont) {
 		return new InsertChoicePopup.Choice<>(new TimeChoice(null, true),
-				(g, width, height, foreground) -> paintTimeSignature(g, musicFont, null, true, width, height,
-						foreground));
+				(g, width, height, foreground) -> paintCustomTimeSignature(
+						new PreviewFrame(g, musicFont, width, height, foreground)));
 	}
 
-	private static void paintTimeSignature(final Graphics2D g, final MusicFont musicFont,
-			final TimeSignature element, final boolean custom, final int width, final int height,
-			final Color foreground) {
-		g.setColor(foreground);
-		if (custom) {
-			final String numerator = EditorUtils.getGlyphsNumber(4, "timeSig", musicFont);
-			final String denominator = EditorUtils.getGlyphsNumber(4, "timeSig", musicFont);
-			final Font dotsFont = new Font(Font.SERIF, Font.PLAIN, Math.max(12, height / 2 - 8));
-			g.setFont(dotsFont);
-			final FontMetrics dotsMetrics = g.getFontMetrics();
-			final String dots = "\u2026";
-			final int dotsWidth = dotsMetrics.stringWidth(dots);
-			final int dotsLeft = width - dotsWidth - 6;
-			drawTimePair(g, musicFont, numerator, denominator, Math.max(1, dotsLeft - 4), height);
-			g.setFont(dotsFont);
-			g.drawString(dots, dotsLeft,
-					(height + dotsMetrics.getAscent() - dotsMetrics.getDescent()) / 2);
-			return;
-		}
+	private static void paintCustomTimeSignature(final PreviewFrame frame) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		final int width = frame.width();
+		final int height = frame.height();
+		g.setColor(frame.foreground());
+		final String numerator = EditorUtils.getGlyphsNumber(4, "timeSig", musicFont);
+		final String denominator = EditorUtils.getGlyphsNumber(4, "timeSig", musicFont);
+		final Font dotsFont = new Font(Font.SERIF, Font.PLAIN, Math.max(12, height / 2 - 8));
+		g.setFont(dotsFont);
+		final FontMetrics dotsMetrics = g.getFontMetrics();
+		final String dots = "\u2026";
+		final int dotsWidth = dotsMetrics.stringWidth(dots);
+		final int dotsLeft = width - dotsWidth - 6;
+		drawTimePair(frame, numerator, denominator, Math.max(1, dotsLeft - 4));
+		g.setFont(dotsFont);
+		g.drawString(dots, dotsLeft, (height + dotsMetrics.getAscent() - dotsMetrics.getDescent()) / 2);
+	}
+
+	private static void paintTimeSignature(final PreviewFrame frame, final TimeSignature element) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		g.setColor(frame.foreground());
 		if (element.getSig() != TimeSig.STANDARD) {
 			final String glyphName = element.getSig() == TimeSig.COMMON_TIME ? "timeSigCommon" : "timeSigCutCommon";
 			final String text = Character.toString(musicFont.getGlyph(glyphName).getCharacter());
-			drawVisualCentered(g, musicFont, text, width, height, 0.9, 6);
+			drawVisualCentered(frame, text, 0.9, 6);
 			return;
 		}
 		final String numerator = EditorUtils.getGlyphsNumber(element.getBeats(), "timeSig", musicFont);
 		final String denominator = EditorUtils.getGlyphsNumber(beatValueDigits(element.getBeatValue()), "timeSig",
 				musicFont);
-		drawTimePair(g, musicFont, numerator, denominator, width, height);
+		drawTimePair(frame, numerator, denominator, frame.width());
 	}
 
-	private static void drawVisualCentered(final Graphics2D g, final MusicFont musicFont, final String text,
-			final int width, final int height, final double scale, final int padding) {
+	private static void drawVisualCentered(final PreviewFrame frame, final String text, final double scale,
+			final int padding) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		final int width = frame.width();
+		final int height = frame.height();
 		final FontRenderContext frc = g.getFontRenderContext();
 		Font font = musicFont.getFont(height * scale);
 		GlyphVector gv = font.createGlyphVector(frc, text);
@@ -339,8 +358,11 @@ final class InsertChoices {
 				(float) ((height - bounds.getHeight()) / 2 - bounds.getY()));
 	}
 
-	private static void drawTimePair(final Graphics2D g, final MusicFont musicFont, final String numerator,
-			final String denominator, final int width, final int height) {
+	private static void drawTimePair(final PreviewFrame frame, final String numerator, final String denominator,
+			final int width) {
+		final Graphics2D g = frame.g();
+		final MusicFont musicFont = frame.musicFont();
+		final int height = frame.height();
 		final FontRenderContext frc = g.getFontRenderContext();
 		final int padding = 5;
 		double fontPixels = height * 0.58;

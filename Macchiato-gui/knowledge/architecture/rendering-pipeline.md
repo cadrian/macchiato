@@ -133,6 +133,16 @@ the reminder overlay drawing paths.
   the full label or abbreviation to fit the header width. Both headers are
   JScrollPane headers and paint only their intersecting clip band.
 
+# Drawing geometry and flag records
+
+Private drawing helpers use named geometry/flag records instead of long
+primitive parameter lists: `ViewportBounds` clamps `PlayHighlight.clampView`;
+`StaffGroupGraphics` carries the brace/bracket column context;
+`InsertChoices.PreviewFrame` carries dialog preview graphics/dimensions/colors;
+`PositionedMusicalElement` uses `StemGeometry`/`StemFlags`,
+`ArcDrawRequest`, and a record `BeamPosition`, while `StemSide` and
+`StemPresence` replace boolean stem/articulation flags.
+
 # Fonts and glyphs
 
 `MusicFont` loads the bundled Bravura SMuFL font and its metadata

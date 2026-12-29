@@ -42,8 +42,8 @@ public class TestBeamStraighter {
 				.straightenBeamPositions(input, BEAM_WIDTH, true, PPS);
 		Assert.assertEquals(4, result.size());
 		for (final PositionedMusicalElement.BeamPosition bp : result) {
-			Assert.assertEquals(65, bp.posy1, 1e-9);
-			Assert.assertEquals(100, bp.posy0, 1e-9);
+			Assert.assertEquals(65, bp.posy1(), 1e-9);
+			Assert.assertEquals(100, bp.posy0(), 1e-9);
 		}
 	}
 
@@ -58,8 +58,8 @@ public class TestBeamStraighter {
 				.straightenBeamPositions(input, BEAM_WIDTH, false, PPS);
 		Assert.assertEquals(4, result.size());
 		for (final PositionedMusicalElement.BeamPosition bp : result) {
-			Assert.assertEquals(133, bp.posy0, 1e-9);
-			Assert.assertEquals(100, bp.posy1, 1e-9);
+			Assert.assertEquals(133, bp.posy0(), 1e-9);
+			Assert.assertEquals(100, bp.posy1(), 1e-9);
 		}
 	}
 
@@ -76,11 +76,11 @@ public class TestBeamStraighter {
 		final List<PositionedMusicalElement.BeamPosition> result = PositionedMusicalElement
 				.straightenBeamPositions(input, BEAM_WIDTH, true, PPS);
 		Assert.assertEquals(4, result.size());
-		Assert.assertEquals(50, result.get(0).posy1, 1e-9);
+		Assert.assertEquals(50, result.get(0).posy1(), 1e-9);
 		// Each adjusted tip must be <= its original tip (beam clears every notehead).
 		final double[] orig = { 50, 100, 100, 100 };
 		for (int i = 0; i < 4; i++) {
-			Assert.assertTrue(result.get(i).posy1 <= orig[i]);
+			Assert.assertTrue(result.get(i).posy1() <= orig[i]);
 		}
 	}
 
@@ -94,9 +94,9 @@ public class TestBeamStraighter {
 		final List<PositionedMusicalElement.BeamPosition> result = PositionedMusicalElement
 				.straightenBeamPositions(input, BEAM_WIDTH, true, PPS);
 		Assert.assertEquals(4, result.size());
-		Assert.assertEquals(60, result.get(3).posy1, 1e-9);
+		Assert.assertEquals(60, result.get(3).posy1(), 1e-9);
 		for (final PositionedMusicalElement.BeamPosition bp : result) {
-			Assert.assertTrue(bp.posy1 <= 60);
+			Assert.assertTrue(bp.posy1() <= 60);
 		}
 	}
 
@@ -124,8 +124,8 @@ public class TestBeamStraighter {
 		final double[] expected = { intercept + slope * 0, intercept + slope * 10, intercept + slope * 20,
 				intercept + slope * 30 };
 		for (int i = 0; i < 4; i++) {
-			Assert.assertEquals(expected[i], result.get(i).posy1, 1e-9);
-			Assert.assertEquals(input.get(i).posy0, result.get(i).posy0, 1e-9);
+			Assert.assertEquals(expected[i], result.get(i).posy1(), 1e-9);
+			Assert.assertEquals(input.get(i).posy0(), result.get(i).posy0(), 1e-9);
 		}
 	}
 
@@ -142,7 +142,7 @@ public class TestBeamStraighter {
 		final double intercept = 5 - slope * 10;
 		final double[] expected = { intercept + slope * 0, intercept + slope * 10, intercept + slope * 30 };
 		for (int i = 0; i < 3; i++) {
-			Assert.assertEquals(expected[i], result.get(i).posy1, 1e-9);
+			Assert.assertEquals(expected[i], result.get(i).posy1(), 1e-9);
 		}
 	}
 
@@ -164,8 +164,8 @@ public class TestBeamStraighter {
 				.straightenBeamPositions(input, BEAM_WIDTH, true, PPS);
 		Assert.assertEquals(3, result.size());
 		for (final PositionedMusicalElement.BeamPosition bp : result) {
-			Assert.assertEquals(100, bp.posy1, 1e-9);
-			Assert.assertEquals(100, bp.posy0, 1e-9);
+			Assert.assertEquals(100, bp.posy1(), 1e-9);
+			Assert.assertEquals(100, bp.posy0(), 1e-9);
 		}
 	}
 

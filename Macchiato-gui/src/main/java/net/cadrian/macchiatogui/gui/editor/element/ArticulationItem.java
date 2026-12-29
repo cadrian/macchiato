@@ -71,11 +71,11 @@ public class ArticulationItem {
 	 * below the middle line gets it above (same rule as SlurTieArc.computeAbove for
 	 * stemless notes).
 	 */
-	public static boolean isAbove(final boolean stemUp, final boolean stemDown, final int furthestPosition) {
-		if (stemDown) {
+	public static boolean isAbove(final StemPresence stems, final int furthestPosition) {
+		if (stems.down()) {
 			return true;
 		}
-		if (stemUp) {
+		if (stems.up()) {
 			return false;
 		}
 		return furthestPosition < 0;

@@ -25,4 +25,8 @@ public enum ArcPlacement {
 		return this == ABOVE;
 	}
 
+	public static ArcPlacement of(final boolean above) {
+		return above ? ABOVE : BELOW;
+	}
+
 }

@@ -117,6 +117,10 @@ public class SlurTieArc {
 		return extremePosition < 0;
 	}
 
+	ArcPlacement getPlacement() {
+		return ArcPlacement.of(isAbove());
+	}
+
 	boolean isAbove() {
 		if (grace == GraceKind.GRACE) {
 			// NWC draws the grace slur beyond the grace beam: above it if the

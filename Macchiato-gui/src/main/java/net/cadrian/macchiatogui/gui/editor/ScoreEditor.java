@@ -2042,11 +2042,13 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		g2.setFont(musicFont.getFont(zoom));
 		g2.setColor(getForeground());
 
+		final StaffGroupGraphics graphics = new StaffGroupGraphics(g2, musicFont, zoom, contentStart, columnWidth, pps,
+				clip);
 		for (final StaffGrouping.Group group : grouping.getBraceGroups()) {
-			drawBrace(g2, musicFont, group, contentStart, columnWidth, pps, clip);
+			drawBrace(graphics, group);
 		}
 		for (final StaffGrouping.Group group : grouping.getBracketGroups()) {
-			drawBracket(g2, musicFont, group, contentStart, columnWidth, pps, clip);
+			drawBracket(graphics, group);
 		}
 		drawConnectBars(g2, grouping, pps, clip);
 	}
@@ -2067,8 +2069,18 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return bottomY;
 	}
 
-	private void drawBrace(final Graphics2D g2, final MusicFont musicFont, final StaffGrouping.Group group,
-			final double contentStart, final double columnWidth, final double pps, final Rectangle clip) {
+	private record StaffGroupGraphics(Graphics2D g2, MusicFont musicFont, double zoom, double contentStart,
+			double columnWidth, double pps, Rectangle clip) {
+	}
+
+	private void drawBrace(final StaffGroupGraphics graphics, final StaffGrouping.Group group) {
+		final Graphics2D g2 = graphics.g2();
+		final MusicFont musicFont = graphics.musicFont();
+		final double zoom = graphics.zoom();
+		final double contentStart = graphics.contentStart();
+		final double columnWidth = graphics.columnWidth();
+		final double pps = graphics.pps();
+		final Rectangle clip = graphics.clip();
 		final double topY = groupTopY(group);
 		final double bottomY = groupBottomY(group);
 		if (clip != null && (bottomY < clip.y || topY > clip.y + clip.height)) {
@@ -2096,8 +2108,13 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		bg.dispose();
 	}
 
-	private void drawBracket(final Graphics2D g2, final MusicFont musicFont, final StaffGrouping.Group group,
-			final double contentStart, final double columnWidth, final double pps, final Rectangle clip) {
+	private void drawBracket(final StaffGroupGraphics graphics, final StaffGrouping.Group group) {
+		final Graphics2D g2 = graphics.g2();
+		final MusicFont musicFont = graphics.musicFont();
+		final double contentStart = graphics.contentStart();
+		final double columnWidth = graphics.columnWidth();
+		final double pps = graphics.pps();
+		final Rectangle clip = graphics.clip();
 		final double topY = groupTopY(group);
 		final double bottomY = groupBottomY(group);
 		if (clip != null && (bottomY < clip.y || topY > clip.y + clip.height)) {

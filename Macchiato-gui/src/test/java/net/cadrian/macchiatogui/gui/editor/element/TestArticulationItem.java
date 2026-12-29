@@ -60,14 +60,14 @@ public class TestArticulationItem {
 	@Test
 	public void testSide() {
 		// opposite the stem, near the note head
-		assertFalse(ArticulationItem.isAbove(true, false, 0));
-		assertTrue(ArticulationItem.isAbove(false, true, 0));
+		assertFalse(ArticulationItem.isAbove(StemPresence.UP, 0));
+		assertTrue(ArticulationItem.isAbove(StemPresence.DOWN, 0));
 		// two-stem chord: above
-		assertTrue(ArticulationItem.isAbove(true, true, 0));
+		assertTrue(ArticulationItem.isAbove(StemPresence.BOTH, 0));
 		// stemless: pitch rule, same as slurs on whole notes
-		assertTrue(ArticulationItem.isAbove(false, false, -2));
-		assertFalse(ArticulationItem.isAbove(false, false, 0));
-		assertFalse(ArticulationItem.isAbove(false, false, 3));
+		assertTrue(ArticulationItem.isAbove(StemPresence.NONE, -2));
+		assertFalse(ArticulationItem.isAbove(StemPresence.NONE, 0));
+		assertFalse(ArticulationItem.isAbove(StemPresence.NONE, 3));
 	}
 
 }

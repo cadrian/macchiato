@@ -339,7 +339,7 @@ public class TestPlayHighlight {
 
 	@Test
 	public void clampViewRespectsBounds() {
-		final java.awt.Point pt = PlayHighlight.clampView(1000, 500, 1000, 800, 300, 200);
+		final java.awt.Point pt = PlayHighlight.clampView(new java.awt.Point(1000, 500), new ViewportBounds(1000, 800, 300, 200));
 		Assert.assertEquals(700, pt.x);
 		Assert.assertEquals(500, pt.y);
 	}

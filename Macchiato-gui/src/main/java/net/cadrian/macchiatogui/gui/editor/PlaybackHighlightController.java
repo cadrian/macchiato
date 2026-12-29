@@ -74,8 +74,8 @@ final class PlaybackHighlightController {
 					final int visW = visible.width;
 					final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
 					final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
-					final Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW,
-							editor.getPreferredSize().height, visW, visible.height);
+					final Point pt = PlayHighlight.clampView(new Point(clampedX, visible.y),
+							new ViewportBounds(prefW, editor.getPreferredSize().height, visW, visible.height));
 					if (editor.getParent() instanceof final JViewport viewport) {
 						final Point pt0 = viewport.getViewPosition();
 						if (!pt0.equals(pt)) {

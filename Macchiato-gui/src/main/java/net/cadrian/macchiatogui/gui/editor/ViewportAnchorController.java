@@ -106,7 +106,8 @@ final class ViewportAnchorController {
 		}
 		final int clampedX = Math.max(0, Math.min(requestedX, Math.max(0, prefW - visW)));
 		final int clampedY = Math.max(0, Math.min(requestedY, Math.max(0, prefH - visH)));
-		final Point pt = PlayHighlight.clampView(clampedX, clampedY, prefW, prefH, visW, visH);
+		final Point pt = PlayHighlight.clampView(new Point(clampedX, clampedY),
+				new ViewportBounds(prefW, prefH, visW, visH));
 		if (editor.getParent() instanceof final JViewport viewport) {
 			final Dimension viewSize = viewport.getViewSize();
 			if (viewSize.width < prefW || viewSize.height < prefH) {
@@ -168,7 +169,8 @@ final class ViewportAnchorController {
 
 		final int clampedX = Math.max(0, Math.min(viewX, Math.max(0, prefW - viewW)));
 		final int clampedY = Math.max(0, Math.min(viewY, Math.max(0, prefH - viewH)));
-		final Point point = PlayHighlight.clampView(clampedX, clampedY, prefW, prefH, viewW, viewH);
+		final Point point = PlayHighlight.clampView(new Point(clampedX, clampedY),
+				new ViewportBounds(prefW, prefH, viewW, viewH));
 		if (!point.equals(viewport.getViewPosition())) {
 			viewport.setViewPosition(point);
 			return true;
