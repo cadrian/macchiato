@@ -120,7 +120,10 @@ base duration/dotted/tuplet conversion); `TempoAutomationPlanner` and
 written start tick across all staves (staff/element order tie-break, defaulting
 to 60 BPM quarter when absent) and returns a `CountdownPlan` with tick count,
 nanoseconds per tick, and total nanoseconds (`0`/negative ticks yield
-`CountdownPlan.NONE`). Internal playback helpers use named records for repeated
+`CountdownPlan.NONE`). `ApplicationOptions` stores the configured countdown as
+a non-negative tick count (`PlayStartCountdown`, no 60 cap) plus the global
+`PlayShowCountdown` boolean (default true); `MidiOptionsPanel` exposes both in
+the Play Options group. Internal playback helpers use named records for repeated
 timing inputs: `DynamicAutomationPlanner.RampSpec` groups start/end/mark data,
 and `ScorePlayerVisitor.NoteSpan` groups note pitch, timing window, tie
 continuation, and velocity factor.

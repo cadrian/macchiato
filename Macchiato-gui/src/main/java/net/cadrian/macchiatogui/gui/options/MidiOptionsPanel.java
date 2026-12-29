@@ -78,6 +78,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 	private final JList<MidiDeviceName> usedList;
 
 	private final JSpinner startCountdown;
+	private final JCheckBox showCountdown;
 	private final JCheckBox playNotesOnEntry;
 	private final JComboBox<PlayFrom> playFrom;
 	private final JComboBox<MidiPortUsage> portUsage;
@@ -159,8 +160,13 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		});
 
 		// --- PLAY OPTIONS ---
-		startCountdown = new JSpinner(new SpinnerNumberModel(ApplicationOptions.DEFAULT_PLAY_START_COUNTDOWN, 0, 60,
-				1));
+		startCountdown = new JSpinner(new SpinnerNumberModel(Integer.valueOf(ApplicationOptions.DEFAULT_PLAY_START_COUNTDOWN),
+				Integer.valueOf(0), null, Integer.valueOf(1)));
+		startCountdown.setToolTipText(
+				"Number of beats at the first tempo (0 disables the countdown).");
+		showCountdown = new JCheckBox("Show countdown");
+		showCountdown.setSelected(ApplicationOptions.DEFAULT_PLAY_SHOW_COUNTDOWN);
+		showCountdown.setToolTipText("Show the animated countdown overlay while waiting to play.");
 		playNotesOnEntry = new JCheckBox("Play notes on entry");
 		playNotesOnEntry.setSelected(ApplicationOptions.DEFAULT_PLAY_NOTES_ON_ENTRY);
 		playFrom = new JComboBox<>(PlayFrom.values());
@@ -175,18 +181,25 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		pgbc.insets = new Insets(4, 6, 4, 6);
 		pgbc.anchor = GridBagConstraints.WEST;
 
+		final JLabel countdownLabel = new JLabel("Start Countdown (ticks):");
+		countdownLabel.setToolTipText(
+				"Number of beats at the first tempo (0 disables the countdown).");
 		pgbc.gridx = 0;
 		pgbc.gridy = 0;
-		playOptions.add(new JLabel("Start Countdown:"), pgbc);
+		playOptions.add(countdownLabel, pgbc);
 		pgbc.gridx = 1;
 		playOptions.add(startCountdown, pgbc);
 		pgbc.gridx = 2;
 		pgbc.gridwidth = 2;
-		playOptions.add(playNotesOnEntry, pgbc);
+		playOptions.add(showCountdown, pgbc);
 
 		pgbc.gridwidth = 1;
 		pgbc.gridx = 0;
 		pgbc.gridy = 1;
+		playOptions.add(playNotesOnEntry, pgbc);
+
+		pgbc.gridx = 0;
+		pgbc.gridy = 2;
 		playOptions.add(new JLabel("Play:"), pgbc);
 		pgbc.gridx = 1;
 		playOptions.add(playFrom, pgbc);
@@ -198,6 +211,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		addOptionSaver((final ApplicationOptions options) -> {
 			final MidiPortUsage usage = (MidiPortUsage) portUsage.getSelectedItem();
 			options.setPlayStartCountdown((Integer) startCountdown.getValue());
+			options.setPlayShowCountdown(showCountdown.isSelected());
 			options.setPlayNotesOnEntry(
 					usage != null && usage.allowsNotesOnEntry() && playNotesOnEntry.isSelected());
 			options.setPlayFrom((PlayFrom) playFrom.getSelectedItem());
@@ -271,6 +285,7 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
 		startCountdown.setValue(options.getPlayStartCountdown());
+		showCountdown.setSelected(options.isPlayShowCountdown());
 		playFrom.setSelectedItem(options.getPlayFrom());
 		portUsage.setSelectedItem(options.getMidiPortUsage());
 		playNotesOnEntry.setSelected(options.isPlayNotesOnEntry());

@@ -40,6 +40,7 @@ public class ApplicationOptions {
 	public static final String USED_MIDI_DEVICES = "UsedMidiDevices";
 	public static final String FILE_HISTORY = "FileHistory";
 	public static final String PLAY_START_COUNTDOWN = "PlayStartCountdown";
+	public static final String PLAY_SHOW_COUNTDOWN = "PlayShowCountdown";
 	public static final String PLAY_NOTES_ON_ENTRY = "PlayNotesOnEntry";
 	public static final String PLAY_FROM = "PlayFrom";
 	public static final String MIDI_PORT_USAGE = "MidiPortUsage";
@@ -47,6 +48,7 @@ public class ApplicationOptions {
 	public static final String INSTRUMENT_TREE_FILE = "InstrumentTreeFile";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
+	public static final boolean DEFAULT_PLAY_SHOW_COUNTDOWN = true;
 	public static final boolean DEFAULT_PLAY_NOTES_ON_ENTRY = true;
 	public static final PlayFrom DEFAULT_PLAY_FROM = PlayFrom.INSERTION_POINT;
 	public static final MidiPortUsage DEFAULT_MIDI_PORT_USAGE = MidiPortUsage.ALWAYS;
@@ -153,14 +155,23 @@ public class ApplicationOptions {
 			return DEFAULT_PLAY_START_COUNTDOWN;
 		}
 		try {
-			return Math.max(0, Math.min(60, Integer.parseInt(value)));
+			return Math.max(0, Integer.parseInt(value));
 		} catch (final NumberFormatException e) {
 			return DEFAULT_PLAY_START_COUNTDOWN;
 		}
 	}
 
-	public void setPlayStartCountdown(final int seconds) {
-		set(PLAY_START_COUNTDOWN, Integer.toString(Math.max(0, Math.min(60, seconds))));
+	public void setPlayStartCountdown(final int ticks) {
+		set(PLAY_START_COUNTDOWN, Integer.toString(Math.max(0, ticks)));
+	}
+
+	public boolean isPlayShowCountdown() {
+		final String value = get(PLAY_SHOW_COUNTDOWN);
+		return value == null ? DEFAULT_PLAY_SHOW_COUNTDOWN : Boolean.parseBoolean(value);
+	}
+
+	public void setPlayShowCountdown(final boolean showCountdown) {
+		set(PLAY_SHOW_COUNTDOWN, Boolean.toString(showCountdown));
 	}
 
 	public boolean isPlayNotesOnEntry() {

@@ -29,6 +29,7 @@ public class TestApplicationOptions {
 	public void playOptionsUseNwcDefaultsWhenMissing() {
 		final ApplicationOptions options = new ApplicationOptions(new Properties());
 		assertEquals(1, options.getPlayStartCountdown());
+		assertTrue(options.isPlayShowCountdown());
 		assertTrue(options.isPlayNotesOnEntry());
 		assertEquals(PlayFrom.INSERTION_POINT, options.getPlayFrom());
 		assertEquals(MidiPortUsage.ALWAYS, options.getMidiPortUsage());
@@ -37,11 +38,13 @@ public class TestApplicationOptions {
 	@Test
 	public void playOptionsRoundTrip() {
 		final ApplicationOptions options = new ApplicationOptions(new Properties());
-		options.setPlayStartCountdown(3);
+		options.setPlayStartCountdown(999);
+		options.setPlayShowCountdown(false);
 		options.setPlayNotesOnEntry(false);
 		options.setPlayFrom(PlayFrom.TWO_MEASURES_BACK);
 		options.setMidiPortUsage(MidiPortUsage.WHILE_PLAYING);
-		assertEquals(3, options.getPlayStartCountdown());
+		assertEquals(999, options.getPlayStartCountdown());
+		assertFalse(options.isPlayShowCountdown());
 		assertFalse(options.isPlayNotesOnEntry());
 		assertEquals(PlayFrom.TWO_MEASURES_BACK, options.getPlayFrom());
 		assertEquals(MidiPortUsage.WHILE_PLAYING, options.getMidiPortUsage());
@@ -51,11 +54,13 @@ public class TestApplicationOptions {
 	public void invalidOrOutOfRangePlayOptionsUseDefaultsAndClamp() {
 		final Properties properties = new Properties();
 		properties.setProperty(ApplicationOptions.PLAY_START_COUNTDOWN, "999");
+		properties.setProperty(ApplicationOptions.PLAY_SHOW_COUNTDOWN, "nonsense");
 		properties.setProperty(ApplicationOptions.PLAY_NOTES_ON_ENTRY, "nonsense");
 		properties.setProperty(ApplicationOptions.PLAY_FROM, "UNKNOWN");
 		properties.setProperty(ApplicationOptions.MIDI_PORT_USAGE, "UNKNOWN");
 		final ApplicationOptions options = new ApplicationOptions(properties);
-		assertEquals(60, options.getPlayStartCountdown());
+		assertEquals(999, options.getPlayStartCountdown());
+		assertFalse(options.isPlayShowCountdown());
 		assertFalse(options.isPlayNotesOnEntry());
 		assertEquals(ApplicationOptions.DEFAULT_PLAY_FROM, options.getPlayFrom());
 		assertEquals(ApplicationOptions.DEFAULT_MIDI_PORT_USAGE, options.getMidiPortUsage());

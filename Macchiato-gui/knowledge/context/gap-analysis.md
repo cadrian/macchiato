@@ -185,7 +185,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Tempo variance playback | ✅ | 🟡 | Linear tempo ramps implemented between surrounding Tempo marks; pause-mark delay pending |
 | Note chase disable option | ✅ | ❌ | Always chases |
 | Start point configuration | ✅ | ✅ | Midi options Play combo: beginning / insertion point / current measure / 1-3 measures back (2026-12-28) |
-| Start countdown | ✅ | ✅ | Midi options Start Countdown seconds (0 = off), 2026-12-28 |
+| Start countdown | ✅ | ✅ | Midi options Start Countdown ticks at first tempo (default 60 BPM, non-negative, no 60 cap) + Show countdown toggle; animated overlay wiring in progress (2026-12-29) |
 | Play notes on entry | ✅ | ✅ | Keyboard note/chord preview, disabled under While Playing port usage, 2026-12-28 |
 | MIDI port usage policy | ✅ | ✅ | While Active / While Playing / Always via MidiPortManager, 2026-12-28 |
 | Mid-staff instrument change | ✅ | ✅ | Parsed, rendered, saved, editable; bank/program events at change timestamp; 2026-12-28 |
@@ -353,7 +353,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 ## Playback, MIDI Options, and Ports
 
 - **Start-point configuration**: `PlayFrom` supports beginning, insertion point, current measure, and 1/2/3 measures back; `ScoreEditor.getPlaybackStartTick` resolves focused cursor/measure ticks and `PlaybackStartResolver` clamps at staff start.
-- **Start countdown**: `PlayPauseButton` delays initial playback by the configured seconds; pause/stop cancels; resume continues without a new countdown.
+- **Start countdown**: `ApplicationOptions` stores a non-negative tick count (no 60 cap) and `PlayShowCountdown` (default on); `PlaybackCountdown` resolves tick timing from the first `Tempo` (default 60 BPM quarter) and `MidiOptionsPanel` exposes the tick spinner plus Show countdown checkbox. `PlayPauseButton` currently delays initial playback by the configured count; pause/stop cancels; resume continues without a new countdown. Animated overlay integration is the next countdown step.
 - **Play notes on entry**: Keyboard-entered notes/chords preview via `MidiNotePreview` using focused staff device/channel, active clef/key, and current dynamic velocity. Disabled under `While Playing` port usage or when the option is unchecked.
 - **Port usage policy**: `MidiPortManager` owns configured ports under `Always`, `While Active`, or `While Playing`; focus loss stops playback/releases under `While Active`; pause/stop/finish releases under `While Playing` and resume reopens at saved tick.
 - **Start-state restoration**: `PlaybackStartSetup` restores bank select/program change, latest control changes, current tempo, and already-sounding notes at non-zero start tick; `PlayerSequencerMessageVisitor` filters earlier events.
