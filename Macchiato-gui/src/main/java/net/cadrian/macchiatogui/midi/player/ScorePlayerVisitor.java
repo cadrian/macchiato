@@ -147,10 +147,10 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitNote(final Note note) {
-		if (note.isMuted()) {
-			return;
-		}
 		if (note.isGrace()) {
+			if (note.isMuted()) {
+				return;
+			}
 			// NWC (measured on its MIDI export): a grace takes no written time; it
 			// sounds for 1/4 of its written value in the window stolen from the
 			// head of the note that follows it
@@ -171,6 +171,13 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long start = timestamp + graceDelay;
 		graceDelay = 0;
 		final long end = timestamp + duration;
+		if (note.isMuted()) {
+			messages.addUiMessage(start);
+			messages.addUiMessage(end);
+			finalizeOrphanTies(start);
+			timestamp = end;
+			return;
+		}
 		final long soundingEnd = start + soundingLength(note, duration);
 
 		final int n = note.getPositionCount();
@@ -370,10 +377,10 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitChord(final Chord chord) {
-		if (chord.isMuted()) {
-			return;
-		}
 		if (chord.isGrace()) {
+			if (chord.isMuted()) {
+				return;
+			}
 			// same grace rule as notes (see visitNote)
 			final long written = computeDuration(chord.getDuration());
 			final long length = soundingLength(chord, Math.max(1, written / 4));
@@ -399,6 +406,16 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long start = timestamp + graceDelay;
 		graceDelay = 0;
 		final long end = timestamp + duration;
+		final long duration2 = chord.getDuration2() == null ? 0 : computeDuration(chord.getDuration2());
+		final long end2 = timestamp + duration2;
+		final long nextTimestamp = chord.getDuration2() == null ? end : Math.min(end, end2);
+		if (chord.isMuted()) {
+			messages.addUiMessage(start);
+			messages.addUiMessage(nextTimestamp);
+			finalizeOrphanTies(start);
+			timestamp = nextTimestamp;
+			return;
+		}
 		final long soundingEnd = start + soundingLength(chord, duration);
 		final int velocityFactor = velocityFactor(chord);
 
@@ -409,11 +426,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			playNote(new NoteSpan(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i), velocityFactor));
 		}
 
-		if (chord.getDuration2() == null) {
-			timestamp = end;
-		} else {
-			final long duration2 = computeDuration(chord.getDuration2());
-			final long end2 = timestamp + duration2;
+		if (chord.getDuration2() != null) {
 			final long soundingEnd2 = start + soundingLength(chord, duration2);
 
 			final int n2 = chord.getPosition2Count();
@@ -422,9 +435,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 						chord.getAccidental2(i));
 				playNote(new NoteSpan(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i), velocityFactor));
 			}
-
-			timestamp = end < end2 ? end : end2;
 		}
+		timestamp = nextTimestamp;
 		finalizeOrphanTies(start);
 	}
 

@@ -141,6 +141,13 @@ supporting explicit 2-on-3 duplet and 3-on-2 triplet ratios. Note: 64th-note
 2-on-3 is the only half-tick case at the current tick resolution and rounds
 half-up consistently.
 
+`ScorePlayerVisitor` treats muted sounding elements as silent time consumers:
+muted notes/chords emit no MIDI note events but advance by their written
+duration (chord min of `duration`/`duration2`), clear pending grace delay,
+finalize/break tie chains at the muted boundary, and emit UI-only triggers at
+start/end so playback highlight advances. Muted grace notes produce no sound and
+contribute no grace delay; hidden items remain audible (visibility is not mute).
+
 `PlayerSequencerMessageVisitor` writes messages into per-device sequences at
 their timestamps and deduplicates UI trigger meta events (`META_UI_TRIGGER` =
 `0x7F`, payload is the tick timestamp) on the master sequence. Tempo changes

@@ -16,6 +16,8 @@
 package net.cadrian.macchiatogui.midi.player;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,7 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
@@ -37,6 +40,7 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class TestScorePlayerVisitor {
@@ -349,6 +353,104 @@ public class TestScorePlayerVisitor {
 		collect(timelineMessages, timeline);
 
 		assertEquals(direct, timeline);
+	}
+
+
+	@Test
+	public void mutedNoteAdvancesTimelineWithoutMidiNoteEvents() {
+		final Note muted = quarter(2);
+		muted.setMuted(true);
+		final Note after = quarter(4);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(muted);
+		visitor.visitNote(after);
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of("UI@0", "UI@" + Q, ShortMessage.NOTE_ON + ":77@" + Q,
+				ShortMessage.NOTE_OFF + ":77@" + (Q + Q * 3 / 4)), result);
+	}
+
+	@Test
+	public void mutedChordWithDuration2AdvancesByMinimumDuration() {
+		final Chord chord = new Chord();
+		final Duration shortDuration = new Duration();
+		shortDuration.setDuration(NoteDuration.QUARTER);
+		chord.setDuration(shortDuration);
+		final Duration longDuration = new Duration();
+		longDuration.setDuration(NoteDuration.HALF);
+		chord.setDuration2(longDuration);
+		chord.setPosition(0, 0);
+		chord.setMuted(true);
+		final Note after = quarter(2);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitChord(chord);
+		visitor.visitNote(after);
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of("UI@0", "UI@" + Q, ShortMessage.NOTE_ON + ":74@" + Q,
+				ShortMessage.NOTE_OFF + ":74@" + (Q + Q * 3 / 4)), result);
+	}
+
+	@Test
+	public void mutedGraceIsSilentAndAddsNoDelay() {
+		final Note mutedGrace = note(NoteDuration.EIGHTH, 0);
+		mutedGrace.addArticulation(Articulation.GRACE);
+		mutedGrace.setMuted(true);
+		final Note after = quarter(0);
+		final List<String> result = play(mutedGrace, after);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q * 3 / 4), result);
+	}
+
+	@Test
+	public void mutedMainAfterGraceClearsDelayAndKeepsFollowingTime() {
+		final Note grace = note(NoteDuration.EIGHTH, 0);
+		grace.addArticulation(Articulation.GRACE);
+		final Note mutedMain = quarter(2);
+		mutedMain.setMuted(true);
+		final Note after = quarter(4);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(grace);
+		visitor.visitNote(mutedMain);
+		visitor.visitNote(after);
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		// grace sounds briefly, muted main emits only UI triggers, and the next note
+		// begins exactly at the muted main's written end (Q).
+		assertTrue(result.contains("UI@" + Q));
+		assertTrue(result.contains(ShortMessage.NOTE_ON + ":77@" + Q));
+		assertFalse(result.stream().anyMatch(event -> event.contains(":74@")));
+	}
+
+	@Test
+	public void mutedMemberBreaksTieChainWithoutExtendingSound() {
+		final Note tied = quarter(0);
+		tied.setTie(0, true);
+		final Note mutedTied = quarter(0);
+		mutedTied.setTie(0, true);
+		mutedTied.setMuted(true);
+		final Note after = quarter(4);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(tied);
+		visitor.visitNote(mutedTied);
+		visitor.visitNote(after);
+		visitor.finalizeTies();
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", "UI@" + Q, ShortMessage.NOTE_OFF + ":71@" + Q,
+				"UI@" + 2 * Q, ShortMessage.NOTE_ON + ":77@" + (2 * Q),
+				ShortMessage.NOTE_OFF + ":77@" + (2 * Q + Q * 3 / 4)), result);
+	}
+
+	@Test
+	public void hiddenNoteStillPlaysNormally() {
+		final Note hidden = quarter(0);
+		hidden.setVisibility(Visibility.NEVER);
+		final List<String> result = play(hidden);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q * 3 / 4), result);
 	}
 
 	private static List<String> collectWithVelocity(final MidiMessages messages) {
