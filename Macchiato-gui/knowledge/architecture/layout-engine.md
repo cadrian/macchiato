@@ -48,6 +48,12 @@ left margin, group indent, and each slice's minimum width, then relaxes
 constraints. The solved positions are applied on the EDT by
 `layout.apply(timeSlices)` and `layout.setSizes(...)`.
 
+`ScoreEditorLayoutScheduler` coalesces editor layout requests and exposes a
+package-private request counter used by tests; `TestSelectionEditBenchmark`
+(skipped when `tmp/sol-score.nwctxt` is absent) prints EDT/settle timings and
+layout-request counts for selection duration/accidental/step edits. Its
+wall-clock output is diagnostic only, not a correctness assertion.
+
 # Constraint relaxation
 
 ```mermaid

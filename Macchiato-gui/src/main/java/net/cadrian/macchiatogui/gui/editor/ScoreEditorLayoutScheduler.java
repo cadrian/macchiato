@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.swing.SwingUtilities;
 
@@ -57,6 +58,7 @@ final class ScoreEditorLayoutScheduler {
 	 */
 	private final AtomicBoolean layoutRunning = new AtomicBoolean();
 	private final AtomicBoolean layoutDirty = new AtomicBoolean();
+	private final AtomicLong layoutRequestCount = new AtomicLong();
 
 	ScoreEditorLayoutScheduler(final ScoreEditor editor) {
 		this.editor = editor;
@@ -99,6 +101,7 @@ final class ScoreEditorLayoutScheduler {
 	}
 
 	void computePreferredSize(final Runnable run) {
+		layoutRequestCount.incrementAndGet();
 		if (lockComputePreferredSize.get()) {
 			layoutDirty.set(true);
 			return;
@@ -163,6 +166,14 @@ final class ScoreEditorLayoutScheduler {
 			return;
 		}
 		awaitLayout();
+	}
+
+	long getLayoutRequestCount() {
+		return layoutRequestCount.get();
+	}
+
+	void resetLayoutRequestCount() {
+		layoutRequestCount.set(0);
 	}
 
 	void lockCompute() {

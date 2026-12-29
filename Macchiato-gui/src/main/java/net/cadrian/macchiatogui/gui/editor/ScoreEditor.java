@@ -2628,6 +2628,14 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return true;
 	}
 
+	long getLayoutRequestCount() {
+		return layoutScheduler.getLayoutRequestCount();
+	}
+
+	void resetLayoutRequestCount() {
+		layoutScheduler.resetLayoutRequestCount();
+	}
+
 	void computePreferredSize() {
 		layoutScheduler.computePreferredSize();
 	}
