@@ -37,6 +37,7 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -107,9 +108,10 @@ public class TestElementInsertEdit {
 			note.setDuration(noteDuration);
 			note.setPosition(0, 1.0f);
 			final SustainPedal pedal = new SustainPedal();
+			final Mpc mpc = new Mpc();
 
 			for (final VisibleElement element : new VisibleElement[] { clef, dynamic, tempo, key, timeSignature,
-					multiRestBar, note, pedal }) {
+					multiRestBar, note, pedal, mpc }) {
 				Assert.assertNotNull(editor.insertElement(element));
 				Assert.assertTrue(element.getClass().getSimpleName(), hasViewElement(editor, element));
 			}

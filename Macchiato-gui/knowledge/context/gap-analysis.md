@@ -51,7 +51,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|SustainPedal|` | ✅ | `SustainPedal` | ✅ | Renders pedal down/up glyphs; MIDI CC64; insert/edit (`U`/`SustainPedalDialog`). |
 | `|PerformanceStyle|` | ❌ | None | ❌ | Ignored. Performance/style annotations are not displayed. |
 | `|Marker|` | ❌ | None | ❌ | Ignored. Placement marks affecting adjacent notation (articulation/slur/triplet) are not displayed. |
-| `|MPC|` | ❌ | None | ❌ | Ignored. Multi-point controllers (e.g. tempo/velocity sweeps) are not displayed. |
+| `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
 | `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
@@ -178,7 +178,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Import Standard MIDI | ✅ | ❌ | |
 | Export Standard MIDI | ✅ | ❌ | |
 | Karaoke (*.kar) import | ✅ | ❌ | |
-| MPC (Multi-point Controller) | ✅ | ❌ | Stubbed in parser |
+| MPC (Multi-point Controller) | ✅ | ✅ | Parsed, rendered, saved, editable; drives MIDI controller/tempo/pitch-bend automation |
 | Pitch Bend Range | ✅ | ❌ | |
 | Mute individual notes | ✅ | 🟡 | Parsed; playback muting unclear |
 | Mute staves | ✅ | 🟡 | UI toggle exists; playback wiring unclear |
@@ -345,7 +345,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Note attributes, stems, and entry**: Single/double augmentation dots parse, render, save, play, and edit via toolbar buttons and `.`/`:` shortcuts. Grace and Staccato/Tenuto/Accent have toolbar buttons, shortcuts, armed next-entry state, and selection toggles. `Shift+Up/Down` toggles selected notes/chords or the global insert stem/beam direction; `Ctrl+Shift+Up/Down` moves selected elements by priority notes > other elements > rests > barlines (barlines cycle `BarStyle`); `Ctrl+Up/Down` moves the cursor by an octave. `Enter` directly inserts a note through `EnterNoteAction` / `ScoreEditor.enterNote()`; `NoteDialog` is for Properties editing. `Ctrl+Enter` adds chord members.
 - **Properties and insert dialogs**: All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable; with no selection, the same action opens Staff Properties (General, Visual, Midi, Instrument tabs). Staff Properties and Instrument Change share `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI default, `Change List…` browser in the configured folder). Insert actions exist for Rest (`Space`), Bar (`Tab`, decorated-bar dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
 - **Lyrics**: Settings and up to 8 lines parse; `LyricTokenizer` handles hyphens, whitespace, `_` skip tokens, punctuation and Unicode. `LyricPlanner` attaches to eligible notes/chords with Default/Always/Never; `StaffEditor` renders above/below with layout-reserved syllable/word/hyphen widths and staff-height reservation; `Ctrl+L` / `LyricsDialog` edits with undo and `.mgz` round-trip. MIDI/karaoke lyric import/export and title-page Lyricist layout remain out of scope.
-- **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. Pause delay metadata is stored; actual pause playback delay, `Rinforzando`/`Sforzando` MIDI ramps, and MPC remain follow-ups.
+- **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. `|MPC|` parses, round-trips, edits, and drives staircase/absolute MIDI controller, tempo, and pitch-bend automation. Pause delay metadata is stored; actual pause playback delay and `Rinforzando`/`Sforzando` MIDI ramps remain follow-ups.
 - **Text expressions**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties. Lyrics are handled by the dedicated lyrics system.
 - **Special endings**: `|Ending|` parses and round-trips in `.mgz`; `EndingElement` renders a first-measure bracket and number with NWC label conventions (`1.2.3.4.`), closed-bracket right hook, optional non-NWC text override, and muted/hidden `D` for D.S./D.C. Insert/edit works (`S` / Properties); playback iteration filtering remains unimplemented.
 - **Score layout/formatting gap**: Staves remain infinitely horizontal; page margins, system/formatting breaks (`Boundary`), vertical justification, and printing are not implemented. Page Setup persists print fields for future work.
@@ -357,7 +357,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Play notes on entry**: Keyboard-entered notes/chords preview via `MidiNotePreview` using focused staff device/channel, active clef/key, and current dynamic velocity. Disabled under `While Playing` port usage or when the option is unchecked.
 - **Port usage policy**: `MidiPortManager` owns configured ports under `Always`, `While Active`, or `While Playing`; focus loss stops playback/releases under `While Active`; pause/stop/finish releases under `While Playing` and resume reopens at saved tick.
 - **Start-state restoration**: `PlaybackStartSetup` restores bank select/program change, latest control changes, current tempo, and already-sounding notes at non-zero start tick; `PlayerSequencerMessageVisitor` filters earlier events.
-- **MIDI dynamics/automation**: Dynamic overrides and `DynamicVariance`/hairpin ramps feed `AutomationTimeline`/`DynamicAutomationPlanner`. MIDI import/export, recording/echo, MPC, and a note-chase disable option remain unimplemented.
+- **MIDI dynamics/automation**: Dynamic overrides and `DynamicVariance`/hairpin ramps feed `AutomationTimeline`/`DynamicAutomationPlanner`; MPC objects drive controller/tempo/pitch-bend curves through `MpcAutomationPlanner`. MIDI import/export, recording/echo, and a note-chase disable option remain unimplemented.
 
 ## Page Setup, Bundled Fonts, and Text Details
 

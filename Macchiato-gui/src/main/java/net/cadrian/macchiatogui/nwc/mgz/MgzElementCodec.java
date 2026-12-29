@@ -44,6 +44,10 @@ import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
+import net.cadrian.macchiatogui.nwc.model.MpcController;
+import net.cadrian.macchiatogui.nwc.model.MpcPoint;
+import net.cadrian.macchiatogui.nwc.model.MpcStyle;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -231,6 +235,27 @@ public final class MgzElementCodec {
 		}
 
 		@Override
+		public void visitMpc(final Mpc mpc) {
+			result.addProperty("type", "mpc");
+			writeCommon(result, mpc);
+			result.addProperty("controller",
+					mpc.getController() != null ? mpc.getController().name() : mpc.getRawController());
+			result.addProperty("style", mpc.getStyle().name());
+			result.addProperty("timeResolution", mpc.getTimeResolution().name());
+			result.addProperty("sweepResolution", mpc.getSweepResolution());
+			result.addProperty("placement", mpc.getPlacement().name());
+			final JsonArray points = new JsonArray();
+			for (final MpcPoint point : mpc.getPoints()) {
+				final JsonObject p = new JsonObject();
+				p.add("offset",
+						point.getTimeOffset() == null ? JsonNull.INSTANCE : new JsonPrimitive(point.getTimeOffset()));
+				p.addProperty("value", point.getValue());
+				points.add(p);
+			}
+			result.add("points", points);
+		}
+
+		@Override
 		public void visitText(final Text text) {
 			result.addProperty("type", "text");
 			writeCommon(result, text);
@@ -262,6 +287,7 @@ public final class MgzElementCodec {
 			case "text" -> readText(obj);
 			case "tempoVariance" -> readTempoVariance(obj);
 			case "instrumentChange" -> readInstrumentChange(obj);
+			case "mpc" -> readMpc(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -504,6 +530,42 @@ public final class MgzElementCodec {
 		final InstrumentChange result = new InstrumentChange();
 		readCommon(obj, result);
 		readInstrument(obj, result.getInstrument());
+		return result;
+	}
+
+	private static Mpc readMpc(final JsonObject obj) {
+		final Mpc result = new Mpc();
+		readCommon(obj, result);
+		if (obj.has("controller")) {
+			final String controller = obj.get("controller").getAsString();
+			final MpcController parsed = MpcController.of(controller);
+			if (parsed == null) {
+				result.setRawController(controller);
+			} else {
+				result.setController(parsed);
+			}
+		}
+		if (obj.has("style")) {
+			result.setStyle(MpcStyle.valueOf(obj.get("style").getAsString()));
+		}
+		if (obj.has("timeResolution")) {
+			result.setTimeResolution(NoteDuration.valueOf(obj.get("timeResolution").getAsString()));
+		}
+		if (obj.has("sweepResolution")) {
+			result.setSweepResolution(obj.get("sweepResolution").getAsInt());
+		}
+		if (obj.has("placement")) {
+			result.setPlacement(TextPlacement.valueOf(obj.get("placement").getAsString()));
+		}
+		if (obj.has("points")) {
+			result.clearPoints();
+			for (final JsonElement element : obj.get("points").getAsJsonArray()) {
+				final JsonObject point = element.getAsJsonObject();
+				final Integer offset = point.get("offset") == null || point.get("offset").isJsonNull() ? null
+						: point.get("offset").getAsInt();
+				result.addPoint(new MpcPoint(offset, point.get("value").getAsInt()));
+			}
+		}
 		return result;
 	}
 

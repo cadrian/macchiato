@@ -40,7 +40,9 @@ import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
@@ -133,6 +135,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
 			@Override
 			public void visitInstrumentChangeElement(final InstrumentChangeElement instrumentChangeElement) {
+			}
+
+			@Override
+			public void visitMpcElement(final MpcElement mpcElement) {
 			}
 
 			@Override

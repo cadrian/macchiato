@@ -37,6 +37,7 @@ import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -445,6 +446,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 				beat.setDuration(NoteDuration.QUARTER);
 				messages.addMessage(new PlayerTempoChangeMessage(bpm, beat, tick), tick);
 			}
+
+			@Override
+			public void pitchBend(final long tick, final int value) {
+				emitPitchBend(tick, value);
+			}
 		});
 	}
 
@@ -453,6 +459,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			messages.addShortMessage(device, tick, ShortMessage.CONTROL_CHANGE, channel, controller, value);
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not emit control change", e);
+		}
+	}
+
+	private void emitPitchBend(final long tick, final int value) {
+		try {
+			messages.addShortMessage(device, tick, ShortMessage.PITCH_BEND, channel, value & 0x7f, (value >> 7) & 0x7f);
+		} catch (final InvalidMidiDataException e) {
+			LOGGER.warn("Could not emit pitch bend", e);
 		}
 	}
 
@@ -505,6 +519,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitInstrumentChange(final InstrumentChange instrumentChange) {
 		emitInstrumentChange(instrumentChange.getInstrument());
+	}
+
+	@Override
+	public void visitMpc(final Mpc mpc) {
+		// controller curves are precomputed by MpcAutomationPlanner
 	}
 
 	private void emitInstrumentChange(final StaffInstrument instrument) {

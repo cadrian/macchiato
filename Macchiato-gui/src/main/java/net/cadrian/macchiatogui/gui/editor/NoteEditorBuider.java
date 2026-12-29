@@ -35,6 +35,7 @@ import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
+import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
@@ -60,6 +61,7 @@ import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
@@ -783,6 +785,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitInstrumentChange(final InstrumentChange instrumentChange) {
 		LOGGER.debug("    InstrumentChange: {}", instrumentChange);
 		staffEditor.addElement(new InstrumentChangeElement(time, context, instrumentChange));
+		bar = false;
+	}
+
+	@Override
+	public void visitMpc(final Mpc mpc) {
+		LOGGER.debug("    Mpc: {}", mpc);
+		lastControlPos = mpc.getPosition(0);
+		staffEditor.addElement(new MpcElement(time, context, mpc));
 		bar = false;
 	}
 

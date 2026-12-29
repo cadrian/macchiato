@@ -31,7 +31,9 @@ import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
@@ -206,6 +208,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitInstrumentChangeElement(final InstrumentChangeElement instrumentChangeElement) {
 		getComparableEventsFor("InstrumentChange").add(instrumentChangeElement);
+	}
+
+	@Override
+	public void visitMpcElement(final MpcElement mpcElement) {
+		getComparableEventsFor("Mpc").add(mpcElement);
 	}
 
 	@Override

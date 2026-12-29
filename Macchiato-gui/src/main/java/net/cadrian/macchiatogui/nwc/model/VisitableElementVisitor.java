@@ -52,4 +52,6 @@ public interface VisitableElementVisitor {
 
 	void visitInstrumentChange(InstrumentChange instrumentChange);
 
+	void visitMpc(Mpc mpc);
+
 }

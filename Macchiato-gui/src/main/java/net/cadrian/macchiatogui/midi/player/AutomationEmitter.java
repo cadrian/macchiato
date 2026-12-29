@@ -24,6 +24,8 @@ final class AutomationEmitter {
 		void controlChange(long tick, int controller, int value);
 
 		void tempoChange(long tick, int bpm);
+
+		void pitchBend(long tick, int value);
 	}
 
 	private AutomationEmitter() {
@@ -44,11 +46,16 @@ final class AutomationEmitter {
 					}
 				}
 				for (final Long tick : ticks) {
+					if (!curve.emitsAt(tick)) {
+						continue;
+					}
 					final double value = curve.valueAt(tick);
 					if (target.getKind() == AutomationTarget.Kind.CONTROL_CHANGE) {
 						sink.controlChange(tick, target.getController(), clampMidi(value));
 					} else if (target.getKind() == AutomationTarget.Kind.TEMPO) {
 						sink.tempoChange(tick, Math.max(1, (int) Math.round(value)));
+					} else if (target.getKind() == AutomationTarget.Kind.PITCH_BEND) {
+						sink.pitchBend(tick, clampPitchBend(value));
 					}
 				}
 			}
@@ -57,6 +64,10 @@ final class AutomationEmitter {
 
 	private static int clampMidi(final double value) {
 		return Math.max(0, Math.min(127, (int) Math.round(value)));
+	}
+
+	private static int clampPitchBend(final double value) {
+		return Math.max(0, Math.min(16383, (int) Math.round(value)));
 	}
 
 }

@@ -71,7 +71,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|SustainPedal|` | **Supported** |
 | `|PerformanceStyle|` | Stub |
 | `|Marker|` | Stub |
-| `|MPC|` | Stub |
+| `|MPC|` | **Supported** (full controller set, Absolute/Linear Sweep, Initial + Settings 2-4) |
 | `|Instrument|` | **Supported** (Name, Patch, Bank, Trans, DynVel, Pos, Wide, Visibility, Color) |
 
 ## Instrument Trees (`.nwcitree`)

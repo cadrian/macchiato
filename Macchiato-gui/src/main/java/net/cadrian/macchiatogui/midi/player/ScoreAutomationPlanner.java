@@ -37,12 +37,15 @@ final class ScoreAutomationPlanner {
 	static Plan plan(final Staff staff) {
 		final DynamicAutomationPlanner.Plan dynamic = DynamicAutomationPlanner.plan(staff);
 		final TempoAutomationPlanner.Plan tempo = TempoAutomationPlanner.plan(staff);
+		final MpcAutomationPlanner.Plan mpc = MpcAutomationPlanner.plan(staff);
 		final AutomationTimeline timeline = new AutomationTimeline();
 		merge(timeline, dynamic.timeline());
 		merge(timeline, tempo.timeline());
+		merge(timeline, mpc.timeline());
 		final Set<Long> ticks = new TreeSet<>();
 		ticks.addAll(dynamic.sampleTicks());
 		ticks.addAll(tempo.sampleTicks());
+		ticks.addAll(mpc.sampleTicks());
 		return new Plan(timeline, List.copyOf(ticks));
 	}
 

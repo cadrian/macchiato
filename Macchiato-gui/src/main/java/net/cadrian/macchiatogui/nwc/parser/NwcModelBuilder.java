@@ -52,6 +52,10 @@ import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
 import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.Margins;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
+import net.cadrian.macchiatogui.nwc.model.MpcController;
+import net.cadrian.macchiatogui.nwc.model.MpcPoint;
+import net.cadrian.macchiatogui.nwc.model.MpcStyle;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -863,8 +867,101 @@ public class NwcModelBuilder {
 	}
 
 	private void parseMPC(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
+		final Mpc mpc = new Mpc();
+		final NwcTextValue controller = element.getValue("Controller");
+		if (controller != null) {
+			final String name = getText(controller);
+			final MpcController parsed = MpcController.of(name);
+			if (parsed == null) {
+				mpc.setRawController(name);
+			} else {
+				mpc.setController(parsed);
+			}
+		}
+		final NwcTextValue styleValue = element.getValue("Style");
+		if (styleValue != null) {
+			final MpcStyle style = MpcStyle.of(getText(styleValue));
+			if (style == null) {
+				throw new ParserException(styleValue.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			mpc.setStyle(style);
+		}
+		final NwcTextValue timeRes = element.getValue("TimeRes");
+		if (timeRes != null) {
+			mpc.setTimeResolution(parseMpcTimeResolution(timeRes));
+		}
+		final NwcTextValue sweepRes = element.getValue("SweepRes");
+		if (sweepRes != null) {
+			mpc.setSweepResolution(getInteger(sweepRes));
+		}
+		final NwcTextValue placement = element.getValue("Placement");
+		if (placement != null) {
+			final TextPlacement value = TextPlacement.of(getText(placement));
+			if (value == null) {
+				throw new ParserException(placement.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			mpc.setPlacement(value);
+		}
+		mpc.clearPoints();
+		for (int i = 1; i <= 4; i++) {
+			final NwcTextValue point = element.getValue("Pt" + i);
+			if (point != null) {
+				mpc.addPoint(parseMpcPoint(point));
+			}
+		}
+		parseVisibility(mpc, element);
+		staff.addElement(mpc);
+	}
 
+	private String getText(final NwcTextValue value) {
+		return switch (value.getType()) {
+		case STRING -> getString(value);
+		case SPECIAL -> getSpecial(value);
+		default -> throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
+		};
+	}
+
+	private NoteDuration parseMpcTimeResolution(final NwcTextValue value) {
+		final String name = getText(value).trim().toLowerCase();
+		return switch (name) {
+		case "whole" -> NoteDuration.WHOLE;
+		case "half" -> NoteDuration.HALF;
+		case "quarter" -> NoteDuration.QUARTER;
+		case "eighth" -> NoteDuration.EIGHTH;
+		case "sixteenth" -> NoteDuration.SIXTEENTH;
+		case "thirtysecond", "thirty-second", "thirty_second" -> NoteDuration.THIRTY_SECOND;
+		case "sixtyfourth", "sixty-fourth", "sixty_fourth" -> NoteDuration.SIXTY_FOURTH;
+		default -> throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+		};
+	}
+
+	private MpcPoint parseMpcPoint(final NwcTextValue value) {
+		if (value.getType() == Type.NUMBER) {
+			final List<BigDecimal> numbers = getBigDecimals(value);
+			if (numbers.size() != 2) {
+				throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			try {
+				return new MpcPoint(numbers.get(0).intValueExact(), numbers.get(1).intValueExact());
+			} catch (final ArithmeticException e) {
+				throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE), e);
+			}
+		}
+		if (value.getType() == Type.SPECIAL) {
+			final List<NwcTextSpecial<?>> specials = getSpecials(value);
+			if (specials.size() != 2 || !(specials.get(0) instanceof final NwcTextString offset)
+					|| !(specials.get(1) instanceof final NwcTextString controllerValue)) {
+				throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			try {
+				final Integer timeOffset = offset.getValue() == null || offset.getValue().isBlank() ? null
+						: Integer.valueOf(offset.getValue().trim());
+				return new MpcPoint(timeOffset, Integer.parseInt(controllerValue.getValue().trim()));
+			} catch (final NumberFormatException e) {
+				throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE), e);
+			}
+		}
+		throw new ParserException(value.getStartPosition().error(ERROR_INVALID_TYPE));
 	}
 
 	private void parseNote(final Staff staff, final NwcTextElement element) {

@@ -72,6 +72,7 @@ import net.cadrian.macchiatogui.gui.dialog.BarDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
+import net.cadrian.macchiatogui.gui.dialog.MpcDialog;
 import net.cadrian.macchiatogui.gui.dialog.EditorZoomDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
 import net.cadrian.macchiatogui.gui.dialog.InstrumentChangeDialog;
@@ -111,6 +112,7 @@ import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
+import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
@@ -1027,6 +1029,17 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertMpc() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final MpcDialog dialog = new MpcDialog(SwingUtilities.getWindowAncestor(this), null, cursor.getPos());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertKeySignature() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -1349,6 +1362,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		if (modelElement instanceof final TempoVariance tempoVariance) {
 			return new TempoVarianceDialog(parent, tempoVariance);
+		}
+		if (modelElement instanceof final Mpc mpc) {
+			return new MpcDialog(parent, mpc);
 		}
 		if (modelElement instanceof final InstrumentChange instrumentChange) {
 			return new InstrumentChangeDialog(parent, instrumentChange, context);

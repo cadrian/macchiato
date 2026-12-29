@@ -20,11 +20,12 @@ import java.util.Objects;
 final class AutomationTarget {
 
 	enum Kind {
-		NOTE_VELOCITY, CONTROL_CHANGE, TEMPO
+		NOTE_VELOCITY, CONTROL_CHANGE, TEMPO, PITCH_BEND
 	}
 
 	static final AutomationTarget NOTE_VELOCITY = new AutomationTarget(Kind.NOTE_VELOCITY, -1);
 	static final AutomationTarget TEMPO = new AutomationTarget(Kind.TEMPO, -1);
+	static final AutomationTarget PITCH_BEND = new AutomationTarget(Kind.PITCH_BEND, -1);
 
 	private final Kind kind;
 	private final int controller;

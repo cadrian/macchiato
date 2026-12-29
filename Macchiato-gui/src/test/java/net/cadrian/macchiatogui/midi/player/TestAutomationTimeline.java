@@ -60,6 +60,11 @@ public class TestAutomationTimeline {
 			public void tempoChange(final long tick, final int bpm) {
 				events.add("TEMPO@" + tick + "=" + bpm);
 			}
+
+			@Override
+			public void pitchBend(final long tick, final int value) {
+				events.add("PB@" + tick + "=" + value);
+			}
 		});
 		assertEquals(List.of("CC7@0=10", "CC7@50=60", "CC7@100=110", "TEMPO@0=60", "TEMPO@50=90",
 				"TEMPO@100=120"), events);

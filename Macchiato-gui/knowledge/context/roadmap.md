@@ -19,7 +19,7 @@ description: "Macchiato-gui roadmap and backlog: current WIP, planned improvemen
     - [X] Layer with Next Staff (=> already done)
   - [X] Staff Properties dialog (General/Visual/Midi/Instrument tabs, Ctrl+E with no selection)
   - [ ] Layered Lower Voice Dot Placement (edited/saved; rendering semantics TBD)
-- [ ] MPC
+- [X] MPC
 - [X] Staff lines (1-6 glyphs, dialogs/model)
 - [X] Headers
   - [X] Top header (measure numbers) should always be visible (never scrolled out)

@@ -23,4 +23,8 @@ interface AutomationCurve {
 
 	double valueAt(long tick);
 
+	default boolean emitsAt(final long tick) {
+		return true;
+	}
+
 }

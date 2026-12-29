@@ -134,9 +134,9 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ## `MPC` (Multi-point Controller)
 - **Purpose**: Volume sweeps, pitch bend, controller automation
-- **Properties**: Controller type, time offsets, values
+- **Properties**: Controller type, Absolute/Linear Sweep, time resolution, sweep resolution, Initial + Settings 2-4 with delta time offsets and controller values
 - **Empty time offsets**: Can reset sweeps (v2.75)
-- **Status in Macchiato**: Stubbed, not rendered
+- **Status in Macchiato**: Supported; parses, renders as `[mpc:XXX]` marker (not printed by default, width preserved), saves in `.mgz`, edits via `MpcDialog`, and emits MIDI controller/tempo/pitch-bend automation
 
 ## `Instrument`
 - **Purpose**: Mid-staff instrument changes
