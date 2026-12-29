@@ -10,8 +10,10 @@ description: "Status: DONE — 2026-12-29 (removed the stale active extraNoteSpa
 
 - Removed `plans/active/incorporate-extra-note-space-layout.md` and the now-empty
   `plans/active/` directory.
-- Updated `_index.md` Plans section to list only `plans/completed/` and note
-  that no active plans remain.
+- Updated `_index.md` Plans section to keep the active link marked “(none
+  currently)” and list `plans/completed/`.
+- `DocExporter` now synthesizes an empty `plans/active/index.html` and includes
+  the `active/` link in the plans index when no active plan directory exists.
 - Re-exported documentation.
 
 # Why

@@ -193,6 +193,14 @@ public final class DocExporter {
 		}).toList();
 	}
 
+	private static boolean isPlansRootDirectory(final Path dir) {
+		return "plans".equals(dir.getFileName().toString());
+	}
+
+	private static boolean isPlansRootSegments(final List<String> segments) {
+		return !segments.isEmpty() && "plans".equals(segments.get(segments.size() - 1));
+	}
+
 	private static boolean isPlanListingDirectory(final Path dir) {
 		final Path parent = dir.getParent();
 		final String name = dir.getFileName().toString();
@@ -255,6 +263,16 @@ public final class DocExporter {
 
 		if (indexSource == null) {
 			write(out.resolve("index.html"), listingPage(segments, children));
+		}
+
+		if (isPlansRootDirectory(src) && children.stream()
+				.noneMatch(child -> Files.isDirectory(child)
+						&& "active".equals(child.getFileName().toString()))) {
+			final List<String> activeSegments = new ArrayList<>(segments);
+			activeSegments.add("active");
+			final Path activeOut = out.resolve("active");
+			Files.createDirectories(activeOut);
+			write(activeOut.resolve("index.html"), listingPage(activeSegments, List.of()));
 		}
 	}
 
@@ -327,6 +345,11 @@ public final class DocExporter {
 			body.append("<p>Ordered newest first by date.</p>\n");
 		}
 		body.append("<ul>\n");
+		if (isPlansRootSegments(segments) && children.stream()
+				.noneMatch(child -> Files.isDirectory(child)
+						&& "active".equals(child.getFileName().toString()))) {
+			body.append("<li><a href=\"active/index.html\">active/</a></li>\n");
+		}
 		for (final Path child : children) {
 			final String name = child.getFileName().toString();
 			if (Files.isDirectory(child)) {
