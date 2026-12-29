@@ -65,6 +65,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Basic notes (whole to 64th) | ✅ | ✅ | All durations render; `Enter` directly inserts a note from toolbar/cursor context |
+| Basic rests (whole to 64th) | ✅ | ✅ | All durations render; `Space` directly enters a rest from the current duration/dot state (no dialog), advances cursor after it, undo/redo; Properties editing supported |
 | Dotted notes (single, double) | ✅ | ✅ | Parsed/rendered; `.` cycles, toolbar buttons and selection edits toggle dots (double-dot rendering fixed 2026-12-28) |
 | Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
@@ -307,7 +308,10 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none; Ctrl+E with no selection edits staff properties |
 | Ctrl+F Find | ✅ | ❌ | |
 | Ctrl+L Lyrics | ✅ | ✅ | Opens LyricsDialog with Configuration + Lyric 1..8 tabs (2026-12-28) |
-| Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9) done; not full NWC parity |
+| Space rest entry | ✅ | ✅ | Direct rest entry with current duration/dots (no dialog), cursor advances after insert (2026-12-29) |
+| Ctrl+B Beam | ✅ | ✅ | Selection beam toggle/split/merge with grace-skip, rest gaps, and malformed recovery (2026-12-29) |
+| Ctrl+T Tuplet | ✅ | ✅ | 2 selected -> 2-on-3 duplet; 3 selected -> 3-on-2 triplet; rest-safe edit/undo (2026-12-29) |
+| Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9), +/- duration steps, Enter note, Space rest done; not full NWC parity |
 
 ---
 
@@ -317,20 +321,20 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 
 | Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 🚫 Out of scope | Full % |
 |---|---:|---:|---:|---:|---:|---:|
-| Notes & Rests | 14 | 7 | 4 | 3 | 0 | 50% |
+| Notes & Rests | 15 | 10 | 2 | 3 | 0 | 67% |
 | Accidentals | 6 | 3 | 0 | 3 | 0 | 50% |
 | Articulations & Expressions | 17 | 9 | 7 | 1 | 0 | 53% |
 | Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |
 | Bar Lines & Repeats | 8 | 2 | 3 | 3 | 0 | 25% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
-| MIDI & Playback | 19 | 8 | 3 | 8 | 0 | 42% |
+| MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
 | Navigation & Editing | 13 | 8 | 2 | 3 | 0 | 62% |
 | Display | 13 | 4 | 5 | 4 | 0 | 31% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
 | Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |
-| Keyboard Shortcuts Parity | 13 | 8 | 3 | 2 | 0 | 62% |
+| Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
 
 ---
 
@@ -342,8 +346,9 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Articulations**: Staccato, Staccatissimo, Tenuto, Accent, and Marcato are parsed, rendered via `ArticulationItem` (SMuFL glyphs, Gould stacking order, stem-side placement), and played with corresponding duration/velocity treatment. Grace notes use zero written time, small noteheads, and grace-specific MIDI duration. Editing exposes Staccato (`,`), Tenuto (`_`), Accent (`!`), and Grace (`=`); Staccatissimo and Marcato are rendered/played but lack dedicated toolbar actions.
 - **Slurs and ties**: Parsed from `Opts:Slur`/`Opts:Tie` and per-pitch `^` markers, linked in `NoteEditorBuider`, and drawn as tapered Bézier arcs (`SlurTieArc`); MIDI honors slur full-value and tie merging. Editing supports selection toggles, armed next-entry state, and chord-member ties. Known limitation: no collision avoidance; arcs are skipped under clip culling.
 - **Additional note/chord options**: `ArticulationsOnStem` and `Lyric=Never`/`Always` are parsed and round-tripped through `.mgz`. `ArticulationsOnStem` is stored/editable but not yet applied by rendering; lyric syllable mode is honored by `LyricPlanner`.
+- **Beams and tuplets**: `Ctrl+B` (`BeamAction`) toggles/splits/merges beam groups across selected flagged notes/chords (grace notes skipped in mixed selections, rest gaps allowed; several involved groups un-beam first before a subsequent key merges). `Ctrl+T` (`TupletAction`) chooses a 2-on-3 duplet for 2 equal normal rhythmic elements or a 3-on-2 triplet for 3, with rest-safe bracket/beam-number rendering, chord `duration2` consistency, exact complete-group toggle-off, explicit `tupletTime` `.mgz` ratio persistence with legacy fallback, and shared `DurationTiming` layout/playback scaling.
 - **Note attributes, stems, and entry**: `Space` directly enters a rest using the current duration and dot state (no dialog) and advances the cursor after it, matching `Enter` note entry. Single/double augmentation dots parse, render, save, play, and edit via toolbar buttons and `.`/`:` shortcuts. Grace and Staccato/Tenuto/Accent have toolbar buttons, shortcuts, armed next-entry state, and selection toggles. `Shift+Up/Down` toggles selected notes/chords or the global insert stem/beam direction; `Ctrl+Shift+Up/Down` moves selected elements by priority notes > other elements > rests > barlines (barlines cycle `BarStyle`); `Ctrl+Up/Down` moves the cursor by an octave. `Enter` directly inserts a note through `EnterNoteAction` / `ScoreEditor.enterNote()`; `NoteDialog` is for Properties editing. `Ctrl+Enter` adds chord members.
-- **Properties and insert dialogs**: All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable; with no selection, the same action opens Staff Properties (General, Visual, Midi, Instrument tabs). Staff Properties and Instrument Change share `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI default, `Change List…` browser in the configured folder). Insert actions exist for Rest (`Space`), Bar (`Tab`, decorated-bar dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
+- **Properties and insert dialogs**: All currently rendered element types have Properties dialogs via `Alt+Enter` / `Ctrl+E`, with Placement/Visibility tabs where applicable; with no selection, the same action opens Staff Properties (General, Visual, Midi, Instrument tabs). Staff Properties and Instrument Change share `InstrumentPanel`, backed by one globally selected `.nwcitree` list (bundled General MIDI default, `Change List…` browser in the configured folder). Rest entry (`Space`) inserts directly without a dialog, with `RestDialog` used for Properties editing via `Alt+Enter`/`Ctrl+E`; insert actions also exist for Bar (`Tab`, decorated-bar dialog), Multi-measure Rest (`M`), Clef (`C`), Dynamic (`D`), Dynamic Variance (`Y`), Key Signature (`K`), Tempo (`T`), Time Signature (`G`), Special Ending (`S`), Sustain Pedal (`U`), and the generic element dialogs.
 - **Lyrics**: Settings and up to 8 lines parse; `LyricTokenizer` handles hyphens, whitespace, `_` skip tokens, punctuation and Unicode. `LyricPlanner` attaches to eligible notes/chords with Default/Always/Never; `StaffEditor` renders above/below with layout-reserved syllable/word/hyphen widths and staff-height reservation; `Ctrl+L` / `LyricsDialog` edits with undo and `.mgz` round-trip. MIDI/karaoke lyric import/export and title-page Lyricist layout remain out of scope.
 - **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. `|MPC|` parses, round-trips, edits, and drives staircase/absolute MIDI controller, tempo, and pitch-bend automation. Pause delay metadata is stored; actual pause playback delay and `Rinforzando`/`Sforzando` MIDI ramps remain follow-ups.
 - **Text expressions**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties. Lyrics are handled by the dedicated lyrics system.
@@ -376,6 +381,8 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Constraint-based layout**: Sophisticated automatic spacing (when it works)
 - **Dirty-rect playback**: Optimized repaint during MIDI playback (2026-08-31)
 - **Sticky clef/key reminder**: Overlay on scroll keeps context visible (2026-08-31)
+- **Animated tempo-based countdown**: First-tempo tick timing, show/hide option, precision scheduler, and degrades gracefully under load (2026-12-29)
+- **Selection-aware beam/tuplet editing**: Includes non-NWC 2-on-3 duplets and rest-safe bracket rendering on the same `Ctrl+B`/`Ctrl+T` shortcuts (2026-12-29)
 - **FlatLaf look & feel**: Modern UI theming
 
 # What Requires Significant Effort (No Near-Term Priority)

@@ -135,6 +135,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-beam-and-tuplet-editing-step-2.md`
 - `2026-12-29-beam-and-tuplet-editing-step-3.md`
 - `2026-12-29-rest-entry-on-space.md`
+- `2026-12-29-gap-analysis-refresh.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
