@@ -15,7 +15,7 @@ listeners. Score-scoped actions automatically follow the active `ScoreEditor`.
 flowchart TB
     INIT["ApplicationContext / MainFrame registration"] --> REG["ActionRegistry"]
     INITIALIZER["ActionInitializer: core editor actions"] --> REG
-    FRAME_ACTIONS["MainFrame.initActions: file, view, note attributes, playback"] --> REG
+    FRAME_ACTIONS["MainFrame.initActions: file, view, explicit stub overrides, playback"] --> REG
     REG --> MENUS["Menus: File, Edit, View, Staff, Insert, Notes, Tools, Window, Help"]
     REG --> TOOLBAR["Toolbar buttons and toggle state"]
     REG --> KEYS["InputMap / ActionMap on ScoreEditor + root pane"]
@@ -32,10 +32,15 @@ flowchart TB
 `ApplicationContext` creates the shared `ActionRegistry`, then
 `ActionInitializer.initialize(...)` registers the core navigation, selection,
 edit, note-entry/duration/accidental, zoom, insert, staff-edit, and stub
-actions. `MainFrame.initActions()` registers frame-level actions (file
-operations, options, about, playback controls) and stateful toolbar actions
-(viewer mode, layering mode, mute staff, slur/tie arms, stem direction, dots,
-articulations, hairpins).
+actions. `ActionRegistry.register(...)` rejects duplicate IDs; intentional
+frame-level completion of initializer placeholders uses
+`ActionRegistry.overrideStub(...)`, which requires the existing entry to be a
+`StubAction` and replaces it in place (preserving registration order).
+`MainFrame.initActions()` registers frame-level actions (file operations,
+options, about, playback controls, toggles) and uses explicit stub overrides
+for stateful note/toolbar actions (slur/tie, stem direction, dots,
+articulations, grace, hairpins). Shortcuts, menus, and action availability are
+the same effective map as before.
 
 Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
 extends `JMenu` and receives the context/registry. `ActionId` centralizes

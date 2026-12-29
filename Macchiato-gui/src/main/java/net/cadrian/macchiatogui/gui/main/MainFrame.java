@@ -178,70 +178,70 @@ public class MainFrame extends JFrame {
 		slurAction = new SlurTieAction(SlurTieAction.Type.SLUR, ActionId.NOTE_ARTICULATION_SLUR, "Slur",
 				KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_SEMICOLON, 0), () -> slurArmed,
 				selected -> setSlurArmed(selected));
-		reg.register(slurAction);
+		reg.overrideStub(slurAction);
 
 		tieAction = new SlurTieAction(SlurTieAction.Type.TIE, ActionId.NOTE_ARTICULATION_TIE, "Tie",
 				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0), () -> tieArmed,
 				selected -> setTieArmed(selected));
-		reg.register(tieAction);
+		reg.overrideStub(tieAction);
 
 		stemUpAction = new StemDirectionAction(StemDirection.UP, ActionId.NOTE_STEM_UP, "Stem Up", KeyEvent.VK_M,
 				KeyStroke.getKeyStroke(KeyEvent.VK_UP, InputEvent.SHIFT_DOWN_MASK),
 				() -> isEffectiveStemDirection(StemDirection.UP),
 				selected -> setInsertStemDirection(selected ? StemDirection.UP : StemDirection.AUTO));
-		reg.register(stemUpAction);
+		reg.overrideStub(stemUpAction);
 
 		stemDownAction = new StemDirectionAction(StemDirection.DOWN, ActionId.NOTE_STEM_DOWN, "Stem Down", KeyEvent.VK_M,
 				KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, InputEvent.SHIFT_DOWN_MASK),
 				() -> isEffectiveStemDirection(StemDirection.DOWN),
 				selected -> setInsertStemDirection(selected ? StemDirection.DOWN : StemDirection.AUTO));
-		reg.register(stemDownAction);
+		reg.overrideStub(stemDownAction);
 
 		dotAction = new NoteDotAction(NoteDotAction.Mode.CYCLE, ActionId.NOTE_ARTICULATION_DOT, "Dot", KeyEvent.VK_O,
 				KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, 0), () -> isEffectiveDots(1), () -> insertDots,
 				this::setInsertDots);
-		reg.register(dotAction);
+		reg.overrideStub(dotAction);
 
 		doubleDotAction = new NoteDotAction(NoteDotAction.Mode.DOUBLE, ActionId.NOTE_ARTICULATION_DOUBLE_DOT,
 				"Double Dot", KeyEvent.VK_O, KeyStroke.getKeyStroke(KeyEvent.VK_COLON, 0), () -> isEffectiveDots(2),
 				() -> insertDots, this::setInsertDots);
-		reg.register(doubleDotAction);
+		reg.overrideStub(doubleDotAction);
 
 		staccatoAction = new NoteAttributeAction(Articulation.STACCATO, ActionId.NOTE_ARTICULATION_STACCATO,
 				"Staccato", KeyEvent.VK_S, KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, 0),
 				() -> isEffectiveArticulation(Articulation.STACCATO),
 				selected -> setInsertArticulation(Articulation.STACCATO, selected));
-		reg.register(staccatoAction);
+		reg.overrideStub(staccatoAction);
 
 		tenutoAction = new NoteAttributeAction(Articulation.TENUTO, ActionId.NOTE_ARTICULATION_TENUTO, "Tenuto",
 				KeyEvent.VK_T, KeyStroke.getKeyStroke(KeyEvent.VK_UNDERSCORE, 0),
 				() -> isEffectiveArticulation(Articulation.TENUTO),
 				selected -> setInsertArticulation(Articulation.TENUTO, selected));
-		reg.register(tenutoAction);
+		reg.overrideStub(tenutoAction);
 
 		accentAction = new NoteAttributeAction(Articulation.ACCENT, ActionId.NOTE_ARTICULATION_ACCENT, "Accent",
 				KeyEvent.VK_E, KeyStroke.getKeyStroke(KeyEvent.VK_EXCLAMATION_MARK, 0),
 				() -> isEffectiveArticulation(Articulation.ACCENT),
 				selected -> setInsertArticulation(Articulation.ACCENT, selected));
-		reg.register(accentAction);
+		reg.overrideStub(accentAction);
 
 		graceAction = new NoteAttributeAction(Articulation.GRACE, ActionId.NOTE_DURATION_GRACE, "Grace",
 				KeyEvent.VK_G, KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0),
 				() -> isEffectiveArticulation(Articulation.GRACE),
 				selected -> setInsertArticulation(Articulation.GRACE, selected));
-		reg.register(graceAction);
+		reg.overrideStub(graceAction);
 
 		hairpinCrescendoAction = new HairPinAction(HairPin.CRESCENDO, ActionId.NOTE_DYNAMICS_CRESCENDO, "Crescendo",
 				KeyEvent.VK_R, KeyStroke.getKeyStroke(KeyEvent.VK_LESS, 0),
 				() -> isEffectiveHairPin(HairPin.CRESCENDO),
 				selected -> setInsertHairPin(selected ? HairPin.CRESCENDO : null));
-		reg.register(hairpinCrescendoAction);
+		reg.overrideStub(hairpinCrescendoAction);
 
 		hairpinDiminuendoAction = new HairPinAction(HairPin.DIMINUENDO, ActionId.NOTE_DYNAMICS_DIMINUENDO,
 				"Diminuendo", KeyEvent.VK_I, KeyStroke.getKeyStroke(KeyEvent.VK_GREATER, 0),
 				() -> isEffectiveHairPin(HairPin.DIMINUENDO),
 				selected -> setInsertHairPin(selected ? HairPin.DIMINUENDO : null));
-		reg.register(hairpinDiminuendoAction);
+		reg.overrideStub(hairpinDiminuendoAction);
 
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {

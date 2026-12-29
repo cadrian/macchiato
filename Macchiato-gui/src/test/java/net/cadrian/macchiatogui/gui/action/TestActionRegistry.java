@@ -36,6 +36,71 @@ public class TestActionRegistry {
 	}
 
 	@Test
+	public void duplicateRegistrationIsRejected() {
+		final ActionRegistry registry = new ActionRegistry();
+		registry.register(new StubAction("dup", "Stub"));
+		try {
+			registry.register(new StubAction("dup", "Another"));
+			Assert.fail("duplicate register must fail");
+		} catch (final IllegalArgumentException expected) {
+			Assert.assertTrue(expected.getMessage().contains("dup"));
+		}
+	}
+
+	@Test
+	public void overrideStubReplacesStubInPlace() {
+		final ActionRegistry registry = new ActionRegistry();
+		final StubAction stub = new StubAction("target", "Stub");
+		final StubAction other = new StubAction("other", "Other");
+		registry.register(stub);
+		registry.register(other);
+		final BaseAction real = new BaseAction("target", "Real") {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+			}
+		};
+
+		registry.overrideStub(real);
+
+		Assert.assertEquals(real, registry.get("target"));
+		Assert.assertEquals(java.util.List.of(real, other), new java.util.ArrayList<>(registry.getAll()));
+	}
+
+	@Test
+	public void overrideStubDoesNotReplaceRealAction() {
+		final ActionRegistry registry = new ActionRegistry();
+		final BaseAction first = new BaseAction("real", "First") {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+			}
+		};
+		final BaseAction second = new BaseAction("real", "Second") {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+			}
+		};
+		registry.register(first);
+		try {
+			registry.overrideStub(second);
+			Assert.fail("overrideStub must require a stub");
+		} catch (final IllegalArgumentException expected) {
+			Assert.assertTrue(expected.getMessage().contains("real"));
+		}
+		Assert.assertEquals(first, registry.get("real"));
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void overrideStubRequiresRegisteredStub() {
+		final ActionRegistry registry = new ActionRegistry();
+		final BaseAction real = new BaseAction("missing", "Real") {
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+			}
+		};
+		registry.overrideStub(real);
+	}
+
+	@Test
 	public void testStubActionIsDisabled() {
 		final StubAction stub = new StubAction("stubId", "Stub");
 		Assert.assertFalse(stub.isEnabled());

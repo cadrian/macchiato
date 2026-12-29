@@ -17,16 +17,37 @@ public class ActionRegistry {
 	private final Map<String, Action> actions = new LinkedHashMap<>();
 
 	public void register(final Action action) {
-		if (action instanceof BaseAction base) {
-			actions.put(base.getId(), action);
-		} else {
-			final Object id = action.getValue(Action.ACTION_COMMAND_KEY);
-			if (id != null) {
-				actions.put(id.toString(), action);
-			} else {
-				throw new IllegalArgumentException("Action must be a BaseAction or have ACTION_COMMAND_KEY set");
-			}
+		final String id = actionId(action);
+		if (actions.containsKey(id)) {
+			throw new IllegalArgumentException("Action already registered for id: " + id);
 		}
+		actions.put(id, action);
+	}
+
+	/**
+	 * Replaces a previously registered {@link StubAction} with its real
+	 * implementation, preserving the original registration order. Intended for
+	 * explicit frame-level completion of the stubs registered by
+	 * {@code ActionInitializer}.
+	 */
+	public void overrideStub(final Action action) {
+		final String id = actionId(action);
+		final Action existing = actions.get(id);
+		if (!(existing instanceof StubAction)) {
+			throw new IllegalArgumentException("No registered stub action to override for id: " + id);
+		}
+		actions.put(id, action);
+	}
+
+	private static String actionId(final Action action) {
+		if (action instanceof final BaseAction base) {
+			return base.getId();
+		}
+		final Object id = action.getValue(Action.ACTION_COMMAND_KEY);
+		if (id != null) {
+			return id.toString();
+		}
+		throw new IllegalArgumentException("Action must be a BaseAction or have ACTION_COMMAND_KEY set");
 	}
 
 	public Action get(final String id) {
