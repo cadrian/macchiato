@@ -69,6 +69,11 @@ description: "One-sentence summary."
 
 - Log entries live at `log/YYYY-MM-DD-<description>.md` with `type: Log`.
 - Plans live under `plans/active/` or `plans/completed/` with `type: Plan`.
+- Generated `plans/active/` and `plans/completed/` listings order dated plans
+  newest-first by their `YYYY-MM-DD` filename prefix; undated plans follow
+  alphabetically. The listing notes that order and shows each dated plan's ISO
+  date; dates are generated from filenames in the listing page only, not added
+  to plan files.
 - When adding, removing, or renaming a file, update the relevant `_index.md`.
 
 # Export

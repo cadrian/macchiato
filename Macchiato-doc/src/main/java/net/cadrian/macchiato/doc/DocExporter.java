@@ -29,6 +29,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.vladsch.flexmark.ext.autolink.AutolinkExtension;
 import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension;
@@ -163,6 +165,52 @@ public final class DocExporter {
 		}
 	}
 
+	private static final Pattern PLAN_DATE = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})-.*$");
+
+	private static List<Path> orderChildren(final Path dir, final List<Path> children) {
+		if (!isPlanListingDirectory(dir)) {
+			return children;
+		}
+		return children.stream().sorted((a, b) -> {
+			final boolean aDir = Files.isDirectory(a);
+			final boolean bDir = Files.isDirectory(b);
+			if (aDir != bDir) {
+				return aDir ? -1 : 1;
+			}
+			final String aDate = planDate(a);
+			final String bDate = planDate(b);
+			if (aDate != null && bDate != null) {
+				final int byDate = bDate.compareTo(aDate);
+				if (byDate != 0) {
+					return byDate;
+				}
+			} else if (aDate != null) {
+				return -1;
+			} else if (bDate != null) {
+				return 1;
+			}
+			return a.getFileName().toString().compareTo(b.getFileName().toString());
+		}).toList();
+	}
+
+	private static boolean isPlanListingDirectory(final Path dir) {
+		final Path parent = dir.getParent();
+		final String name = dir.getFileName().toString();
+		return parent != null && "plans".equals(parent.getFileName().toString())
+				&& ("active".equals(name) || "completed".equals(name));
+	}
+
+	private static boolean isPlanListingSegments(final List<String> segments) {
+		final int n = segments.size();
+		return n >= 2 && "plans".equals(segments.get(n - 2))
+				&& ("active".equals(segments.get(n - 1)) || "completed".equals(segments.get(n - 1)));
+	}
+
+	private static String planDate(final Path path) {
+		final Matcher matcher = PLAN_DATE.matcher(path.getFileName().toString());
+		return matcher.matches() ? matcher.group(1) : null;
+	}
+
 	private static boolean hidden(final Path path) {
 		return path.getFileName().toString().startsWith(".");
 	}
@@ -175,9 +223,9 @@ public final class DocExporter {
 		Files.createDirectories(out);
 		final List<Path> children;
 		try (final var stream = Files.list(src)) {
-			children = stream
+			children = orderChildren(src, stream
 				.filter(p -> !hidden(p))
-				.sorted(Comparator.comparing(p -> p.getFileName().toString())).toList();
+				.sorted(Comparator.comparing(p -> p.getFileName().toString())).toList());
 		}
 
 		final Path indexSource = children.stream()
@@ -272,8 +320,13 @@ public final class DocExporter {
 
 	private String listingPage(final List<String> segments, final List<Path> children) throws IOException {
 		final String dirName = segments.isEmpty() ? "Home" : segments.get(segments.size() - 1);
+		final boolean planListing = isPlanListingSegments(segments);
 		final StringBuilder body = new StringBuilder();
-		body.append("<h1>").append(HtmlSupport.escape(dirName)).append("</h1>\n<ul>\n");
+		body.append("<h1>").append(HtmlSupport.escape(dirName)).append("</h1>\n");
+		if (planListing) {
+			body.append("<p>Ordered newest first by date.</p>\n");
+		}
+		body.append("<ul>\n");
 		for (final Path child : children) {
 			final String name = child.getFileName().toString();
 			if (Files.isDirectory(child)) {
@@ -283,7 +336,15 @@ public final class DocExporter {
 				final String link = name.substring(0, name.length() - 3) + ".html";
 				final String title = documentTitle(child);
 				final String label = title != null ? title : name.substring(0, name.length() - 3);
-				body.append("<li><a href=\"").append(HtmlSupport.escape(link)).append("\">")
+				body.append("<li>");
+				if (planListing) {
+					final String date = planDate(child);
+					if (date != null) {
+						body.append("<time datetime=\"").append(date).append("\">").append(date)
+							.append("</time> — ");
+					}
+				}
+				body.append("<a href=\"").append(HtmlSupport.escape(link)).append("\">")
 					.append(HtmlSupport.escape(label)).append("</a></li>\n");
 			}
 		}

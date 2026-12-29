@@ -134,6 +134,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-07-05-user-contributed-additions-synced-theme-switching-proper-quit.md`
 - `2026-07-06-user-contributed-additions-synced-options-theming-highlight-colors-robustness.md`
 - `2026-12-28-linux-virtual-midi-devices-in-gui-sh.md`
+- `2026-12-29-plans-listing-date-order.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`
