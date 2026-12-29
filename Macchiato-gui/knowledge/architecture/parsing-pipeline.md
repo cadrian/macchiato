@@ -212,7 +212,6 @@ This is the complete current classification of the `Edit*` classes in
 | `EditTieSelection` | Targeted update | Relinks per-notehead tie arcs in place via shared `SlurTieLinker`; view elements and selection kept. |
 | `EditPageSetup` | Editor-level rebuild | Applies model page setup/visibility then calls `applyPageSetupChange()` (rebuilds font/zoom/tree). |
 | `EditZoom` | Editor-level apply | Calls `applyZoomLevel()`: relayout and repaint, without regenerating model elements. |
-| `EditAddChord` | Unused | Legacy placeholder with TODO/no-op execute/undo and no current callers; not a synchronization path. |
 
 Undo/redo is managed by `TrackedUndoManager` with a 255-step limit. Dirty
 state is derived by comparing the current undo position with `cleanUndoTop`;
