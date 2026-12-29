@@ -1,13 +1,14 @@
 ---
 type: Plan
 title: "Selection-aware duration, accidental, and numeric shortcut editing"
-description: "Status: PROPOSED — add/remove accidentals and change durations on selection, link numeric keys to toolbar buttons, and add +/- duration augmentation/diminution."
+description: "Completed plan: selection-aware duration and accidental edits, numeric key/toolbar mapping, and +/- duration augmentation/diminution."
 ---
 
 # Status
 
-**PROPOSED** — awaiting review of the behavior decisions and key mapping before
-starting Step 1.
+**COMPLETED** (2026-12-29, user-approved) — Steps 1–3 implemented, tested, and
+committed. Follow-up latency work is tracked in
+`plans/active/2026-12-29-selection-key-performance.md`.
 
 # Goal
 
@@ -167,6 +168,7 @@ Confirm these defaults during review before coding:
 
 ## Step 1: model conflict-free accidentals and duration/accidental selection edits
 
+- Status: DONE
 - Commit message: `Add selection duration and accidental edits`
 
 - Add safe model helpers for in-place accidental updates:
@@ -226,6 +228,7 @@ Confirm these defaults during review before coding:
 
 ## Step 2: toolbar buttons and numeric keys share selection-aware commands
 
+- Status: DONE
 - Commit message: `Wire numeric keys and toolbar note duration/accidental actions`
 
 - Update `SelectNoteDurationAction` / `SelectAccidentalAction` to delegate
@@ -273,6 +276,7 @@ Confirm these defaults during review before coding:
 
 ## Step 3: augment/diminution shortcuts
 
+- Status: DONE
 - Commit message: `Add duration augment and diminish shortcuts`
 
 - Add `AugmentDurationAction` / `DiminishDurationAction` (or one direction-based
@@ -305,3 +309,21 @@ Confirm these defaults during review before coding:
   deliberately and update `ActionRegistry`/menus/tests accordingly.
 - Update both the Nwc keyboard reference and action-system architecture docs so
   shortcut documentation does not conflict with the actual bindings.
+
+# Outcome
+
+- Selection-aware duration edits (`EditDuration`) and accidental edits
+  (`EditAccidentals`) with uniform-selection guards, mixed-selection no-ops,
+  chord `duration2`/secondary-voice coverage, undo/redo, and selection
+  preservation.
+- Safe accidental replace helpers on `SoundingElement`/`Chord`; clamped
+  `NoteDuration.longer()`/`shorter()`.
+- Numeric keys/toolbar buttons share selection-aware commands while preserving
+  independent insertion defaults: `0`/`3` Quarter, `1` Whole, `2` Half, `4`
+  Eighth, `5` Sixteenth, `6` Thirty-second; `7` Natural, `8` Flat, `9` Sharp;
+  64th toolbar-only.
+- `+`/`-` duration step actions with clamping and mixed-selection no-op.
+- Focused tests: `TestSelectionDurationAccidentalEdits`, `TestNoteDuration`,
+  `TestNoteEntryShortcuts`, `TestNoteEntryButtons`; full suite green at 450 tests.
+- Known follow-up: numeric-key latency on large selections (separate active
+  performance plan).
