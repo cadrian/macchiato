@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.editor;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -86,6 +87,46 @@ public class TestSelectionDurationAccidentalEdits {
 
 			editor.redo();
 			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+		});
+	}
+
+	@Test
+	public void durationEditRebuildsOnlyAffectedStaff() throws Exception {
+		final Score score = new Score("test");
+		for (int s = 0; s < 2; s++) {
+			final Staff staff = new Staff();
+			staff.addElement(new Clef());
+			staff.addElement(note(NoteDuration.QUARTER, 0f));
+			score.addStaff(staff);
+		}
+		final ScoreEditor editor = build(score);
+		final Note modelNote = (Note) score.getStaff(0).getElement(1);
+		final StaffEditor[] oldStaff0 = new StaffEditor[1];
+		final StaffEditor[] staff1 = new StaffEditor[1];
+		final double[] cursorPosition = new double[1];
+		SwingUtilities.invokeAndWait(() -> {
+			oldStaff0[0] = editor.getStaves().get(0);
+			staff1[0] = editor.getStaves().get(1);
+			oldStaff0[0].restoreSelection(2, 2);
+			final double notePosition = oldStaff0[0].getElement(2).getPosition();
+			editor.getScoreCursor().setPosition(oldStaff0[0], notePosition, editor.getZoom());
+			cursorPosition[0] = editor.getScoreCursor().getPosition();
+			assertNotNull(editor.changeDurationOnSelection(NoteDuration.HALF));
+			assertNotSame(oldStaff0[0], editor.getStaves().get(0));
+			assertSame(staff1[0], editor.getStaves().get(1));
+			assertEquals(NoteDuration.HALF, modelNote.getDuration().getDuration());
+			assertEquals(cursorPosition[0], editor.getScoreCursor().getPosition(), 0.001);
+			assertTrue(editor.getStaves().get(0).hasSelection());
+
+			editor.undo();
+			assertSame(staff1[0], editor.getStaves().get(1));
+			assertEquals(NoteDuration.QUARTER, modelNote.getDuration().getDuration());
+			assertEquals(cursorPosition[0], editor.getScoreCursor().getPosition(), 0.001);
+			assertTrue(editor.getStaves().get(0).hasSelection());
+
+			editor.redo();
+			assertSame(staff1[0], editor.getStaves().get(1));
+			assertEquals(NoteDuration.HALF, modelNote.getDuration().getDuration());
 		});
 	}
 

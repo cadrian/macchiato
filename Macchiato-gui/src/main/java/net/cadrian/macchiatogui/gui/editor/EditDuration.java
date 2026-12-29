@@ -52,7 +52,7 @@ class EditDuration extends AbstractRebuildEdit {
 		for (int i = 0; i < durations.size(); i++) {
 			durations.get(i).setDuration(oldDurations.get(i));
 		}
-		rebuild();
+		rebuildStaff();
 	}
 
 	@Override
@@ -65,7 +65,7 @@ class EditDuration extends AbstractRebuildEdit {
 		for (final Duration duration : durations) {
 			duration.setDuration(newDuration);
 		}
-		rebuild();
+		rebuildStaff();
 	}
 
 }

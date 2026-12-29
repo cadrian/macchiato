@@ -2271,6 +2271,48 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	/**
+	 * Rebuilds only the view tree of one staff, preserving other staff views,
+	 * focused staff/cursor, and selection. Used by edits that cannot affect other
+	 * staff view trees (for example duration changes on one staff).
+	 */
+	void rebuildStaff(final int staffIndex) {
+		if (score == null || staffIndex < 0 || staffIndex >= staves.size()) {
+			return;
+		}
+		final StaffEditor oldStaff = staves.get(staffIndex);
+		if (oldStaff.getModelStaff() == null) {
+			rebuild();
+			return;
+		}
+		final int keepFocus = focusedStaff;
+		final double keepPosition = cursor.getPosition();
+		final int keepPitch = cursor.getPos();
+		final boolean hadSelection = oldStaff.hasSelection();
+		final int selectionAnchor = oldStaff.getSelectionAnchor();
+		final int selectionEnd = oldStaff.getSelectionEnd();
+
+		final StaffEditor newStaff = new StaffEditor(context, this);
+		newStaff.setIndex(staffIndex);
+		staves.set(staffIndex, newStaff);
+		rebuilding = true;
+		try {
+			new NoteEditorBuider(context, this).fillStaff(staffIndex, newStaff);
+		} finally {
+			rebuilding = false;
+		}
+		if (hadSelection) {
+			newStaff.restoreSelection(selectionAnchor, selectionEnd);
+		}
+		if (keepFocus == staffIndex) {
+			focusedStaff = -1;
+			focusStaff(staffIndex);
+			cursor.setPos(keepPitch, zoom);
+			cursor.restorePosition(newStaff, keepPosition, zoom);
+		}
+		computePreferredSize();
+	}
+
+	/**
 	 * Compute the maximum reminder strip width across all staves at the given
 	 * viewX.
 	 */

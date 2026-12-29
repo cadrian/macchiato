@@ -120,40 +120,48 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	void fillEditor(final Score score) {
 		final int ns = score.getStaffCount();
 		for (int s = 0; s < ns; s++) {
-			LOGGER.debug("Staff #{}", s + 1);
-			bar = true;
-			time = 0;
-			lastClef = null;
-			lastKeySignature = null;
-			hairpinPlanner = new HairpinPlanner(musicFont);
-			slurTieLinker = new SlurTieLinker();
-			final Staff staff = score.getStaff(s);
-			staffEditor = scoreEditor.addStaff();
-			staffEditor.setModelStaff(staff);
-			staffEditor.setName(staff.getName());
-			staffEditor.setLabel(staff.getLabel());
-			staffEditor.setLabelAddr(staff.getLabelAbbr());
-			staffEditor.setGroup(staff.getGroup());
-			staffEditor.setProperties(staff.getProperties());
-			staffEditor.setLyrics(staff.getLyrics());
-			lyricPlan = LyricPlanner.plan(staff);
-			beamGroupStemUp = new IdentityHashMap<>();
-			invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
-			analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
-
-			// Add a first bar on the left of the staff
-			final Bar startBar = new Bar();
-			startBar.setExcludeFromBarCount(true);
-			staffEditor.addElement(new BarElement(time, musicFont, startBar));
-
-			final int ne = staff.getElementsCount();
-			for (int e = 0; e < ne; e++) {
-				staff.getElement(e).accept(this);
-			}
-			staff.getClosingBar().accept(this);
-			staffEditor.setHairpins(hairpinPlanner.finish());
-			slurTieLinker.finish();
+			fillStaff(s, scoreEditor.addStaff(), score);
 		}
+	}
+
+	void fillStaff(final int staffIndex, final StaffEditor target) {
+		fillStaff(staffIndex, target, scoreEditor.getScore());
+	}
+
+	private void fillStaff(final int staffIndex, final StaffEditor target, final Score score) {
+		LOGGER.debug("Staff #{}", staffIndex + 1);
+		bar = true;
+		time = 0;
+		lastClef = null;
+		lastKeySignature = null;
+		hairpinPlanner = new HairpinPlanner(musicFont);
+		slurTieLinker = new SlurTieLinker();
+		final Staff staff = score.getStaff(staffIndex);
+		staffEditor = target;
+		staffEditor.setModelStaff(staff);
+		staffEditor.setName(staff.getName());
+		staffEditor.setLabel(staff.getLabel());
+		staffEditor.setLabelAddr(staff.getLabelAbbr());
+		staffEditor.setGroup(staff.getGroup());
+		staffEditor.setProperties(staff.getProperties());
+		staffEditor.setLyrics(staff.getLyrics());
+		lyricPlan = LyricPlanner.plan(staff);
+		beamGroupStemUp = new IdentityHashMap<>();
+		invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
+		analyzeBeamGroups(staff, beamGroupStemUp, invalidBeamMembers);
+
+		// Add a first bar on the left of the staff
+		final Bar startBar = new Bar();
+		startBar.setExcludeFromBarCount(true);
+		staffEditor.addElement(new BarElement(time, musicFont, startBar));
+
+		final int ne = staff.getElementsCount();
+		for (int e = 0; e < ne; e++) {
+			staff.getElement(e).accept(this);
+		}
+		staff.getClosingBar().accept(this);
+		staffEditor.setHairpins(hairpinPlanner.finish());
+		slurTieLinker.finish();
 	}
 
 	/**

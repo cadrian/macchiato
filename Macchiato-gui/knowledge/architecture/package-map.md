@@ -169,7 +169,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |
 | `AbstractRebuildEdit` | Shared base for model-mutate-then-rebuild edits: holds the editor, rebuild helper(s), and optional staff selection snapshot/restore. |
 | `Edit*` classes (`EditAddNote`, `EditAddChordNote`, `EditRemoveElement`, `EditRemoveChordNote`, `EditElement`, `EditStaff`, `EditStaffProperties`, `EditPageSetup`, `EditSpecialEnding`, `EditSustainPedal`, `EditLyrics`, `EditArticulation`, `EditHairPin`, `EditDots`, `EditDuration`, `EditAccidentals`, `EditStemDirection`, `EditSlurTie`, `EditTieSelection`, `EditMoveSelection`, `EditBarStyle`, `EditZoom`, `EditAddArticulatedNote`, `EditAddArticulatedChordNote`) | Undoable model/view edits; rebuild-only edits extend `AbstractRebuildEdit`. |
-| `NoteEditorBuider` | Model-to-view tree builder and beam/ending analysis; delegates hairpin and slur/tie pass logic to `HairpinPlanner` and `SlurTieLinker`. |
+| `NoteEditorBuider` | Model-to-view tree builder and beam/ending analysis; supports full and single-staff fills (`fillStaff`), delegates hairpin and slur/tie pass logic to `HairpinPlanner` and `SlurTieLinker`. |
 | `HairpinPlanner` | Shared hairpin run/span planner used by the builder and incremental hairpin edits. |
 | `SlurTieLinker` | Shared slur/tie arc linker/relinker used by the builder and incremental slur/tie edits. |
 | `ScoreLayout` / `TimeSlice` | Layout orchestration and time-slice grouping. |

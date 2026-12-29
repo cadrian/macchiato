@@ -56,6 +56,9 @@ wall-clock output is diagnostic only, not a correctness assertion. During bulk
 editor rebuild/initial fill, `ScoreEditor.isRebuilding()` suppresses the
 per-element `StaffEditor.refresh()` relayout queue; the bulk pass schedules one
 final layout request instead of hundreds/thousands of redundant EDT runnables.
+`ScoreEditor.rebuildStaff(index)` / `NoteEditorBuider.fillStaff` rebuild only
+one staff view tree for edits that affect a single staff (such as selection
+duration changes), while the subsequent layout solve still aligns all staves.
 
 # Constraint relaxation
 

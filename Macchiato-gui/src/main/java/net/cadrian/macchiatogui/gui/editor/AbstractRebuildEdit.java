@@ -55,6 +55,15 @@ abstract class AbstractRebuildEdit extends AbstractUndoableEdit {
 		restoreSelection();
 	}
 
+	protected final void rebuildStaff() {
+		if (staffIndex >= 0 && staffIndex < editor.getStaves().size()) {
+			editor.rebuildStaff(staffIndex);
+		} else {
+			editor.rebuild();
+		}
+		restoreSelection();
+	}
+
 	private void restoreSelection() {
 		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
 			return;
