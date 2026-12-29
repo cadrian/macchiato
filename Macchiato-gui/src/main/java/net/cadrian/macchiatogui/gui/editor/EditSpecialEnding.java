@@ -15,14 +15,13 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 
-class EditSpecialEnding extends AbstractUndoableEdit {
+class EditSpecialEnding extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -34,6 +33,7 @@ class EditSpecialEnding extends AbstractUndoableEdit {
 
 	EditSpecialEnding(final StaffEditor staff, final int modelIndex, final Ending oldEnding, final Ending newEnding,
 			final boolean insert) {
+		super(staff.getScoreEditor());
 		this.staff = staff;
 		this.modelIndex = modelIndex;
 		this.oldEnding = oldEnding;
@@ -50,7 +50,7 @@ class EditSpecialEnding extends AbstractUndoableEdit {
 		} else {
 			model.getElements().set(modelIndex, oldEnding);
 		}
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 	@Override
@@ -66,7 +66,7 @@ class EditSpecialEnding extends AbstractUndoableEdit {
 		} else {
 			model.getElements().set(modelIndex, newEnding);
 		}
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 }

@@ -18,7 +18,6 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -36,11 +35,10 @@ import net.cadrian.macchiatogui.nwc.model.StemDirection;
  * {@link EditAddNote}, this edit mutates the model and rebuilds the view tree
  * so the slur/tie arcs are relinked by {@link NoteEditorBuider}.
  */
-class EditAddArticulatedNote extends AbstractUndoableEdit {
+class EditAddArticulatedNote extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 3054585844629385083L;
 
-	private final ScoreEditor editor;
 	private final StaffEditor staff;
 	private final Cursor cursor;
 	private final int pos;
@@ -63,7 +61,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie,
 			final StemDirection stemDirection, final int dots, final List<Articulation> articulations,
 			final HairPin hairPin) {
-		this.editor = editor;
+		super(editor);
 		this.staff = staff;
 		this.cursor = cursor;
 		pos = cursor.getPos();
@@ -88,7 +86,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 				modelStaff.removeElement(current);
 			}
 		}
-		editor.rebuild(this::repositionAfterUndo);
+		rebuild(this::repositionAfterUndo);
 	}
 
 	@Override
@@ -119,7 +117,7 @@ class EditAddArticulatedNote extends AbstractUndoableEdit {
 		if (modelStaff != null) {
 			modelStaff.insertElement(modelIndex, modelNote);
 		}
-		editor.rebuild(this::repositionAfterInsert);
+		rebuild(this::repositionAfterInsert);
 	}
 
 	private void repositionAfterInsert() {

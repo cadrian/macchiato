@@ -18,36 +18,28 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
-class EditHairPin extends AbstractUndoableEdit {
+class EditHairPin extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ScoreEditor editor;
 	private final List<SoundingElement> elements;
 	private final HairPin hairPin;
 	private final List<HairPin> oldStates = new ArrayList<>();
-	private final int staffIndex;
-	private final int selectionFrom;
-	private final int selectionTo;
 
 	EditHairPin(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
 			final HairPin hairPin) {
-		this.editor = editor;
+		super(editor, staff);
 		this.elements = elements;
 		this.hairPin = hairPin;
 		for (final SoundingElement element : elements) {
 			oldStates.add(element.getHairPin());
 		}
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -56,8 +48,7 @@ class EditHairPin extends AbstractUndoableEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			elements.get(i).setHairPin(oldStates.get(i));
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -70,18 +61,7 @@ class EditHairPin extends AbstractUndoableEdit {
 		for (final SoundingElement element : elements) {
 			element.setHairPin(hairPin);
 		}
-		editor.rebuild();
-		restoreSelection();
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuilt = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuilt.restoreSelection(selectionFrom, selectionTo);
-		}
+		rebuild();
 	}
 
 }

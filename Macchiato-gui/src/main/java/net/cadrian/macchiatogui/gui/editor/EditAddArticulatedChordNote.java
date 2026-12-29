@@ -15,7 +15,6 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -37,13 +36,12 @@ import net.cadrian.macchiatogui.nwc.model.VisibleElement;
  * newly added notehead; the slur arm is chord-level and slurs the whole
  * chord.</p>
  */
-class EditAddArticulatedChordNote extends AbstractUndoableEdit {
+class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 549710143029430964L;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(EditAddArticulatedChordNote.class);
 
-	private final ScoreEditor editor;
 	private final Cursor cursor;
 	private final double zoom;
 	private final Staff modelStaff;
@@ -63,7 +61,7 @@ class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 	EditAddArticulatedChordNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor, final double zoom,
 			final Staff modelStaff, final int modelIndex, final VisibleElement modelElement, final int pos,
 			final Accidental accidental, final boolean slur, final boolean tie, final MusicalElement successor) {
-		this.editor = editor;
+		super(editor);
 		this.cursor = cursor;
 		this.zoom = zoom;
 		this.modelStaff = modelStaff;
@@ -94,7 +92,7 @@ class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 			modelStaff.removeElement(modelIndex);
 			modelStaff.insertElement(modelIndex, originalModelElement);
 		}
-		editor.rebuild(this::repositionAfterUndo);
+		rebuild(this::repositionAfterUndo);
 	}
 
 	@Override
@@ -119,7 +117,7 @@ class EditAddArticulatedChordNote extends AbstractUndoableEdit {
 		}
 		LOGGER.info("articulated chord add done: positions={} slur={} tie[{}]={}", modelChord.getPositionCount(),
 				modelChord.isSlur(), modelNoteIndex, modelChord.isTie(modelNoteIndex));
-		editor.rebuild(this::repositionAfterUndo);
+		rebuild(this::repositionAfterUndo);
 	}
 
 	private void repositionAfterUndo() {

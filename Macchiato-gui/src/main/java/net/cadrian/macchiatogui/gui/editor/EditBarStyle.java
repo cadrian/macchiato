@@ -18,35 +18,27 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
 
-class EditBarStyle extends AbstractUndoableEdit {
+class EditBarStyle extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ScoreEditor editor;
 	private final List<Bar> bars;
 	private final int delta;
 	private final List<BarStyle> oldStyles = new ArrayList<>();
-	private final int staffIndex;
-	private final int selectionFrom;
-	private final int selectionTo;
 
 	EditBarStyle(final ScoreEditor editor, final StaffEditor staff, final List<Bar> bars, final int delta) {
-		this.editor = editor;
+		super(editor, staff);
 		this.bars = bars;
 		this.delta = delta;
 		for (final Bar bar : bars) {
 			oldStyles.add(bar.getStyle());
 		}
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -55,8 +47,7 @@ class EditBarStyle extends AbstractUndoableEdit {
 		for (int i = 0; i < bars.size(); i++) {
 			bars.get(i).setStyle(oldStyles.get(i));
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -72,18 +63,7 @@ class EditBarStyle extends AbstractUndoableEdit {
 			final int next = Math.floorMod(ordinal - delta, styles.length);
 			bars.get(i).setStyle(styles[next]);
 		}
-		editor.rebuild();
-		restoreSelection();
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuilt = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuilt.restoreSelection(selectionFrom, selectionTo);
-		}
+		rebuild();
 	}
 
 }

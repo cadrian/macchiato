@@ -158,18 +158,20 @@ Three edit shapes currently share the same model-first rule:
   `EditRemoveChordNote`, and `EditRemoveElement`. In these paths the view
   element is synchronized by position/index rather than always carrying a
   `getModelElement()` back-reference.
-- **Model-mutate-then-rebuild edits** mutate the model and call
-  `ScoreEditor.rebuild()`, which clears and regenerates the view via
-  `NoteEditorBuider` while preserving focused staff, cursor pitch/position, and
-  selections: `EditArticulation`, `EditDots`, `EditHairPin`,
-  `EditStemDirection`, `EditMoveSelection`, `EditBarStyle`, `EditLyrics`,
-  `EditSlurTie`, `EditTieSelection`, `EditSustainPedal`, `EditSpecialEnding`,
+- **Model-mutate-then-rebuild edits** extend the shared package-private
+  `AbstractRebuildEdit` base. That base owns the `ScoreEditor` reference,
+  optionally captures and restores the source staff selection across the
+  rebuild, and exposes `rebuild()` / `rebuild(afterLayout)` helpers. Subclasses
+  only mutate or restore the model and call `rebuild()`. This family includes
+  `EditArticulation`, `EditDots`, `EditHairPin`, `EditStemDirection`,
+  `EditMoveSelection`, `EditBarStyle`, `EditLyrics`, `EditSlurTie`,
+  `EditTieSelection`, `EditSustainPedal`, `EditSpecialEnding`,
   `EditStaffProperties`, `EditAddArticulatedNote`,
   `EditAddArticulatedChordNote`, and `EditElement`.
 - **Structural and editor-level rebuild edits** include `EditStaff`
-  (staff add/remove/move), `EditPageSetup` (page setup and font/zoom changes
-  through `applyPageSetupChange()`), and `EditZoom` (zoom relayout through
-  `applyZoomLevel()`).
+  (staff add/remove/move, also through `AbstractRebuildEdit`), `EditPageSetup`
+  (page setup and font/zoom changes through `applyPageSetupChange()`), and
+  `EditZoom` (zoom relayout through `applyZoomLevel()`).
 
 Undo/redo is managed by `TrackedUndoManager` with a 255-step limit. Dirty
 state is derived by comparing the current undo position with `cleanUndoTop`;

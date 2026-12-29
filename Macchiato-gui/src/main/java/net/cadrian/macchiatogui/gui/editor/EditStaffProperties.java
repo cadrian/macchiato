@@ -15,13 +15,12 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 
-class EditStaffProperties extends AbstractUndoableEdit {
+class EditStaffProperties extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -30,6 +29,7 @@ class EditStaffProperties extends AbstractUndoableEdit {
 	private final StaffSettings newSettings;
 
 	EditStaffProperties(final StaffEditor staff, final StaffSettings oldSettings, final StaffSettings newSettings) {
+		super(staff.getScoreEditor());
 		this.staff = staff;
 		this.oldSettings = oldSettings;
 		this.newSettings = newSettings;
@@ -39,7 +39,7 @@ class EditStaffProperties extends AbstractUndoableEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		oldSettings.applyTo(staff.getModelStaff());
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 	@Override
@@ -50,7 +50,7 @@ class EditStaffProperties extends AbstractUndoableEdit {
 
 	void execute() {
 		newSettings.applyTo(staff.getModelStaff());
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 }

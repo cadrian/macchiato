@@ -18,34 +18,26 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Duration;
 
-class EditDots extends AbstractUndoableEdit {
+class EditDots extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ScoreEditor editor;
 	private final List<Duration> durations;
 	private final List<Integer> oldDots = new ArrayList<>();
 	private final int dots;
-	private final int staffIndex;
-	private final int selectionFrom;
-	private final int selectionTo;
 
 	EditDots(final ScoreEditor editor, final StaffEditor staff, final List<Duration> durations, final int dots) {
-		this.editor = editor;
+		super(editor, staff);
 		this.durations = durations;
 		this.dots = dots;
 		for (final Duration duration : durations) {
 			oldDots.add(duration.getDotted());
 		}
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -54,8 +46,7 @@ class EditDots extends AbstractUndoableEdit {
 		for (int i = 0; i < durations.size(); i++) {
 			durations.get(i).setDotted(oldDots.get(i));
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -68,18 +59,7 @@ class EditDots extends AbstractUndoableEdit {
 		for (final Duration duration : durations) {
 			duration.setDotted(dots);
 		}
-		editor.rebuild();
-		restoreSelection();
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuilt = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuilt.restoreSelection(selectionFrom, selectionTo);
-		}
+		rebuild();
 	}
 
 }

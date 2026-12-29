@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -36,7 +35,7 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
  * desired tie state for every notehead (primary and second-stem chord members)
  * so multiple-selection matching and partial chords survive undo.</p>
  */
-class EditTieSelection extends AbstractUndoableEdit {
+class EditTieSelection extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 5047975082267409649L;
 
@@ -48,24 +47,15 @@ class EditTieSelection extends AbstractUndoableEdit {
 	private record State(boolean[] primary, boolean[] secondary) {
 	}
 
-	private final ScoreEditor editor;
-	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final List<Target> targets;
 	private final List<State> oldStates = new ArrayList<>();
-	private final int staffIndex;
-	private int selectionFrom;
-	private int selectionTo;
 
 	EditTieSelection(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
 			final List<Target> targets) {
-		this.editor = editor;
-		this.staff = staff;
+		super(editor, staff);
 		this.elements = elements;
 		this.targets = targets;
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -74,8 +64,7 @@ class EditTieSelection extends AbstractUndoableEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			restore(elements.get(i), oldStates.get(i));
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -97,18 +86,7 @@ class EditTieSelection extends AbstractUndoableEdit {
 					target.secondary() == null ? "-" : Arrays.toString(target.secondary()));
 			apply(elements.get(i), target);
 		}
-		editor.rebuild();
-		restoreSelection();
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuiltStaff = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuiltStaff.restoreSelection(selectionFrom, selectionTo);
-		}
+		rebuild();
 	}
 
 	private State capture(final SoundingElement element) {

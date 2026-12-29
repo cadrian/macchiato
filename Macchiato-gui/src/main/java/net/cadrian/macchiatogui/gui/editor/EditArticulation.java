@@ -18,38 +18,30 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
-class EditArticulation extends AbstractUndoableEdit {
+class EditArticulation extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ScoreEditor editor;
 	private final List<SoundingElement> elements;
 	private final Articulation articulation;
 	private final boolean add;
 	private final List<Boolean> oldStates = new ArrayList<>();
-	private final int staffIndex;
-	private final int selectionFrom;
-	private final int selectionTo;
 
 	EditArticulation(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
 			final Articulation articulation, final boolean add) {
-		this.editor = editor;
+		super(editor, staff);
 		this.elements = elements;
 		this.articulation = articulation;
 		this.add = add;
 		for (final SoundingElement element : elements) {
 			oldStates.add(element.isArticulation(articulation));
 		}
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -62,8 +54,7 @@ class EditArticulation extends AbstractUndoableEdit {
 				element.addArticulation(articulation);
 			}
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -79,18 +70,7 @@ class EditArticulation extends AbstractUndoableEdit {
 				element.addArticulation(articulation);
 			}
 		}
-		editor.rebuild();
-		restoreSelection();
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuilt = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuilt.restoreSelection(selectionFrom, selectionTo);
-		}
+		rebuild();
 	}
 
 }

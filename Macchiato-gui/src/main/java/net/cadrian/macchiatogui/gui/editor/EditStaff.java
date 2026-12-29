@@ -15,14 +15,13 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 
-class EditStaff extends AbstractUndoableEdit {
+class EditStaff extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -30,7 +29,6 @@ class EditStaff extends AbstractUndoableEdit {
 		ADD, REMOVE, MOVE
 	}
 
-	private final ScoreEditor editor;
 	private final Mode mode;
 	private final Staff staff;
 	private final int index;
@@ -40,7 +38,7 @@ class EditStaff extends AbstractUndoableEdit {
 
 	EditStaff(final ScoreEditor editor, final Mode mode, final Staff staff, final int index, final int newIndex,
 			final int previousFocus) {
-		this.editor = editor;
+		super(editor);
 		this.mode = mode;
 		this.staff = staff;
 		this.index = index;
@@ -69,17 +67,17 @@ class EditStaff extends AbstractUndoableEdit {
 		switch (mode) {
 		case ADD:
 			score.removeStaff(index);
-			editor.rebuild();
+			rebuild();
 			editor.focusStaffIndex(Math.max(0, Math.min(previousFocus, score.getStaffCount() - 1)));
 			break;
 		case REMOVE:
 			score.insertStaff(index, staff);
-			editor.rebuild();
+			rebuild();
 			editor.focusStaffIndex(Math.min(index, score.getStaffCount() - 1));
 			break;
 		case MOVE:
 			score.moveStaff(newIndex, index);
-			editor.rebuild();
+			rebuild();
 			editor.focusStaffIndex(index);
 			break;
 		default:
@@ -108,7 +106,7 @@ class EditStaff extends AbstractUndoableEdit {
 		default:
 			throw new IllegalStateException("unexpected staff edit mode");
 		}
-		editor.rebuild();
+		rebuild();
 		editor.focusStaffIndex(executeFocus);
 	}
 

@@ -18,7 +18,6 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -26,30 +25,21 @@ import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
-class EditMoveSelection extends AbstractUndoableEdit {
+class EditMoveSelection extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
-	private final ScoreEditor editor;
-	private final StaffEditor staff;
 	private final List<VisibleElement> elements;
 	private final int delta;
 	private final List<float[]> oldPositions = new ArrayList<>();
 	private final List<float[]> oldSecondaryPositions = new ArrayList<>();
-	private final int staffIndex;
-	private final int selectionFrom;
-	private final int selectionTo;
 	private boolean captured;
 
 	EditMoveSelection(final ScoreEditor editor, final StaffEditor staff, final List<VisibleElement> elements,
 			final int delta) {
-		this.editor = editor;
-		this.staff = staff;
+		super(editor, staff);
 		this.elements = elements;
 		this.delta = delta;
-		staffIndex = editor.getStaves().indexOf(staff);
-		selectionFrom = staff.getSelectionFrom();
-		selectionTo = staff.getSelectionTo();
 	}
 
 	@Override
@@ -58,8 +48,7 @@ class EditMoveSelection extends AbstractUndoableEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			apply(elements.get(i), oldPositions.get(i), oldSecondaryPositions.get(i));
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	@Override
@@ -93,8 +82,7 @@ class EditMoveSelection extends AbstractUndoableEdit {
 			}
 			apply(elements.get(i), shiftedPrimary, shiftedSecondary);
 		}
-		editor.rebuild();
-		restoreSelection();
+		rebuild();
 	}
 
 	private void capture() {
@@ -130,16 +118,6 @@ class EditMoveSelection extends AbstractUndoableEdit {
 			for (int p = 0; p < secondary.length; p++) {
 				chord.setPosition2(p, secondary[p]);
 			}
-		}
-	}
-
-	private void restoreSelection() {
-		if (staffIndex < 0 || staffIndex >= editor.getStaves().size()) {
-			return;
-		}
-		final StaffEditor rebuilt = editor.getStaves().get(staffIndex);
-		if (selectionFrom >= 0) {
-			rebuilt.restoreSelection(selectionFrom, selectionTo);
 		}
 	}
 

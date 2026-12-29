@@ -15,14 +15,13 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
-import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 
-class EditSustainPedal extends AbstractUndoableEdit {
+class EditSustainPedal extends AbstractRebuildEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -38,6 +37,7 @@ class EditSustainPedal extends AbstractUndoableEdit {
 
 	EditSustainPedal(final StaffEditor staff, final int modelIndex, final SustainPedal oldPedal,
 			final SustainPedal newPedal, final boolean insert) {
+		super(staff.getScoreEditor());
 		this.staff = staff;
 		this.modelIndex = modelIndex;
 		this.oldPedal = oldPedal;
@@ -54,7 +54,7 @@ class EditSustainPedal extends AbstractUndoableEdit {
 		} else {
 			model.getElements().set(modelIndex, oldPedal);
 		}
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 	@Override
@@ -70,7 +70,7 @@ class EditSustainPedal extends AbstractUndoableEdit {
 		} else {
 			model.getElements().set(modelIndex, newPedal);
 		}
-		staff.getScoreEditor().rebuild();
+		rebuild();
 	}
 
 }
