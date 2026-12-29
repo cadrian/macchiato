@@ -75,6 +75,14 @@ description: "One-sentence summary."
 
 - Never edit `docs/html` directly; it is generated.
 - After any knowledge change, run `bin/export_doc.sh`.
+- `DocExporter` runs a staged pipeline: `FrontmatterParser` parses OKF
+  frontmatter, `LinkResolver` resolves/rewrites internal links and titles,
+  `MermaidTransformer` converts fenced Mermaid blocks, `TocBuilder` injects
+  heading ids/tables of contents, and `PageTemplate` supplies page CSS,
+  breadcrumbs, OKF headers, and Mermaid bootstrap; `HtmlSupport` holds shared
+  escaping/entity helpers.
+- Exporter tests cover Mermaid block conversion and link rewriting; keep the
+  generated HTML unchanged when refactoring these stages.
 - Sanity checks: no raw frontmatter in HTML, no raw `.md` link labels, and no
   broken internal links or duplicate heading ids.
 
