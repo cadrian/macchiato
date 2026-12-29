@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.options;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.io.IOException;
 
 import javax.swing.JButton;
@@ -39,8 +40,6 @@ public class OptionsDialog extends JDialog {
 	public OptionsDialog(final MainFrame parent, final ApplicationContext context) {
 		super(parent, "Options", true);
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setSize(600, 470);
-		setLocationRelativeTo(parent);
 
 		final ColorOptionsPanel colorOptionsPanel = new ColorOptionsPanel(context);
 		final EditorOptionsPanel editorOptionsPanel = new EditorOptionsPanel(context);
@@ -115,6 +114,11 @@ public class OptionsDialog extends JDialog {
 		DialogSupport.bindEscapeToCancel(this, cancelAction);
 
 		add(DialogSupport.createButtonBar(okButton, cancelButton), BorderLayout.SOUTH);
+
+		pack();
+		setMinimumSize(getSize());
+		setSize(Math.max(getWidth(), 720), Math.max(getHeight(), 500));
+		setLocationRelativeTo(parent);
 	}
 
 }

@@ -30,3 +30,14 @@ description: "Status: DONE — 2026-12-29 (PlayShowCountdown option, tick-based 
 - Full suite: `mvn -pl Macchiato-gui -Dmacchiato.test=true test` -> 463 tests,
   0 failures, 0 errors.
 - `./bin/export_doc.sh` succeeded.
+
+# Follow-up: options dialog text truncation
+
+The fixed `600x470` `OptionsDialog` size clipped several labels under FlatLaf
+metrics (`Start Countdown (ticks):`, `Play notes on entry`, `Play:`) and the
+Folders path field. `OptionsDialog` now packs to the preferred size of all tabs
+and the button bar, sets that packed size as its minimum size, and starts at
+least `720x500` so content fits at default and larger font metrics without
+sliding back under the old fixed width. Verified with an offscreen FlatLaf
+render at `736x500`: no clipped option labels, and the full default instrument
+path is visible; full suite remains 463 tests, 0 failures, 0 errors.
