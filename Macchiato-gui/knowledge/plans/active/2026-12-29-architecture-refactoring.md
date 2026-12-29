@@ -111,6 +111,21 @@ focused tests, and updates the relevant architecture documentation.
 - Docs: update `architecture/parsing-pipeline.md` with this boundary matrix.
 - Verification: docs export only; existing test suite unchanged.
 
+## Step 4b (extra phase 1 extension): convert more property edits to targeted updates
+
+- Commit message: `Update stem, hairpin, slur/tie, bar-style, and lyric edits incrementally`
+
+- Convert `EditStemDirection`, `EditBarStyle`, `EditHairPin`, `EditSlurTie`,
+  `EditTieSelection`, and `EditLyrics` from full rebuild to targeted in-place
+  view updates while preserving selection and existing behavior.
+- Extract shared `HairpinPlanner` and `SlurTieLinker` passes from
+  `NoteEditorBuider` so the builder and incremental edits use identical rules.
+- Add view-identity/state/undo-redo tests for each converted edit in
+  `TestEditModelSync`.
+- Docs: update `architecture/parsing-pipeline.md` edit sync lists/matrix and
+  `architecture/package-map.md` key-class inventory.
+- Verification: targeted tests, then `mvn -pl Macchiato-gui test`.
+
 # Phase 2 — Layout solver lifecycle and convergence
 
 ## Step 5 (small): remove dead positioned-element solver loop

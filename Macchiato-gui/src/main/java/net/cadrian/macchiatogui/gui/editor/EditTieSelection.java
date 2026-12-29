@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -35,7 +36,7 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
  * desired tie state for every notehead (primary and second-stem chord members)
  * so multiple-selection matching and partial chords survive undo.</p>
  */
-class EditTieSelection extends AbstractRebuildEdit {
+class EditTieSelection extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 5047975082267409649L;
 
@@ -47,13 +48,13 @@ class EditTieSelection extends AbstractRebuildEdit {
 	private record State(boolean[] primary, boolean[] secondary) {
 	}
 
+	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final List<Target> targets;
 	private final List<State> oldStates = new ArrayList<>();
 
-	EditTieSelection(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
-			final List<Target> targets) {
-		super(editor, staff);
+	EditTieSelection(final StaffEditor staff, final List<SoundingElement> elements, final List<Target> targets) {
+		this.staff = staff;
 		this.elements = elements;
 		this.targets = targets;
 	}
@@ -64,7 +65,7 @@ class EditTieSelection extends AbstractRebuildEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			restore(elements.get(i), oldStates.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -86,7 +87,12 @@ class EditTieSelection extends AbstractRebuildEdit {
 					target.secondary() == null ? "-" : Arrays.toString(target.secondary()));
 			apply(elements.get(i), target);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		staff.rebuildSlurTies();
+		staff.refresh(null);
 	}
 
 	private State capture(final SoundingElement element) {

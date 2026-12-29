@@ -30,7 +30,6 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
-import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
@@ -43,7 +42,6 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
-import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
@@ -57,7 +55,6 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
-import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
@@ -66,7 +63,6 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
-import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
@@ -74,7 +70,6 @@ import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.Text;
-import net.cadrian.macchiatogui.nwc.model.TieDirection;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -98,28 +93,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private long time;
 	private boolean bar;
 
-	private SoundingElement lastSounding;
-	private PositionedMusicalElement lastElement;
-	private Boolean lastStemUp;
 	private EndingElement pendingEnding;
-	private ClefElement pendingTieBreakClef;
 
-	// Consecutive slurred notes merge into a single arc, from the first
-	// slurred element of the chain to the first unslurred one
-	private PositionedMusicalElement slurChainStart;
-	private SoundingElement slurChainSounding;
-	private Boolean slurChainStemUp;
-	private final List<PositionedMusicalElement> slurChainElements = new ArrayList<>();
-
-	// Grace-note slurs are separate from the main slur chains: consecutive
-	// slurred graces plus the element they precede share a single small arc
-	// (NWC draws it beyond the grace beam: above it if the beam goes up,
-	// below it if it goes down — forced direction still wins)
-	private record GraceSlur(PositionedMusicalElement source, Boolean forcedAbove, Boolean stemUp,
-			float extremePosition) {
-	}
-
-	private final List<GraceSlur> pendingGraceSlurs = new ArrayList<>();
+	private SlurTieLinker slurTieLinker;
 
 	private Map<SoundingElement, Boolean> beamGroupStemUp = new IdentityHashMap<>();
 	private Set<SoundingElement> invalidBeamMembers = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -127,11 +103,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private TimeSignature currentTimeSignature = new TimeSignature();
 	private Map<VisibleElement, List<LyricSyllable>> lyricPlan = Map.of();
 
-	private Float lastControlPos;
-	private HairPin currentHairpin;
-	private PositionedMusicalElement hairpinFirst;
-	private PositionedMusicalElement hairpinLast;
-	private float hairpinPos;
+	private HairpinPlanner hairpinPlanner;
 
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
@@ -146,15 +118,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			time = 0;
 			lastClef = null;
 			lastKeySignature = null;
-			lastSounding = null;
-			lastElement = null;
-			lastStemUp = null;
-			pendingTieBreakClef = null;
-			lastControlPos = null;
-			currentHairpin = null;
-			hairpinFirst = null;
-			hairpinLast = null;
-			resetSlurChain();
+			hairpinPlanner = new HairpinPlanner(context.getMusicFont());
+			slurTieLinker = new SlurTieLinker();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
 			staffEditor.setModelStaff(staff);
@@ -179,8 +144,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 				staff.getElement(e).accept(this);
 			}
 			staff.getClosingBar().accept(this);
-			flushHairpin();
-			flushSlurChainAtStaffEnd();
+			staffEditor.setHairpins(hairpinPlanner.finish());
+			slurTieLinker.finish();
 		}
 	}
 
@@ -312,176 +277,6 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
-	private void resetSlurChain() {
-		slurChainStart = null;
-		slurChainSounding = null;
-		slurChainStemUp = null;
-		slurChainElements.clear();
-		pendingGraceSlurs.clear();
-	}
-
-	/**
-	 * A slur chain whose last note is itself slurred (as when the slur entry
-	 * mode is still active) has no first unslurred note to trigger the normal
-	 * flush; emit the pending arc at the end of the staff instead.
-	 */
-	private void flushSlurChainAtStaffEnd() {
-		if (slurChainStart != null && lastElement != null && slurChainElements.size() > 1) {
-			final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR,
-					slurForcedAbove(slurChainSounding.getSlurDirection()), slurChainStemUp,
-					furthestPosition(slurChainSounding), null, slurChainStart,
-					new ArrayList<>(slurChainElements));
-			slurChainStart.addOutgoingSlurTie(arc);
-			lastElement.addIncomingSlurTie(arc);
-		}
-		resetSlurChain();
-	}
-
-	/**
-	 * Links the pending grace slur chain to its target element as one arc. Only
-	 * called when the target does not extend the chain (see
-	 * {@code #flushGraceSlurs(PositionedMusicalElement, boolean)}).
-	 */
-	private void flushGraceSlurs(final PositionedMusicalElement target) {
-		if (pendingGraceSlurs.isEmpty()) {
-			return;
-		}
-		final GraceSlur first = pendingGraceSlurs.get(0);
-		final List<PositionedMusicalElement> chain = new ArrayList<>();
-		for (final GraceSlur graceSlur : pendingGraceSlurs) {
-			chain.add(graceSlur.source());
-		}
-		chain.add(target);
-		emitGraceSlurArc(first, target, chain);
-	}
-
-	/**
-	 * Emits the pending grace slur chain to the target element, unless the target
-	 * is itself a slurred grace extending the chain (then nothing is drawn: the
-	 * chain keeps growing until a non-slurred-grace element ends it).
-	 */
-	private void flushGraceSlurs(final PositionedMusicalElement target, final boolean targetExtendsChain) {
-		if (!targetExtendsChain) {
-			flushGraceSlurs(target);
-		}
-	}
-
-	private void emitGraceSlurArc(final GraceSlur first, final PositionedMusicalElement target,
-			final List<PositionedMusicalElement> chain) {
-		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, first.forcedAbove(), first.stemUp(),
-				first.extremePosition(), null, first.source(), chain, true);
-		first.source().addOutgoingSlurTie(arc);
-		target.addIncomingSlurTie(arc);
-		pendingGraceSlurs.clear();
-	}
-
-	/**
-	 * Links the previous sounding element to this one when it carries a slur or tie
-	 * (see {@link SlurTieArc} for the direction rules), then records this element
-	 * as the new potential source of the next slur/tie.
-	 *
-	 * @param stemUp effective stem direction of the new element (null if stemless,
-	 *               e.g. whole notes)
-	 */
-	private void linkSlurTie(final SoundingElement sounding, final PositionedMusicalElement newNote,
-			final Boolean stemUp) {
-		final ClefElement tieBreakClef = pendingTieBreakClef;
-		pendingTieBreakClef = null;
-
-		if (lastSounding != null && lastElement != null) {
-			if (lastSounding.isSlur()) {
-				if (slurChainStart == null) {
-					slurChainStart = lastElement;
-					slurChainSounding = lastSounding;
-					slurChainStemUp = lastStemUp;
-					slurChainElements.add(lastElement);
-				}
-				slurChainElements.add(newNote);
-				if (!sounding.isSlur()) {
-					// chain ends here: one arc from the first slurred element to the
-					// first unslurred one, spanning the whole chain
-					final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR,
-							slurForcedAbove(slurChainSounding.getSlurDirection()), slurChainStemUp,
-							furthestPosition(slurChainSounding), null, slurChainStart,
-							new ArrayList<>(slurChainElements));
-					slurChainStart.addOutgoingSlurTie(arc);
-					newNote.addIncomingSlurTie(arc);
-					resetSlurChain();
-				}
-			}
-			final boolean perPitchTie = hasPerPitchTie(lastSounding);
-			if (lastSounding.isTie() || perPitchTie) {
-				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
-				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote,
-						tieBreakClef);
-			}
-		}
-		lastSounding = sounding;
-		lastElement = newNote;
-		lastStemUp = stemUp;
-	}
-
-	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
-			final PositionedMusicalElement target, final ClefElement tieBreakClef) {
-		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding),
-				tiePositions, lastElement, List.of(lastElement, target), false, tieBreakClef);
-		lastElement.addOutgoingSlurTie(arc);
-		target.addIncomingSlurTie(arc);
-	}
-
-	private static Boolean slurForcedAbove(final SlurDirection direction) {
-		return switch (direction) {
-		case UPWARD -> Boolean.TRUE;
-		case DOWNWARD -> Boolean.FALSE;
-		default -> null;
-		};
-	}
-
-	private static Boolean tieForcedAbove(final TieDirection direction) {
-		return switch (direction) {
-		case UPWARD -> Boolean.TRUE;
-		case DOWNWARD -> Boolean.FALSE;
-		default -> null;
-		};
-	}
-
-	private static boolean hasPerPitchTie(final SoundingElement sounding) {
-		final int n = sounding.getPositionCount();
-		for (int i = 0; i < n; i++) {
-			if (sounding.isTie(i)) {
-				return true;
-			}
-		}
-		if (sounding instanceof final Chord chord) {
-			final int n2 = chord.getPosition2Count();
-			for (int i = 0; i < n2; i++) {
-				if (chord.isTie2(i)) {
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	private static List<Float> collectTiePositions(final SoundingElement sounding) {
-		final List<Float> result = new ArrayList<>();
-		final int n = sounding.getPositionCount();
-		for (int i = 0; i < n; i++) {
-			if (sounding.isTie(i)) {
-				result.add(sounding.getPosition(i));
-			}
-		}
-		if (sounding instanceof final Chord chord) {
-			final int n2 = chord.getPosition2Count();
-			for (int i = 0; i < n2; i++) {
-				if (chord.isTie2(i)) {
-					result.add(chord.getPosition2(i));
-				}
-			}
-		}
-		return result;
-	}
-
 	@Override
 	public void visitChord(final Chord chord) {
 		LOGGER.debug("    Chord: {}", chord);
@@ -521,19 +316,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = chord.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
-		updateHairpin(chord, newNote);
+		hairpinPlanner.onSounding(chord, newNote);
 		newNote.setArticulations(chord.getArticulations());
-		final boolean graceSlur = grace && chord.isSlur();
-		flushGraceSlurs(newNote, graceSlur);
-		if (grace) {
-			// grace chords do not participate in the main slur/tie chains
-			if (chord.isSlur()) {
-				pendingGraceSlurs.add(new GraceSlur(newNote, slurForcedAbove(chord.getSlurDirection()),
-						stemPosition == null ? null : stemPosition == StemPosition.RIGHT, furthestPosition(chord)));
-			}
-		} else {
-			linkSlurTie(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
-		}
+		slurTieLinker.onSounding(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
@@ -582,7 +367,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final ClefElement clefElement = new ClefElement(time, context, clef, !bar);
 		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
-		pendingTieBreakClef = clefElement;
+		slurTieLinker.onClef(clefElement);
 		bar = false;
 	}
 
@@ -636,19 +421,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = note.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
-		updateHairpin(note, newNote);
+		hairpinPlanner.onSounding(note, newNote);
 		newNote.setArticulations(note.getArticulations());
-		final boolean graceSlur = grace && note.isSlur();
-		flushGraceSlurs(newNote, graceSlur);
-		if (grace) {
-			// grace notes do not participate in the main slur/tie chains
-			if (note.isSlur()) {
-				pendingGraceSlurs.add(new GraceSlur(newNote, slurForcedAbove(note.getSlurDirection()),
-						stemPosition == null ? null : stemPosition == StemPosition.RIGHT, furthestPosition(note)));
-			}
-		} else {
-			linkSlurTie(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
-		}
+		slurTieLinker.onSounding(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
 		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, note.getPosition(0), note.getDuration(),
 				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace,
@@ -680,41 +455,11 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		bar = false;
 	}
 
-	private void updateHairpin(final SoundingElement sounding, final PositionedMusicalElement newNote) {
-		final HairPin hairPin = sounding.getHairPin();
-		if (hairPin == null) {
-			flushHairpin();
-			return;
-		}
-		if (currentHairpin == hairPin) {
-			hairpinLast = newNote;
-			return;
-		}
-		flushHairpin();
-		currentHairpin = hairPin;
-		hairpinFirst = newNote;
-		hairpinLast = newNote;
-		hairpinPos = lastControlPos != null ? lastControlPos : 0f;
-	}
-
-	private void flushHairpin() {
-		if (currentHairpin != null) {
-			staffEditor.addHairpin(new HairpinElement(context.getMusicFont(), currentHairpin, hairpinFirst, hairpinLast, hairpinPos));
-			currentHairpin = null;
-			hairpinFirst = null;
-			hairpinLast = null;
-		}
-	}
-
 	@Override
 	public void visitRest(final Rest rest) {
 		LOGGER.debug("    Rest: {}", rest);
-		flushHairpin();
-		lastSounding = null;
-		lastElement = null;
-		lastStemUp = null;
-		pendingTieBreakClef = null;
-		resetSlurChain();
+		hairpinPlanner.onRest();
+		slurTieLinker.reset();
 		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
 		newRest.setModelElement(rest);
@@ -743,11 +488,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitMultiRestBar(final MultiRestBar multiRestBar) {
 		LOGGER.debug("    Multi-rest bar: {}", multiRestBar);
-		lastSounding = null;
-		lastElement = null;
-		lastStemUp = null;
-		pendingTieBreakClef = null;
-		resetSlurChain();
+		slurTieLinker.reset();
 
 		final MultiBarRestStartElement newMultiBarRestStartElement = new MultiBarRestStartElement(time, context,
 				currentTimeSignature, multiRestBar, multiRestBar.getVisibility());
@@ -776,7 +517,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitDynamic(final Dynamic dynamic) {
 		LOGGER.debug("    Dynamic: {}", dynamic);
-		lastControlPos = dynamic.getPosition(0);
+		hairpinPlanner.onControl(dynamic.getPosition(0));
 		staffEditor.addElement(new DynamicElement(time, context, dynamic));
 		bar = false;
 	}
@@ -791,7 +532,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitMpc(final Mpc mpc) {
 		LOGGER.debug("    Mpc: {}", mpc);
-		lastControlPos = mpc.getPosition(0);
+		hairpinPlanner.onControl(mpc.getPosition(0));
 		staffEditor.addElement(new MpcElement(time, context, mpc));
 		bar = false;
 	}
@@ -799,7 +540,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitTempoVariance(final TempoVariance tempoVariance) {
 		LOGGER.debug("    TempoVariance: {}", tempoVariance);
-		lastControlPos = tempoVariance.getPosition(0);
+		hairpinPlanner.onControl(tempoVariance.getPosition(0));
 		staffEditor.addElement(new TempoVarianceElement(time, context, tempoVariance));
 		bar = false;
 	}
@@ -807,7 +548,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitDynamicVariance(final DynamicVariance dynamicVariance) {
 		LOGGER.debug("    DynamicVariance: {}", dynamicVariance);
-		lastControlPos = dynamicVariance.getPosition(0);
+		hairpinPlanner.onControl(dynamicVariance.getPosition(0));
 		staffEditor.addElement(new DynamicVarianceElement(time, context, dynamicVariance));
 		bar = false;
 	}

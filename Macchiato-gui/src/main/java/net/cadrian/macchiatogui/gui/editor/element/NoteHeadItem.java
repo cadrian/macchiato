@@ -41,7 +41,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private final String glyphs;
 	private final String accidentalGlyphs;
 	private final Accidental accidental;
-	private final StemDirection stemDirection;
+	private StemDirection stemDirection;
 	private StemPosition stemPosition;
 	private final boolean grace;
 	private final String noteheadColor;
@@ -164,6 +164,10 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	@Override
 	public StemDirection getStemDirection() {
 		return stemDirection;
+	}
+
+	public void setStemDirection(final StemDirection stemDirection) {
+		this.stemDirection = stemDirection;
 	}
 
 	public Accidental getAccidental() {

@@ -30,6 +30,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -176,8 +177,30 @@ public class StaffEditor {
 		refresh();
 	}
 
-	public void addHairpin(final HairpinElement hairpin) {
-		hairpins.add(hairpin);
+	void setHairpins(final List<HairpinElement> hairpins) {
+		this.hairpins.clear();
+		this.hairpins.addAll(hairpins);
+	}
+
+	void rebuildHairpins() {
+		setHairpins(HairpinPlanner.plan(this));
+	}
+
+	void rebuildSlurTies() {
+		SlurTieLinker.relink(this);
+	}
+
+	void rebuildLyrics() {
+		if (modelStaff == null) {
+			return;
+		}
+		final Map<VisibleElement, List<LyricSyllable>> plan = LyricPlanner.plan(modelStaff);
+		for (int i = 1; i < elements.size(); i++) {
+			final MusicalElement element = elements.get(i);
+			if (element instanceof final PositionedMusicalElement positioned) {
+				positioned.setLyrics(plan.get(positioned.getModelElement()));
+			}
+		}
 	}
 
 	List<HairpinElement> getHairpins() {

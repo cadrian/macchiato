@@ -18,23 +18,25 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
-class EditStemDirection extends AbstractRebuildEdit {
+class EditStemDirection extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
+	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final StemDirection direction;
 	private final List<StemDirection> oldDirections = new ArrayList<>();
 
-	EditStemDirection(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
-			final StemDirection direction) {
-		super(editor, staff);
+	EditStemDirection(final StaffEditor staff, final List<SoundingElement> elements, final StemDirection direction) {
+		this.staff = staff;
 		this.elements = elements;
 		this.direction = direction;
 	}
@@ -45,7 +47,7 @@ class EditStemDirection extends AbstractRebuildEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			elements.get(i).setStemDirection(oldDirections.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -60,7 +62,17 @@ class EditStemDirection extends AbstractRebuildEdit {
 			oldDirections.add(element.getStemDirection());
 			element.setStemDirection(direction);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		for (final SoundingElement element : elements) {
+			final MusicalElement view = staff.findViewElement(element);
+			if (view instanceof final PositionedMusicalElement positioned) {
+				positioned.updateStemDirection(element.getStemDirection());
+			}
+		}
+		staff.refresh(null);
 	}
 
 }

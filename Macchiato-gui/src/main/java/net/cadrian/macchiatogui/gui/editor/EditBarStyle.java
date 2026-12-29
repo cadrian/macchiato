@@ -18,22 +18,25 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
 
-class EditBarStyle extends AbstractRebuildEdit {
+class EditBarStyle extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
+	private final StaffEditor staff;
 	private final List<Bar> bars;
 	private final int delta;
 	private final List<BarStyle> oldStyles = new ArrayList<>();
 
-	EditBarStyle(final ScoreEditor editor, final StaffEditor staff, final List<Bar> bars, final int delta) {
-		super(editor, staff);
+	EditBarStyle(final StaffEditor staff, final List<Bar> bars, final int delta) {
+		this.staff = staff;
 		this.bars = bars;
 		this.delta = delta;
 		for (final Bar bar : bars) {
@@ -47,7 +50,7 @@ class EditBarStyle extends AbstractRebuildEdit {
 		for (int i = 0; i < bars.size(); i++) {
 			bars.get(i).setStyle(oldStyles.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -63,7 +66,17 @@ class EditBarStyle extends AbstractRebuildEdit {
 			final int next = Math.floorMod(ordinal - delta, styles.length);
 			bars.get(i).setStyle(styles[next]);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		for (final Bar bar : bars) {
+			final MusicalElement view = staff.findViewElement(bar);
+			if (view instanceof final BarElement barElement) {
+				barElement.updateStyle();
+			}
+		}
+		staff.refresh(null);
 	}
 
 }

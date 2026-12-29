@@ -20,6 +20,7 @@ import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 import javax.swing.undo.UndoableEdit;
@@ -28,11 +29,18 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.Lyrics;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
@@ -167,6 +175,181 @@ public class TestEditModelSync {
 			Assert.assertNotNull(viewRedo);
 			Assert.assertSame(viewBefore, viewRedo);
 			Assert.assertEquals(pixelsAfter, paintedPixels(viewRedo, editor.getZoom()));
+		});
+	}
+
+	@Test
+	public void stemDirectionEditSyncsViewAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final Note modelNote = (Note) modelStaff.getElement(1);
+			editor.getStaves().get(0).restoreSelection(2, 2);
+			final PositionedMusicalElement viewBefore = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertNotNull(viewBefore);
+			Assert.assertEquals(StemDirection.AUTO, viewBefore.getNoteHeads().get(0).getStemDirection());
+
+			Assert.assertNotNull(editor.toggleStemDirectionOnSelection(StemDirection.UP));
+			final PositionedMusicalElement viewAfter = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertSame(viewBefore, viewAfter);
+			Assert.assertEquals(StemDirection.UP, modelNote.getStemDirection());
+			Assert.assertEquals(StemDirection.UP, viewAfter.getNoteHeads().get(0).getStemDirection());
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.undo();
+			Assert.assertEquals(StemDirection.AUTO, modelNote.getStemDirection());
+			final PositionedMusicalElement viewUndo = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertSame(viewBefore, viewUndo);
+			Assert.assertEquals(StemDirection.AUTO, viewUndo.getNoteHeads().get(0).getStemDirection());
+
+			editor.redo();
+			Assert.assertEquals(StemDirection.UP, modelNote.getStemDirection());
+			final PositionedMusicalElement viewRedo = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertSame(viewBefore, viewRedo);
+			Assert.assertEquals(StemDirection.UP, viewRedo.getNoteHeads().get(0).getStemDirection());
+		});
+	}
+
+	@Test
+	public void barStyleEditUpdatesViewInPlaceAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Rest|Dur:4th\n|Bar|Style:Single\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final Bar modelBar = (Bar) modelStaff.getElement(3);
+			final BarElement viewBefore = (BarElement) findViewElement(editor.getStaves().get(0), modelBar);
+			Assert.assertNotNull(viewBefore);
+			final String glyphBefore = viewBefore.getGlyphString();
+			editor.getStaves().get(0).restoreSelection(4, 4);
+
+			Assert.assertNotNull(editor.moveSelectionDown());
+			Assert.assertEquals(BarStyle.DOUBLE, modelBar.getStyle());
+			final BarElement viewAfter = (BarElement) findViewElement(editor.getStaves().get(0), modelBar);
+			Assert.assertSame(viewBefore, viewAfter);
+			Assert.assertNotEquals(glyphBefore, viewAfter.getGlyphString());
+
+			editor.undo();
+			Assert.assertEquals(BarStyle.SINGLE, modelBar.getStyle());
+			Assert.assertEquals(glyphBefore, viewBefore.getGlyphString());
+
+			editor.redo();
+			Assert.assertEquals(BarStyle.DOUBLE, modelBar.getStyle());
+			Assert.assertNotEquals(glyphBefore, viewBefore.getGlyphString());
+		});
+	}
+
+	@Test
+	public void hairpinEditRebuildsHairpinsInPlaceAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final StaffEditor viewStaff = editor.getStaves().get(0);
+			final PositionedMusicalElement firstView = findPositionedView(viewStaff, modelStaff.getElement(1));
+			final PositionedMusicalElement lastView = findPositionedView(viewStaff, modelStaff.getElement(3));
+			viewStaff.restoreSelection(2, 4);
+			Assert.assertTrue(viewStaff.getHairpins().isEmpty());
+
+			Assert.assertNotNull(editor.toggleHairPinOnSelection(HairPin.CRESCENDO));
+			final List<HairpinElement> hairpins = viewStaff.getHairpins();
+			Assert.assertEquals(1, hairpins.size());
+			Assert.assertEquals(HairPin.CRESCENDO, hairpins.get(0).getType());
+			Assert.assertSame(firstView, hairpins.get(0).getFirst());
+			Assert.assertSame(lastView, hairpins.get(0).getLast());
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.undo();
+			Assert.assertTrue(editor.getStaves().get(0).getHairpins().isEmpty());
+
+			editor.redo();
+			final List<HairpinElement> redone = editor.getStaves().get(0).getHairpins();
+			Assert.assertEquals(1, redone.size());
+			Assert.assertSame(firstView, redone.get(0).getFirst());
+			Assert.assertSame(lastView, redone.get(0).getLast());
+		});
+	}
+
+	@Test
+	public void slurSelectionEditRelinksArcsInPlaceAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final StaffEditor viewStaff = editor.getStaves().get(0);
+			final PositionedMusicalElement firstView = findPositionedView(viewStaff, modelStaff.getElement(1));
+			final PositionedMusicalElement lastView = findPositionedView(viewStaff, modelStaff.getElement(3));
+			viewStaff.restoreSelection(2, 4);
+			Assert.assertTrue(firstView.getOutgoingSlurTies().isEmpty());
+
+			Assert.assertNotNull(editor.toggleSlurOnSelection());
+			Assert.assertEquals(1, firstView.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, lastView.getIncomingSlurTies().size());
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.undo();
+			Assert.assertTrue(firstView.getOutgoingSlurTies().isEmpty());
+			Assert.assertTrue(lastView.getIncomingSlurTies().isEmpty());
+
+			editor.redo();
+			Assert.assertEquals(1, firstView.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, lastView.getIncomingSlurTies().size());
+		});
+	}
+
+	@Test
+	public void tieSelectionEditRelinksArcsInPlaceAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final StaffEditor viewStaff = editor.getStaves().get(0);
+			final PositionedMusicalElement firstView = findPositionedView(viewStaff, modelStaff.getElement(1));
+			final PositionedMusicalElement secondView = findPositionedView(viewStaff, modelStaff.getElement(2));
+			viewStaff.restoreSelection(2, 3);
+			Assert.assertTrue(firstView.getOutgoingSlurTies().isEmpty());
+
+			Assert.assertNotNull(editor.toggleTieOnSelection());
+			Assert.assertEquals(1, firstView.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, secondView.getIncomingSlurTies().size());
+			Assert.assertTrue(editor.hasSelection());
+
+			editor.undo();
+			Assert.assertTrue(firstView.getOutgoingSlurTies().isEmpty());
+			Assert.assertTrue(secondView.getIncomingSlurTies().isEmpty());
+
+			editor.redo();
+			Assert.assertEquals(1, firstView.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, secondView.getIncomingSlurTies().size());
+		});
+	}
+
+	@Test
+	public void lyricsEditUpdatesViewInPlaceAcrossUndoRedo() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final Staff modelStaff = editor.getScore().getStaff(0);
+			final Note modelNote = (Note) modelStaff.getElement(1);
+			final PositionedMusicalElement viewBefore = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertNotNull(viewBefore);
+			Assert.assertTrue(viewBefore.getLyrics().isEmpty());
+			final Lyrics updated = new Lyrics();
+			updated.setLineCount(1);
+			updated.setLyrics(0, "La");
+
+			Assert.assertNotNull(editor.editLyrics(updated));
+			final PositionedMusicalElement viewAfter = findPositionedView(editor.getStaves().get(0), modelNote);
+			Assert.assertSame(viewBefore, viewAfter);
+			Assert.assertEquals("La", viewAfter.getLyrics().get(0).text());
+
+			editor.undo();
+			Assert.assertSame(viewBefore, findPositionedView(editor.getStaves().get(0), modelNote));
+			Assert.assertTrue(viewBefore.getLyrics().isEmpty());
+
+			editor.redo();
+			Assert.assertSame(viewBefore, findPositionedView(editor.getStaves().get(0), modelNote));
+			Assert.assertEquals("La", viewBefore.getLyrics().get(0).text());
 		});
 	}
 

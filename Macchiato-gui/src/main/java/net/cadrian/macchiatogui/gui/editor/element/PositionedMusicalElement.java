@@ -128,6 +128,22 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return beamGroup;
 	}
 
+	/**
+	 * Update the notehead stem direction and re-derive the shared stem side in
+	 * place, matching the builder's stem resolution without rebuilding the view.
+	 */
+	public void updateStemDirection(final StemDirection direction) {
+		final List<NoteHeadItem> heads = getNoteHeads();
+		if (heads.isEmpty()) {
+			return;
+		}
+		for (final NoteHeadItem head : heads) {
+			head.setStemDirection(direction);
+		}
+		recomputeStem();
+		refresh();
+	}
+
 	public void addToBeamGroup(final MusicalElementsGroup beamGroup) {
 		this.beamGroup = beamGroup;
 		beamGroup.addNote(this);
@@ -155,6 +171,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public MusicalElementsGroup getTupletGroup() {
 		return tupletGroup;
+	}
+
+	public void clearSlurTies() {
+		outgoingSlurTies.clear();
+		incomingSlurTies.clear();
 	}
 
 	public void addOutgoingSlurTie(final SlurTieArc arc) {

@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
@@ -27,26 +28,27 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 /**
  * Sets or clears the slur/tie flag of a list of sounding model elements.
  *
- * <p>The view tree is rebuilt after each mutation so the
- * {@code NoteEditorBuider} relinks the slur/tie arcs from the updated model
- * flags. For ties, every notehead (including chord members) is affected, and
- * the full per-notehead state is snapshotted so partial ties survive undo.</p>
+ * <p>The existing view elements are kept and their slur/tie arcs are relinked
+ * in place from the updated model flags. For ties, every notehead (including
+ * chord members) is affected, and the full per-notehead state is snapshotted
+ * so partial ties survive undo.</p>
  */
-class EditSlurTie extends AbstractRebuildEdit {
+class EditSlurTie extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = -8738867426929425189L;
 
 	private record State(boolean slur, boolean[] primaryTies, boolean[] secondaryTies) {
 	}
 
+	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final boolean slur;
 	private final boolean newValue;
 	private final List<State> oldStates = new ArrayList<>();
 
-	EditSlurTie(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
-			final boolean slur, final boolean newValue) {
-		super(editor, staff);
+	EditSlurTie(final StaffEditor staff, final List<SoundingElement> elements, final boolean slur,
+			final boolean newValue) {
+		this.staff = staff;
 		this.elements = elements;
 		this.slur = slur;
 		this.newValue = newValue;
@@ -58,7 +60,7 @@ class EditSlurTie extends AbstractRebuildEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			restore(elements.get(i), oldStates.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -73,7 +75,12 @@ class EditSlurTie extends AbstractRebuildEdit {
 			oldStates.add(capture(element));
 			apply(element, newValue);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		staff.rebuildSlurTies();
+		staff.refresh(null);
 	}
 
 	private State capture(final SoundingElement element) {

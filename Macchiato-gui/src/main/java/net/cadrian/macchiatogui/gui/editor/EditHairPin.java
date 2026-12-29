@@ -18,23 +18,24 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
-class EditHairPin extends AbstractRebuildEdit {
+class EditHairPin extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
+	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final HairPin hairPin;
 	private final List<HairPin> oldStates = new ArrayList<>();
 
-	EditHairPin(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
-			final HairPin hairPin) {
-		super(editor, staff);
+	EditHairPin(final StaffEditor staff, final List<SoundingElement> elements, final HairPin hairPin) {
+		this.staff = staff;
 		this.elements = elements;
 		this.hairPin = hairPin;
 		for (final SoundingElement element : elements) {
@@ -48,7 +49,7 @@ class EditHairPin extends AbstractRebuildEdit {
 		for (int i = 0; i < elements.size(); i++) {
 			elements.get(i).setHairPin(oldStates.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -61,7 +62,12 @@ class EditHairPin extends AbstractRebuildEdit {
 		for (final SoundingElement element : elements) {
 			element.setHairPin(hairPin);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		staff.rebuildHairpins();
+		staff.refresh(null);
 	}
 
 }

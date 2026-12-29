@@ -153,7 +153,7 @@ This reference comes last; see the subsystem pages for behavior.
 | Class | Responsibility |
 |---|---|
 | `ScoreEditor` | Live score model, staff view tree, cursor, undo manager, dirty/selection listeners, zoom, headers, layout scheduling, paint entry, playback highlight. |
-| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, model-to-view lookup (`findViewElement`), lyric drawing, play highlight state. |
+| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, model-to-view lookup (`findViewElement`), `rebuildHairpins`/`rebuildSlurTies`/`rebuildLyrics`, lyric drawing, play highlight state. |
 | `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |
 | `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |
@@ -162,7 +162,9 @@ This reference comes last; see the subsystem pages for behavior.
 | `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |
 | `AbstractRebuildEdit` | Shared base for model-mutate-then-rebuild edits: holds the editor, rebuild helper(s), and optional staff selection snapshot/restore. |
 | `Edit*` classes (`EditAddNote`, `EditAddChord`, `EditAddChordNote`, `EditRemoveElement`, `EditRemoveChordNote`, `EditElement`, `EditStaff`, `EditStaffProperties`, `EditPageSetup`, `EditSpecialEnding`, `EditSustainPedal`, `EditLyrics`, `EditArticulation`, `EditHairPin`, `EditDots`, `EditStemDirection`, `EditSlurTie`, `EditTieSelection`, `EditMoveSelection`, `EditBarStyle`, `EditZoom`, `EditAddArticulatedNote`, `EditAddArticulatedChordNote`) | Undoable model/view edits; rebuild-only edits extend `AbstractRebuildEdit`. |
-| `NoteEditorBuider` | Model-to-view tree builder and beam/slur/tie/hairpin/ending analysis. |
+| `NoteEditorBuider` | Model-to-view tree builder and beam/ending analysis; delegates hairpin and slur/tie pass logic to `HairpinPlanner` and `SlurTieLinker`. |
+| `HairpinPlanner` | Shared hairpin run/span planner used by the builder and incremental hairpin edits. |
+| `SlurTieLinker` | Shared slur/tie arc linker/relinker used by the builder and incremental slur/tie edits. |
 | `ScoreLayout` / `TimeSlice` | Layout orchestration and time-slice grouping. |
 | `Constraint` / `ConstraintNode` / `ConstraintsSolver` / `MusicalEventsConstraintsSolver` / `MusicalEventsConstraintMinDistance` / `MusicalEventsConstraintSamePosition` / `MusicalEventsConstraintBarMinDistance` / `MusicalEventsConstraintGroupPosition` / `TimeSlicesConstraintsSolver` / `TimeSlicesConstraintLayout` / `PositionedMusicalElementConstraintsSolver` | Constraint graph and relaxation solvers. |
 | `PositionedMusicalElement` / `PositionedMusicalItem` / `NoteHeadItem` / `RestItem` / `ChordLayout` / `MusicalElementsGroup` / `SlurTieArc` / `LyricSyllable` | Positioned notation drawing units and grouping. |

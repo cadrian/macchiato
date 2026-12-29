@@ -15,12 +15,13 @@
  */
 package net.cadrian.macchiatogui.gui.editor;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 
-class EditLyrics extends AbstractRebuildEdit {
+class EditLyrics extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -29,7 +30,6 @@ class EditLyrics extends AbstractRebuildEdit {
 	private final Lyrics newLyrics;
 
 	EditLyrics(final StaffEditor staff, final Lyrics oldLyrics, final Lyrics newLyrics) {
-		super(staff.getScoreEditor());
 		this.staff = staff;
 		this.oldLyrics = oldLyrics.copy();
 		this.newLyrics = newLyrics.copy();
@@ -39,7 +39,7 @@ class EditLyrics extends AbstractRebuildEdit {
 	public void undo() throws CannotUndoException {
 		super.undo();
 		staff.getModelStaff().getLyrics().copyFrom(oldLyrics);
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -50,7 +50,12 @@ class EditLyrics extends AbstractRebuildEdit {
 
 	void execute() {
 		staff.getModelStaff().getLyrics().copyFrom(newLyrics);
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		staff.rebuildLyrics();
+		staff.refresh(null);
 	}
 
 }

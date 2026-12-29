@@ -427,7 +427,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (slur) {
 			final boolean newValue = !elements.stream().allMatch(SoundingElement::isSlur);
 			LOGGER.debug("slur selection: elements={} newValue={}", elements.size(), newValue);
-			final EditSlurTie edit = new EditSlurTie(this, staff, elements, true, newValue);
+			final EditSlurTie edit = new EditSlurTie(staff, elements, true, newValue);
 			edit.execute();
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
@@ -437,7 +437,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final boolean clear = elements.stream().anyMatch(SoundingElement::hasAnyTie);
 		final List<EditTieSelection.Target> targets = computeTieTargets(elements, clear);
 		LOGGER.debug("tie selection: elements={} clear={} targets={}", elements.size(), clear, targets);
-		final EditTieSelection edit = new EditTieSelection(this, staff, elements, targets);
+		final EditTieSelection edit = new EditTieSelection(staff, elements, targets);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -475,7 +475,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		final boolean allMatch = elements.stream().allMatch(element -> element.getStemDirection() == direction);
 		final StemDirection newDirection = allMatch ? StemDirection.AUTO : direction;
-		final EditStemDirection edit = new EditStemDirection(this, staff, elements, newDirection);
+		final EditStemDirection edit = new EditStemDirection(staff, elements, newDirection);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -631,7 +631,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final boolean allMatch = elements.stream().allMatch(element -> element.getHairPin() == hairPin);
-		final EditHairPin edit = new EditHairPin(this, staff, elements, allMatch ? null : hairPin);
+		final EditHairPin edit = new EditHairPin(staff, elements, allMatch ? null : hairPin);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -694,7 +694,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			move.execute();
 			edit = move;
 		} else if (!barlines.isEmpty()) {
-			final EditBarStyle style = new EditBarStyle(this, staff, barlines, delta);
+			final EditBarStyle style = new EditBarStyle(staff, barlines, delta);
 			style.execute();
 			edit = style;
 		} else {
