@@ -597,7 +597,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final boolean allMatch = elements.stream().allMatch(element -> element.isArticulation(articulation));
-		final EditArticulation edit = new EditArticulation(this, staff, elements, articulation, !allMatch);
+		final EditArticulation edit = new EditArticulation(staff, elements, articulation, !allMatch);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);

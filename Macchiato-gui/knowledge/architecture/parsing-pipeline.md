@@ -155,19 +155,20 @@ Three edit shapes currently share the same model-first rule:
 
 - **Incremental view-cache edits** update the linked model and the view cache
   in place without a tree rebuild: `EditAddNote`, `EditAddChordNote`,
-  `EditRemoveChordNote`, and `EditRemoveElement`. In these paths the view
-  element is synchronized by position/index rather than always carrying a
-  `getModelElement()` back-reference.
+  `EditRemoveChordNote`, `EditRemoveElement`, and `EditArticulation`. Note/chord
+  insert and removal paths synchronize the view by position/index; property
+  edits such as `EditArticulation` resolve the view element through
+  `StaffEditor.findViewElement(modelElement)` and update it in place (for
+  articulations via `PositionedMusicalElement.setArticulations`).
 - **Model-mutate-then-rebuild edits** extend the shared package-private
   `AbstractRebuildEdit` base. That base owns the `ScoreEditor` reference,
   optionally captures and restores the source staff selection across the
   rebuild, and exposes `rebuild()` / `rebuild(afterLayout)` helpers. Subclasses
   only mutate or restore the model and call `rebuild()`. This family includes
-  `EditArticulation`, `EditDots`, `EditHairPin`, `EditStemDirection`,
-  `EditMoveSelection`, `EditBarStyle`, `EditLyrics`, `EditSlurTie`,
-  `EditTieSelection`, `EditSustainPedal`, `EditSpecialEnding`,
-  `EditStaffProperties`, `EditAddArticulatedNote`,
-  `EditAddArticulatedChordNote`, and `EditElement`.
+  `EditDots`, `EditHairPin`, `EditStemDirection`, `EditMoveSelection`,
+  `EditBarStyle`, `EditLyrics`, `EditSlurTie`, `EditTieSelection`,
+  `EditSustainPedal`, `EditSpecialEnding`, `EditStaffProperties`,
+  `EditAddArticulatedNote`, `EditAddArticulatedChordNote`, and `EditElement`.
 - **Structural and editor-level rebuild edits** include `EditStaff`
   (staff add/remove/move, also through `AbstractRebuildEdit`), `EditPageSetup`
   (page setup and font/zoom changes through `applyPageSetupChange()`), and

@@ -153,7 +153,7 @@ This reference comes last; see the subsystem pages for behavior.
 | Class | Responsibility |
 |---|---|
 | `ScoreEditor` | Live score model, staff view tree, cursor, undo manager, dirty/selection listeners, zoom, headers, layout scheduling, paint entry, playback highlight. |
-| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, lyric drawing, play highlight state. |
+| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, model-to-view lookup (`findViewElement`), lyric drawing, play highlight state. |
 | `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |
 | `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |

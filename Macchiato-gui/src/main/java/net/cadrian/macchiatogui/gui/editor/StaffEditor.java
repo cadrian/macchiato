@@ -148,6 +148,20 @@ public class StaffEditor {
 		return elements.get(index);
 	}
 
+	/**
+	 * Find the view element backed by the given model element, skipping the
+	 * synthetic start bar.
+	 */
+	MusicalElement findViewElement(final VisibleElement modelElement) {
+		for (int i = 1; i < elements.size(); i++) {
+			final MusicalElement element = elements.get(i);
+			if (element.getModelElement() == modelElement) {
+				return element;
+			}
+		}
+		return null;
+	}
+
 	public void addElement(final MusicalElement element) {
 		elements.add(element);
 		element.setStaff(this);

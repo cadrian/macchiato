@@ -18,24 +18,27 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
-class EditArticulation extends AbstractRebuildEdit {
+class EditArticulation extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
+	private final StaffEditor staff;
 	private final List<SoundingElement> elements;
 	private final Articulation articulation;
 	private final boolean add;
 	private final List<Boolean> oldStates = new ArrayList<>();
 
-	EditArticulation(final ScoreEditor editor, final StaffEditor staff, final List<SoundingElement> elements,
-			final Articulation articulation, final boolean add) {
-		super(editor, staff);
+	EditArticulation(final StaffEditor staff, final List<SoundingElement> elements, final Articulation articulation,
+			final boolean add) {
+		this.staff = staff;
 		this.elements = elements;
 		this.articulation = articulation;
 		this.add = add;
@@ -54,7 +57,7 @@ class EditArticulation extends AbstractRebuildEdit {
 				element.addArticulation(articulation);
 			}
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -70,7 +73,17 @@ class EditArticulation extends AbstractRebuildEdit {
 				element.addArticulation(articulation);
 			}
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		for (final SoundingElement element : elements) {
+			final MusicalElement view = staff.findViewElement(element);
+			if (view instanceof final PositionedMusicalElement positioned) {
+				positioned.setArticulations(element.getArticulations());
+			}
+		}
+		staff.refresh(null);
 	}
 
 }

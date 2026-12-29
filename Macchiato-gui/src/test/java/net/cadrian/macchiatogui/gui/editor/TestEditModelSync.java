@@ -134,7 +134,7 @@ public class TestEditModelSync {
 	}
 
 	@Test
-	public void rebuildArticulationSyncsModelAndViewAcrossUndoRedo() throws Exception {
+	public void articulationEditSyncsModelAndViewAcrossUndoRedo() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n");
 		SwingUtilities.invokeAndWait(() -> {
@@ -149,6 +149,8 @@ public class TestEditModelSync {
 			Assert.assertTrue(modelNote.isArticulation(Articulation.STACCATO));
 			final PositionedMusicalElement viewAfter = findPositionedView(editor.getStaves().get(0), modelNote);
 			Assert.assertNotNull(viewAfter);
+			Assert.assertSame("articulation edit should update the view in place", viewBefore, viewAfter);
+			Assert.assertTrue(editor.hasSelection());
 			final int pixelsAfter = paintedPixels(viewAfter, editor.getZoom());
 			Assert.assertTrue("articulation must be visible after edit", pixelsAfter > pixelsBefore);
 
@@ -156,12 +158,14 @@ public class TestEditModelSync {
 			Assert.assertFalse(modelNote.isArticulation(Articulation.STACCATO));
 			final PositionedMusicalElement viewUndo = findPositionedView(editor.getStaves().get(0), modelNote);
 			Assert.assertNotNull(viewUndo);
+			Assert.assertSame(viewBefore, viewUndo);
 			Assert.assertEquals(pixelsBefore, paintedPixels(viewUndo, editor.getZoom()));
 
 			editor.redo();
 			Assert.assertTrue(modelNote.isArticulation(Articulation.STACCATO));
 			final PositionedMusicalElement viewRedo = findPositionedView(editor.getStaves().get(0), modelNote);
 			Assert.assertNotNull(viewRedo);
+			Assert.assertSame(viewBefore, viewRedo);
 			Assert.assertEquals(pixelsAfter, paintedPixels(viewRedo, editor.getZoom()));
 		});
 	}
