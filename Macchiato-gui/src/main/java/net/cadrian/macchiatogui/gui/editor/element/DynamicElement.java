@@ -21,7 +21,6 @@ import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -43,11 +42,11 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 	private final boolean defaultVelocity;
 	private final int velocity;
 
-	public DynamicElement(final long startTime, final ApplicationContext context, final Dynamic dynamic) {
+	public DynamicElement(final long startTime, final MusicFont musicFont, final Dynamic dynamic) {
 		super(startTime, dynamic.getColor(), dynamic.getVisibility(), dynamic.isWide());
 
 		this.dynamic = dynamic;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		defaultVelocity = dynamic.isDefaultVelocity();
 		velocity = dynamic.getVelocity();
 

@@ -23,7 +23,6 @@ import java.awt.geom.AffineTransform;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -44,10 +43,10 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 	private final Ending modelEnding;
 	private BarElement nextBar;
 
-	public EndingElement(final long startTime, final ApplicationContext context, final Ending ending) {
+	public EndingElement(final long startTime, final MusicFont musicFont, final Ending ending) {
 		super(startTime, ending.getColor(), ending.getVisibility(), ending.isWide());
 
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		defaultDc = ending.getEndings().contains("D");
 		closedBracket = ending.isClosedBracket();
 		bracketHeight = ending.getBracketHeight();

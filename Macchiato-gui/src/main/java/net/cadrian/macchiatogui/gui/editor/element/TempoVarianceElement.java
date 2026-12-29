@@ -21,7 +21,6 @@ import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -40,11 +39,11 @@ public class TempoVarianceElement extends AbstractTimelessMusicalElement {
 	private final float pos;
 	private final TextJustify justify;
 
-	public TempoVarianceElement(final long startTime, final ApplicationContext context,
+	public TempoVarianceElement(final long startTime, final MusicFont musicFont,
 			final TempoVariance variance) {
 		super(startTime, variance.getColor(), variance.getVisibility(), variance.isWide());
 		modelVariance = variance;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		label = variance.getStyle().getShortLabel();
 		pos = variance.getPosition(0);
 		justify = variance.getJustify();

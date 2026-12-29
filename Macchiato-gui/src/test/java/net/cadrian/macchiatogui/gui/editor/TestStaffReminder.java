@@ -267,13 +267,13 @@ public class TestStaffReminder {
 	}
 
 	private static ClefElement clefAt(final double position) {
-		final ClefElement clef = new ClefElement(0, new ApplicationContext(), new Clef(), false);
+		final ClefElement clef = new ClefElement(0, new ApplicationContext().getMusicFont(), new Clef(), false);
 		clef.setPosition(position);
 		return clef;
 	}
 
 	private static KeySignatureElement keyAt(final double position) {
-		final KeySignatureElement key = new KeySignatureElement(0, new ApplicationContext(), new KeySignature());
+		final KeySignatureElement key = new KeySignatureElement(0, new ApplicationContext().getMusicFont(), new KeySignature());
 		key.setPosition(position);
 		return key;
 	}

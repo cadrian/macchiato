@@ -19,7 +19,6 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.font.GlyphVector;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -38,11 +37,11 @@ public class SustainPedalElement extends AbstractTimelessMusicalElement {
 	private final float pos;
 	private final SustainPedal modelPedal;
 
-	public SustainPedalElement(final long startTime, final ApplicationContext context, final SustainPedal sustain) {
+	public SustainPedalElement(final long startTime, final MusicFont musicFont, final SustainPedal sustain) {
 		super(startTime, sustain.getColor(), sustain.getVisibility(), sustain.isWide());
 
 		modelPedal = sustain;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 
 		glyphs = switch (sustain.getStatus()) {
 		case Down -> PEDAL_DOWN;

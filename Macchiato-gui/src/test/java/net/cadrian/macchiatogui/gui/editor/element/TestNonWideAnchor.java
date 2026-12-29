@@ -30,7 +30,7 @@ public class TestNonWideAnchor {
 		dynamic.setStyle(DynamicStyle.f);
 		dynamic.setWide(false);
 
-		final DynamicElement element = new DynamicElement(0, new ApplicationContext(), dynamic);
+		final DynamicElement element = new DynamicElement(0, new ApplicationContext().getMusicFont(), dynamic);
 
 		Assert.assertEquals(0.0, element.getPreferredWidth(true, 35.0), 0.001);
 		Assert.assertEquals(5.0, element.getPreferredWidth(false, 35.0), 0.001);
@@ -42,7 +42,7 @@ public class TestNonWideAnchor {
 		dynamic.setStyle(DynamicStyle.f);
 		dynamic.setWide(true);
 
-		final DynamicElement element = new DynamicElement(0, new ApplicationContext(), dynamic);
+		final DynamicElement element = new DynamicElement(0, new ApplicationContext().getMusicFont(), dynamic);
 
 		Assert.assertTrue(element.getPreferredWidth(false, 35.0) > 5.0);
 	}

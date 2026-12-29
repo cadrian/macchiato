@@ -26,7 +26,6 @@ import java.awt.geom.Rectangle2D;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -45,11 +44,11 @@ public class ClefElement extends AbstractTimelessMusicalElement {
 	private final Glyph fullSizeClefGlyph;
 	private final String ottavaGlyphs;
 
-	public ClefElement(final long startTime, final ApplicationContext context, final Clef clef, final boolean small) {
+	public ClefElement(final long startTime, final MusicFont musicFont, final Clef clef, final boolean small) {
 		super(startTime, clef.getColor(), clef.getVisibility(), clef.isWide());
 
 		this.clef = clef;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 
 		final Glyph clefGlyph;
 

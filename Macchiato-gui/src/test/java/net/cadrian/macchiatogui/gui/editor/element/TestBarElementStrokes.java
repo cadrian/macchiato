@@ -32,7 +32,7 @@ public class TestBarElementStrokes {
 	private static BarElement bar(final BarStyle style) {
 		final Bar bar = new Bar();
 		bar.setStyle(style);
-		return new BarElement(0, new ApplicationContext(), bar);
+		return new BarElement(0, new ApplicationContext().getMusicFont(), bar);
 	}
 
 	@Test

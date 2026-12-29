@@ -20,7 +20,6 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -72,12 +71,12 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	private KeySignatureElement previous;
 	private KeySignatureElement next;
 
-	public KeySignatureElement(final long startTime, final ApplicationContext context,
+	public KeySignatureElement(final long startTime, final MusicFont musicFont,
 			final KeySignature keySignature) {
 		super(startTime, keySignature.getColor(), keySignature.getVisibility(), keySignature.isWide());
 
 		this.keySignature = keySignature;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 
 		recomputeSignature();
 	}

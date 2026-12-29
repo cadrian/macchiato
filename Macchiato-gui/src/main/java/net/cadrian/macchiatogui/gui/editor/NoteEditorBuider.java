@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
@@ -80,6 +81,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private static final Logger LOGGER = LoggerFactory.getLogger(NoteEditorBuider.class);
 
 	private final ApplicationContext context;
+	private final MusicFont musicFont;
 	private final ScoreEditor scoreEditor;
 	private StaffEditor staffEditor;
 
@@ -107,6 +109,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
 		this.context = context;
+		musicFont = context.getMusicFont();
 		this.scoreEditor = scoreEditor;
 	}
 
@@ -118,7 +121,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			time = 0;
 			lastClef = null;
 			lastKeySignature = null;
-			hairpinPlanner = new HairpinPlanner(context.getMusicFont());
+			hairpinPlanner = new HairpinPlanner(musicFont);
 			slurTieLinker = new SlurTieLinker();
 			final Staff staff = score.getStaff(s);
 			staffEditor = scoreEditor.addStaff();
@@ -137,7 +140,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			// Add a first bar on the left of the staff
 			final Bar startBar = new Bar();
 			startBar.setExcludeFromBarCount(true);
-			staffEditor.addElement(new BarElement(time, context, startBar));
+			staffEditor.addElement(new BarElement(time, musicFont, startBar));
 
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
@@ -308,7 +311,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context.getMusicFont(), chord.getStemLength(),
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, chord.getStemLength(),
 				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace(),
 				chord.getExtraAccidentalSpace(), chord.isNoLegerLines());
 		newNote.setModelElement(chord);
@@ -322,7 +325,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
-			final NoteHeadItem noteHeadItem = new NoteHeadItem(context.getMusicFont(), chord.getPosition(p), chord.getDuration(),
+			final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, chord.getPosition(p), chord.getDuration(),
 					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(), grace,
 					chord.getNoteheadColor());
 			newNote.addItem(noteHeadItem);
@@ -331,7 +334,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		final Duration duration2 = chord.getDuration2() != null ? chord.getDuration2() : chord.getDuration();
 		final int secondaryCount = chord.getPosition2Count();
 		for (int i = 0; i < secondaryCount; i++) {
-			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(context.getMusicFont(), chord.getPosition2(i), duration2,
+			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(musicFont, chord.getPosition2(i), duration2,
 					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(), grace,
 					chord.getNoteheadColor());
 			newNote.addItem(noteHeadItem2);
@@ -364,7 +367,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitClef(final Clef clef) {
 		LOGGER.debug("    Clef: {}", clef);
-		final ClefElement clefElement = new ClefElement(time, context, clef, !bar);
+		final ClefElement clefElement = new ClefElement(time, musicFont, clef, !bar);
 		staffEditor.addElement(clefElement);
 		lastClef = clefElement;
 		slurTieLinker.onClef(clefElement);
@@ -374,7 +377,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitKeySignature(final KeySignature keySignature) {
 		LOGGER.debug("    Key Signature: {}", keySignature);
-		final KeySignatureElement newKeySignature = new KeySignatureElement(time, context, keySignature);
+		final KeySignatureElement newKeySignature = new KeySignatureElement(time, musicFont, keySignature);
 		newKeySignature.setPrevious(lastKeySignature);
 		newKeySignature.setClef(lastClef);
 		staffEditor.addElement(newKeySignature);
@@ -413,7 +416,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, context.getMusicFont(), note.getStemLength(),
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, note.getStemLength(),
 				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace(),
 				note.getExtraAccidentalSpace(), note.isNoLegerLines());
 		newNote.setModelElement(note);
@@ -425,7 +428,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newNote.setArticulations(note.getArticulations());
 		slurTieLinker.onSounding(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(context.getMusicFont(), note.getPosition(0), note.getDuration(),
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, note.getPosition(0), note.getDuration(),
 				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace,
 				note.getNoteheadColor());
 		newNote.addItem(noteHeadItem);
@@ -460,13 +463,13 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Rest: {}", rest);
 		hairpinPlanner.onRest();
 		slurTieLinker.reset();
-		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, context.getMusicFont(), null, rest.getColor(),
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, musicFont, null, rest.getColor(),
 				rest.getVisibility(), rest.isWide(), 0);
 		newRest.setModelElement(rest);
 		newRest.setLyrics(lyricPlan.get(rest));
 		staffEditor.addElement(newRest);
 
-		final RestItem restItem = new RestItem(context.getMusicFont(), rest.getPosition(0), rest.getDuration(), null);
+		final RestItem restItem = new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);
 
 		time += newRest.getDuration();
@@ -476,7 +479,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitBar(final Bar standardBar) {
 		LOGGER.debug("    Standard Bar: {}", standardBar);
-		final BarElement barElement = new BarElement(time, context, standardBar);
+		final BarElement barElement = new BarElement(time, musicFont, standardBar);
 		staffEditor.addElement(barElement);
 		if (pendingEnding != null) {
 			pendingEnding.setNextBar(barElement);
@@ -503,14 +506,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitTimeSignature(final TimeSignature timeSignature) {
 		LOGGER.debug("    Time signature: {}", timeSignature);
 		currentTimeSignature = timeSignature;
-		staffEditor.addElement(new TimeSignatureElement(time, context, timeSignature));
+		staffEditor.addElement(new TimeSignatureElement(time, musicFont, timeSignature));
 		bar = false;
 	}
 
 	@Override
 	public void visitTempo(final Tempo tempo) {
 		LOGGER.debug("    Tempo: {}", tempo);
-		staffEditor.addElement(new TempoElement(time, context, tempo));
+		staffEditor.addElement(new TempoElement(time, musicFont, tempo));
 		bar = false;
 	}
 
@@ -518,14 +521,14 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitDynamic(final Dynamic dynamic) {
 		LOGGER.debug("    Dynamic: {}", dynamic);
 		hairpinPlanner.onControl(dynamic.getPosition(0));
-		staffEditor.addElement(new DynamicElement(time, context, dynamic));
+		staffEditor.addElement(new DynamicElement(time, musicFont, dynamic));
 		bar = false;
 	}
 
 	@Override
 	public void visitInstrumentChange(final InstrumentChange instrumentChange) {
 		LOGGER.debug("    InstrumentChange: {}", instrumentChange);
-		staffEditor.addElement(new InstrumentChangeElement(time, context, instrumentChange));
+		staffEditor.addElement(new InstrumentChangeElement(time, musicFont, instrumentChange));
 		bar = false;
 	}
 
@@ -533,7 +536,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitMpc(final Mpc mpc) {
 		LOGGER.debug("    Mpc: {}", mpc);
 		hairpinPlanner.onControl(mpc.getPosition(0));
-		staffEditor.addElement(new MpcElement(time, context, mpc));
+		staffEditor.addElement(new MpcElement(time, musicFont, mpc));
 		bar = false;
 	}
 
@@ -541,7 +544,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitTempoVariance(final TempoVariance tempoVariance) {
 		LOGGER.debug("    TempoVariance: {}", tempoVariance);
 		hairpinPlanner.onControl(tempoVariance.getPosition(0));
-		staffEditor.addElement(new TempoVarianceElement(time, context, tempoVariance));
+		staffEditor.addElement(new TempoVarianceElement(time, musicFont, tempoVariance));
 		bar = false;
 	}
 
@@ -549,21 +552,21 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitDynamicVariance(final DynamicVariance dynamicVariance) {
 		LOGGER.debug("    DynamicVariance: {}", dynamicVariance);
 		hairpinPlanner.onControl(dynamicVariance.getPosition(0));
-		staffEditor.addElement(new DynamicVarianceElement(time, context, dynamicVariance));
+		staffEditor.addElement(new DynamicVarianceElement(time, musicFont, dynamicVariance));
 		bar = false;
 	}
 
 	@Override
 	public void visitSustainPedal(final SustainPedal sustainPedal) {
 		LOGGER.debug("    SustainPedal: {}", sustainPedal);
-		staffEditor.addElement(new SustainPedalElement(time, context, sustainPedal));
+		staffEditor.addElement(new SustainPedalElement(time, musicFont, sustainPedal));
 		bar = false;
 	}
 
 	@Override
 	public void visitEnding(final Ending ending) {
 		LOGGER.debug("    Ending: {}", ending);
-		final EndingElement endingElement = new EndingElement(time, context, ending);
+		final EndingElement endingElement = new EndingElement(time, musicFont, ending);
 		staffEditor.addElement(endingElement);
 		pendingEnding = endingElement;
 	}
@@ -571,7 +574,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitText(final Text text) {
 		LOGGER.debug("    Text: {}", text);
-		staffEditor.addElement(new TextElement(time, context, text));
+		staffEditor.addElement(new TextElement(time, musicFont, text));
 		bar = false;
 	}
 

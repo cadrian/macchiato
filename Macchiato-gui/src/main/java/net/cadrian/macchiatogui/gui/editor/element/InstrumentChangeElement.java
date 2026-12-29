@@ -20,7 +20,6 @@ import java.awt.Graphics2D;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -35,11 +34,11 @@ public class InstrumentChangeElement extends AbstractTimelessMusicalElement {
 	private final String label;
 	private final float pos;
 
-	public InstrumentChangeElement(final long startTime, final ApplicationContext context,
+	public InstrumentChangeElement(final long startTime, final MusicFont musicFont,
 			final InstrumentChange instrumentChange) {
 		super(startTime, instrumentChange.getColor(), instrumentChange.getVisibility(), instrumentChange.isWide());
 		modelElement = instrumentChange;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		final String name = instrumentChange.getInstrument().getName();
 		label = name == null || name.isBlank() ? "Instrument Change" : name;
 		pos = instrumentChange.getPosition(0);

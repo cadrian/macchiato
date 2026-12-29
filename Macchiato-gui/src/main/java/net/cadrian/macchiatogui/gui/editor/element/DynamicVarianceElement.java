@@ -21,7 +21,6 @@ import java.awt.Graphics2D;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -37,12 +36,12 @@ public class DynamicVarianceElement extends AbstractTimelessMusicalElement {
 	private final String label;
 	private final float pos;
 
-	public DynamicVarianceElement(final long startTime, final ApplicationContext context,
+	public DynamicVarianceElement(final long startTime, final MusicFont musicFont,
 			final DynamicVariance variance) {
 		super(startTime, variance.getColor(), variance.getVisibility(), variance.isWide());
 
 		modelVariance = variance;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		label = variance.getStyle().getShortLabel();
 		pos = variance.getPosition(0);
 	}

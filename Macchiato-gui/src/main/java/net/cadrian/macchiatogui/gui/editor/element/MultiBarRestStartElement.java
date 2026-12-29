@@ -94,7 +94,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		final RestItem restItem = new RestItem(musicFont, 0, new Duration(), StemDirection.AUTO);
 		for (int i = 0; i < count; i++) {
 			if (i > 0) {
-				viewerBars.add(new BarElement(barStartTime, context, bar));
+				viewerBars.add(new BarElement(barStartTime, musicFont, bar));
 			}
 			final PositionedMusicalElement newRest = new PositionedMusicalElement(barStartTime, musicFont, null,
 					multiRestBar.getColor(), showRests ? visibility : Visibility.NEVER, multiRestBar.isWide(), 0);
@@ -104,7 +104,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		}
 
 		final long endTime = startTime + duration;
-		endElement = new MultiBarRestEndElement(endTime, context, visibility, this);
+		endElement = new MultiBarRestEndElement(endTime, musicFont, visibility, this);
 		setDuration(duration);
 
 		// TODO "restHBar" if count==1 ? (don't think so)

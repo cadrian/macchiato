@@ -20,7 +20,6 @@ import java.awt.Graphics2D;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -38,10 +37,10 @@ public class TextElement extends AbstractTimelessMusicalElement {
 	private final TextJustify justify;
 	private final float pos;
 
-	public TextElement(final long startTime, final ApplicationContext context, final Text text) {
+	public TextElement(final long startTime, final MusicFont musicFont, final Text text) {
 		super(startTime, text.getColor(), text.getVisibility(), text.isWide());
 		modelText = text;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		value = text.getText();
 		fontKey = text.getFont();
 		scale = text.getScale() / 100f;

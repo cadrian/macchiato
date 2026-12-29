@@ -18,7 +18,6 @@ package net.cadrian.macchiatogui.gui.editor.element;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -34,12 +33,12 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 	private final String numGlyphs;
 	private final String denGlyphs;
 
-	public TimeSignatureElement(final long startTime, final ApplicationContext context,
+	public TimeSignatureElement(final long startTime, final MusicFont musicFont,
 			final TimeSignature timeSignature) {
 		super(startTime, timeSignature.getColor(), timeSignature.getVisibility(), timeSignature.isWide());
 
 		this.timeSignature = timeSignature;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 
 		switch (timeSignature.getSig()) {
 		case COMMON_TIME:

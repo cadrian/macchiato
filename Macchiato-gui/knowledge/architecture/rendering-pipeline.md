@@ -142,12 +142,20 @@ resolves page-setup font styles to AWT fonts, preferring bundled Linux Libertine
 O and EB Garamond files before falling back to system families. Zoom combines
 page setup staff size (`baseZoom`) with the editor zoom level.
 
-Positioned view elements no longer depend on the whole `ApplicationContext`:
-`PositionedMusicalElement`, `AbstractPositionedMusicalItem`, `NoteHeadItem`, and
-`RestItem` take a `MusicFont` directly. `NoteEditorBuider` and `StaffEditor`
-remain the composition points and pass `context.getMusicFont()`; text fonts and
-theme colors are still resolved through the staff/theme collaborators. Other
-element families can be narrowed incrementally without changing rendering.
+View elements no longer depend on the whole `ApplicationContext` where only the
+music font is needed. The positioned note/rest family
+(`PositionedMusicalElement`, `AbstractPositionedMusicalItem`, `NoteHeadItem`,
+`RestItem`) and the timeless notation/expression family (`BarElement`,
+`ClefElement`, `KeySignatureElement`, `TimeSignatureElement`, `TempoElement`,
+`DynamicElement`, `TempoVarianceElement`, `DynamicVarianceElement`,
+`MpcElement`, `SustainPedalElement`, `TextElement`, `EndingElement`,
+`InstrumentChangeElement`, `MultiBarRestEndElement`) take a `MusicFont`
+directly. `NoteEditorBuider` and `StaffEditor` remain the composition points
+and pass their `MusicFont`; text fonts and theme colors are still resolved
+through the staff/theme collaborators. `MultiBarRestStartElement` still takes
+`ApplicationContext` because it consults viewer-mode toolbar state and builds
+nested multi-bar view elements; other remaining uses are app-scoped rather
+than mechanical constructor churn.
 
 # Repaint and scrolling performance
 

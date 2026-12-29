@@ -17,7 +17,6 @@ package net.cadrian.macchiatogui.gui.editor.element;
 
 import java.awt.Graphics2D;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -31,11 +30,11 @@ public class MultiBarRestEndElement extends AbstractTimedMusicalElement {
 	private final MusicFont musicFont;
 	final String rightGlyphs;
 
-	public MultiBarRestEndElement(final long startTime, final ApplicationContext context, final Visibility visibility,
+	public MultiBarRestEndElement(final long startTime, final MusicFont musicFont, final Visibility visibility,
 			final MultiBarRestStartElement startElement) {
 		super(startTime, null, visibility, false);
 		this.startElement = startElement;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		rightGlyphs = Character.toString(musicFont.getGlyph("restHBarRight").getCharacter());
 	}
 

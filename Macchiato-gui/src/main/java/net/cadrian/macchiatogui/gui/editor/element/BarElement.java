@@ -26,7 +26,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -44,11 +43,11 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 	private String glyphs;
 
-	public BarElement(final long startTime, final ApplicationContext context, final Bar bar) {
+	public BarElement(final long startTime, final MusicFont musicFont, final Bar bar) {
 		super(startTime, bar.getColor(), bar.getVisibility(), bar.isWide());
 
 		this.bar = bar;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 
 		glyphs = getGlyphs(bar.getStyle(), musicFont).toString();
 	}

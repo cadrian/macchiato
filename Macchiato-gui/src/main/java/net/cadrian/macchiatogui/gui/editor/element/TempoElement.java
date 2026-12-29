@@ -23,7 +23,6 @@ import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -40,11 +39,11 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	private final float pos;
 	private final String text;
 
-	public TempoElement(final long startTime, final ApplicationContext context, final Tempo tempo) {
+	public TempoElement(final long startTime, final MusicFont musicFont, final Tempo tempo) {
 		super(startTime, tempo.getColor(), tempo.getVisibility(), tempo.isWide());
 
 		modelTempo = tempo;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		this.tempo = Integer.toString(tempo.getTempo());
 		text = tempo.getText();
 		pos = tempo.getPosition(0);

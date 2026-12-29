@@ -20,7 +20,6 @@ import java.awt.Graphics2D;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -35,10 +34,10 @@ public class MpcElement extends AbstractTimelessMusicalElement {
 	private final String label;
 	private final float pos;
 
-	public MpcElement(final long startTime, final ApplicationContext context, final Mpc mpc) {
+	public MpcElement(final long startTime, final MusicFont musicFont, final Mpc mpc) {
 		super(startTime, mpc.getColor(), mpc.getVisibility(), mpc.isWide());
 		modelElement = mpc;
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		label = "[mpc:" + mpc.getShortCode() + "]";
 		pos = mpc.getPosition(0);
 	}

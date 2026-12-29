@@ -63,7 +63,7 @@ public class TestTextAndPageSetupEditing {
 			final double width = view.getPreferredWidth(false, editor.getZoom());
 			assertTrue(width > 0);
 			text.setWide(false);
-			final TextElement anchorView = new TextElement(0, new ApplicationContext(),
+			final TextElement anchorView = new TextElement(0, new ApplicationContext().getMusicFont(),
 					wrap(text));
 			assertTrue(anchorView.getPreferredWidth(false, editor.getZoom()) < width);
 			edit.undo();
