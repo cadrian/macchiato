@@ -181,31 +181,47 @@ class MidiOptionsPanel extends AbstractOptionsPanel {
 		pgbc.insets = new Insets(4, 6, 4, 6);
 		pgbc.anchor = GridBagConstraints.WEST;
 
-		final JLabel countdownLabel = new JLabel("Start Countdown (ticks):");
+		final JLabel countdownLabel = new JLabel("Start Countdown:");
 		countdownLabel.setToolTipText(
 				"Number of beats at the first tempo (0 disables the countdown).");
+		final JLabel countdownUnit = new JLabel("ticks");
+		countdownUnit.setToolTipText(
+				"Countdown beats use the first Tempo in the score (default 60 BPM quarter).");
+
+		// Row 1: countdown configuration.
 		pgbc.gridx = 0;
 		pgbc.gridy = 0;
+		pgbc.anchor = GridBagConstraints.EAST;
 		playOptions.add(countdownLabel, pgbc);
 		pgbc.gridx = 1;
+		pgbc.anchor = GridBagConstraints.WEST;
 		playOptions.add(startCountdown, pgbc);
 		pgbc.gridx = 2;
-		pgbc.gridwidth = 2;
+		playOptions.add(countdownUnit, pgbc);
+		pgbc.gridx = 3;
 		playOptions.add(showCountdown, pgbc);
 
-		pgbc.gridwidth = 1;
+		// Row 2: play / play notes on entry.
 		pgbc.gridx = 0;
 		pgbc.gridy = 1;
-		playOptions.add(playNotesOnEntry, pgbc);
-
-		pgbc.gridx = 0;
-		pgbc.gridy = 2;
+		pgbc.anchor = GridBagConstraints.EAST;
 		playOptions.add(new JLabel("Play:"), pgbc);
 		pgbc.gridx = 1;
+		pgbc.gridwidth = 2;
+		pgbc.anchor = GridBagConstraints.WEST;
 		playOptions.add(playFrom, pgbc);
-		pgbc.gridx = 2;
-		playOptions.add(new JLabel("Port Usage:"), pgbc);
+		pgbc.gridwidth = 1;
 		pgbc.gridx = 3;
+		playOptions.add(playNotesOnEntry, pgbc);
+
+		// Row 3: port usage.
+		pgbc.gridx = 0;
+		pgbc.gridy = 2;
+		pgbc.anchor = GridBagConstraints.EAST;
+		playOptions.add(new JLabel("Port Usage:"), pgbc);
+		pgbc.gridx = 1;
+		pgbc.gridwidth = 2;
+		pgbc.anchor = GridBagConstraints.WEST;
 		playOptions.add(portUsage, pgbc);
 
 		addOptionSaver((final ApplicationOptions options) -> {

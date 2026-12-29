@@ -38,6 +38,13 @@ metrics (`Start Countdown (ticks):`, `Play notes on entry`, `Play:`) and the
 Folders path field. `OptionsDialog` now packs to the preferred size of all tabs
 and the button bar, sets that packed size as its minimum size, and starts at
 least `720x500` so content fits at default and larger font metrics without
-sliding back under the old fixed width. Verified with an offscreen FlatLaf
-render at `736x500`: no clipped option labels, and the full default instrument
-path is visible; full suite remains 463 tests, 0 failures, 0 errors.
+sliding back under the old fixed width.
+
+The Midi Play Options panel layout was also regrouped into aligned topic rows:
+1. Start Countdown + tick unit + Show countdown;
+2. Play + Play notes on entry;
+3. Port Usage.
+Labels are right-aligned, controls share a starting column, and both checkboxes
+sit on the same aligned column. Verified with an offscreen FlatLaf render at
+`736x500`: no clipped option labels, checkboxes aligned, and the full default
+instrument path is visible; full suite remains 463 tests, 0 failures, 0 errors.
