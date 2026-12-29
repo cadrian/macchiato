@@ -41,7 +41,6 @@ import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
-import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 class PlayerSequencerImpl implements Player {
 
@@ -103,11 +102,7 @@ class PlayerSequencerImpl implements Player {
 				final ScoreAutomationPlanner.Plan plan = ScoreAutomationPlanner.plan(staff);
 				player.setAutomation(plan.timeline(), plan.sampleTicks());
 				sendProgramChange(messages, staff, staffProperties, device);
-				final int elementCount = staff.getElementsCount();
-				for (int elementIndex = 0; elementIndex < elementCount; elementIndex++) {
-					final VisibleElement element = staff.getElement(elementIndex);
-					element.accept(player);
-				}
+				player.visitStaff(StaffPlaybackTimeline.of(staff));
 				player.finishStaff();
 				player.finalizeTies();
 			}

@@ -114,6 +114,21 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		graceDelay = 0;
 	}
 
+	void visitStaff(final StaffPlaybackTimeline timeline) {
+		graceDelay = 0;
+		long offset = 0;
+		for (final StaffPlaybackTimeline.Entry entry : timeline.entries()) {
+			timestamp = entry.startTick() + offset;
+			final StaffPlaybackTimeline.Context context = entry.context();
+			clef = context.clef();
+			keySignature = context.keySignature();
+			barKeySignature = new KeySignature(context.barKeySignature());
+			barLength = context.barLength();
+			entry.modelElement().accept(this);
+			offset = timestamp - entry.endTick();
+		}
+	}
+
 	void setAutomation(final AutomationTimeline automation, final List<Long> sampleTicks) {
 		this.automation = automation;
 		this.automationSampleTicks = sampleTicks == null ? List.of() : sampleTicks;

@@ -25,13 +25,19 @@ import javax.sound.midi.ShortMessage;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Clef;
+import net.cadrian.macchiatogui.nwc.model.ClefType;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
+import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class TestScorePlayerVisitor {
 
@@ -294,6 +300,55 @@ public class TestScorePlayerVisitor {
 		final List<String> result = new ArrayList<>();
 		collect(messages, result);
 		assertEquals(ShortMessage.NOTE_OFF + ":71@" + (g + Q * 3 / 4), result.get(result.size() - 1));
+	}
+
+	@Test
+	public void testTimelineVisitMatchesDirectStaffWalk() {
+		final Clef clef = new Clef();
+		clef.setType(ClefType.BASS);
+		final KeySignature key = new KeySignature();
+		final TimeSignature timeSignature = new TimeSignature();
+		timeSignature.setBeats(3);
+		timeSignature.setBeatValue(NoteDuration.QUARTER);
+		final Note note = quarter(0);
+		final Note muted = quarter(1);
+		muted.setMuted(true);
+		final Note grace = note(NoteDuration.EIGHTH, 1);
+		grace.addArticulation(Articulation.GRACE);
+		grace.setSlur(true);
+		final Note main = note(NoteDuration.HALF, 0);
+		final Rest rest = quarterRest();
+		final Bar bar = new Bar();
+		final MultiRestBar multiRest = new MultiRestBar();
+		multiRest.setBarCount(2);
+		final Note after = quarter(0);
+
+		final Staff staff = new Staff();
+		for (final VisibleElement element : new VisibleElement[] { clef, key, timeSignature, note, muted, grace, main,
+				rest, bar, multiRest, after }) {
+			staff.addElement(element);
+		}
+
+		final List<String> direct = new ArrayList<>();
+		final MidiMessages directMessages = new MidiMessages();
+		final ScorePlayerVisitor directVisitor = new ScorePlayerVisitor(directMessages);
+		directVisitor.resetTimestamp();
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			staff.getElement(i).accept(directVisitor);
+		}
+		directVisitor.finishStaff();
+		directVisitor.finalizeTies();
+		collect(directMessages, direct);
+
+		final List<String> timeline = new ArrayList<>();
+		final MidiMessages timelineMessages = new MidiMessages();
+		final ScorePlayerVisitor timelineVisitor = new ScorePlayerVisitor(timelineMessages);
+		timelineVisitor.visitStaff(StaffPlaybackTimeline.of(staff));
+		timelineVisitor.finishStaff();
+		timelineVisitor.finalizeTies();
+		collect(timelineMessages, timeline);
+
+		assertEquals(direct, timeline);
 	}
 
 	private static List<String> collectWithVelocity(final MidiMessages messages) {

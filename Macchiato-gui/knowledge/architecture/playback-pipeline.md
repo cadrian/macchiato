@@ -21,9 +21,11 @@ flowchart TB
     end
 
     subgraph BUILD["Build MIDI"]
-        PLAYER_CREATE --> PLAN["ScoreAutomationPlanner.plan per staff"]
-        PLAN --> VISIT["ScorePlayerVisitor visits model staff elements"]
-        VISIT --> MESSAGES["MidiMessages"]
+        PLAYER_CREATE --> STAFF_TIMELINE["StaffPlaybackTimeline.of per staff"]
+        STAFF_TIMELINE --> PLAN["ScoreAutomationPlanner.plan"]
+        STAFF_TIMELINE --> VISIT["ScorePlayerVisitor.visitStaff"]
+        PLAN --> MESSAGES["MidiMessages"]
+        VISIT --> MESSAGES
         MESSAGES --> SETUP["PlaybackStartSetup.prepare"]
         SETUP --> SEQUENCES["PlayerSequencerMessageVisitor fills master + slave sequences"]
     end
@@ -57,14 +59,15 @@ fails with a `PlayerException`; on stop/close ports are released under policy.
 
 ```mermaid
 flowchart TD
-    STAFF["For each model Staff"] --> PLAN["ScoreAutomationPlanner.plan(staff)"]
+    STAFF["For each model Staff"] --> ST["StaffPlaybackTimeline.of(staff)"]
+    ST --> PLAN["ScoreAutomationPlanner.plan(staff)"]
     PLAN --> DYN["DynamicAutomationPlanner"]
     PLAN --> TEMPO["TempoAutomationPlanner"]
     PLAN --> MPC["MpcAutomationPlanner"]
     DYN --> TIMELINE["AutomationTimeline + sample ticks"]
     TEMPO --> TIMELINE
     MPC --> TIMELINE
-    STAFF --> VISIT["Walk VisibleElements with ScorePlayerVisitor"]
+    ST --> VISIT["ScorePlayerVisitor.visitStaff(timeline)"]
     TIMELINE --> VISIT
     VISIT --> NOTES["Notes, chords, rests, graces, ties, slurs, articulations"]
     VISIT --> CONTROL["Tempo, dynamics, hairpins, sustain pedal, instrument changes, MPC"]
@@ -82,20 +85,26 @@ staff it resets the visitor timestamp and runs:
   staff: per-element written start/end ticks (matching
   `PlaybackTiming.writtenDuration`) plus the clef, key signature, bar
   accidental snapshot, and bar length seen when visiting each element. It is
-  the shared timing/context foundation for the playback planners and visitor;
+  the shared timing/context foundation for the playback planners and visitor:
   `DynamicAutomationPlanner`, `TempoAutomationPlanner`, and
-  `MpcAutomationPlanner` consume its entries for element timing while the
-  visitor keeps its existing per-staff walk.
+  `MpcAutomationPlanner` consume its entries for element timing, and
+  `ScorePlayerVisitor.visitStaff(timeline)` consumes its entry order, ticks,
+  and context snapshots.
 
 - `ScoreAutomationPlanner.plan(staff)` merges dynamic, tempo, and MPC curves
   into one `AutomationTimeline` plus sample ticks. Dynamic/hairpin planning can
   target note velocity and channel volume; tempo variance and MPC can target
   tempo, pitch bend, or arbitrary control-change controllers.
-- `ScorePlayerVisitor` walks the staff model elements in order, tracking
-  current clef/key signature/bar state, grace-note delay, tie chains, sustain
-  pedal state, and automation values. It emits `MidiMessages` for note on/off,
-  control changes, program/bank changes, tempo changes, pitch bend, and UI-only
-  messages.
+- `ScorePlayerVisitor.visitStaff(timeline)` walks timeline entries in order,
+  restoring each entry's clef, key signature, bar accidental state, and bar
+  length snapshot before dispatching the model element. It tracks grace-note
+  delay, tie chains, sustain pedal state, and automation values, and emits
+  `MidiMessages` for note on/off, control changes, program/bank changes, tempo
+  changes, pitch bend, and UI-only messages. Entry ticks are reconciled with
+  the visitor's existing muted-note, grace-delay, and multi-rest timestamp
+  behaviour so MIDI output is unchanged. The existing bar-accidental
+  approximation (octave-insensitive tracking) is preserved and remains a
+  known issue separate from this refactoring.
 - `PlaybackStartSetup.prepare(messages, startTick)` restores MIDI state when
   starting mid-score: last tempo, bank/program, control changes, and notes that
   were already sounding at the start tick.
