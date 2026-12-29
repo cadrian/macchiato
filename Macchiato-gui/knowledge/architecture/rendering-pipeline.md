@@ -81,8 +81,12 @@ flowchart TB
     LOOP --> EDGE["Draw hairpins and lyrics"]
 ```
 
-`StaffEditor` holds the staff geometry (`x`, `y`, width, height), the element
-list, hairpins, lyrics, and the cached clef/key state. Drawing includes staff
+`StaffEditor` holds the staff bounds (`x`, `y`, width, height), the element
+list, hairpins, lyrics, and the current clef/key cache instance. `StaffGeometry`
+computes line count/glyph name, staff top/bottom/center/origin, position Y,
+lyrics extra height, and group-indent/left-margin geometry, and tiles the staff
+line glyphs with clip-based start/end culling; `StaffEditor` keeps public
+delegating accessors for layout and drawing callers. Drawing includes staff
 lines, selection band, elements, hairpins, and lyric lines/hyphens. Culling
 uses `PlayHighlight.elementNeeded` and `canBreak`; spanning elements such as
 beams and multi-bar rests use their group span so partly visible groups still
@@ -120,7 +124,7 @@ the reminder overlay drawing paths.
   `ScoreEditor.paintReminderOverlay` after the viewport paints the score, so
   the overlay stays viewport-fixed and is not copied by the viewport's
   backing-store blit scroll. `StaffEditor.drawReminderOverlay` uses the
-  per-staff `ClefKeyCache` (binary search over clef/key change positions,
+  per-staff `StaffClefKeyCache` (binary search over clef/key change positions,
   invalidated after layout/edits) and draws translucent clef/key copies when
   the real ones have scrolled off-screen left.
 - **Bars header**: `ScoreEditorBarsHeader` receives the solved `TimeSlice`

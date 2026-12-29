@@ -156,7 +156,9 @@ This reference comes last; see the subsystem pages for behavior.
 | `ScoreEditorLayoutScheduler` | Package-private coalescing layout scheduler: daemon layout executor, `layoutRunning`/`layoutDirty` flags, compute lock, warm-up, and EDT/worker/apply timing logs. |
 | `ViewportAnchorController` | Package-private viewport anchor/restore controller: focused-staff/bar snapshot, pinned-bar and mouse-zoom restoration, and cursor/focused-staff visibility scrolling. |
 | `PlaybackHighlightController` | Package-private playback highlight controller: pending timestamp queue/EDT flush, dirty-rect union, jump-zone viewport scrolling, and stop-playing clear. |
-| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, model-to-view lookup (`findViewElement`), `rebuildHairpins`/`rebuildSlurTies`/`rebuildLyrics`, lyric drawing, play highlight state. |
+| `StaffEditor` | Per-staff element list, bounds, selection manager, drawing orchestration, incremental insert/remove, model-to-view lookup (`findViewElement`), `rebuildHairpins`/`rebuildSlurTies`/`rebuildLyrics`, lyric drawing, play highlight state; delegates geometry/staff-line tiling and clef/key cache lookup. |
+| `StaffGeometry` | Package-private staff geometry helper: line count/glyph, staff/position Y, lyrics extra height, left margin/group indent, and clipped staff-line glyph tiling. |
+| `StaffClefKeyCache` | Package-private binary-search cache of effective clef/key elements by staff-local X; built from elements and invalidated after edits. |
 | `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |
 | `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |

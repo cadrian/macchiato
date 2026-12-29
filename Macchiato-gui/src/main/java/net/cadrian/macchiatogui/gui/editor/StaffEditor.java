@@ -25,14 +25,12 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -91,6 +89,7 @@ public class StaffEditor {
 	private final ApplicationContext context;
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
+	private final StaffGeometry geometry;
 	private double x;
 	private double y;
 	private int width;
@@ -108,7 +107,7 @@ public class StaffEditor {
 	private final List<MusicalElement> elements = new ArrayList<>();
 	private final List<HairpinElement> hairpins = new ArrayList<>();
 	private final Set<MusicalElement> playingElements = new HashSet<>();
-	private ClefKeyCache clefKeyCache = null;
+	private StaffClefKeyCache clefKeyCache = null;
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
@@ -116,8 +115,6 @@ public class StaffEditor {
 
 	private final SelectionManager selection = new SelectionManager();
 
-	/** Extra left margin (pixels) reserved for brace/bracket symbols. */
-	private double groupIndent;
 	/** Vertical override (pixels) for a single label centered on its group. */
 	private Double labelYOverride;
 
@@ -127,6 +124,7 @@ public class StaffEditor {
 		this.context = context;
 
 		musicFont = context.getMusicFont();
+		geometry = new StaffGeometry(this);
 	}
 
 	public int getId() {
@@ -212,6 +210,10 @@ public class StaffEditor {
 		refresh();
 	}
 
+	StaffProperties getProperties() {
+		return properties;
+	}
+
 	public void setLyrics(final Lyrics lyrics) {
 		this.lyrics = lyrics;
 	}
@@ -272,49 +274,37 @@ public class StaffEditor {
 	}
 
 	public void setGroupIndent(final double groupIndent) {
-		this.groupIndent = groupIndent;
+		geometry.setGroupIndent(groupIndent);
 	}
 
 	public double getLeftMarginStart(final double zoom) {
-		return LEFT_MARGIN_FACTOR * zoom + groupIndent;
+		return geometry.getLeftMarginStart(zoom);
 	}
 
 	/**
 	 * Y of the bottom staff line.
 	 */
 	public double getStaffBottomY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
-		return getStaffCenterY() + (getLines() - 1) * pps / 2.0;
+		return geometry.getStaffBottomY();
 	}
 
 	/**
 	 * Y of the top staff line.
 	 */
 	public double getStaffTopY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
-		return getStaffCenterY() - (getLines() - 1) * pps / 2.0;
+		return geometry.getStaffTopY();
 	}
 
 	public int getLines() {
-		final int lines = properties != null ? properties.getLines() : 0;
-		if (lines <= 0) {
-			return 5;
-		}
-		return Math.min(6, Math.max(1, lines));
+		return geometry.getLines();
 	}
 
 	String getStaffGlyphName() {
-		final int lines = getLines();
-		return lines == 1 ? "staff1LineWide" : "staff" + lines + "LinesWide";
+		return geometry.getStaffGlyphName();
 	}
 
 	public double getStaffCenterY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, scoreEditor.getZoom());
-		return getStaffOriginY() - 2 * pps;
-	}
-
-	private int getStaffPositionZeroOffset() {
-		return getLines() % 2 == 0 ? 5 : 4;
+		return geometry.getStaffCenterY();
 	}
 
 	/**
@@ -323,49 +313,15 @@ public class StaffEditor {
 	 * line for even line counts).
 	 */
 	public double getStaffPositionY(final double position) {
-		final double zoom = scoreEditor.getZoom();
-		return getStaffOriginY() - EditorUtils.getPosition(getStaffPositionZeroOffset() + position, musicFont, zoom);
-	}
-
-	private double getElementOriginY() {
-		final double zoom = scoreEditor.getZoom();
-		return getStaffOriginY() + EditorUtils.getPosition(4 - getStaffPositionZeroOffset(), musicFont, zoom);
-	}
-
-	private double getStaffOriginY() {
-		final int boundaryTop = getBoundaryTop();
-		final int boundaryBottom = getBoundaryBottom();
-		final double zoom = scoreEditor.getZoom();
-		final double lyricsTop = getLyricsTopExtraHeight(zoom);
-		if (boundaryTop == 0 && boundaryBottom == 0) {
-			if (getLines() == 5) {
-				return y + lyricsTop + height * 3 / 4;
-			}
-			return y + lyricsTop + height / 2.0 + EditorUtils.getPosition(4, musicFont, zoom);
-		}
-		return y + lyricsTop + EditorUtils.getPosition(boundaryTop + 4, musicFont, zoom);
+		return geometry.getStaffPositionY(position);
 	}
 
 	public double getLyricsTopExtraHeight(final double zoom) {
-		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.TOP) {
-			return 0;
-		}
-		final double offset = -EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
-		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35 + Math.max(0, offset);
+		return geometry.getLyricsTopExtraHeight(zoom);
 	}
 
 	public double getLyricsBottomExtraHeight(final double zoom) {
-		if (lyrics == null || lyrics.getLyricsCount() == 0 || lyrics.getPlacement() != LyricsPlacement.BOTTOM) {
-			return 0;
-		}
-		final double offset = -EditorUtils.getPosition(lyrics.getOffset(), musicFont, zoom);
-		return getLyricsLineHeight(zoom) * lyrics.getLyricsCount() + zoom * 0.35 + Math.max(0, offset);
-	}
-
-	private double getLyricsLineHeight(final double zoom) {
-		final Font font = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
-		final FontMetrics metrics = scoreEditor.getFontMetrics(font);
-		return metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
+		return geometry.getLyricsBottomExtraHeight(zoom);
 	}
 
 	/**
@@ -411,68 +367,13 @@ public class StaffEditor {
 		g2.dispose();
 	}
 
-	record CurrentClefKey(ClefElement clef, KeySignatureElement key) {
-	}
-
-	static final class ClefKeyCache {
-		final double[] positions;
-		final CurrentClefKey[] states;
-
-		ClefKeyCache(final double[] positions, final CurrentClefKey[] states) {
-			this.positions = positions;
-			this.states = states;
-		}
-
-		CurrentClefKey lookupClefKey(final double staffLocalX) {
-			if (positions == null || positions.length == 0) {
-				return new CurrentClefKey(null, null);
-			}
-			final int i = Arrays.binarySearch(positions, staffLocalX);
-			if (i >= 0) {
-				return states[i];
-			}
-			final int insertion = -i - 1;
-			if (insertion == 0) {
-				return new CurrentClefKey(null, null);
-			}
-			return states[insertion - 1];
-		}
-
-	}
-
 	public void invalidateClefKeyCache() {
 		clefKeyCache = null;
 	}
 
-	static ClefKeyCache buildClefKeyCache(final List<MusicalElement> elements) {
-		final TreeMap<Double, CurrentClefKey> changes = new TreeMap<>();
-		ClefElement lastClef = null;
-		KeySignatureElement lastKey = null;
-		for (final MusicalElement element : elements) {
-			for (final MusicalEvent event : element.getElementsToDraw()) {
-				if (event instanceof final ClefElement clef) {
-					lastClef = clef;
-					changes.put(clef.getPosition(), new CurrentClefKey(lastClef, lastKey));
-				} else if (event instanceof final KeySignatureElement key) {
-					lastKey = key;
-					changes.put(key.getPosition(), new CurrentClefKey(lastClef, lastKey));
-				}
-			}
-		}
-		final double[] positions = new double[changes.size()];
-		final CurrentClefKey[] states = new CurrentClefKey[changes.size()];
-		int i = 0;
-		for (final var entry : changes.entrySet()) {
-			positions[i] = entry.getKey();
-			states[i] = entry.getValue();
-			i++;
-		}
-		return new ClefKeyCache(positions, states);
-	}
-
-	CurrentClefKey currentClefKeyAt(final double viewX) {
+	StaffClefKeyCache.CurrentClefKey currentClefKeyAt(final double viewX) {
 		if (clefKeyCache == null) {
-			clefKeyCache = buildClefKeyCache(elements);
+			clefKeyCache = StaffClefKeyCache.build(elements);
 		}
 		return clefKeyCache.lookupClefKey(viewX - x);
 	}
@@ -485,7 +386,7 @@ public class StaffEditor {
 	 * @return total strip width (pixels) for this staff
 	 */
 	double reminderWidthAt(final double viewX, final double zoom) {
-		final CurrentClefKey current = currentClefKeyAt(viewX);
+		final StaffClefKeyCache.CurrentClefKey current = currentClefKeyAt(viewX);
 		final double inset = LEFT_MARGIN_FACTOR * zoom;
 		final double gap = zoom / 10;
 		final double clefW = current.clef() != null ? current.clef().getFullSizeWidth(zoom) : 0;
@@ -508,11 +409,11 @@ public class StaffEditor {
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
 
-		final double staffOriginY = getStaffOriginY();
-		final double ey = getElementOriginY();
+		final double staffOriginY = geometry.getStaffOriginY();
+		final double ey = geometry.getElementOriginY();
 		g2.setColor(g2Color);
 
-		drawStaff(g2, zoom, staffOriginY, clip);
+		geometry.drawStaff(g2, zoom, staffOriginY, clip);
 
 		final double sx = x;
 		if (hasSelection()) {
@@ -640,7 +541,7 @@ public class StaffEditor {
 		if (!isStaffVisible()) {
 			return;
 		}
-		final CurrentClefKey current = currentClefKeyAt(viewX);
+		final StaffClefKeyCache.CurrentClefKey current = currentClefKeyAt(viewX);
 		final ClefElement clef = current.clef();
 		final KeySignatureElement key = current.key();
 		final boolean clefOffscreen = clef != null && PlayHighlight.glyphOffscreenLeft(x + clef.getPosition(),
@@ -653,7 +554,7 @@ public class StaffEditor {
 
 		final Graphics2D g2 = (Graphics2D) g.create();
 		try {
-			final double ey = getElementOriginY();
+			final double ey = geometry.getElementOriginY();
 			g2.setColor(getColor());
 			g2.setComposite(AlphaComposite.SrcOver.derive(REMINDER_ALPHA));
 
@@ -682,39 +583,6 @@ public class StaffEditor {
 			result = ThemeColor.INACTIVE_STAFF.getColor();
 		}
 		return result;
-	}
-
-	private void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
-		g2.setFont(musicFont.getFont(zoom));
-
-		final String glyph = Character.toString(musicFont.getGlyph(getStaffGlyphName()).getCharacter());
-		final double dx = EditorUtils.getWidth(glyph, musicFont, zoom) - 1;
-
-		final int ws = (int) (width - dx);
-		final double marginStart = getLeftMarginStart(zoom);
-
-		final double clipLocalX;
-		final double clipLocalRight;
-		if (clip != null) {
-			clipLocalX = clip.x - x;
-			clipLocalRight = clip.x + clip.width - x;
-		} else {
-			clipLocalX = 0;
-			clipLocalRight = ws;
-		}
-
-		final double tileStart = PlayHighlight.staffLineTileStart(clipLocalX, dx, marginStart);
-		final double tileEnd = PlayHighlight.staffLineTileEnd(clipLocalRight, dx);
-
-		double x = tileStart;
-		while (x < tileEnd && x < ws) {
-			g2.drawString(glyph, (int) (x + .5), (int) (y + .5));
-			x += dx;
-		}
-		final double lx = width - dx - 1;
-		if (lx >= tileStart && lx < tileEnd && lx >= marginStart) {
-			g2.drawString(glyph, (int) (lx + .5), (int) (y + .5));
-		}
 	}
 
 	public double getX() {

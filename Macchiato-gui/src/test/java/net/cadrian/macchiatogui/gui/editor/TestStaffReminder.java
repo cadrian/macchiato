@@ -151,13 +151,13 @@ public class TestStaffReminder {
 
 	@Test
 	public void clefKeyCacheEmptyIsNullNull() {
-		assertState(StaffEditor.buildClefKeyCache(List.of()).lookupClefKey(10), null, null);
+		assertState(StaffClefKeyCache.build(List.of()).lookupClefKey(10), null, null);
 	}
 
 	@Test
 	public void clefKeyCacheFindsClefAfterItsPosition() {
 		final ClefElement clef = clefAt(10);
-		final StaffEditor.ClefKeyCache cache = cacheOf(clef);
+		final StaffClefKeyCache cache = cacheOf(clef);
 
 		assertState(cache.lookupClefKey(10), clef, null);
 		assertState(cache.lookupClefKey(50), clef, null);
@@ -167,7 +167,7 @@ public class TestStaffReminder {
 	public void clefKeyCacheKeepsClefWhenKeyAppears() {
 		final ClefElement clef = clefAt(10);
 		final KeySignatureElement key = keyAt(20);
-		final StaffEditor.ClefKeyCache cache = cacheOf(clef, key);
+		final StaffClefKeyCache cache = cacheOf(clef, key);
 
 		assertState(cache.lookupClefKey(15), clef, null);
 		assertState(cache.lookupClefKey(20), clef, key);
@@ -178,7 +178,7 @@ public class TestStaffReminder {
 		final ClefElement firstClef = clefAt(10);
 		final KeySignatureElement key = keyAt(20);
 		final ClefElement secondClef = clefAt(100);
-		final StaffEditor.ClefKeyCache cache = cacheOf(firstClef, key, secondClef);
+		final StaffClefKeyCache cache = cacheOf(firstClef, key, secondClef);
 
 		assertState(cache.lookupClefKey(50), firstClef, key);
 		assertState(cache.lookupClefKey(100), secondClef, key);
@@ -239,9 +239,9 @@ public class TestStaffReminder {
 	@Test
 	public void clefKeyCacheRebuildSeesNewPositions() {
 		final ClefElement clef = clefAt(10);
-		final StaffEditor.ClefKeyCache initialCache = cacheOf(clef);
+		final StaffClefKeyCache initialCache = cacheOf(clef);
 		clef.setPosition(80);
-		final StaffEditor.ClefKeyCache rebuiltCache = cacheOf(clef);
+		final StaffClefKeyCache rebuiltCache = cacheOf(clef);
 
 		assertState(initialCache.lookupClefKey(10), clef, null);
 		assertState(rebuiltCache.lookupClefKey(10), null, null);
@@ -254,16 +254,16 @@ public class TestStaffReminder {
 		final KeySignatureElement key = keyAt(20);
 		final ClefElement secondClef = clefAt(30);
 		final List<MusicalElement> elements = List.of(firstClef, key, secondClef);
-		final StaffEditor.ClefKeyCache cache = StaffEditor.buildClefKeyCache(elements);
+		final StaffClefKeyCache cache = StaffClefKeyCache.build(elements);
 
 		for (final double position : new double[] { 9, 10, 11, 19, 20, 21, 29, 30, 31 }) {
-			final StaffEditor.CurrentClefKey expected = linearClefKeyAt(elements, position);
+			final StaffClefKeyCache.CurrentClefKey expected = linearClefKeyAt(elements, position);
 			assertState(cache.lookupClefKey(position), expected.clef(), expected.key());
 		}
 	}
 
-	private static StaffEditor.ClefKeyCache cacheOf(final MusicalElement... elements) {
-		return StaffEditor.buildClefKeyCache(List.of(elements));
+	private static StaffClefKeyCache cacheOf(final MusicalElement... elements) {
+		return StaffClefKeyCache.build(List.of(elements));
 	}
 
 	private static ClefElement clefAt(final double position) {
@@ -278,7 +278,7 @@ public class TestStaffReminder {
 		return key;
 	}
 
-	private static StaffEditor.CurrentClefKey linearClefKeyAt(final List<MusicalElement> elements,
+	private static StaffClefKeyCache.CurrentClefKey linearClefKeyAt(final List<MusicalElement> elements,
 			final double position) {
 		ClefElement clef = null;
 		KeySignatureElement key = null;
@@ -292,10 +292,10 @@ public class TestStaffReminder {
 				}
 			}
 		}
-		return new StaffEditor.CurrentClefKey(clef, key);
+		return new StaffClefKeyCache.CurrentClefKey(clef, key);
 	}
 
-	private static void assertState(final StaffEditor.CurrentClefKey actual, final ClefElement clef,
+	private static void assertState(final StaffClefKeyCache.CurrentClefKey actual, final ClefElement clef,
 			final KeySignatureElement key) {
 		Assert.assertSame(clef, actual.clef());
 		Assert.assertSame(key, actual.key());
