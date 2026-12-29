@@ -78,6 +78,13 @@ flowchart TD
 emitting bank select and program change before visiting elements. For each
 staff it resets the visitor timestamp and runs:
 
+- `StaffPlaybackTimeline.of(staff)` provides a single-pass projection of the
+  staff: per-element written start/end ticks (matching
+  `PlaybackTiming.writtenDuration`) plus the clef, key signature, bar
+  accidental snapshot, and bar length seen when visiting each element. It is
+  the shared timing/context foundation for the playback planners and visitor
+  (currently available alongside their existing per-staff walks).
+
 - `ScoreAutomationPlanner.plan(staff)` merges dynamic, tempo, and MPC curves
   into one `AutomationTimeline` plus sample ticks. Dynamic/hairpin planning can
   target note velocity and channel volume; tempo variance and MPC can target
