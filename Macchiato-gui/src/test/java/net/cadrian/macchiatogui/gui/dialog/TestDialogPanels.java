@@ -33,6 +33,7 @@ import org.junit.Test;
 import net.cadrian.macchiatogui.gui.dialog.PlacementPanel.Option;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class TestDialogPanels {
 
@@ -86,6 +87,27 @@ public class TestDialogPanels {
 
 		Assert.assertEquals(2.5f, pedal.getPosition(0), 0f);
 		Assert.assertFalse(pedal.isWide());
+	}
+
+	@Test
+	public void elementDialogUsesOkAsDefaultButton() {
+		final ElementDialog dialog = new ElementDialog(null, "Test") {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected boolean apply() {
+				return true;
+			}
+
+			@Override
+			public VisibleElement getElement() {
+				return null;
+			}
+		};
+		final JButton defaultButton = dialog.getRootPane().getDefaultButton();
+		Assert.assertNotNull(defaultButton);
+		Assert.assertEquals("OK", defaultButton.getText());
+		dialog.dispose();
 	}
 
 	@Test

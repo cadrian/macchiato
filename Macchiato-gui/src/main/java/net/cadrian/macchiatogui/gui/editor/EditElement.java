@@ -31,14 +31,21 @@ class EditElement extends AbstractUndoableEdit {
 	private final VisibleElement oldElement;
 	private final VisibleElement newElement;
 	private final boolean insert;
+	private final Runnable afterLayout;
 
 	EditElement(final StaffEditor staff, final int modelIndex, final VisibleElement oldElement,
 			final VisibleElement newElement, final boolean insert) {
+		this(staff, modelIndex, oldElement, newElement, insert, null);
+	}
+
+	EditElement(final StaffEditor staff, final int modelIndex, final VisibleElement oldElement,
+			final VisibleElement newElement, final boolean insert, final Runnable afterLayout) {
 		this.staff = staff;
 		this.modelIndex = modelIndex;
 		this.oldElement = oldElement;
 		this.newElement = newElement;
 		this.insert = insert;
+		this.afterLayout = afterLayout;
 	}
 
 	@Override
@@ -66,7 +73,7 @@ class EditElement extends AbstractUndoableEdit {
 		} else {
 			model.getElements().set(modelIndex, newElement);
 		}
-		staff.getScoreEditor().rebuild();
+		staff.getScoreEditor().rebuild(afterLayout);
 	}
 
 }

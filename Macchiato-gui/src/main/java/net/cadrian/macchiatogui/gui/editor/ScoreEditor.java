@@ -900,11 +900,38 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final Staff model = staff.getModelStaff();
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
 		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
-		final EditElement edit = new EditElement(staff, modelIndex, null, element, true);
+		final EditElement edit = new EditElement(staff, modelIndex, null, element, true,
+				() -> moveCursorAfterInserted(modelIndex));
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return edit;
+	}
+
+	private void moveCursorAfterInserted(final int modelIndex) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final int viewIndex = modelIndex + 1;
+		if (viewIndex < 0 || viewIndex >= staff.getElementsCount()) {
+			return;
+		}
+		final MusicalElement inserted = staff.getElement(viewIndex);
+		double target = staff.getNextPosition(inserted.getPosition());
+		if (target <= inserted.getPosition()) {
+			for (int i = viewIndex + 1; i < staff.getElementsCount(); i++) {
+				final double position = staff.getElement(i).getPosition();
+				if (position > inserted.getPosition()) {
+					target = position;
+					break;
+				}
+			}
+		}
+		if (target <= inserted.getPosition()) {
+			target = inserted.getPosition() + inserted.getPreferredWidth(false, zoom);
+		}
+		cursor.setPosition(staff, target, zoom);
 	}
 
 	public UndoableEdit insertNote() {

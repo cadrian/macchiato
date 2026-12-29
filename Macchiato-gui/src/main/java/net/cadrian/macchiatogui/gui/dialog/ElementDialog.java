@@ -66,6 +66,7 @@ public abstract class ElementDialog extends JDialog {
 			}
 		});
 		cancelButton.addActionListener(e -> cancel());
+		getRootPane().setDefaultButton(okButton);
 		return DialogSupport.createButtonBar(okButton, cancelButton);
 	}
 

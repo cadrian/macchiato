@@ -119,6 +119,37 @@ public class TestElementInsertEdit {
 	}
 
 	@Test
+	public void cursorMovesPastInsertedElement() throws Exception {
+		final Score emptyScore = new Score("test");
+		emptyScore.addStaff(new Staff());
+		final ScoreEditor[] holder = new ScoreEditor[1];
+		SwingUtilities.invokeAndWait(() -> holder[0] = new ScoreEditor("test", emptyScore, new ApplicationContext(), null,
+				null, null));
+		final ScoreEditor editor = holder[0];
+		editor.awaitLayout();
+		SwingUtilities.invokeAndWait(() -> {
+			final Clef clef = new Clef();
+			clef.setType(ClefType.TREBLE);
+			Assert.assertNotNull(editor.insertElement(clef));
+		});
+		editor.awaitLayout();
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			ClefElement inserted = null;
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				if (staff.getElement(i) instanceof final ClefElement clefElement) {
+					inserted = clefElement;
+					break;
+				}
+			}
+			Assert.assertNotNull(inserted);
+			final double cursorPosition = editor.getScoreCursor().getPosition();
+			Assert.assertTrue("cursor should be past the inserted clef: cursor=" + cursorPosition + ", clef="
+					+ inserted.getPosition(), cursorPosition > inserted.getPosition());
+		});
+	}
+
+	@Test
 	public void replaceElementReplacesModelAndUndoes() throws Exception {
 		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n");
