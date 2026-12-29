@@ -1270,22 +1270,24 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(element);
 	}
 
-	public UndoableEdit insertRest() {
+	public UndoableEdit enterRest() {
+		LOGGER.debug("ENTER REST");
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
+		final StaffEditor staff = staves.get(focusedStaff);
 		final NoteDuration duration = noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
 				: NoteDuration.QUARTER;
-		final RestDialog dialog = new RestDialog(SwingUtilities.getWindowAncestor(this), null, duration);
-		if (!dialog.showDialog()) {
-			return null;
-		}
-		final Rest rest = dialog.getElement();
 		final int dots = context.getToolBarActions().getDots();
-		if (dots != 0 && rest.getDuration() != null) {
-			rest.getDuration().setDotted(dots);
-		}
-		return insertRest(rest);
+		final EditAddRest edit = new EditAddRest(staff, cursor, duration, dots, zoom);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit insertRest() {
+		return enterRest();
 	}
 
 	public UndoableEdit insertRest(final Rest rest) {

@@ -36,7 +36,7 @@ durations/accidentals (`0`–`6` require uniform durations, `7`–`9` require
 uniform accidentals, otherwise no-op). Sixty-fourth duration remains available
 from the toolbar but has no numeric key.
 | `.` (period) | Add/remove dot from current note/rest |
-| `R` | Insert rest of current duration |
+| `Space` | Enter rest of current duration directly (no dialog), cursor after |
 | `↑` / `↓` | Move cursor up/down by staff position (pitch) |
 | `Ctrl+↑` / `Ctrl+↓` | Move cursor up/down one octave |
 | `←` / `→` | Move cursor left/right |
@@ -313,7 +313,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `Alt+Enter` / `Ctrl+E` (Edit properties) | 🟡 All currently rendered element types (requires single selection), or Staff Properties when nothing is selected; unimplemented elements have no dialog |
 | `F2` (Staff Properties) | 🟡 Ctrl+E with no selection opens Staff Properties; F2 not bound |
 | `K` (Insert Key) | ❌ Not implemented |
-| `R` (Rest) | ❌ Not implemented (stub) |
+| `Space` (Rest) | ✅ Implemented (direct entry with selected duration/dots; cursor moves after) |
 | `.` (Dot cycle) | ✅ Implemented (cycles 0/1/2) |
 | `:` (Double dot) | ✅ Implemented |
 | `S` (Special Ending) | ✅ Implemented |

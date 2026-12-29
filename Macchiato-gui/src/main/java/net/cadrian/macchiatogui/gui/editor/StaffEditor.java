@@ -50,6 +50,7 @@ import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadSpec;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
@@ -62,6 +63,7 @@ import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -1132,6 +1134,24 @@ public class StaffEditor {
 		return newNote;
 	}
 
+	PositionedMusicalElement insertNewRest(final Rest rest, final double position) {
+		clearSelection();
+		final int insertIndex = findInsertionIndex(position);
+		final long tick = insertIndex < elements.size() ? elements.get(insertIndex).getStartTime() : getEndTick();
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(tick, musicFont,
+				ElementStyle.of(rest), PositionedMusicalElement.LayoutSpec.DEFAULT);
+		newRest.setModelElement(rest);
+		newRest.addItem(new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null));
+		final long restDuration = newRest.getDuration();
+		for (int i = insertIndex; i < elements.size(); i++) {
+			elements.get(i).setStartTime(elements.get(i).getStartTime() + restDuration);
+		}
+		elements.add(insertIndex, newRest);
+		newRest.setStaff(this);
+		invalidateClefKeyCache();
+		return newRest;
+	}
+
 	/**
 	 * The insertion slot for the given cursor x position: the index before which
 	 * a new element is inserted — the cursor's slot, clamped only to stay to the
@@ -1260,22 +1280,27 @@ public class StaffEditor {
 	 * Remove the given note that was inserted via
 	 * {@link #insertNewNote(float, double, NoteDuration, Accidental)}
 	 */
-	void undoInsertNewNote(final PositionedMusicalElement newNote) {
+	void undoInsertNewElement(final PositionedMusicalElement inserted) {
 		clearSelection();
-		final int index = elements.indexOf(newNote);
+		final int index = elements.indexOf(inserted);
 		if (index < 0) {
-			throw new RuntimeException("Note to undo not found");
+			throw new RuntimeException("Element to undo not found");
 		}
 
-		final long newNoteDuration = newNote.getDuration();
+		final long insertedDuration = inserted.getDuration();
 
-		// 1. move the other notes backwards
+		// 1. move the following elements backwards
 		for (int i = elements.size(); i-- > index + 1;) {
-			elements.get(i).setStartTime(elements.get(i).getStartTime() - newNoteDuration);
+			elements.get(i).setStartTime(elements.get(i).getStartTime() - insertedDuration);
 		}
 
-		// 2. remove the note
+		// 2. remove the inserted element
 		elements.remove(index);
+		inserted.setStaff(null);
+	}
+
+	void undoInsertNewNote(final PositionedMusicalElement newNote) {
+		undoInsertNewElement(newNote);
 	}
 
 	// -- Selection --

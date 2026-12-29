@@ -162,8 +162,9 @@ Three edit shapes currently share the same model-first rule:
 
 - **Incremental view-cache edits and targeted updates** update the linked model
   and the view in place without a tree rebuild. Note/chord insert and removal
-  paths (`EditAddNote`, `EditAddChordNote`, `EditRemoveChordNote`,
-  `EditRemoveElement`) synchronize the view by position/index. Property edits
+  paths (`EditAddNote`, `EditAddRest`, `EditAddChordNote`,
+  `EditRemoveChordNote`, `EditRemoveElement`) synchronize the view by
+  position/index. Property edits
   resolve the affected view elements through
   `StaffEditor.findViewElement(modelElement)` and update them in place:
   - `EditArticulation` uses `PositionedMusicalElement.setArticulations`.
@@ -208,6 +209,7 @@ This is the complete current classification of the `Edit*` classes in
 | Edit class | Strategy | Boundary / reason |
 |---|---|---|
 | `EditAddNote` | Incremental | Inserts a view note cache entry and model `Note`; view sync is position/index based. |
+| `EditAddRest` | Incremental | Inserts a view rest cache entry (`RestItem`) and model `Rest` with selected duration/dots; shifts following start times, advances cursor after the rest, and restores model/view/cursor on undo/redo. |
 | `EditAddChordNote` | Incremental | Adds a `NoteHeadItem` to the view chord and a note to the model chord. |
 | `EditRemoveChordNote` | Incremental | Removes a `NoteHeadItem` from the view chord and the corresponding model note. |
 | `EditRemoveElement` | Incremental | Removes the view cache element and linked model element, then refreshes. |

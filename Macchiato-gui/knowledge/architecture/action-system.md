@@ -44,6 +44,9 @@ articulations, grace, hairpins). These stateful actions are constructed from
 and `IntBinding` records instead of long positional callback lists. Shortcuts,
 menus, and action availability are the same effective map as before.
 
+`InsertRestAction` (`Space`) calls `ScoreEditor.enterRest()` directly,
+using the current duration/dot entry defaults and moving the cursor after the
+inserted rest (no dialog; `RestDialog` remains for Properties editing).
 `BeamAction` replaces the `EDIT_BEAM` stub under `Ctrl+B` and delegates to
 `ScoreEditor.toggleBeamOnSelection()`; `BeamEditPlanner` computes deterministic
 marker changes (including split/merge normalization of affected old groups and

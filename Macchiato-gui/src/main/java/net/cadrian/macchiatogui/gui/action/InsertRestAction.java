@@ -34,7 +34,7 @@ public class InsertRestAction extends EditorAction {
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		editor.insertRest();
+		editor.enterRest();
 	}
 
 }
