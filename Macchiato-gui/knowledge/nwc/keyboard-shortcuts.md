@@ -26,6 +26,8 @@ These are the shortcuts you use hundreds of times per score.
 | `7` | Natural accidental (toggle off on repeat for a matching selection) |
 | `8` | Flat accidental (toggle off on repeat for a matching selection) |
 | `9` | Sharp accidental (toggle off on repeat for a matching selection) |
+| `+` (Shift+= / keypad +) | Augment selected durations one step longer (or next-entry duration) |
+| `-` (keypad -) | Diminish selected durations one step shorter (or next-entry duration) |
 
 > **Macchiato-gui note:** numeric keys are mapped to the duration/accidental
 toolbar buttons using the table above. With no selection they update the
@@ -188,7 +190,7 @@ These only work once something is selected:
 | Key | Action |
 |---|---|
 | `F11` | Toggle Viewer Mode (in-place editing of printed view) |
-| `+` / `-` | Zoom in / out |
+| `Ctrl++` / `Ctrl+-` | Zoom in / out (`+`/`-` augment/diminish note durations) |
 | `Shift+F5` | Play active staff only (also a view mode toggle context) |
 
 ---

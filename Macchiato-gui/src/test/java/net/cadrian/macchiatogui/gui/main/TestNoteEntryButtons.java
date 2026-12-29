@@ -27,10 +27,12 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.action.ActionId;
+import net.cadrian.macchiatogui.gui.action.DurationStepAction;
 import net.cadrian.macchiatogui.gui.action.SelectAccidentalAction;
 import net.cadrian.macchiatogui.gui.action.SelectNoteDurationAction;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -182,6 +184,63 @@ public class TestNoteEntryButtons {
 		assertEquals(Accidental.SHARP, accidental[0]);
 	}
 
+	@Test
+	public void durationStepActionsApplyToUniformSelectionAndInsertionDefault() throws Exception {
+		final Note note = note(NoteDuration.QUARTER);
+		final Rest rest = rest(NoteDuration.QUARTER);
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		final NoteDurationButtons durationButtons = new NoteDurationButtons(new ApplicationContext());
+		final ScoreEditor editor = build(staff(note, rest, chord), durationButtons,
+				new NoteAccidentalButtons(new ApplicationContext()));
+		SwingUtilities.invokeAndWait(() -> {
+			final DurationStepAction augment = new DurationStepAction(DurationStepAction.Type.AUGMENT);
+			final DurationStepAction diminish = new DurationStepAction(DurationStepAction.Type.DIMINISH);
+			augment.setEditor(editor);
+			diminish.setEditor(editor);
+
+			// no selection: steps the insertion default
+			augment.actionPerformed(null);
+			assertEquals(NoteDuration.HALF, durationButtons.getSelectedDuration());
+			assertTrue(durationButtons.getButtons().get(NoteDuration.HALF.ordinal()).isSelected());
+			diminish.actionPerformed(null);
+			assertEquals(NoteDuration.QUARTER, durationButtons.getSelectedDuration());
+
+			// uniform selection: augment/diminish all selected notes, rests and both chord voices
+			editor.getStaves().get(0).restoreSelection(2, 4);
+			augment.actionPerformed(null);
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, rest.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, chord.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, chord.getDuration2().getDuration());
+			assertEquals(NoteDuration.QUARTER, durationButtons.getSelectedDuration());
+			diminish.actionPerformed(null);
+			assertEquals(NoteDuration.QUARTER, note.getDuration().getDuration());
+			assertEquals(NoteDuration.QUARTER, rest.getDuration().getDuration());
+			assertEquals(NoteDuration.QUARTER, chord.getDuration().getDuration());
+			assertEquals(NoteDuration.QUARTER, chord.getDuration2().getDuration());
+
+			// mixed selection: no-op
+			editor.getStaves().get(0).restoreSelection(2, 2);
+			augment.actionPerformed(null);
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			diminish.actionPerformed(null);
+			assertEquals(NoteDuration.QUARTER, rest.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+			editor.getStaves().get(0).restoreSelection(3, 3);
+			diminish.actionPerformed(null);
+			assertEquals(NoteDuration.EIGHTH, rest.getDuration().getDuration());
+
+			// clamping at whole/64th
+			editor.getStaves().get(0).clearSelection();
+			durationButtons.select(NoteDuration.WHOLE);
+			augment.actionPerformed(null);
+			assertEquals(NoteDuration.WHOLE, durationButtons.getSelectedDuration());
+			durationButtons.select(NoteDuration.SIXTY_FOURTH);
+			diminish.actionPerformed(null);
+			assertEquals(NoteDuration.SIXTY_FOURTH, durationButtons.getSelectedDuration());
+		});
+	}
+
 	private static boolean anyDurationSelected(final NoteDurationButtons buttons) {
 		for (int i = 0; i < buttons.getButtons().size(); i++) {
 			if (buttons.getButtons().get(i).isSelected()) {
@@ -214,6 +273,20 @@ public class TestNoteEntryButtons {
 				durationButtons, accidentalButtons));
 		holder[0].awaitLayout();
 		return holder[0];
+	}
+
+	private static Chord chord(final NoteDuration duration, final NoteDuration duration2) {
+		final Chord chord = new Chord();
+		final Duration primary = new Duration();
+		primary.setDuration(duration);
+		chord.setDuration(primary);
+		final Duration secondary = new Duration();
+		secondary.setDuration(duration2);
+		chord.setDuration2(secondary);
+		chord.setPosition(0, 0f);
+		chord.setPosition(1, 4f);
+		chord.setPosition2(0, -2f);
+		return chord;
 	}
 
 	private static Staff staff(final VisibleElement... elements) {

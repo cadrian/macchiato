@@ -545,6 +545,27 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public UndoableEdit stepSelectedDuration(final int direction) {
+		if (direction == 0) {
+			return null;
+		}
+		final UndoableEdit edit;
+		if (hasSelection()) {
+			edit = stepDurationOnSelection(direction);
+		} else {
+			if (noteDurationButtons != null) {
+				final NoteDuration current = noteDurationButtons.getSelectedDuration();
+				final NoteDuration target = direction > 0 ? current.longer() : current.shorter();
+				if (target != current) {
+					noteDurationButtons.select(target);
+				}
+			}
+			edit = null;
+		}
+		refreshNoteEntryButtonState();
+		return edit;
+	}
+
 	public boolean isAccidentalOnSelection(final Accidental accidental) {
 		if (!hasSelection() || accidental == null) {
 			return false;

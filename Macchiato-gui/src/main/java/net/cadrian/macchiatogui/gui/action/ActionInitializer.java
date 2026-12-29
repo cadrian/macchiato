@@ -72,6 +72,8 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SLASH, 0)));
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_SIXTYFOURTH, "Sixty-Fourth",
 				NoteDuration.SIXTY_FOURTH));
+		reg.register(new DurationStepAction(DurationStepAction.Type.AUGMENT));
+		reg.register(new DurationStepAction(DurationStepAction.Type.DIMINISH));
 		reg.register(new StubAction(ActionId.NOTE_DURATION_GRACE, "Grace").withMnemonic(KeyEvent.VK_G)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0)));
 		reg.register(new StubAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT, "Double Flat").withMnemonic(KeyEvent.VK_L));

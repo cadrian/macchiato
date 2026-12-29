@@ -71,6 +71,8 @@ public final class ActionId {
 	public static final String NOTE_DURATION_THIRTYSECOND = "noteDurationThirtysecond";
 	public static final String NOTE_DURATION_SIXTYFOURTH = "notes.duration.sixtyfourth";
 	public static final String NOTE_DURATION_GRACE = "notes.duration.grace";
+	public static final String NOTE_DURATION_AUGMENT = "noteDurationAugment";
+	public static final String NOTE_DURATION_DIMINISH = "noteDurationDiminish";
 	public static final String NOTE_ACCIDENTAL_NATURAL = "noteAccidentalNatural";
 	public static final String NOTE_ACCIDENTAL_FLAT = "noteAccidentalFlat";
 	public static final String NOTE_ACCIDENTAL_SHARP = "noteAccidentalSharp";

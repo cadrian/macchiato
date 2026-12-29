@@ -50,7 +50,10 @@ the independent next-entry defaults; with a uniform selection they invoke
 `EditDuration`/`EditAccidentals` (`0`/`3` Quarter, `1` Whole, `2` Half, `4`
 Eighth, `5` Sixteenth, `6` Thirty-second; `7` Natural, `8` Flat, `9` Sharp;
 64th toolbar-only). Mixed selections are neutral/no-op and do not overwrite the
-insertion defaults.
+insertion defaults. `DurationStepAction` binds `+` (`Shift+=`/keypad add) and
+`-` (minus/keypad subtract) to `ScoreEditor.stepSelectedDuration`, stepping
+selected durations (or the insertion default without a selection) with clamps
+at whole/64th.
 
 Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
 extends `JMenu` and receives the context/registry. `ActionId` centralizes

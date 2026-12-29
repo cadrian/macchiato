@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.action;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
 import javax.swing.Action;
@@ -56,6 +57,15 @@ public class TestNoteEntryShortcuts {
 		assertKey(registry, ActionId.NOTE_ACCIDENTAL_NATURAL, KeyEvent.VK_NUMPAD7, 0);
 		assertKey(registry, ActionId.NOTE_ACCIDENTAL_FLAT, KeyEvent.VK_NUMPAD8, 0);
 		assertKey(registry, ActionId.NOTE_ACCIDENTAL_SHARP, KeyEvent.VK_NUMPAD9, 0);
+
+		// +/- duration steps do not conflict with = grace or Ctrl+/- zoom.
+		assertKey(registry, ActionId.NOTE_DURATION_AUGMENT, KeyEvent.VK_EQUALS, InputEvent.SHIFT_DOWN_MASK);
+		assertKey(registry, ActionId.NOTE_DURATION_AUGMENT, KeyEvent.VK_ADD, 0);
+		assertKey(registry, ActionId.NOTE_DURATION_DIMINISH, KeyEvent.VK_MINUS, 0);
+		assertKey(registry, ActionId.NOTE_DURATION_DIMINISH, KeyEvent.VK_SUBTRACT, 0);
+		assertKey(registry, ActionId.NOTE_DURATION_GRACE, KeyEvent.VK_EQUALS, 0);
+		assertKey(registry, ActionId.VIEW_ZOOM_IN, KeyEvent.VK_EQUALS, InputEvent.CTRL_DOWN_MASK);
+		assertKey(registry, ActionId.VIEW_ZOOM_OUT, KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK);
 
 		// 64th is a real duration action without a numeric accelerator.
 		final Action sixtyFourth = registry.get(ActionId.NOTE_DURATION_SIXTYFOURTH);
