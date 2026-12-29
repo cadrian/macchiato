@@ -152,9 +152,10 @@ This reference comes last; see the subsystem pages for behavior.
 
 | Class | Responsibility |
 |---|---|
-| `ScoreEditor` | Live score model, staff view tree, cursor, undo manager, dirty/selection listeners, zoom, headers, paint entry, playback highlight; delegates background layout scheduling and viewport anchor/restore. |
+| `ScoreEditor` | Live score model, staff view tree, cursor, undo manager, dirty/selection listeners, zoom, headers, paint entry; delegates background layout scheduling, viewport anchor/restore, and playback highlight. |
 | `ScoreEditorLayoutScheduler` | Package-private coalescing layout scheduler: daemon layout executor, `layoutRunning`/`layoutDirty` flags, compute lock, warm-up, and EDT/worker/apply timing logs. |
 | `ViewportAnchorController` | Package-private viewport anchor/restore controller: focused-staff/bar snapshot, pinned-bar and mouse-zoom restoration, and cursor/focused-staff visibility scrolling. |
+| `PlaybackHighlightController` | Package-private playback highlight controller: pending timestamp queue/EDT flush, dirty-rect union, jump-zone viewport scrolling, and stop-playing clear. |
 | `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, model-to-view lookup (`findViewElement`), `rebuildHairpins`/`rebuildSlurTies`/`rebuildLyrics`, lyric drawing, play highlight state. |
 | `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |

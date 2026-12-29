@@ -41,12 +41,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
-import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -83,7 +81,6 @@ import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
 import net.cadrian.macchiatogui.gui.dialog.TempoVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.TextDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
-import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
@@ -145,9 +142,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
-	private final AtomicBoolean playFlushScheduled = new AtomicBoolean();
-	private final ConcurrentLinkedQueue<Long> pendingPlayTimes = new ConcurrentLinkedQueue<>();
-
 	private boolean rebuilding;
 
 	public static final double DEFAULT_ZOOM = 35.0;
@@ -165,6 +159,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final NoteAccidentalButtons noteAccidentalButtons;
 
 	private final ViewportAnchorController viewportAnchorController;
+	private final PlaybackHighlightController playbackHighlightController;
 
 	private final TrackedUndoManager undoManager = new TrackedUndoManager();
 
@@ -1584,6 +1579,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final NoteAccidentalButtons noteAccidentalButtons) {
 		layoutScheduler = new ScoreEditorLayoutScheduler(this);
 		viewportAnchorController = new ViewportAnchorController(this);
+		playbackHighlightController = new PlaybackHighlightController(this);
 		this.context = context;
 		this.score = score != null ? score : newBlankScore();
 		scoreFonts = new ScoreFonts(this.score.getProperties().getPageSetup());
@@ -2324,86 +2320,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void playingAt(final long time) {
-		pendingPlayTimes.add(time);
-		if (playFlushScheduled.compareAndSet(false, true)) {
-			SwingUtilities.invokeLater(this::flushPlaying);
-		}
-	}
-
-	private void flushPlaying() {
-		try {
-			Rectangle union = null;
-			final List<PlayStart> started = new ArrayList<>();
-			Long t;
-			while ((t = pendingPlayTimes.poll()) != null) {
-				for (final StaffEditor staff : staves) {
-					final Rectangle dirty = staff.applyPlayingAt(t, started);
-					union = PlayHighlight.union(union, dirty);
-				}
-			}
-
-			if (union != null && union.width > 0 && union.height > 0) {
-				final PlayStart anchor = PlayHighlight.longest(started);
-				final Rectangle visible = getVisibleRect();
-				final int reminderW = maxReminderWidth(visible != null ? visible.x : 0);
-
-				boolean didScroll = false;
-
-				final JScrollPane scrollPane = getEnclosingScrollPane();
-				final boolean isUserScrolling = scrollPane != null
-						&& scrollPane.getHorizontalScrollBar().getValueIsAdjusting();
-				if (!isUserScrolling && PlayHighlight.shouldJump(anchor, visible, reminderW)) {
-					final int prefW = getPreferredSize().width;
-					final int visW = visible.width;
-					final int newViewX = PlayHighlight.advancedViewX(visible, reminderW);
-					final int clampedX = Math.max(0, Math.min(newViewX, Math.max(0, prefW - visW)));
-					final Point pt = PlayHighlight.clampView(clampedX, visible.y, prefW, getPreferredSize().height,
-							visW, visible.height);
-					if (getParent() instanceof final JViewport viewport) {
-						final Point pt0 = viewport.getViewPosition();
-						if (!pt0.equals(pt)) {
-							viewport.setViewPosition(pt);
-							didScroll = true;
-						}
-					}
-				}
-
-				// If not scrolled, repaint the dirty region.
-				// Otherwise, setViewPosition() already triggered a global repaint.
-				if (!didScroll) {
-					repaint(union);
-				}
-			}
-		} finally {
-			SwingUtilities.invokeLater(() -> {
-				Toolkit.getDefaultToolkit().sync();
-				playFlushScheduled.set(false);
-			});
-		}
+		playbackHighlightController.playingAt(time);
 	}
 
 	public void stopPlaying() {
-		if (!SwingUtilities.isEventDispatchThread()) {
-			SwingUtilities.invokeLater(this::stopPlaying);
-			return;
-		}
-		Rectangle union = null;
-		for (final StaffEditor staff : staves) {
-			final Rectangle dirty = staff.stopPlaying();
-			union = PlayHighlight.union(union, dirty);
-		}
-		if (union != null && union.width > 0 && union.height > 0) {
-			repaint(union);
-		}
-	}
-
-	private JScrollPane getEnclosingScrollPane() {
-		if (getParent() instanceof final JViewport viewport) {
-			if (viewport.getParent() instanceof final JScrollPane scrollPane) {
-				return scrollPane;
-			}
-		}
-		return (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, this);
+		playbackHighlightController.stopPlaying();
 	}
 
 	public boolean canUndo() {

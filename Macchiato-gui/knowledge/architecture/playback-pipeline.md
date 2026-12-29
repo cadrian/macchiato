@@ -118,10 +118,13 @@ are broadcast to every device sequence.
 
 The master sequencer's meta listener converts each UI trigger into
 `Listener.onEvent(timestamp)`, which calls `ScoreEditor.playingAt(time)`.
-`playingAt` queues timestamps and schedules one EDT flush; `flushPlaying`
-calls `StaffEditor.applyPlayingAt(time)`, unions dirty rectangles, optionally
+`ScoreEditor` delegates to `PlaybackHighlightController`: `playingAt` queues
+timestamps and schedules one EDT flush; the flush calls
+`StaffEditor.applyPlayingAt(time)`, unions dirty rectangles, optionally
 auto-scrolls the viewport when playback reaches the jump zone, and repaints the
-visible region. `onFinished` stops playback and clears highlights.
+visible region. `stopPlaying` queues to the EDT when needed, unions
+`StaffEditor.stopPlaying` dirty rectangles, and clears highlight state.
+`onFinished` stops playback and clears highlights.
 
 Pausing stops sequencers and remembers the tick position. Stopping resets to
 the initial start tick and clears UI highlights. Closing releases sequencers

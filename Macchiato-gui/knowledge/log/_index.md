@@ -108,6 +108,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-architecture-refactoring-step-11-score-visitor-timeline.md`
 - `2026-12-29-architecture-refactoring-step-12-layout-scheduler.md`
 - `2026-12-29-architecture-refactoring-step-13-viewport-anchor-controller.md`
+- `2026-12-29-architecture-refactoring-step-14-playback-highlight-controller.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

@@ -142,7 +142,10 @@ page setup staff size (`baseZoom`) with the editor zoom level.
 
 - Only dirty rectangles are repainted for selection, playback, cursor, and
   focus changes; `PlayHighlight` provides union/dirty-rect helpers and group
-  spans.
+  spans. Playback timestamps are queued by `PlaybackHighlightController`, which
+  flushes one EDT pass per batch, unions `StaffEditor.applyPlayingAt` dirty
+  rectangles, optionally advances the viewport in the jump zone, and clears
+  dirty state via `StaffEditor.stopPlaying` on stop.
 - The score uses `JViewport.BACKINGSTORE_SCROLL_MODE` (blit scrolling) and
   clip-based culling rather than a full-score bitmap.
 - Zoom, viewer mode, and layout changes trigger coalesced relayout;
