@@ -154,10 +154,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private volatile double zoom = DEFAULT_ZOOM;
 	private volatile double baseZoom = DEFAULT_ZOOM;
 	private volatile int zoomLevel = ZoomLevels.DEFAULT;
-	private double pendingZoomContentX = Double.NaN;
-	private double pendingZoomContentY = Double.NaN;
-	private int pendingZoomMouseViewX;
-	private int pendingZoomMouseViewY;
 	private ScoreFonts scoreFonts;
 
 	private final ScoreEditorBarsHeader barsHeader;
@@ -167,6 +163,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final NoteDurationButtons noteDurationButtons;
 	private final NoteAccidentalButtons noteAccidentalButtons;
+
+	private final ViewportAnchorController viewportAnchorController;
 
 	private final TrackedUndoManager undoManager = new TrackedUndoManager();
 
@@ -1541,13 +1539,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		final double oldZoom = zoom;
 		final double newZoom = baseZoom * ZoomLevels.factor(target);
-		if (oldZoom > 0 && newZoom > 0) {
-			final Rectangle visible = getVisibleRect();
-			pendingZoomContentX = mouseX * newZoom / oldZoom;
-			pendingZoomContentY = mouseY * newZoom / oldZoom;
-			pendingZoomMouseViewX = mouseX - visible.x;
-			pendingZoomMouseViewY = mouseY - visible.y;
-		}
+		viewportAnchorController.prepareZoom(oldZoom, newZoom, mouseX, mouseY);
 		setZoomLevel(target);
 	}
 
@@ -1591,6 +1583,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final MainMenuBar menubar, final NoteDurationButtons noteDurationButtons,
 			final NoteAccidentalButtons noteAccidentalButtons) {
 		layoutScheduler = new ScoreEditorLayoutScheduler(this);
+		viewportAnchorController = new ViewportAnchorController(this);
 		this.context = context;
 		this.score = score != null ? score : newBlankScore();
 		scoreFonts = new ScoreFonts(this.score.getProperties().getPageSetup());
@@ -1686,6 +1679,14 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return staves;
 	}
 
+	int getFocusedStaffIndex() {
+		return focusedStaff;
+	}
+
+	ScoreEditorBarsHeader getBarsHeaderComponent() {
+		return barsHeader;
+	}
+
 	/**
 	 * Resolve the configured playback start mode against the focused staff cursor.
 	 */
@@ -1759,27 +1760,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public Component getStavesHeader() {
 		return stavesHeader;
-	}
-
-	/**
-	 * Anchor for viewport restoration after relayout. Captures focused staff index,
-	 * Y offset within that staff, and bar-pinning data.
-	 */
-	static final class ViewportAnchor {
-		final int focusedStaffIndex;
-		final int yInStaff;
-		final int viewX;
-		final int barIndex;
-		final double oldBarX;
-
-		ViewportAnchor(final int focusedStaffIndex, final int yInStaff, final int viewX, final int barIndex,
-				final double oldBarX) {
-			this.focusedStaffIndex = focusedStaffIndex;
-			this.yInStaff = yInStaff;
-			this.viewX = viewX;
-			this.barIndex = barIndex;
-			this.oldBarX = oldBarX;
-		}
 	}
 
 	private void setFocusedStaff(final int index) {
@@ -2261,136 +2241,19 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return orientation == SwingConstants.HORIZONTAL ? visibleRect.width : visibleRect.height;
 	}
 
-	private ViewportAnchor snapshotViewportAnchor() {
-		final Rectangle visible = getVisibleRect();
-		if (visible == null || visible.width <= 0 || visible.height <= 0 || getParent() == null) {
-			return null;
-		}
-		final int focusedStaffIndex = focusedStaff;
-		int yInStaff = 0;
-		if (focusedStaffIndex >= 0 && focusedStaffIndex < staves.size()) {
-			final StaffEditor staff = staves.get(focusedStaffIndex);
-			yInStaff = Math.max(0, visible.y - (int) staff.getY());
-		}
-		final List<Double> bars = barsHeader.barPositions;
-		final int barIndex = PlayHighlight.pickBarIndex(bars, visible.x, visible.width);
-		double oldBarX = 0.0;
-		if (barIndex >= 0 && barIndex < (bars != null ? bars.size() : 0)) {
-			oldBarX = bars.get(barIndex);
-		}
-		return new ViewportAnchor(focusedStaffIndex, yInStaff, visible.x, barIndex, oldBarX);
-	}
-
-	private void restoreViewport(final ViewportAnchor anchor, final int prefW, final int prefH) {
-		if (anchor == null || anchor.focusedStaffIndex < 0 || anchor.focusedStaffIndex >= staves.size()
-				|| getParent() == null) {
-			return;
-		}
-		final StaffEditor staff = staves.get(anchor.focusedStaffIndex);
-		final int newStaffY = (int) staff.getY();
-		final int visW = getVisibleRect().width;
-		final int visH = getVisibleRect().height;
-		final int newViewX;
-		if (anchor.barIndex >= 0) {
-			final double newBarX = barsHeader.getBarPosition(anchor.barIndex);
-			newViewX = PlayHighlight.restoreViewX(anchor.viewX, anchor.oldBarX, newBarX);
-		} else {
-			newViewX = anchor.viewX;
-		}
-		final int requestedX;
-		final int requestedY;
-		if (!Double.isNaN(pendingZoomContentX)) {
-			requestedX = (int) Math.round(pendingZoomContentX) - pendingZoomMouseViewX;
-			requestedY = (int) Math.round(pendingZoomContentY) - pendingZoomMouseViewY;
-			pendingZoomContentX = Double.NaN;
-			pendingZoomContentY = Double.NaN;
-		} else {
-			requestedX = newViewX;
-			requestedY = PlayHighlight.restoreViewY(anchor.yInStaff, newStaffY);
-		}
-		final int clampedX = Math.max(0, Math.min(requestedX, Math.max(0, prefW - visW)));
-		final int clampedY = Math.max(0, Math.min(requestedY, Math.max(0, prefH - visH)));
-		final java.awt.Point pt = PlayHighlight.clampView(clampedX, clampedY, prefW, prefH, visW, visH);
-		if (getParent() instanceof final javax.swing.JViewport viewport) {
-			final java.awt.Dimension viewSize = viewport.getViewSize();
-			if (viewSize.width < prefW || viewSize.height < prefH) {
-				viewport.setViewSize(new java.awt.Dimension(Math.max(viewSize.width, prefW),
-						Math.max(viewSize.height, prefH)));
-			}
-			final Point before = viewport.getViewPosition();
-			viewport.setViewPosition(pt);
-			ensureCursorAndFocusedStaffVisible(viewport, prefW, prefH);
-			if (!before.equals(viewport.getViewPosition())) {
-				cursor.flashHighlight(zoom);
-			}
-		}
-	}
-
-	private boolean ensureCursorAndFocusedStaffVisible(final javax.swing.JViewport viewport, final int prefW,
-			final int prefH) {
-		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
-			return false;
-		}
-		final java.awt.Dimension extent = viewport.getExtentSize();
-		final int viewW = Math.min(extent.width, prefW);
-		final int viewH = Math.min(extent.height, prefH);
-		if (viewW <= 0 || viewH <= 0) {
-			return false;
-		}
-		final StaffEditor staff = staves.get(focusedStaff);
-		final Rectangle cursorBounds = cursor.getBoundsForZoom(zoom);
-		final int margin = Math.max(4, (int) Math.round(zoom / 2.0));
-		int viewX = viewport.getViewPosition().x;
-		int viewY = viewport.getViewPosition().y;
-
-		if (!cursorBounds.isEmpty()) {
-			if (cursorBounds.x < viewX + margin) {
-				viewX = cursorBounds.x - margin;
-			} else if (cursorBounds.x + cursorBounds.width > viewX + viewW - margin) {
-				viewX = cursorBounds.x + cursorBounds.width + margin - viewW;
-			}
-		}
-
-		final int staffTop = (int) Math.floor(staff.getY());
-		final int staffBottom = (int) Math.ceil(staff.getY() + staff.getHeight());
-		final int targetTop;
-		final int targetBottom;
-		if (staffBottom - staffTop <= viewH - 2 * margin) {
-			targetTop = staffTop;
-			targetBottom = staffBottom;
-		} else {
-			targetTop = cursorBounds.isEmpty() ? staffTop : cursorBounds.y;
-			targetBottom = cursorBounds.isEmpty() ? staffBottom : cursorBounds.y + cursorBounds.height;
-		}
-		if (targetTop < viewY + margin) {
-			viewY = targetTop - margin;
-		} else if (targetBottom > viewY + viewH - margin) {
-			viewY = targetBottom + margin - viewH;
-		}
-
-		final int clampedX = Math.max(0, Math.min(viewX, Math.max(0, prefW - viewW)));
-		final int clampedY = Math.max(0, Math.min(viewY, Math.max(0, prefH - viewH)));
-		final Point point = PlayHighlight.clampView(clampedX, clampedY, prefW, prefH, viewW, viewH);
-		if (!point.equals(viewport.getViewPosition())) {
-			viewport.setViewPosition(point);
-			return true;
-		}
-		return false;
-	}
-
-	record LayoutState(ViewportAnchor anchor, boolean viewerMode, double zoom) {
+	record LayoutState(ViewportAnchorController.ViewportAnchor anchor, boolean viewerMode, double zoom) {
 	}
 
 	LayoutState snapshotLayoutState() {
-		return new LayoutState(snapshotViewportAnchor(), viewerMode.get(), zoom);
+		return new LayoutState(viewportAnchorController.snapshot(), viewerMode.get(), zoom);
 	}
 
 	ScoreLayout createLayout(final boolean vm, final double z) {
 		return new ScoreLayout(this, barsHeader, stavesHeader, staves, vm, z);
 	}
 
-	boolean applyLayoutResult(final ScoreLayout layout, final List<TimeSlice> timeSlices, final ViewportAnchor anchor,
-			final boolean vm, final double z) {
+	boolean applyLayoutResult(final ScoreLayout layout, final List<TimeSlice> timeSlices,
+			final ViewportAnchorController.ViewportAnchor anchor, final boolean vm, final double z) {
 		if (vm != viewerMode.get() || z != zoom) {
 			return false;
 		}
@@ -2400,7 +2263,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final Rectangle visible = getVisibleRect();
 		if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
 			final Dimension pref = getPreferredSize();
-			restoreViewport(anchor, pref.width, pref.height);
+			viewportAnchorController.restore(anchor, pref.width, pref.height);
 		}
 		repaint();
 		return true;

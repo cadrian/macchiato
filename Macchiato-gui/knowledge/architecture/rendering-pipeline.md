@@ -32,7 +32,8 @@ flowchart TD
 
 `ScoreEditorLayoutScheduler` owns the single daemon layout executor, coalescing
 flags (`layoutRunning` / `layoutDirty`), compute lock, and warm-up wait.
-`ScoreEditor` remains responsible for the EDT-side snapshot and apply hooks:
+`ScoreEditor` remains responsible for the EDT-side layout apply hook and
+consults `ViewportAnchorController` for the viewport snapshot/restore:
 
 ```mermaid
 flowchart TD
@@ -144,9 +145,11 @@ page setup staff size (`baseZoom`) with the editor zoom level.
   spans.
 - The score uses `JViewport.BACKINGSTORE_SCROLL_MODE` (blit scrolling) and
   clip-based culling rather than a full-score bitmap.
-- Zoom, viewer mode, and layout changes trigger coalesced relayout; the
-  viewport anchor restores the focused staff, vertical position in staff, and
-  pinned bar X after relayout.
+- Zoom, viewer mode, and layout changes trigger coalesced relayout;
+  `ViewportAnchorController` snapshots the focused staff, vertical position in
+  staff, and pinned bar X on the EDT before the solve, then restores them on
+  the EDT apply together with mouse-anchored zoom points and cursor/focused
+  staff visibility scrolling.
 - `SelectionManager` derives selection membership from indices (no per-element
   flags), keeping selection changes constant-time; see
   `architecture/selection-model.md`.
