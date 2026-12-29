@@ -35,7 +35,7 @@ public class MpcElement extends AbstractTimelessMusicalElement {
 	private final float pos;
 
 	public MpcElement(final long startTime, final MusicFont musicFont, final Mpc mpc) {
-		super(startTime, mpc.getColor(), mpc.getVisibility(), mpc.isWide());
+		super(startTime, ElementStyle.of(mpc));
 		modelElement = mpc;
 		this.musicFont = musicFont;
 		label = "[mpc:" + mpc.getShortCode() + "]";

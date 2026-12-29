@@ -40,12 +40,15 @@ import javax.swing.undo.UndoableEdit;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.PlayHighlight.PlayStart;
+import net.cadrian.macchiatogui.gui.editor.element.AccidentalMark;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.ElementStyle;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadSpec;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
@@ -1017,8 +1020,13 @@ public class StaffEditor {
 			return result;
 		}
 		final NoteHeadItem existing = ctx.chord.getNoteHeads().get(0);
-		final NoteHeadItem noteHead = new NoteHeadItem(musicFont, cursor.getPos(), copyDuration(ctx.chord), accidental,
-				false, null, existing.getStemDirection(), false);
+		final NoteHeadItem noteHead = new NoteHeadItem(musicFont,
+				NoteHeadSpec.builder()
+					.position(cursor.getPos())
+					.duration(copyDuration(ctx.chord))
+					.accidental(AccidentalMark.of(accidental, false))
+					.stemDirection(existing.getStemDirection())
+					.build());
 		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead);
 		result.execute();
 		return result;
@@ -1101,12 +1109,16 @@ public class StaffEditor {
 		}
 
 		// 2. insert the new note
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(tick, musicFont, null, null, null, true,
-				0.0f);
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(tick, musicFont,
+				new ElementStyle(null, null, true), PositionedMusicalElement.LayoutSpec.DEFAULT);
 		final Duration duration = new Duration();
 		duration.setDuration(noteDuration);
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, pos, duration, accidental, false, null, null,
-				false);
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont,
+				NoteHeadSpec.builder()
+					.position(pos)
+					.duration(duration)
+					.accidental(AccidentalMark.of(accidental, false))
+					.build());
 		newNote.addItem(noteHeadItem);
 		elements.add(insertIndex, newNote);
 

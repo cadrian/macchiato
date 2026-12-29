@@ -57,8 +57,8 @@ public class SlurTieArc {
 	}
 
 	private final Type type;
-	private final Boolean forcedAbove;
-	private final boolean grace;
+	private final ArcPlacement forcedPlacement;
+	private final GraceKind grace;
 	private final Boolean sourceStemUp; // null if stemless
 	private final float sourceExtremePosition;
 	private final List<Float> tiePositions; // null for SLUR, null for TIE = all positions
@@ -66,24 +66,27 @@ public class SlurTieArc {
 	private final List<PositionedMusicalElement> chainElements;
 	private final ClefElement tieBreakClef; // null = no clef between source and target
 
-	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
+	public SlurTieArc(final Type type, final ArcPlacement forcedPlacement, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
 			final List<PositionedMusicalElement> chainElements) {
-		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, false, null);
+		this(type, forcedPlacement, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements,
+				GraceKind.NONE, null);
 	}
 
-	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
+	public SlurTieArc(final Type type, final ArcPlacement forcedPlacement, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
-			final List<PositionedMusicalElement> chainElements, final boolean grace) {
-		this(type, forcedAbove, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, grace, null);
+			final List<PositionedMusicalElement> chainElements, final GraceKind grace) {
+		this(type, forcedPlacement, sourceStemUp, sourceExtremePosition, tiePositions, source, chainElements, grace,
+				null);
 	}
 
-	public SlurTieArc(final Type type, final Boolean forcedAbove, final Boolean sourceStemUp,
+	public SlurTieArc(final Type type, final ArcPlacement forcedPlacement, final Boolean sourceStemUp,
 			final float sourceExtremePosition, final List<Float> tiePositions, final PositionedMusicalElement source,
-			final List<PositionedMusicalElement> chainElements, final boolean grace, final ClefElement tieBreakClef) {
+			final List<PositionedMusicalElement> chainElements, final GraceKind grace,
+			final ClefElement tieBreakClef) {
 		this.type = type;
-		this.forcedAbove = forcedAbove;
-		this.grace = grace;
+		this.forcedPlacement = forcedPlacement;
+		this.grace = grace == null ? GraceKind.NONE : grace;
 		this.sourceStemUp = sourceStemUp;
 		this.sourceExtremePosition = sourceExtremePosition;
 		this.tiePositions = tiePositions;
@@ -104,9 +107,9 @@ public class SlurTieArc {
 	 * Automatic direction: opposite the stem when the source has a stem; otherwise
 	 * pitch-based (at or above the middle line → below).
 	 */
-	static boolean computeAbove(final Boolean forcedAbove, final Boolean stemUp, final float extremePosition) {
-		if (forcedAbove != null) {
-			return forcedAbove;
+	static boolean computeAbove(final ArcPlacement forcedPlacement, final Boolean stemUp, final float extremePosition) {
+		if (forcedPlacement != null) {
+			return forcedPlacement.isAbove();
 		}
 		if (stemUp != null) {
 			return !stemUp;
@@ -115,28 +118,28 @@ public class SlurTieArc {
 	}
 
 	boolean isAbove() {
-		if (grace) {
+		if (grace == GraceKind.GRACE) {
 			// NWC draws the grace slur beyond the grace beam: above it if the
 			// beam goes up, below it if it goes down; forced direction wins,
 			// stemless graces default to below
-			if (forcedAbove != null) {
-				return forcedAbove;
+			if (forcedPlacement != null) {
+				return forcedPlacement.isAbove();
 			}
 			if (sourceStemUp != null) {
 				return sourceStemUp;
 			}
 			return false;
 		}
-		return computeAbove(forcedAbove, sourceStemUp, sourceExtremePosition);
+		return computeAbove(forcedPlacement, sourceStemUp, sourceExtremePosition);
 	}
 
 	boolean isGrace() {
-		return grace;
+		return grace == GraceKind.GRACE;
 	}
 
 	/** Geometry scale of the arc (grace slurs are drawn smaller). */
 	double getScale() {
-		return grace ? NoteHeadItem.GRACE_SCALE : 1;
+		return grace == GraceKind.GRACE ? NoteHeadItem.GRACE_SCALE : 1;
 	}
 
 	boolean isAllPositions() {

@@ -157,6 +157,13 @@ through the staff/theme collaborators. `MultiBarRestStartElement` still takes
 nested multi-bar view elements; other remaining uses are app-scoped rather
 than mechanical constructor churn.
 
+Element construction metadata is also named instead of positional:
+`ElementStyle` groups `color`/`visibility`/`wide` for element superclass
+construction, `PositionedMusicalElement.LayoutSpec` groups stem/layout extras,
+`NoteHeadSpec` (via its builder) replaces the long notehead constructors,
+`AccidentalMark` encodes none/normal/courtesy display, `GraceKind` replaces
+normal/grace booleans, and `ArcPlacement` names forced slur/tie direction.
+
 # Repaint and scrolling performance
 
 - Only dirty rectangles are repainted for selection, playback, cursor, and

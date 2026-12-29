@@ -38,7 +38,7 @@ public class DynamicVarianceElement extends AbstractTimelessMusicalElement {
 
 	public DynamicVarianceElement(final long startTime, final MusicFont musicFont,
 			final DynamicVariance variance) {
-		super(startTime, variance.getColor(), variance.getVisibility(), variance.isWide());
+		super(startTime, ElementStyle.of(variance));
 
 		modelVariance = variance;
 		this.musicFont = musicFont;

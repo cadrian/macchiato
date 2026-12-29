@@ -43,7 +43,7 @@ public class DynamicElement extends AbstractTimelessMusicalElement {
 	private final int velocity;
 
 	public DynamicElement(final long startTime, final MusicFont musicFont, final Dynamic dynamic) {
-		super(startTime, dynamic.getColor(), dynamic.getVisibility(), dynamic.isWide());
+		super(startTime, ElementStyle.of(dynamic));
 
 		this.dynamic = dynamic;
 		this.musicFont = musicFont;

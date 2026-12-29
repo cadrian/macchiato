@@ -56,20 +56,27 @@ public class TestSlurTieDraw {
 	public void slurClearsMiddleNoteheadAccidentals() {
 		final ApplicationContext context = new ApplicationContext();
 
-		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, false, 0);
-		source.addItem(new NoteHeadItem(context.getMusicFont(), 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
-				StemDirection.DOWN));
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		source.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.SIXTEENTH))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
 		source.setPosition(100);
 
 		// middle of the chain: higher notehead with an accidental
-		final PositionedMusicalElement middle = new PositionedMusicalElement(1260, context.getMusicFont(), null, null, null, false, 0);
-		middle.addItem(new NoteHeadItem(context.getMusicFont(), 8, duration(NoteDuration.SIXTEENTH), Accidental.SHARP, false,
-				StemPosition.LEFT, StemDirection.DOWN));
+		final PositionedMusicalElement middle = new PositionedMusicalElement(1260, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		middle.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(8).duration(duration(NoteDuration.SIXTEENTH))
+						.accidental(AccidentalMark.normal(Accidental.SHARP))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
 		middle.setPosition(500);
 
-		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), null, null, null, false, 0);
-		target.addItem(new NoteHeadItem(context.getMusicFont(), 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
-				StemDirection.DOWN));
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		target.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(7).duration(duration(NoteDuration.HALF))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
 		target.setPosition(900);
 
 		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, null, Boolean.FALSE, 3, null, source,
@@ -96,14 +103,18 @@ public class TestSlurTieDraw {
 	public void slurDrawnBetweenLayoutPositions() {
 		final ApplicationContext context = new ApplicationContext();
 
-		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, false, 0);
-		source.addItem(new NoteHeadItem(context.getMusicFont(), 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
-				StemDirection.DOWN));
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		source.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.SIXTEENTH))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
 		source.setPosition(100);
 
-		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), null, null, null, false, 0);
-		target.addItem(new NoteHeadItem(context.getMusicFont(), 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
-				StemDirection.DOWN));
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		target.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(7).duration(duration(NoteDuration.HALF))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
 		target.setPosition(900);
 
 		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, null, Boolean.FALSE, 3, null, source,

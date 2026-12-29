@@ -41,7 +41,7 @@ public class TempoVarianceElement extends AbstractTimelessMusicalElement {
 
 	public TempoVarianceElement(final long startTime, final MusicFont musicFont,
 			final TempoVariance variance) {
-		super(startTime, variance.getColor(), variance.getVisibility(), variance.isWide());
+		super(startTime, ElementStyle.of(variance));
 		modelVariance = variance;
 		this.musicFont = musicFont;
 		label = variance.getStyle().getShortLabel();

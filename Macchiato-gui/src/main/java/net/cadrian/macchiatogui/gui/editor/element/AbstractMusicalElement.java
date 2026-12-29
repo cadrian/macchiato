@@ -44,13 +44,12 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	private final Visibility visibility;
 	private final boolean wide;
 
-	protected AbstractMusicalElement(final long startTime, final String color, final Visibility visibility,
-			final boolean wide) {
+	protected AbstractMusicalElement(final long startTime, final ElementStyle style) {
 		LOGGER.debug("{}: {}", getClass().getSimpleName(), startTime);
 		this.startTime = startTime;
-		this.color = color;
-		this.wide = wide;
-		this.visibility = visibility == null ? Visibility.DEFAULT : visibility;
+		this.color = style.color();
+		this.wide = style.wide();
+		this.visibility = style.visibility() == null ? Visibility.DEFAULT : style.visibility();
 	}
 
 	@Override

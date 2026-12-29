@@ -44,7 +44,7 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 	private BarElement nextBar;
 
 	public EndingElement(final long startTime, final MusicFont musicFont, final Ending ending) {
-		super(startTime, ending.getColor(), ending.getVisibility(), ending.isWide());
+		super(startTime, ElementStyle.of(ending));
 
 		this.musicFont = musicFont;
 		defaultDc = ending.getEndings().contains("D");

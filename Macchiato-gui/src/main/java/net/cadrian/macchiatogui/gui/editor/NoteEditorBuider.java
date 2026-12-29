@@ -27,11 +27,14 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.editor.element.AccidentalMark;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
+import net.cadrian.macchiatogui.gui.editor.element.ElementStyle;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
+import net.cadrian.macchiatogui.gui.editor.element.GraceKind;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
@@ -40,6 +43,7 @@ import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadSpec;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
@@ -311,9 +315,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, chord.getStemLength(),
-				chord.getColor(), chord.getVisibility(), chord.isWide(), chord.getExtraNoteSpace(),
-				chord.getExtraAccidentalSpace(), chord.isNoLegerLines());
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, ElementStyle.of(chord),
+				PositionedMusicalElement.LayoutSpec.of(chord));
 		newNote.setModelElement(chord);
 		newNote.setLyrics(lyricPlan.get(chord));
 		final boolean grace = chord.isGrace();
@@ -325,18 +328,32 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 		final int np = chord.getPositionCount();
 		for (int p = 0; p < np; p++) {
-			final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, chord.getPosition(p), chord.getDuration(),
-					chord.getAccidental(p), chord.isCourtesyAccidental(p), stemPosition, chord.getStemDirection(), grace,
-					chord.getNoteheadColor());
+			final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont,
+					NoteHeadSpec.builder()
+						.position(chord.getPosition(p))
+						.duration(chord.getDuration())
+						.accidental(AccidentalMark.of(chord.getAccidental(p), chord.isCourtesyAccidental(p)))
+						.stemPosition(stemPosition)
+						.stemDirection(chord.getStemDirection())
+						.grace(GraceKind.of(grace))
+						.noteheadColor(chord.getNoteheadColor())
+						.build());
 			newNote.addItem(noteHeadItem);
 		}
 
 		final Duration duration2 = chord.getDuration2() != null ? chord.getDuration2() : chord.getDuration();
 		final int secondaryCount = chord.getPosition2Count();
 		for (int i = 0; i < secondaryCount; i++) {
-			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(musicFont, chord.getPosition2(i), duration2,
-					chord.getAccidental2(i), chord.isCourtesyAccidental2(i), stemPosition, chord.getStemDirection(), grace,
-					chord.getNoteheadColor());
+			final NoteHeadItem noteHeadItem2 = new NoteHeadItem(musicFont,
+					NoteHeadSpec.builder()
+						.position(chord.getPosition2(i))
+						.duration(duration2)
+						.accidental(AccidentalMark.of(chord.getAccidental2(i), chord.isCourtesyAccidental2(i)))
+						.stemPosition(stemPosition)
+						.stemDirection(chord.getStemDirection())
+						.grace(GraceKind.of(grace))
+						.noteheadColor(chord.getNoteheadColor())
+						.build());
 			newNote.addItem(noteHeadItem2);
 		}
 
@@ -416,9 +433,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			}
 		}
 
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, note.getStemLength(),
-				note.getColor(), note.getVisibility(), note.isWide(), note.getExtraNoteSpace(),
-				note.getExtraAccidentalSpace(), note.isNoLegerLines());
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, ElementStyle.of(note),
+				PositionedMusicalElement.LayoutSpec.of(note));
 		newNote.setModelElement(note);
 		newNote.setLyrics(lyricPlan.get(note));
 		final boolean grace = note.isGrace();
@@ -428,9 +444,16 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		newNote.setArticulations(note.getArticulations());
 		slurTieLinker.onSounding(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
 
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, note.getPosition(0), note.getDuration(),
-				note.getAccidental(0), note.isCourtesyAccidental(0), stemPosition, note.getStemDirection(), grace,
-				note.getNoteheadColor());
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont,
+				NoteHeadSpec.builder()
+					.position(note.getPosition(0))
+					.duration(note.getDuration())
+					.accidental(AccidentalMark.of(note.getAccidental(0), note.isCourtesyAccidental(0)))
+					.stemPosition(stemPosition)
+					.stemDirection(note.getStemDirection())
+					.grace(GraceKind.of(grace))
+					.noteheadColor(note.getNoteheadColor())
+					.build());
 		newNote.addItem(noteHeadItem);
 
 		final BeamPosition beam = note.getBeamPosition();
@@ -463,8 +486,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		LOGGER.debug("    Rest: {}", rest);
 		hairpinPlanner.onRest();
 		slurTieLinker.reset();
-		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, musicFont, null, rest.getColor(),
-				rest.getVisibility(), rest.isWide(), 0);
+		final PositionedMusicalElement newRest = new PositionedMusicalElement(time, musicFont, ElementStyle.of(rest),
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
 		newRest.setModelElement(rest);
 		newRest.setLyrics(lyricPlan.get(rest));
 		staffEditor.addElement(newRest);

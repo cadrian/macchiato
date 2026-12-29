@@ -48,35 +48,20 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	private double accidentalOffset;
 
-	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
-			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
-			final StemDirection stemDirection) {
-		this(musicFont, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, false);
-	}
+	public NoteHeadItem(final MusicFont musicFont, final NoteHeadSpec spec) {
+		super(musicFont, spec.notePosition(), spec.noteDuration());
 
-	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
-			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
-			final StemDirection stemDirection, final boolean grace) {
-		this(musicFont, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, grace,
-				null);
-	}
-
-	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
-			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
-			final StemDirection stemDirection, final boolean grace, final String noteheadColor) {
-		super(musicFont, notePosition, noteDuration);
-
-		this.accidental = accidental;
-		this.stemDirection = stemDirection;
-		this.stemPosition = stemPosition;
-		this.grace = grace;
-		this.noteheadColor = noteheadColor;
+		this.accidental = spec.accidental().accidental();
+		this.stemDirection = spec.stemDirection();
+		this.stemPosition = spec.stemPosition();
+		this.grace = spec.grace() == GraceKind.GRACE;
+		this.noteheadColor = spec.noteheadColor();
 
 		final Glyph noteGlyph;
 
 		final StringBuilder glyphs = new StringBuilder();
 
-		noteGlyph = switch (noteDuration.getDuration()) {
+		noteGlyph = switch (spec.noteDuration().getDuration()) {
 		case WHOLE -> musicFont.getGlyph("noteheadWhole");
 		case HALF -> musicFont.getGlyph("noteheadHalf");
 		case QUARTER -> musicFont.getGlyph("noteheadHalfFilled");
@@ -102,7 +87,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			case DOUBLE_FLAT -> musicFont.getGlyph("accidentalDoubleFlat");
 			default -> throw new IllegalStateException("unexpected accidental");
 			};
-			if (isCourtesyAccidental) {
+			if (spec.accidental().style() == AccidentalMark.Style.COURTESY) {
 				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensLeft").getCharacter());
 				accidentalGlyphs.append(accidentalGlyph.getCharacter());
 				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensRight").getCharacter());

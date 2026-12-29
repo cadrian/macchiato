@@ -52,7 +52,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
 	public MultiBarRestStartElement(final long startTime, final ApplicationContext context,
 			final TimeSignature timeSignature, final MultiRestBar multiRestBar, final Visibility visibility) {
-		super(startTime, multiRestBar.getColor(), visibility, multiRestBar.isWide());
+		super(startTime, new ElementStyle(multiRestBar.getColor(), visibility, multiRestBar.isWide()));
 		this.multiRestBar = multiRestBar;
 		this.context = context;
 		showBars = multiRestBar.isShowBars();
@@ -96,8 +96,10 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 			if (i > 0) {
 				viewerBars.add(new BarElement(barStartTime, musicFont, bar));
 			}
-			final PositionedMusicalElement newRest = new PositionedMusicalElement(barStartTime, musicFont, null,
-					multiRestBar.getColor(), showRests ? visibility : Visibility.NEVER, multiRestBar.isWide(), 0);
+			final PositionedMusicalElement newRest = new PositionedMusicalElement(barStartTime, musicFont,
+					new ElementStyle(multiRestBar.getColor(), showRests ? visibility : Visibility.NEVER,
+							multiRestBar.isWide()),
+					PositionedMusicalElement.LayoutSpec.DEFAULT);
 			newRest.addItem(restItem);
 			viewerBars.add(newRest);
 			barStartTime += barDuration;

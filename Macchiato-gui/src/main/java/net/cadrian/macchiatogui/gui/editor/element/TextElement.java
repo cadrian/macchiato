@@ -38,7 +38,7 @@ public class TextElement extends AbstractTimelessMusicalElement {
 	private final float pos;
 
 	public TextElement(final long startTime, final MusicFont musicFont, final Text text) {
-		super(startTime, text.getColor(), text.getVisibility(), text.isWide());
+		super(startTime, ElementStyle.of(text));
 		modelText = text;
 		this.musicFont = musicFont;
 		value = text.getText();

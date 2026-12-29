@@ -28,8 +28,13 @@ public class TestNoteHeadItem {
 	private NoteHeadItem newItem(final int position, final Accidental accidental) {
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.QUARTER);
-		return new NoteHeadItem(new ApplicationContext().getMusicFont(), position, duration, accidental, false,
-				NoteHeadItem.StemPosition.LEFT, null);
+		return new NoteHeadItem(new ApplicationContext().getMusicFont(),
+				NoteHeadSpec.builder()
+					.position(position)
+					.duration(duration)
+					.accidental(AccidentalMark.of(accidental, false))
+					.stemPosition(NoteHeadItem.StemPosition.LEFT)
+					.build());
 	}
 
 	@Test
@@ -60,15 +65,29 @@ public class TestNoteHeadItem {
 		final Duration dotted = new Duration();
 		dotted.setDuration(NoteDuration.QUARTER);
 		dotted.setDotted(1);
-		final NoteHeadItem single = new NoteHeadItem(context.getMusicFont(), 2, dotted, null, false,
-				NoteHeadItem.StemPosition.LEFT, null);
+		final NoteHeadItem single = new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(2).duration(dotted).stemPosition(NoteHeadItem.StemPosition.LEFT).build());
 		final Duration doubleDotted = new Duration();
 		doubleDotted.setDuration(NoteDuration.QUARTER);
 		doubleDotted.setDotted(2);
-		final NoteHeadItem dbl = new NoteHeadItem(context.getMusicFont(), 2, doubleDotted, null, false,
-				NoteHeadItem.StemPosition.LEFT, null);
+		final NoteHeadItem dbl = new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(2).duration(doubleDotted).stemPosition(NoteHeadItem.StemPosition.LEFT).build());
 		Assert.assertEquals(1, single.extraGlyphs.length());
 		Assert.assertEquals(1, dbl.extraGlyphs.length());
+	}
+
+	@Test
+	public void courtesyAccidentalMarkIsParenthesized() {
+		final Duration duration = new Duration();
+		duration.setDuration(NoteDuration.QUARTER);
+		final NoteHeadItem normal = new NoteHeadItem(new ApplicationContext().getMusicFont(),
+				NoteHeadSpec.builder().duration(duration).position(2).accidental(AccidentalMark.normal(Accidental.SHARP))
+						.build());
+		final NoteHeadItem courtesy = new NoteHeadItem(new ApplicationContext().getMusicFont(),
+				NoteHeadSpec.builder().duration(duration).position(2).accidental(AccidentalMark.courtesy(Accidental.SHARP))
+						.build());
+		Assert.assertTrue(courtesy.getAccidentalWidth(1.0) > normal.getAccidentalWidth(1.0));
+		Assert.assertFalse(AccidentalMark.of(null, true).isPresent());
 	}
 
 	@Test
@@ -76,10 +95,12 @@ public class TestNoteHeadItem {
 		final ApplicationContext context = new ApplicationContext();
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.QUARTER);
-		final NoteHeadItem normal = new NoteHeadItem(context.getMusicFont(), 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
-				null);
-		final NoteHeadItem grace = new NoteHeadItem(context.getMusicFont(), 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
-				null, true);
+		final NoteHeadSpec normalSpec = NoteHeadSpec.builder().position(2).duration(duration)
+				.stemPosition(NoteHeadItem.StemPosition.LEFT).build();
+		final NoteHeadItem normal = new NoteHeadItem(context.getMusicFont(), normalSpec);
+		final NoteHeadItem grace = new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(2).duration(duration).stemPosition(NoteHeadItem.StemPosition.LEFT)
+						.grace(GraceKind.GRACE).build());
 		final double zoom = 1.0;
 		Assert.assertTrue(grace.isGrace());
 		Assert.assertTrue(grace.getNoteheadWidth(zoom) < normal.getNoteheadWidth(zoom));

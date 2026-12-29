@@ -73,7 +73,7 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 
 	public KeySignatureElement(final long startTime, final MusicFont musicFont,
 			final KeySignature keySignature) {
-		super(startTime, keySignature.getColor(), keySignature.getVisibility(), keySignature.isWide());
+		super(startTime, ElementStyle.of(keySignature));
 
 		this.keySignature = keySignature;
 		this.musicFont = musicFont;

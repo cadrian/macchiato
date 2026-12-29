@@ -36,7 +36,7 @@ public class InstrumentChangeElement extends AbstractTimelessMusicalElement {
 
 	public InstrumentChangeElement(final long startTime, final MusicFont musicFont,
 			final InstrumentChange instrumentChange) {
-		super(startTime, instrumentChange.getColor(), instrumentChange.getVisibility(), instrumentChange.isWide());
+		super(startTime, ElementStyle.of(instrumentChange));
 		modelElement = instrumentChange;
 		this.musicFont = musicFont;
 		final String name = instrumentChange.getInstrument().getName();

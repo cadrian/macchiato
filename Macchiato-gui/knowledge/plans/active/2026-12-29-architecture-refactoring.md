@@ -6,7 +6,8 @@ description: "Prioritized, independently committable steps to reduce edit-sync d
 
 # Status
 
-**PROPOSED** — awaiting confirmation before starting Step 1.
+**IN PROGRESS** — Steps 1–20 complete; Step 21 (parameter-list legibility)
+proposed and awaiting review before implementation.
 
 # Goal
 
@@ -31,6 +32,11 @@ focused tests, and updates the relevant architecture documentation.
    tests or removes hidden dependencies.
 6. **Small hygiene** — `ActionRegistry` silent duplicate overwrite and
    `DocExporter` monolithic export pipeline; lower user-visible risk.
+7. **API legibility follow-up** — long positional parameter lists (numeric/
+   geometry clusters, repeated primitives, boolean flags, and mixed metadata)
+   in element construction, drawing helpers, action metadata, and solver
+   constructors; improve readability without widening collaborator lists or
+   changing behavior.
 
 # Step discipline
 
@@ -373,9 +379,88 @@ focused tests, and updates the relevant architecture documentation.
   architecture page change required for this tooling step.
 - Verification: `./bin/export_doc.sh` plus exporter tests.
 
+
+# Phase 7 — API legibility follow-up
+
+## Step 21: make long and primitive-heavy parameter lists legible
+
+- Commit message: `Make long parameter lists legible`
+
+- Goal: reduce long positional parameter lists and make call sites
+  self-documenting by grouping related values into named domain types, enums,
+  or specs. Booleans are only one case: the same problem applies to coordinate
+  clusters, repeated numbers, ranges, primitive tuples, and mixed metadata.
+  Preserve behavior, rendering output, layout, action IDs, menus, and shortcuts.
+- Parameter smells to target (prefer the named shape over positional order):
+
+  | Smell | Examples | Preferred shape |
+  |---|---|---|
+  | Consecutive or paired booleans | `NoteHeadItem` (`isCourtesyAccidental`, `grace`); `PositionedMusicalElement.drawArc` (`above`, `isTie`); `drawArticulations` (`hasStemUp`, `hasStemDown`); `StaffEditor.drawBackground(g, boolean fill)` | Enum/named mode (`AccidentalDisplay`, `ArcPlacement`, stem presence, background mode) or separate named methods |
+  | Same-type numeric/coordinate runs | `PlayHighlight.clampView(x, y, prefW, prefH, visW, visH)` (6 ints); `PositionedMusicalElement.BeamPosition` (7 numeric/boolean fields); `drawStem` (10 mixed params); `ScoreEditor.drawBrace`/`drawBracket` (7 params); `InsertChoices.paintClef` (8 params) / `paintKeySignature` / `paintTimeSignature` | Existing AWT value types (`Point`, `Dimension`, `Rectangle`) where they fit, or focused geometry records (`ViewportBounds`, `GroupHeaderGeometry`, `BeamGeometry`, `PreviewBox`) |
+  | Repeated ranges/ticks/lengths | `DynamicAutomationPlanner.addRamp(timeline, sampleTicks, start, end, previous, next)`; `MidiMessages.addShortMessage(...)`; `ScorePlayerVisitor.playNote(midiNote, start, soundingEnd, chainEnd, tie, velocityFactor)` | Small event/segment records (`RampSpec`, `NoteEvent`/`NoteSpan`) or named factories; leave low-level stable APIs alone if a record adds no clarity |
+  | Mixed construction configuration | `PositionedMusicalElement` constructors (7 and 9 params); `NoteHeadItem` constructors (7, 8, 9 params); `SlurTieArc` constructors (7–9 params) | Immutable family specs/config records (`ElementStyle`, `NoteHeadSpec`, `PositionedMusicalElement.LayoutSpec`, `SlurTieSpec`) |
+  | Long registration metadata | `SlurTieAction`, `StemDirectionAction`, `NoteAttributeAction`, `NoteDotAction`, `HairPinAction` (7–8 params mixing IDs, labels, mnemonics, key strokes, callbacks) | `ActionMetadata` record plus a small typed toggle binding |
+  | Positional solver configuration | `PositionedMusicalElementConstraintsSolver` constructors (9–10 params) | `Config`/`LayoutSpec` record with named fields |
+
+- Proposed solution patterns:
+  1. **Value records for geometry and ranges.** Replace clusters of
+     same-typed numbers with records carrying named fields and units
+     (`ViewportBounds`, `GroupHeaderGeometry`, `BeamGeometry`, `ArcGeometry`,
+     `RampSpec`, `NoteSpan`, `PreviewBox`). Use existing AWT types when the
+     grouping is already standard (`Point`, `Dimension`, `Rectangle`).
+  2. **Family specs for repeated construction metadata.** Introduce
+     `ElementStyle` (`color`, `visibility`, `wide`) for the repeated element
+     superclass/constructor triple, plus `NoteHeadSpec`,
+     `PositionedMusicalElement.LayoutSpec`, and `SlurTieSpec` where they reduce
+     call-site ambiguity; keep fields immutable and named.
+  3. **Named enums/modes instead of boolean flags.** Use `AccidentalDisplay`
+     (none/normal/courtesy), `ArcPlacement` (`ABOVE`/`BELOW`) + arc kind,
+     stem-presence/placement types, and a background fill mode or explicit
+     overloads. Avoid two consecutive boolean arguments anywhere.
+  4. **Action metadata + toggle bindings.** Introduce `ActionMetadata` (`id`,
+     `name`, `mnemonic`, `accelerator`, secondary key strokes) and a typed
+     getter/setter toggle binding; action constructors take metadata plus
+     behavior.
+  5. **Solver configuration record.** Group solver construction inputs into a
+     small `Config`/`LayoutSpec` record with named fields.
+  6. **Named factories/builders only where they pay off.** Use concise named
+     factories for two or three discriminated modes and builders only when
+     there are many optional/defaulted fields; avoid generic option bags,
+     `Map<String,Object>`, or mechanically wrapping every signature.
+- Guardrails:
+  - Do not turn one context parameter into a long list of collaborators or a
+    generic service bag (see Steps 17–18); parameter grouping must stay within
+    a family or domain concept.
+  - Do not change stable interface signatures mechanically, such as
+    `draw(Graphics2D, x, y, viewerMode, zoom, sdc)` or low-level MIDI command
+    encoding, unless call sites and tests clearly improve.
+  - Keep records small and single-purpose; do not introduce over-abstraction or
+    double object allocation on hot rendering paths if it is avoidable.
+  - Split into independently reviewable increments; stop when remaining
+    parameter lists are already self-evident or a record adds indirection
+    without removing ambiguity.
+- Recommended implementation order (one reviewable increment per handoff):
+  1. Element metadata + `NoteHeadItem`/`PositionedMusicalElement` construction
+     specs and accidental/grace/arc flag enums.
+  2. Geometry records for private draw/helper methods (`PlayHighlight.clampView`,
+     `BeamPosition`/`drawStem`, `drawArc`, `drawArticulations`,
+     `ScoreEditor.drawBrace`/`drawBracket`, `InsertChoices` preview helpers).
+  3. Range/event records (`RampSpec`, `NoteSpan`) where MIDI/playback call sites
+     improve, and action metadata/toggle bindings.
+  4. Solver constructor configuration record if it still improves call sites.
+- Docs: update `architecture/rendering-pipeline.md` element construction and
+  drawing-helper notes, `architecture/action-system.md` action metadata if
+  converted, `architecture/playback-pipeline.md` if event/ramp types change,
+  and `architecture/layout-engine.md` if solver configuration changes; update
+  `architecture/package-map.md` class inventory when new records/helpers are
+  added.
+- Verification per increment: focused rendering/action/layout tests
+  (`TestNoteHeadItem`, `TestChordLayout`, `TestSlurTieDraw`,
+  `TestNonWideAnchor`, `TestActionRegistry`, `TestEnterNoteAction`, playback
+  automation tests, layout tests) then the full module suite; export docs.
+
 # Immediate next step
 
-Step 1 only: add the edit-sync characterization tests, refine the edit
-synchronization section of `architecture/parsing-pipeline.md`, run
-`mvn -pl Macchiato-gui test`, export docs, and stop for user review before
-Step 2.
+Review the Step 21 parameter-list proposal and choose the preferred pattern(s)
+and first target family before implementation. Steps 1–20 are complete and
+independently reviewed/committed.

@@ -44,6 +44,7 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
@@ -86,20 +87,25 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private boolean grace;
 	private List<LyricSyllable> lyrics = List.of();
 
-	public PositionedMusicalElement(final long startTime, final MusicFont musicFont, final Float stemLength,
-			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
-		this(startTime, musicFont, stemLength, color, visibility, wide, extraNoteSpace, 0f, false);
+	public record LayoutSpec(Float stemLength, float extraNoteSpace, float extraAccidentalSpace,
+			boolean noLegerLines) {
+
+		public static final LayoutSpec DEFAULT = new LayoutSpec(null, 0f, 0f, false);
+
+		public static LayoutSpec of(final SoundingElement element) {
+			return new LayoutSpec(element.getStemLength(), element.getExtraNoteSpace(),
+					element.getExtraAccidentalSpace(), element.isNoLegerLines());
+		}
 	}
 
-	public PositionedMusicalElement(final long startTime, final MusicFont musicFont, final Float stemLength,
-			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace,
-			final float extraAccidentalSpace, final boolean noLegerLines) {
-		super(startTime, color, visibility, wide);
+	public PositionedMusicalElement(final long startTime, final MusicFont musicFont, final ElementStyle style,
+			final LayoutSpec layout) {
+		super(startTime, style);
 		this.musicFont = musicFont;
-		this.stemLength = stemLength;
-		this.extraNoteSpace = extraNoteSpace;
-		this.extraAccidentalSpace = extraAccidentalSpace;
-		this.noLegerLines = noLegerLines;
+		stemLength = layout.stemLength();
+		extraNoteSpace = layout.extraNoteSpace();
+		extraAccidentalSpace = layout.extraAccidentalSpace();
+		noLegerLines = layout.noLegerLines();
 	}
 
 	@Override

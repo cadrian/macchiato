@@ -44,7 +44,9 @@ public class TestChordLayout {
 			final NoteHeadItem.StemPosition stemPosition) {
 		final Duration duration = new Duration();
 		duration.setDuration(noteDuration);
-		return new NoteHeadItem(new ApplicationContext().getMusicFont(), position, duration, accidental, false, stemPosition, null);
+		return new NoteHeadItem(new ApplicationContext().getMusicFont(),
+				NoteHeadSpec.builder().position(position).duration(duration)
+						.accidental(AccidentalMark.of(accidental, false)).stemPosition(stemPosition).build());
 	}
 
 	@Test

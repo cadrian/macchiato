@@ -24,8 +24,8 @@ public class TestSlurTieArc {
 
 	@Test
 	public void testForcedDirectionWins() {
-		assertTrue(SlurTieArc.computeAbove(Boolean.TRUE, Boolean.TRUE, 5));
-		assertFalse(SlurTieArc.computeAbove(Boolean.FALSE, Boolean.FALSE, -5));
+		assertTrue(SlurTieArc.computeAbove(ArcPlacement.ABOVE, Boolean.TRUE, 5));
+		assertFalse(SlurTieArc.computeAbove(ArcPlacement.BELOW, Boolean.FALSE, -5));
 	}
 
 	@Test

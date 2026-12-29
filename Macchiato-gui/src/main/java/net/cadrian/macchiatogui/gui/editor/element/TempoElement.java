@@ -40,7 +40,7 @@ public class TempoElement extends AbstractTimelessMusicalElement {
 	private final String text;
 
 	public TempoElement(final long startTime, final MusicFont musicFont, final Tempo tempo) {
-		super(startTime, tempo.getColor(), tempo.getVisibility(), tempo.isWide());
+		super(startTime, ElementStyle.of(tempo));
 
 		modelTempo = tempo;
 		this.musicFont = musicFont;

@@ -38,7 +38,7 @@ public class SustainPedalElement extends AbstractTimelessMusicalElement {
 	private final SustainPedal modelPedal;
 
 	public SustainPedalElement(final long startTime, final MusicFont musicFont, final SustainPedal sustain) {
-		super(startTime, sustain.getColor(), sustain.getVisibility(), sustain.isWide());
+		super(startTime, ElementStyle.of(sustain));
 
 		modelPedal = sustain;
 		this.musicFont = musicFont;

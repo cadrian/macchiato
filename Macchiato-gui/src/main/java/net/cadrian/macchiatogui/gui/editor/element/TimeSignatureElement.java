@@ -35,7 +35,7 @@ public class TimeSignatureElement extends AbstractTimelessMusicalElement {
 
 	public TimeSignatureElement(final long startTime, final MusicFont musicFont,
 			final TimeSignature timeSignature) {
-		super(startTime, timeSignature.getColor(), timeSignature.getVisibility(), timeSignature.isWide());
+		super(startTime, ElementStyle.of(timeSignature));
 
 		this.timeSignature = timeSignature;
 		this.musicFont = musicFont;

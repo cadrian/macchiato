@@ -22,6 +22,8 @@ import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.ArcPlacement;
+import net.cadrian.macchiatogui.gui.editor.element.GraceKind;
 import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -36,7 +38,7 @@ import net.cadrian.macchiatogui.nwc.model.TieDirection;
  */
 final class SlurTieLinker {
 
-	private record GraceSlur(PositionedMusicalElement source, Boolean forcedAbove, Boolean stemUp,
+	private record GraceSlur(PositionedMusicalElement source, ArcPlacement forcedPlacement, Boolean stemUp,
 			float extremePosition) {
 	}
 
@@ -129,8 +131,8 @@ final class SlurTieLinker {
 
 	private void emitGraceSlurArc(final GraceSlur first, final PositionedMusicalElement target,
 			final List<PositionedMusicalElement> chain) {
-		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, first.forcedAbove(), first.stemUp(),
-				first.extremePosition(), null, first.source(), chain, true);
+		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, first.forcedPlacement(), first.stemUp(),
+				first.extremePosition(), null, first.source(), chain, GraceKind.GRACE);
 		first.source().addOutgoingSlurTie(arc);
 		target.addIncomingSlurTie(arc);
 		pendingGraceSlurs.clear();
@@ -172,26 +174,26 @@ final class SlurTieLinker {
 		lastStemUp = stemUp;
 	}
 
-	private void addSlurTieArc(final SlurTieArc.Type type, final Boolean forcedAbove, final List<Float> tiePositions,
+	private void addSlurTieArc(final SlurTieArc.Type type, final ArcPlacement forcedPlacement, final List<Float> tiePositions,
 			final PositionedMusicalElement target, final ClefElement tieBreakClef) {
-		final SlurTieArc arc = new SlurTieArc(type, forcedAbove, lastStemUp, furthestPosition(lastSounding),
-				tiePositions, lastElement, List.of(lastElement, target), false, tieBreakClef);
+		final SlurTieArc arc = new SlurTieArc(type, forcedPlacement, lastStemUp, furthestPosition(lastSounding),
+				tiePositions, lastElement, List.of(lastElement, target), GraceKind.NONE, tieBreakClef);
 		lastElement.addOutgoingSlurTie(arc);
 		target.addIncomingSlurTie(arc);
 	}
 
-	private static Boolean slurForcedAbove(final SlurDirection direction) {
+	private static ArcPlacement slurForcedAbove(final SlurDirection direction) {
 		return switch (direction) {
-		case UPWARD -> Boolean.TRUE;
-		case DOWNWARD -> Boolean.FALSE;
+		case UPWARD -> ArcPlacement.ABOVE;
+		case DOWNWARD -> ArcPlacement.BELOW;
 		default -> null;
 		};
 	}
 
-	private static Boolean tieForcedAbove(final TieDirection direction) {
+	private static ArcPlacement tieForcedAbove(final TieDirection direction) {
 		return switch (direction) {
-		case UPWARD -> Boolean.TRUE;
-		case DOWNWARD -> Boolean.FALSE;
+		case UPWARD -> ArcPlacement.ABOVE;
+		case DOWNWARD -> ArcPlacement.BELOW;
 		default -> null;
 		};
 	}
