@@ -99,6 +99,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-remove-unused-edit-add-chord.md`
 - `2026-12-29-architecture-refactoring-step-5a-cross-staff-conflict.md`
 - `2026-12-29-architecture-refactoring-step-5-positioned-layout-compute-only.md`
+- `2026-12-29-architecture-refactoring-step-6-reuse-solver-graphs.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

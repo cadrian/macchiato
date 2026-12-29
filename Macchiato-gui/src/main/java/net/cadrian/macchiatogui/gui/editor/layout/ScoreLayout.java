@@ -31,6 +31,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditorBarsHeader;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditorStavesHeader;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.StaffGrouping;
+import net.cadrian.macchiatogui.gui.editor.constraint.ConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.MusicalEventsConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
@@ -39,6 +40,9 @@ public class ScoreLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
 
 	public static final double GROUP_COLUMN_WIDTH = 2.3; // staff spaces per symbol column
+
+	private static final int SLICE_SOLVER_MAX_ITERATIONS = 200;
+	private static final int OUTER_SOLVER_MARGIN = 1;
 
 	private final ScoreEditor scoreEditor;
 	private final ScoreEditorBarsHeader barsHeader;
@@ -93,6 +97,13 @@ public class ScoreLayout {
 
 		setMinSlicePositions(startx, timeSlices);
 
+		final List<MusicalEventsConstraintsSolver> musicalEventsSolvers = new ArrayList<>(nt);
+		final List<TimeSlicesConstraintsSolver> timeSlicesSolvers = new ArrayList<>(nt);
+		for (final TimeSlice slice : timeSlices) {
+			musicalEventsSolvers.add(new MusicalEventsConstraintsSolver(slice, viewerMode, zoom));
+			timeSlicesSolvers.add(new TimeSlicesConstraintsSolver(slice, viewerMode, zoom));
+		}
+
 		int changedIndex = 0;
 		int outerIteration = 0;
 		do {
@@ -108,19 +119,9 @@ public class ScoreLayout {
 				boolean changed = false;
 				final double w0 = slice.computeMaxWidth();
 
-				final MusicalEventsConstraintsSolver musicalEventsSolver = new MusicalEventsConstraintsSolver(slice,
-						viewerMode, zoom);
-				int diagIteration = 0;
-				while (musicalEventsSolver.solve()) {
-					changed = true;
-					diagIteration++;
-					if (diagIteration >= 200) {
-						LOGGER.warn(
-								"BAILING OUT (musicalEventsSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
-								t, slice.getTime(), diagIteration);
-						break;
-					}
-				}
+				final MusicalEventsConstraintsSolver musicalEventsSolver = musicalEventsSolvers.get(t);
+				musicalEventsSolver.reset();
+				changed = solveSlice(musicalEventsSolver, "musicalEventsSolver", t, slice.getTime());
 
 				if (changed) {
 					final double w = slice.computeMaxWidth();
@@ -139,19 +140,9 @@ public class ScoreLayout {
 				final TimeSlice slice = timeSlices.get(t);
 				boolean changed = false;
 
-				final TimeSlicesConstraintsSolver timeSlicesSolver = new TimeSlicesConstraintsSolver(slice, viewerMode,
-						zoom);
-				int iteration = 0;
-				while (timeSlicesSolver.solve()) {
-					changed = true;
-					iteration++;
-					if (iteration >= 200) {
-						LOGGER.warn(
-								"BAILING OUT (timeSlicesSolver, slice t={}, time={}) after {} iterations to avoid a full freeze",
-								t, slice.getTime(), iteration);
-						break;
-					}
-				}
+				final TimeSlicesConstraintsSolver timeSlicesSolver = timeSlicesSolvers.get(t);
+				timeSlicesSolver.reset();
+				changed = solveSlice(timeSlicesSolver, "timeSlicesSolver", t, slice.getTime());
 
 				if (changed && changedIndex > t) {
 					changedIndex = t;
@@ -161,7 +152,7 @@ public class ScoreLayout {
 			if (!anyChange) {
 				break;
 			}
-			if (outerIteration >= nt + 1) {
+			if (outerIteration >= maxOuterIterations(nt)) {
 				LOGGER.warn("BAILING OUT (ScoreLayout.solve, {} time slices) after {} outer iterations to avoid a full freeze",
 						nt, outerIteration);
 				break;
@@ -170,6 +161,27 @@ public class ScoreLayout {
 
 		invalidateClefKeyCaches();
 		return timeSlices;
+	}
+
+	private static boolean solveSlice(final ConstraintsSolver<?> solver, final String solverName, final int sliceIndex,
+			final long time) {
+		boolean changed = false;
+		int iteration = 0;
+		while (solver.solve()) {
+			changed = true;
+			iteration++;
+			if (iteration >= SLICE_SOLVER_MAX_ITERATIONS) {
+				LOGGER.warn(
+						"BAILING OUT ({}, slice t={}, time={}) after {} iterations to avoid a full freeze",
+						solverName, sliceIndex, time, iteration);
+				break;
+			}
+		}
+		return changed;
+	}
+
+	private static int maxOuterIterations(final int timeSliceCount) {
+		return timeSliceCount + OUTER_SOLVER_MARGIN;
 	}
 
 	/**

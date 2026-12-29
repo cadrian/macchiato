@@ -63,6 +63,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private final TimeSlice slice;
 	private final Map<String, List<MusicalEvent>> comparableEvents = new HashMap<>();
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
+	private final List<double[]> groupMaxima = new ArrayList<>();
 
 	public MusicalEventsConstraintsSolver(final TimeSlice slice, final boolean viewerMode, final double zoom) {
 		this.slice = slice;
@@ -138,6 +139,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			// MusicalEventsConstraintGroupPosition), instead of needing more
 			// passes the more staves are involved.
 			final double[] groupMax = { Double.NEGATIVE_INFINITY };
+			groupMaxima.add(groupMax);
 			for (final MusicalEvent event : representativesByType.get(type).values()) {
 				final ConstraintNode<MusicalEvent> node = nodes.get(event);
 				node.addConstraint(new MusicalEventsConstraintGroupPosition(node, viewerMode, groupMax));
@@ -240,6 +242,19 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			}
 		}
 		return visited != types.size();
+	}
+
+	/**
+	 * Reset node positions from the current event/slice positions and clear
+	 * shared group maxima before another relaxation pass.
+	 */
+	public void reset() {
+		for (final ConstraintNode<MusicalEvent> node : nodes.values()) {
+			node.setPosition(node.getObject().getPosition() - slice.getPosition());
+		}
+		for (final double[] groupMax : groupMaxima) {
+			groupMax[0] = Double.NEGATIVE_INFINITY;
+		}
 	}
 
 	@Override

@@ -42,6 +42,16 @@ public class TimeSlicesConstraintsSolver implements ConstraintsSolver<TimeSlice>
 		return node;
 	}
 
+	/**
+	 * Sync node positions from the current slice positions before another
+	 * relaxation pass.
+	 */
+	public void reset() {
+		for (final ConstraintNode<TimeSlice> node : nodes.values()) {
+			node.setPosition(node.getObject().getPosition());
+		}
+	}
+
 	@Override
 	public boolean solve() {
 		boolean result = false;

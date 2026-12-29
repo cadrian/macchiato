@@ -52,12 +52,13 @@ constraints. The solved positions are applied on the EDT by
 
 ```mermaid
 flowchart TD
-    A["ScoreLayout.solve()"] --> B["changedIndex = 0, outerIteration = 0"]
+    A["ScoreLayout.solve()"] --> PRE["Build per-slice MusicalEvents + TimeSlices solver graphs once"]
+    PRE --> B["changedIndex = 0, outerIteration = 0"]
     B --> C["Intra-slice: t from end down to changedIndex"]
-    C --> D["MusicalEventsConstraintsSolver.solve() loop, cap 200"]
+    C --> D["reset() then solve loop, shared iteration cap"]
     D --> E["Track width change -> changedIndex"]
     E --> F["Inter-slice: t from changedIndex forward"]
-    F --> G["TimeSlicesConstraintsSolver.solve() loop, cap 200"]
+    F --> G["reset() then solve loop, shared iteration cap"]
     G --> H{"Any change and changedIndex < nt?"}
     H -->|yes, under outer cap| C
     H -->|no or outer cap nt+1| I["Return time slices"]
@@ -85,8 +86,14 @@ time slice. It creates:
   staff (`MusicalEventsConstraintBarMinDistance`), giving a wider gap than the
   generic rule.
 
-The solver iterates `ConstraintNode.solve()` until no node moves or until the
-200-iteration guard logs a bailout warning.
+Solver graphs are built once per `ScoreLayout.solve` call (one
+`MusicalEventsConstraintsSolver` and one `TimeSlicesConstraintsSolver` per
+slice) and reused across outer relaxation passes. Before each pass,
+`reset()` restores node positions from the current event/slice positions and
+clears shared group maxima; there is no constraint-graph reallocation per
+outer iteration. The solver iterates `ConstraintNode.solve()` until no node
+moves or until the shared `SLICE_SOLVER_MAX_ITERATIONS` (200) guard logs a
+bailout warning.
 
 ## Inter-slice constraints
 
@@ -139,8 +146,10 @@ before drawing.
 - **Non-monotone oscillation**: soft inter-slice constraints previously allowed
   shrinking, letting them fight hard constraints. The solver now only grows
   positions.
-- **Runaway loops**: all three loops have explicit caps with warning logs:
-  intra-slice 200, inter-slice 200, outer `nt + 1`.
+- **Runaway loops**: all three loops have explicit caps with warning logs via
+  the shared `solveSlice` helper and named constants
+  (`SLICE_SOLVER_MAX_ITERATIONS = 200`, `OUTER_SOLVER_MARGIN = 1`, outer cap
+  `nt + 1`).
 
 Relevant investigations: `log/2026-07-02-beam-rendering-investigation-hang-discovered.md`,
 `log/2026-07-06-real-world-multi-staff-file-hits-the-flagged-soft-constraint-bug.md`,
