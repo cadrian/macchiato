@@ -103,11 +103,12 @@ between a slice and its `next` slices:
 
 ## Positioned-element layout
 
-`PositionedMusicalElementConstraintsSolver` is now deterministic rather than
-iterative: its constructor resolves stem direction, splits noteheads into
+`PositionedMusicalElementConstraintsSolver` is a deterministic, compute-only
+layout helper: its constructor resolves stem direction, splits noteheads into
 up/down sides, and runs `ChordLayout` to compute stem X positions, accidental
-columns, and extra note spacing. Its `solve()` returns `false`. The solver runs
-when a positioned element refreshes its internal layout before drawing.
+columns, and extra note spacing. There is no iterative solve pass or iteration
+cap; the helper runs when a positioned element refreshes its internal layout
+before drawing.
 
 # Staff geometry
 

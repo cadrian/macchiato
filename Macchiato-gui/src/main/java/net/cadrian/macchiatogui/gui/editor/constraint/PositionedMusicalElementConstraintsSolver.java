@@ -25,7 +25,13 @@ import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalItemVisitor;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 
-public class PositionedMusicalElementConstraintsSolver implements ConstraintsSolver<PositionedMusicalItem> {
+/**
+ * Deterministic, compute-only layout of a positioned musical element's items:
+ * stem side dispatch, notehead/accidental columns via {@link ChordLayout}, and
+ * rest assignment. All work happens in the constructor; there is no iterative
+ * solve pass.
+ */
+public class PositionedMusicalElementConstraintsSolver {
 
 	@FunctionalInterface
 	public interface Setter<T> {
@@ -118,11 +124,6 @@ public class PositionedMusicalElementConstraintsSolver implements ConstraintsSol
 			}
 		}
 		return 0;
-	}
-
-	@Override
-	public boolean solve() {
-		return false; // layout is deterministic, done in the constructor
 	}
 
 	public double getStemUpX() {

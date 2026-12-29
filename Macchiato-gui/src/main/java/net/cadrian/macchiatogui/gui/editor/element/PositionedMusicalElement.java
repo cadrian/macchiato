@@ -1369,19 +1369,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			itemsUp.clear();
 			itemsDown.clear();
 			itemRest.set(null);
-			final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
+			final PositionedMusicalElementConstraintsSolver layout = new PositionedMusicalElementConstraintsSolver(
 					items, zoom, extraNoteSpace, extraAccidentalSpace, itemsUp::add, durationUp::set, itemsDown::add,
 					durationDown::set, itemRest::set, durationRest::set);
-			int i = 100;
-			while (solver.solve() && i > 0) {
-				i--;
-			}
-			if (i <= 0) {
-				LOGGER.warn("Too many changes");
-			}
-			solverStemUpX = solver.getStemUpX();
-			solverStemDownX = solver.getStemDownX();
-			solverExtraNoteSpace = solver.getExtraNoteSpace();
+			solverStemUpX = layout.getStemUpX();
+			solverStemDownX = layout.getStemDownX();
+			solverExtraNoteSpace = layout.getExtraNoteSpace();
 		}
 	}
 

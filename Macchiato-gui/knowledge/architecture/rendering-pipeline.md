@@ -71,9 +71,10 @@ draw.
 `PositionedMusicalElement` is the main timed view element. It contains
 `PositionedMusicalItem`s (noteheads, rests, articulations) split into up-stem,
 down-stem, and rest groups. Before drawing it calls `refreshLayout(zoom)`,
-which lazily recomputes its internal geometry for the current zoom via
-`PositionedMusicalElementConstraintsSolver` and `ChordLayout` (deterministic
-stem/accidental/notehead layout). Drawing then proceeds through:
+which lazily recomputes its internal geometry for the current zoom via the
+compute-only `PositionedMusicalElementConstraintsSolver` and `ChordLayout`
+(deterministic stem/accidental/notehead layout, no iterative solve pass).
+Drawing then proceeds through:
 
 1. Ledger lines for the chord.
 2. Noteheads/rests on each side at their solver offsets.
