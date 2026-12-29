@@ -1400,6 +1400,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		g2.fill(arc);
 	}
 
+	/** Invalidates cached positioned-item geometry after an in-place item update. */
+	public void invalidateLayout() {
+		refresh();
+	}
+
 	private void refresh() {
 		final DurationGetter durationGetter = new DurationGetter();
 		for (final PositionedMusicalItem item : items) {

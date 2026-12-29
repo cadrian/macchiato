@@ -18,18 +18,22 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
 
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 
 /**
  * Adds/removes accidentals on all noteheads (including chord second voices) of
- * a uniform selection, restoring view selection across rebuild.
+ * a uniform selection. Updates the existing view in place (no view-tree rebuild)
+ * and keeps selection/cursor untouched.
  */
-class EditAccidentals extends AbstractRebuildEdit {
+class EditAccidentals extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = 1L;
 
@@ -66,7 +70,12 @@ class EditAccidentals extends AbstractRebuildEdit {
 		}
 	}
 
+	private record ViewTarget(Target target, PositionedMusicalElement view, NoteHeadItem head) {
+	}
+
+	private final StaffEditor staff;
 	private final List<Target> targets;
+	private final List<ViewTarget> viewTargets;
 	private final List<Accidental> oldAccidentals = new ArrayList<>();
 	private final List<Boolean> oldCourtesies = new ArrayList<>();
 	private final Accidental accidental;
@@ -91,14 +100,32 @@ class EditAccidentals extends AbstractRebuildEdit {
 
 	EditAccidentals(final ScoreEditor editor, final StaffEditor staff, final List<Target> targets,
 			final Accidental accidental, final boolean remove) {
-		super(editor, staff);
+		this.staff = staff;
 		this.targets = List.copyOf(targets);
 		this.accidental = accidental;
 		this.remove = remove;
+		this.viewTargets = resolveViewTargets(staff, targets);
 		for (final Target target : targets) {
 			oldAccidentals.add(target.accidental());
 			oldCourtesies.add(target.courtesy());
 		}
+	}
+
+	private static List<ViewTarget> resolveViewTargets(final StaffEditor staff, final List<Target> targets) {
+		final List<ViewTarget> result = new ArrayList<>();
+		for (final Target target : targets) {
+			final MusicalElement view = staff.findViewElement(target.element());
+			if (!(view instanceof final PositionedMusicalElement positioned)) {
+				continue;
+			}
+			final List<NoteHeadItem> heads = positioned.getNoteHeads();
+			final int ordinal = target.secondary() ? target.element().getPositionCount() + target.index()
+					: target.index();
+			if (ordinal >= 0 && ordinal < heads.size()) {
+				result.add(new ViewTarget(target, positioned, heads.get(ordinal)));
+			}
+		}
+		return result;
 	}
 
 	@Override
@@ -109,7 +136,7 @@ class EditAccidentals extends AbstractRebuildEdit {
 			target.replaceAccidental(oldAccidentals.get(i));
 			target.replaceCourtesy(oldCourtesies.get(i));
 		}
-		rebuild();
+		updateView();
 	}
 
 	@Override
@@ -122,7 +149,16 @@ class EditAccidentals extends AbstractRebuildEdit {
 		for (final Target target : targets) {
 			target.replaceAccidental(remove ? null : accidental);
 		}
-		rebuild();
+		updateView();
+	}
+
+	private void updateView() {
+		for (final ViewTarget viewTarget : viewTargets) {
+			final Target target = viewTarget.target();
+			viewTarget.head().updateAccidental(target.accidental(), target.courtesy());
+			viewTarget.view().invalidateLayout();
+		}
+		staff.refresh(null);
 	}
 
 }

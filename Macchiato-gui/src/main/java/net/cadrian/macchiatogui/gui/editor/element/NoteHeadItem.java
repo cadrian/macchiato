@@ -39,8 +39,8 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	public static final double GRACE_SCALE = 0.65;
 
 	private final String glyphs;
-	private final String accidentalGlyphs;
-	private final Accidental accidental;
+	private String accidentalGlyphs;
+	private Accidental accidental;
 	private StemDirection stemDirection;
 	private StemPosition stemPosition;
 	private final boolean grace;
@@ -75,27 +75,37 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 		this.glyphs = glyphs.toString();
 
+		updateAccidental(spec.accidental().accidental(), spec.accidental().style() == AccidentalMark.Style.COURTESY);
+	}
+
+	/**
+	 * Updates this notehead's accidental in place, preserving all other notehead
+	 * geometry/state. The owning positioned element must invalidate layout before
+	 * the next draw.
+	 */
+	public void updateAccidental(final Accidental accidental, final boolean courtesy) {
+		this.accidental = accidental;
 		if (accidental == null) {
 			accidentalGlyphs = null;
-		} else {
-			final StringBuilder accidentalGlyphs = new StringBuilder();
-			final Glyph accidentalGlyph = switch (accidental) {
-			case NATURAL -> musicFont.getGlyph("accidentalNatural");
-			case SHARP -> musicFont.getGlyph("accidentalSharp");
-			case FLAT -> musicFont.getGlyph("accidentalFlat");
-			case DOUBLE_SHARP -> musicFont.getGlyph("accidentalDoubleSharp");
-			case DOUBLE_FLAT -> musicFont.getGlyph("accidentalDoubleFlat");
-			default -> throw new IllegalStateException("unexpected accidental");
-			};
-			if (spec.accidental().style() == AccidentalMark.Style.COURTESY) {
-				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensLeft").getCharacter());
-				accidentalGlyphs.append(accidentalGlyph.getCharacter());
-				accidentalGlyphs.append(musicFont.getGlyph("accidentalParensRight").getCharacter());
-			} else {
-				accidentalGlyphs.append(accidentalGlyph.getCharacter());
-			}
-			this.accidentalGlyphs = accidentalGlyphs.toString();
+			return;
 		}
+		final StringBuilder accidentalGlyphs = new StringBuilder();
+		final Glyph accidentalGlyph = switch (accidental) {
+		case NATURAL -> musicFont.getGlyph("accidentalNatural");
+		case SHARP -> musicFont.getGlyph("accidentalSharp");
+		case FLAT -> musicFont.getGlyph("accidentalFlat");
+		case DOUBLE_SHARP -> musicFont.getGlyph("accidentalDoubleSharp");
+		case DOUBLE_FLAT -> musicFont.getGlyph("accidentalDoubleFlat");
+		default -> throw new IllegalStateException("unexpected accidental");
+		};
+		if (courtesy) {
+			accidentalGlyphs.append(musicFont.getGlyph("accidentalParensLeft").getCharacter());
+			accidentalGlyphs.append(accidentalGlyph.getCharacter());
+			accidentalGlyphs.append(musicFont.getGlyph("accidentalParensRight").getCharacter());
+		} else {
+			accidentalGlyphs.append(accidentalGlyph.getCharacter());
+		}
+		this.accidentalGlyphs = accidentalGlyphs.toString();
 	}
 
 	@Override

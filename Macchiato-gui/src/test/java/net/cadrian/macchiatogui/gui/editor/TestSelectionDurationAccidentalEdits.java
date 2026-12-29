@@ -19,7 +19,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 import javax.swing.undo.UndoableEdit;
@@ -27,6 +30,7 @@ import javax.swing.undo.UndoableEdit;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
@@ -222,6 +226,71 @@ public class TestSelectionDurationAccidentalEdits {
 	}
 
 	@Test
+	public void accidentalEditUpdatesExistingViewInPlaceAndMatchesRebuild() throws Exception {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		final Score score = new Score("test");
+		final Staff modelStaff = staff(note, chord);
+		score.addStaff(modelStaff);
+		final ScoreEditor editor = build(score);
+		final StaffEditor[] staffRef = new StaffEditor[1];
+		final PositionedMusicalElement[] noteViewRef = new PositionedMusicalElement[1];
+		final PositionedMusicalElement[] chordViewRef = new PositionedMusicalElement[1];
+		final List<NoteHeadItem>[] noteHeadsRef = new List[1];
+		final List<NoteHeadItem>[] chordHeadsRef = new List[1];
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			staffRef[0] = staff;
+			noteViewRef[0] = (PositionedMusicalElement) staff.findViewElement(note);
+			chordViewRef[0] = (PositionedMusicalElement) staff.findViewElement(chord);
+			noteHeadsRef[0] = noteViewRef[0].getNoteHeads();
+			chordHeadsRef[0] = chordViewRef[0].getNoteHeads();
+			staff.restoreSelection(2, 3);
+			assertNotNull(editor.toggleAccidentalOnSelection(Accidental.SHARP));
+			assertSame(staff, editor.getStaves().get(0));
+			assertSame(noteViewRef[0], staff.findViewElement(note));
+			assertSame(chordViewRef[0], staff.findViewElement(chord));
+			assertEquals(noteHeadsRef[0], noteViewRef[0].getNoteHeads());
+			assertTrue(noteHeadsRef[0].get(0).hasAccidental());
+			assertTrue(chordHeadsRef[0].get(0).hasAccidental());
+			assertTrue(chordHeadsRef[0].get(1).hasAccidental());
+			assertTrue(chordHeadsRef[0].get(2).hasAccidental());
+		});
+		editor.awaitLayout();
+
+		final ScoreEditor rebuilt = build(score);
+		SwingUtilities.invokeAndWait(() -> {
+			assertEquals(snapshot(editor, note), snapshot(rebuilt, note));
+			assertEquals(snapshot(editor, chord), snapshot(rebuilt, chord));
+			assertSame(staffRef[0], editor.getStaves().get(0));
+			assertEquals(noteHeadsRef[0], noteViewRef[0].getNoteHeads());
+			assertEquals(chordHeadsRef[0], chordViewRef[0].getNoteHeads());
+
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			editor.toggleAccidentalOnSelection(Accidental.SHARP);
+			assertNull(note.getAccidental(0));
+			assertNull(chord.getAccidental(0));
+			assertNull(chord.getAccidental2(0));
+			assertFalse(noteHeadsRef[0].get(0).hasAccidental());
+			assertFalse(chordHeadsRef[0].get(2).hasAccidental());
+		});
+	}
+
+	private static String snapshot(final ScoreEditor editor, final SoundingElement modelElement) {
+		final StaffEditor staff = editor.getStaves().get(0);
+		final PositionedMusicalElement view = (PositionedMusicalElement) staff.findViewElement(modelElement);
+		final double zoom = editor.getZoom();
+		view.getPreferredWidth(false, zoom);
+		final StringBuilder result = new StringBuilder();
+		result.append(view.getPosition()).append('|').append(view.getLeftOverhang(false, zoom));
+		for (final NoteHeadItem head : view.getNoteHeads()) {
+			result.append('|').append(head.hasAccidental()).append(',').append(head.getPositionX()).append(',')
+					.append(head.getAccidentalOffset()).append(',').append(head.getAccidentalWidth(zoom));
+		}
+		return result.toString();
+	}
+
+	@Test
 	public void modelReplaceAccidentalPreservesListShapesAndClearsCourtesy() {
 		final Note note = note(NoteDuration.QUARTER, 0f);
 		assertEquals(0, note.getAccidentalsCount());
@@ -258,6 +327,10 @@ public class TestSelectionDurationAccidentalEdits {
 	private static ScoreEditor build(final Staff staff) throws Exception {
 		final Score score = new Score("test");
 		score.addStaff(staff);
+		return build(score);
+	}
+
+	private static ScoreEditor build(final Score score) throws Exception {
 		final ScoreEditor[] holder = new ScoreEditor[1];
 		SwingUtilities.invokeAndWait(
 				() -> holder[0] = new ScoreEditor("test", score, new ApplicationContext(), null, null, null));
