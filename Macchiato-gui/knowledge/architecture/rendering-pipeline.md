@@ -1,44 +1,128 @@
 ---
 type: Architecture
 title: "Macchiato-gui — Rendering Pipeline"
-description: "In NoteEditorBuider.analyzeBeamGroups():"
+description: "Paint path from Swing repaint through staff content, positioned elements, headers, and viewport overlays, with clipping and dirty-rect updates."
 ---
 
-# Beam Rendering Architecture
+# Paint overview
 
-## Beam Group Detection
-
-In `NoteEditorBuider.analyzeBeamGroups()`:
-- Scans staff elements for BeamPosition (FIRST, MIDDLE, END)
-- Validates beam groups (must end with END)
-- Resolves stem direction per group (furthest note from middle line wins)
-- Detects malformed groups (no END marker)
-
-## Beam Drawing
-
-In `PositionedMusicalElement.drawBeams()`:
-- Primary beam: connects all notes in beam group
-- Secondary beams: for 16th, 32nd notes, etc.
-- Beam slope: Calculated and capped for extreme intervals
-- Beam positions: Adjusted via `straightenBeamPositions()`
+Rendering is immediate-mode Swing painting on the event dispatch thread. The
+`ScoreEditor` paints the visible clip through layered passes; the enclosing
+`ScoreReminderViewport` paints the sticky clef/key reminder overlay after the
+score; the bars header and staves header are column/row header components of
+the `JScrollPane`.
 
 ```mermaid
 flowchart TD
-    A["NoteEditorBuider.analyzeBeamGroups()"] --> B["resolve stem direction"]
-    B --> C{"group valid?"}
-    C -->|valid| D["PositionedMusicalElement.drawBeams()"]
-    C -->|invalid| E["render as flagged notes"]
-    D --> F["primary beam"]
-    F --> G["secondary beams"]
-    G --> H["slope capping"]
+    REPAINT["repaint() or repaint(dirtyRect)"] --> EDT["Swing EDT calls ScoreEditor.paintComponent"]
+    EDT --> BACKGROUNDS["StaffEditor.drawBackground"]
+    BACKGROUNDS --> GROUPINGS["drawStaffGroupings: braces, brackets, connected bars"]
+    GROUPINGS --> CONTENT["StaffEditor.drawContent per staff"]
+    CONTENT --> STAFF_LINES["drawStaff"]
+    STAFF_LINES --> SELECTION["Selection band fill"]
+    SELECTION --> ELEMENTS["Element.draw with clip culling"]
+    ELEMENTS --> HAIRPINS["Hairpins and lyrics"]
+    HAIRPINS --> CURSOR["Cursor.draw"]
+    CURSOR --> VIEWPORT["ScoreReminderViewport.paint"]
+    VIEWPORT --> OVERLAY["paintReminderOverlay using ClefKeyCache"]
+    GROUPINGS --> HEADERS["Bars header + staves header paint"]
 ```
 
-## Key Fixes Applied
+# ScoreEditor paint passes
 
-1. **Secondary Beam Overshoot**: Used last qualifying note, not disqualifying note
-2. **Stem Direction Unification**: One direction per beam group
-3. **Beam Slope Capping**: Limits steepness for extreme pitch intervals
-4. **Malformed Beam Handling**: Renders as individual flagged notes
+`ScoreEditor.paintComponent` enables antialiasing and text antialiasing,
+fills the clip background, and then:
 
----
+1. Draws each visible staff's background band when it intersects the clip.
+   The focused staff gets the active background and left accent bar in edit
+   mode; other staves get the inactive background. Layering mode suppresses
+   redundant fills for layered staves.
+2. Computes `StaffGrouping` and draws braces, brackets, and connected barlines
+   in their assigned left-hand columns. Connected barlines stretch the barline
+   glyph across staff gaps, including dashed barline tiling.
+3. Creates one `ScoreDrawContext` scratch map for the paint pass and calls
+   `StaffEditor.drawContent` for each staff intersecting the clip.
+4. Draws the cursor last. In viewer mode the cursor is hidden.
 
+# Staff content
+
+```mermaid
+flowchart TB
+    START["StaffEditor.drawContent"] --> CLIP["Read Graphics2D clip bounds"]
+    CLIP --> BAND["Optional selection band behind elements"]
+    BAND --> LOOP["Walk elements in position order"]
+    LOOP --> CULL{"PlayHighlight.elementNeeded?"}
+    CULL -->|no, can break| STOP["Stop scanning off-screen right"]
+    CULL -->|no, maybe spanning group| SKIP["Skip element, keep scanning"]
+    CULL -->|yes| DRAW["elt.draw(...)"]
+    DRAW --> LOOP
+    LOOP --> EDGE["Draw hairpins and lyrics"]
+```
+
+`StaffEditor` holds the staff geometry (`x`, `y`, width, height), the element
+list, hairpins, lyrics, and the cached clef/key state. Drawing includes staff
+lines, selection band, elements, hairpins, and lyric lines/hyphens. Culling
+uses `PlayHighlight.elementNeeded` and `canBreak`; spanning elements such as
+beams and multi-bar rests use their group span so partly visible groups still
+draw.
+
+# Positioned musical elements
+
+`PositionedMusicalElement` is the main timed view element. It contains
+`PositionedMusicalItem`s (noteheads, rests, articulations) split into up-stem,
+down-stem, and rest groups. Before drawing it calls `refreshLayout(zoom)`,
+which lazily recomputes its internal geometry for the current zoom via
+`PositionedMusicalElementConstraintsSolver` and `ChordLayout` (deterministic
+stem/accidental/notehead layout). Drawing then proceeds through:
+
+1. Ledger lines for the chord.
+2. Noteheads/rests on each side at their solver offsets.
+3. Stems with flags and beam geometry (`MusicalElementsGroup` from the editor
+   builder).
+4. Articulations, tuplets, slurs/ties, and grace-note geometry.
+5. Selected or playing color override (`ThemeColor.PLAY_HIGHLIGHT` while
+   playing).
+
+Other element classes render timeless notation and expression marks: bars,
+clefs, key/time signatures, multi-bar rests, tempo and tempo variance, dynamics
+and dynamic variance, hairpins, endings, text, sustain pedals, instrument
+changes, and MPC objects. `ClefElement` and `KeySignatureElement` also support
+the reminder overlay drawing paths.
+
+# Overlays and headers
+
+- **Sticky clef/key reminders**: `ScoreReminderViewport.paint` calls
+  `ScoreEditor.paintReminderOverlay` after the viewport paints the score, so
+  the overlay stays viewport-fixed and is not copied by the viewport's
+  backing-store blit scroll. `StaffEditor.drawReminderOverlay` uses the
+  per-staff `ClefKeyCache` (binary search over clef/key change positions,
+  invalidated after layout/edits) and draws translucent clef/key copies when
+  the real ones have scrolled off-screen left.
+- **Bars header**: `ScoreEditorBarsHeader` receives the solved `TimeSlice`
+  list and paints bar/measure numbering and bar markers aligned to the score.
+- **Staves header**: `ScoreEditorStavesHeader` paints staff labels, selecting
+  the full label or abbreviation to fit the header width. Both headers are
+  JScrollPane headers and paint only their intersecting clip band.
+
+# Fonts and glyphs
+
+`MusicFont` loads the bundled Bravura SMuFL font and its metadata
+(`glyphnames.json`, Bravura metadata), providing glyph lookup, glyph bounding
+boxes, advance widths, and engraving defaults at a given zoom. `ScoreFonts`
+resolves page-setup font styles to AWT fonts, preferring bundled Linux Libertine
+O and EB Garamond files before falling back to system families. Zoom combines
+page setup staff size (`baseZoom`) with the editor zoom level.
+
+# Repaint and scrolling performance
+
+- Only dirty rectangles are repainted for selection, playback, cursor, and
+  focus changes; `PlayHighlight` provides union/dirty-rect helpers and group
+  spans.
+- The score uses `JViewport.BACKINGSTORE_SCROLL_MODE` (blit scrolling) and
+  clip-based culling rather than a full-score bitmap.
+- Zoom, viewer mode, and layout changes trigger coalesced relayout; the
+  viewport anchor restores the focused staff, vertical position in staff, and
+  pinned bar X after relayout.
+- `SelectionManager` derives selection membership from indices (no per-element
+  flags), keeping selection changes constant-time; see
+  `architecture/selection-model.md`.

@@ -88,6 +88,10 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-dynamic-variance-hairpins-midi-automation.md`
 - `2026-12-28-octave-cursor-stem-direction-selection-shift.md`
 
+# Documentation
+- `2026-12-29-architecture-docs-general-to-detailed-mermaid.md`
+- `2026-12-29-mermaid-diagram-readability.md`
+
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
 - `2026-07-05-user-contributed-additions-synced-theme-switching-proper-quit.md`

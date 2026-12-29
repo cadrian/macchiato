@@ -1,119 +1,176 @@
 ---
 type: Architecture
 title: "Macchiato-gui — Architecture Overview"
-description: "Macchiato-gui is a Java-based graphical music notation editor designed to replace NoteWorthy Composer (NWC), an old closed-source Windows tool. "
+description: "System context, layered structure, runtime model, threading, and the main flows of the Macchiato-gui score editor."
 ---
 
-# Project Summary
+# Purpose and scope
 
-Macchiato-gui is a Java-based graphical music notation editor designed to replace NoteWorthy Composer (NWC), an old closed-source Windows tool. It provides a modern, cross-platform, FOSS alternative while maintaining compatibility with the NWC file format (`.nwctxt`).
+Macchiato-gui is a Java/Swing music notation editor replacing NoteWorthy
+Composer. It imports legacy `.nwctxt` files, edits a live score model, saves
+its native `.mgz` format, renders through a constraint-solving layout, and
+plays through MIDI with score automation.
 
-## Two Components
+The architecture pages go from general to detailed:
 
-1. **Macchiato** (MIDI filter) - Already in production
-   - Location: `Macchiato/` directory
-   - Purpose: MIDI file transformations for "humanization"
-   - Status: Production-ready, used extensively
+1. This overview: system context, layers, runtime model, threading.
+2. `architecture/parsing-pipeline.md`: import, native load/save, model and editor build.
+3. `architecture/layout-engine.md`: constraint relaxation and geometry.
+4. `architecture/rendering-pipeline.md`: paint path, headers, overlays, repaint.
+5. `architecture/playback-pipeline.md`: MIDI playback, automation, play highlight.
+6. `architecture/action-system.md`: actions, menus, keyboard, toolbar.
+7. `architecture/selection-model.md`: selection state and cross-staff preservation.
+8. `architecture/package-map.md`: package reference and key-class inventory last.
 
-2. **Macchiato-gui** (GUI Editor) - Primary development focus
-   - Location: `Macchiato-gui/` directory
-   - Purpose: Graphical music notation editor (NWC replacement)
-   - Status: Active development
+# System context
 
----
-
-# Core Architecture
-
-## Technology Stack
-
-- **Language**: Java 21+
-- **Build**: Maven
-- **GUI Framework**: Swing with FlatLaf look-and-feel
-- **Font**: Bravura (SMuFL-compatible music font)
-- **Logging**: SLF4J
-
-## Key Dependencies
-
-```xml
-<!-- From pom.xml -->
-<dependency>
-    <groupId>com.formdev</groupId>
-    <artifactId>flatlaf</artifactId>
-    <version>3.7.1</version>
-</dependency>
-<dependency>
-    <groupId>com.google.code.gson</groupId>
-    <artifactId>gson</artifactId>
-    <version>2.13.1</version>
-</dependency>
-<dependency>
-    <groupId>net.cadrian.macchiato</groupId>
-    <artifactId>Macchiato</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-</dependency>
-```
-
----
-
-# Data Flow
-
-## File Loading Pipeline
+Macchiato-gui lives beside the independent Macchiato MIDI processor. The GUI
+uses the core project only for shared parser primitives (`ParserBuffer`,
+`ParserException`, `Position`), not for the Macchiato DSL or MIDI filter
+interpreter.
 
 ```mermaid
 flowchart LR
-    A[".nwctxt file"] -->|parse| B[NwcText]
-    B -->|build| C[Score domain model]
-    C -->|fillEditor| D["ScoreEditor / StaffEditor"]
-    D -->|computePreferredSize| E["ScoreLayout.solve()"]
-    E -->|positions| F["Swing paintComponent()"]
+    USER[User] -->|keys, menus, mouse| GUI[Macchiato-gui]
+    GUI -->|import only| NWC[".nwctxt files"]
+    GUI -->|open and save| MGZ[".mgz native files"]
+    GUI -->|MIDI playback| DEVICES[MIDI output devices]
+    GUI -->|bundled fonts and glyph metadata| FONTS[SMuFL and text fonts]
+    GUI -->|parser primitives| CORE[Macchiato core]
 ```
 
-## Constraint-Solving Layout Engine
+# Layered architecture
 
-The layout engine uses a **three-level constraint relaxation approach**:
+```mermaid
+flowchart TB
+    subgraph SHELL["UI shell"]
+        FRAME["MainFrame, tabs, toolbar"]
+        MENUS["Menus and dialogs"]
+        OPTIONS["Options and file history"]
+    end
 
-1. **ScoreLayout.solve()** (Orchestrator)
-   - Outer loop: `do { ... } while (changedIndex < nt)`
-   - Coordinates between time slices
-   - Lines 60-135 in ScoreLayout.java
+    subgraph ACTIONS["Interaction"]
+        REGISTRY["ActionRegistry"]
+        COMMANDS["BaseAction / EditorAction / Cursor"]
+        SELECTION["SelectionManager + selection listeners"]
+    end
 
-2. **MusicalEventsConstraintsSolver** (Intra-slice constraints)
-   - Solves constraints within a single time slice
-   - Uses `MusicalEventsConstraintMinDistance` and `MusicalEventsConstraintSamePosition`
-   - Loop: `while (musicalEventsSolver.solve())` (line 85)
-   - **Known Issue**: Was causing infinite loops due to contradictory constraints
-     (e.g., two BarElements at same position needing both same position AND minimum distance)
-   - **Fix Applied**: Iteration cap at 200, defensive logging
+    subgraph EDITOR["Editor view"]
+        SCORE_VIEW["ScoreEditor"]
+        STAFF_VIEW["StaffEditor, bars header, staves header"]
+        ELEMENTS["MusicalElement / PositionedMusicalElement"]
+    end
 
-3. **TimeSlicesConstraintsSolver** (Inter-slice constraints)
-   - Solves constraints between different time slices
-   - Uses `TimeSlicesConstraintLayout`
-   - Loop: `while (timeSlicesSolver.solve())` (line 115)
+    subgraph LAYOUT["Layout"]
+        SCORE_LAYOUT["ScoreLayout"]
+        SOLVERS["TimeSlice, constraints, StaffGrouping"]
+    end
 
-4. **PositionedMusicalElementConstraintsSolver** (Per-note constraints)
-   - Solves constraints for individual positioned elements
-   - Called during both layout and painting
-   - Loop: `while (solver.solve())` in PositionedMusicalElement.refreshLayout()
+    subgraph MODEL["Domain model"]
+        DOMAIN["Score, Staff, VisibleElement, properties"]
+    end
 
-## Known Layout Issues (Historical)
+    subgraph IO["I/O and audio"]
+        PARSER["nwctxt parser + model builder"]
+        MGZ_IO["mgz codec, reader, writer"]
+        PLAYER["MIDI driver, port manager, player, automation"]
+    end
 
-1. **Infinite Loop Bug** (FIXED 2026-07-02)
-   - Root cause: Two BarElements at same time position
-   - Trigger: `NoteEditorBuider.fillEditor()` unconditionally added closing bar
-   - Fix: Guard with `if (!bar)` before adding closing bar
+    subgraph RUNTIME["Shared runtime"]
+        CONTEXT["ApplicationContext + options + fonts + instrument library"]
+    end
 
-2. **Beam Rendering Bug** (FIXED 2026-07-02)
-   - Secondary beam overshoot by one note width
-   - Fix: Track last qualifying note in run, not disqualifying note
+    MENUS --> REGISTRY
+    FRAME --> SCORE_VIEW
+    REGISTRY --> COMMANDS
+    COMMANDS --> SCORE_VIEW
+    SCORE_VIEW --> STAFF_VIEW
+    STAFF_VIEW --> ELEMENTS
+    STAFF_VIEW --> SELECTION
+    SCORE_VIEW --> SCORE_LAYOUT
+    SCORE_LAYOUT --> SOLVERS
+    ELEMENTS -. model element .-> DOMAIN
+    SCORE_VIEW --> DOMAIN
+    PARSER --> DOMAIN
+    MGZ_IO --> DOMAIN
+    SCORE_VIEW --> MGZ_IO
+    PLAYER --> DOMAIN
+    CONTEXT --> REGISTRY
+    CONTEXT --> PLAYER
+    CONTEXT --> PARSER
+    CONTEXT --> MGZ_IO
+```
 
-3. **Extreme Pitch Leap Beam** (FIXED 2026-07-03)
-   - Stem direction inconsistency within beam groups
-   - Fix: Unified stem direction per beam group (furthest note wins)
-   - Additional fix: Beam slope capping for extreme intervals
+# Runtime model
 
-4. **Staff Height Clipping** (FIXED 2026-07-03)
-   - Fixed height of `2 * zoom` clipped extreme positions
-   - Fix: Use StaffProperties.BoundaryTop/BoundaryBottom
+`Score` is the source of truth. It owns score properties, staves, instruments,
+lyrics, staff settings, and model elements. `ScoreEditor` keeps the live
+`Score` plus the view tree built from it: one `StaffEditor` per model staff,
+each with `MusicalElement`s positioned in staff coordinates. `NoteEditorBuider`
+maps model elements to view elements and creates synthetic view-only elements
+such as the left start barline.
 
----
+Edits mutate the model and update the view incrementally through undoable
+`Edit*` operations. Structural edits that need full re-derivation (slur/tie
+armed inserts, staff add/remove/move, page setup or zoom rebuilds) call
+`ScoreEditor.rebuild()`, which re-runs the builder while preserving focus,
+cursor, and selections. See `architecture/parsing-pipeline.md` for the model,
+persistence, and edit-sync details.
 
+`ApplicationContext` owns application-wide services: options, the shared
+`MusicFont`, the action registry, MIDI driver/ports/note preview, current
+directory, toolbar state, and the instrument library. `MainFrame` owns open
+editor tabs and per-editor file metadata (path and nwctxt-import flag).
+`ScoreEditor` owns the cursor, undo manager, dirty flag, zoom, selection
+listeners, and the bar/staff headers.
+
+# Main runtime flows
+
+## Open, import, and first layout
+
+```mermaid
+flowchart TB
+    FILE[".mgz or .nwctxt"] -->|mgz| MGZ_READER[MgzScoreReader]
+    FILE -->|nwctxt| MODEL_BUILDER[NwcModelBuilder]
+    MGZ_READER --> DOMAIN[Score model]
+    MODEL_BUILDER --> DOMAIN
+    DOMAIN --> EDITOR_BUILDER[NoteEditorBuider]
+    EDITOR_BUILDER --> EDITOR_TREE[ScoreEditor / StaffEditor tree]
+    EDITOR_TREE --> LAYOUT_WORKER["ScoreLayout.solve on layout executor"]
+    LAYOUT_WORKER -->|apply on EDT| PAINT[Paint + headers]
+```
+
+## Edit, save, and playback
+
+```mermaid
+flowchart TB
+    INPUT["Key, menu, or toolbar gesture"] --> ACTION["ActionRegistry -> EditorAction"]
+    ACTION --> EDIT["ScoreEditor edit operation"]
+    EDIT --> UNDO["Undoable Edit* operation"]
+    UNDO --> MODEL[Score model]
+    UNDO --> VIEW[StaffEditor view update]
+    MODEL --> RELAYOUT["Coalesced background layout"]
+    VIEW --> RELAYOUT
+    RELAYOUT -->|apply on EDT| REPAINT[Dirty repaint]
+    MODEL --> SAVE["MgzScoreWriter + UI snapshot"]
+    SAVE --> MGZ[".mgz file"]
+    MODEL --> PLAY["ScorePlayer -> MIDI devices"]
+    PLAY --> HIGHLIGHT["Playback highlight on EDT"]
+```
+
+# Threading and lifecycle
+
+- Swing painting, input, model/view mutations, and layout application run on
+  the event dispatch thread (EDT).
+- Heavy layout work runs on one daemon `LAYOUT_EXECUTOR` in `ScoreEditor`.
+  Layout requests are coalesced with `layoutRunning` / `layoutDirty`; a change
+  to zoom or viewer mode while a solve is running discards the stale result.
+  `lockCompute()` / `unlockCompute()` pause relayout during editor assembly,
+  and a warm-up thread pre-runs the initial layout so the first edit does not
+  race the solver.
+- Playback runs on MIDI sequencer threads. UI highlight timestamps arrive
+  through `ScoreEditor.playingAt(...)` and are queued to the EDT for dirty-rect
+  repaint and optional auto-scroll.
+- MIDI ports open and close according to `MidiPortUsage` policy
+  (`ALWAYS`, `WHILE_ACTIVE`, `WHILE_PLAYING`, or never), coordinated by
+  `MidiPortManager` and `MainFrame` window focus events.

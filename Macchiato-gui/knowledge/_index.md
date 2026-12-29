@@ -26,14 +26,15 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `nwc/note-toolbar.md` — NWC notes toolbar button ordering and Macchiato-gui availability
 - `nwc/user-community.md` — Forum, plugins, ecosystem
 
-## 3. Architecture
-- `architecture/overview.md` — Technology stack, dependencies, data flow
-- `architecture/package-map.md` — Package tree and key classes
-- `architecture/layout-engine.md` — Constraint-solving layout engine
-- `architecture/rendering-pipeline.md` — ScoreLayout → paint path
-- `architecture/action-system.md` — Swing action architecture (2026-11-21 refactor)
-- `architecture/selection-model.md` — range selection, boundary anchor/end, per-element `isSelected()`
-- `architecture/parsing-pipeline.md` — nwctxt → parser → model → editor builder
+## 3. Architecture (general → detailed)
+- `architecture/overview.md` — System context, layers, runtime model, threading, main flows
+- `architecture/parsing-pipeline.md` — nwctxt import, mgz load/save, model source of truth, editor build, edit sync
+- `architecture/layout-engine.md` — Time slices, constraint relaxation, staff geometry, solver guards
+- `architecture/rendering-pipeline.md` — Paint path, element drawing, headers, overlays, dirty repaint
+- `architecture/playback-pipeline.md` — MIDI messages, automation planners, sequencers, play highlight
+- `architecture/action-system.md` — Registry actions, menus, keyboard bindings, dialogs, toolbar state
+- `architecture/selection-model.md` — Per-staff range state, boundary semantics, painting, cross-staff preservation
+- `architecture/package-map.md` — Package dependency map, responsibilities, and key-class reference (most detailed)
 
 ## 4. Rules & Constraints
 - `rules/working-agreement.md` — Design first, then implement

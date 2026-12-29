@@ -1,40 +1,93 @@
 ---
 type: Architecture
-title: "Architecture: Action System"
-description: "The action system was refactored on 2026-11-21. "
+title: "Macchiato-gui — Action System"
+description: "Swing action architecture connecting keyboard shortcuts, menus, toolbar state, dialogs, and score-scoped editor commands."
 ---
-
-
-The action system was refactored on 2026-11-21. See the detailed log entry:
-
-- `knowledge/log/2026-11-21-action-system-refactor.md`
 
 # Overview
 
-A modular, extensible action architecture adhering to standard Swing conventions, introduced in `net.cadrian.macchiatogui.gui.action`:
-
-- **`ActionId`**: Centralized registry of action ID constants.
-- **`BaseAction`**: Abstract base extending `AbstractAction` with fluent builders.
-- **`EditorAction`**: Abstract base for score-scoped actions; tracks active `ScoreEditor`.
-- **`StubAction`**: Lightweight, permanently disabled placeholder for unimplemented menu items.
-- **Concrete Actions**: `CursorMoveAction`, `StaffNavigateAction`, `UndoAction`, `RedoAction`, `EnterNoteAction`, `EnterChordAction`, `SelectNoteDurationAction`, `SelectAccidentalAction`, `ZoomAction`, `PlayPauseScoreAction`, `StopScoreAction`, and frame actions (`NewFileAction`, `OpenFileAction`, etc.).
-- **`ActionRegistry`**: Central registry; manages editor focus lifecycle and installs keyboard shortcuts into Swing `InputMap`/`ActionMap`.
+The action system uses standard Swing actions as the single command layer.
+Actions are registered once in an `ActionRegistry`, then reused by menus,
+toolbars, and key bindings without monolithic action interfaces or per-widget
+listeners. Score-scoped actions automatically follow the active `ScoreEditor`.
 
 ```mermaid
-flowchart LR
-    AR[ActionRegistry] -->|installs shortcuts| IM["InputMap / ActionMap"]
-    AR -->|tracks active editor| SE[ScoreEditor]
-    UI["key / menu gesture"] --> IM
-    IM --> B["BaseAction / EditorAction"]
-    B -->|score-scoped| SE
-    B --> A["edit, navigate, playback, zoom actions"]
+flowchart TB
+    INIT["ApplicationContext / MainFrame registration"] --> REG["ActionRegistry"]
+    INITIALIZER["ActionInitializer: core editor actions"] --> REG
+    FRAME_ACTIONS["MainFrame.initActions: file, view, note attributes, playback"] --> REG
+    REG --> MENUS["Menus: File, Edit, View, Staff, Insert, Notes, Tools, Window, Help"]
+    REG --> TOOLBAR["Toolbar buttons and toggle state"]
+    REG --> KEYS["InputMap / ActionMap on ScoreEditor + root pane"]
+    MENUS --> ACTION["BaseAction / EditorAction / StubAction"]
+    TOOLBAR --> ACTION
+    KEYS --> ACTION
+    ACTION --> EDITOR["ScoreEditor / StaffEditor operation"]
+    ACTION --> CONTEXT["ApplicationContext services / dialogs / files"]
+    EDITOR --> UNDO["Undoable Edit* operation"]
 ```
 
-# Streamlined Menus
+# Registration and binding
 
-All menus (`FileMenu`, `EditMenu`, `ViewMenu`, etc.) refactored to clean declarative lists directly adding registered actions.
+`ApplicationContext` creates the shared `ActionRegistry`, then
+`ActionInitializer.initialize(...)` registers the core navigation, selection,
+edit, note-entry/duration/accidental, zoom, insert, staff-edit, and stub
+actions. `MainFrame.initActions()` registers frame-level actions (file
+operations, options, about, playback controls) and stateful toolbar actions
+(viewer mode, layering mode, mute staff, slur/tie arms, stem direction, dots,
+articulations, hairpins).
 
-# Decoupling and Cleanup
+Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
+extends `JMenu` and receives the context/registry. `ActionId` centralizes
+string command IDs for compatibility with tests and existing identifiers.
+`ActionRegistry.installKeyBindings` copies every action's accelerator and
+secondary key strokes into the supplied Swing `InputMap` and puts the action
+under its command ID in the `ActionMap`. The editor installs bindings on its
+`WHEN_FOCUSED` input/action maps, and `MainFrame` installs window-level
+bindings on the root pane.
 
-- Replaced monolithic action interfaces (`FileActions`, `EditActions`, etc.) and `NoopGuiActions` with minimal `DefaultToolBarActions`.
-- Deleted 10 obsolete monolithic action interfaces.
+# Action kinds and lifecycle
+
+| Kind | Base | Behavior |
+|---|---|---|
+| Always-available command | `BaseAction` | Extends `AbstractAction`, registers an ID, and exposes fluent builders for mnemonic, accelerator, description, icon, and secondary key strokes. |
+| Score-scoped command | `EditorAction` | Tracks the active `ScoreEditor`, starts disabled, enables when an editor is active, and dispatches `actionPerformed(event, editor)`. |
+| Placeholder | `StubAction` | Permanently disabled action preserving the NWC menu hierarchy for unimplemented features. |
+
+`ActionRegistry.setActiveEditor(editor)` pushes the active editor to every
+`EditorAction`; this runs when an editor gains focus and when the frame
+switches tabs. Menus and toolbar buttons therefore share enablement with the
+currently focused score.
+
+# Command groups
+
+```mermaid
+flowchart TB
+    ROOT["Actions"]
+    ROOT --> NAV["Navigation: cursor moves, bar/home/end, staff previous/next"]
+    ROOT --> SEL["Selection: extend left/right/bar/home/end, move selection"]
+    ROOT --> EDIT["Edit: undo/redo, remove left, remove chord note, insert dialogs"]
+    ROOT --> NOTE["Note entry: enter note/chord, duration, accidental, stem, dots, articulations, slur/tie, hairpin, grace"]
+    ROOT --> INSERT["Insert: rest, bar/decorated bar, multi-rest, clef, key/time signature, tempo/tempo variance, dynamic/dynamic variance, text, ending, sustain pedal, instrument change, MPC"]
+    ROOT --> STAFF["Staff: add, remove, move up/down, properties, mute, edit mode toggles"]
+    ROOT --> VIEW["View/zoom: zoom in/out/reset/dialog, viewer mode, layering mode"]
+    ROOT --> FILE["File/window: new, open, save, save as, save all, history, page setup, quit, tabs"]
+    ROOT --> PLAY["Playback: play/pause, stop"]
+    ROOT --> HELP["Tools and help: options, about, placeholders"]
+```
+
+Many insert and edit commands open dialogs under `gui.dialog` (`ElementDialog`
+and per-element dialogs for note/rest/chord/bar/clef/key/time/tempo/dynamic/
+variance/hairpin/ending/text/staff properties/page setup/etc.), then delegate
+the resulting model change to a `ScoreEditor` edit operation. Selection-aware
+toolbar states (slur/tie, stem direction, dots, articulations, hairpins) refresh
+from selection listeners and query the focused editor.
+
+# Shifted responsibilities
+
+The 2026-11-21 refactor replaced large monolithic `*Actions` interfaces and
+`NoopGuiActions` with the registry-based design. The only remaining
+`ToolBarActions` abstraction (`DefaultToolBarActions` backed by frame state)
+exposes toolbar mode queries such as viewer mode, layering mode, and mute state
+to the editor, cursor, and staff elements. Details:
+`log/2026-11-21-standard-swing-action-system-architecture-refactoring.md`.

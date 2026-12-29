@@ -1,221 +1,191 @@
 ---
 type: Architecture
 title: "Macchiato-gui — Package Map"
-description: "Package tree and key classes of Macchiato-gui."
+description: "Package-level architecture and dependency map, followed by the detailed package tree and key-class inventory."
 ---
 
-# Package Structure
+# Package architecture
 
-```
-Macchiato-gui/src/main/java/net/cadrian/macchiatogui/
-├── MacchiatoGui.java                    # Main entry point
-├── context/                            # Application context and global state
-│   ├── ApplicationContext.java        # Central context holder
-│   ├── ApplicationOptions.java        # Application preferences
-│   ├── Glyph.java                      # Glyph interface
-│   ├── GlyphImpl.java                  # Glyph implementation
-│   ├── KeyActions.java                 # Keyboard action interface
-│   ├── MusicFont.java                  # Music font management
-│   └── NoopGuiActions.java            # No-op actions implementation
-│
-├── gui/                                # GUI components
-│   ├── editor/                         # Core editor components
-│   │   ├── constraint/                 # Constraint-solving layout engine
-│   │   │   ├── Constraint.java         # Base constraint interface
-│   │   │   ├── ConstraintNode.java     # Node in constraint graph
-│   │   │   ├── ConstraintsSolver.java  # Base solver interface
-│   │   │   ├── MusicalEventsConstraintsSolver.java  # Solves intra-slice constraints
-│   │   │   ├── MusicalEventsConstraintMinDistance.java
-│   │   │   ├── MusicalEventsConstraintSamePosition.java
-│   │   │   ├── MusicalEventsConstraintBarMinDistance.java
-│   │   │   ├── MusicalEventsConstraintGroupPosition.java
-│   │   │   ├── PositionedMusicalElementConstraintsSolver.java
-│   │   │   ├── TimeSlicesConstraintLayout.java
-│   │   │   └── TimeSlicesConstraintsSolver.java
-│   │   │
-│   │   ├── element/                    # Musical element rendering
-│   │   │   ├── AbstractMusicalElement.java
-│   │   │   ├── AbstractPositionedMusicalItem.java
-│   │   │   ├── AbstractTimedMusicalElement.java
-│   │   │   ├── AbstractTimelessMusicalElement.java
-│   │   │   ├── BarElement.java
-│   │   │   ├── ChordLayout.java
-│   │   │   ├── ClefElement.java
-│   │   │   ├── KeySignatureElement.java
-│   │   │   ├── MultiBarRestEndElement.java
-│   │   │   ├── MultiBarRestStartElement.java
-│   │   │   ├── MusicalElementsGroup.java
-│   │   │   ├── NoteHeadItem.java       # Individual note head rendering
-│   │   │   ├── PositionedMusicalElement.java  # Container for positioned elements
-│   │   │   ├── PositionedMusicalItem.java
-│   │   │   ├── PositionedMusicalItemVisitor.java
-│   │   │   ├── RestItem.java
-│   │   │   └── TimeSignatureElement.java
-│   │   │
-│   │   ├── layout/                     # Layout computation
-│   │   │   ├── ScoreLayout.java        # Main layout orchestrator
-│   │   │   └── TimeSlice.java          # Time-based slice of music
-│   │   │
-│   │   ├── MusicalElement.java         # Base interface for musical elements
-│   │   ├── MusicalEvent.java            # Base interface for musical events
-│   │   ├── MusicalEventVisitor.java     # Visitor pattern for musical events
-│   │   ├── ScoreDrawContext.java        # Drawing context
-│   │   ├── ScoreEditor.java             # Main score editor component (Swing)
-│   │   ├── StaffEditor.java             # Staff-level editor
-│   │   └── StaffHeader.java            # Staff header component
-│   │
-│   ├── main/                           # Main window and frames
-│   │   ├── ButtonTabComponent.java
-│   │   ├── MainFrame.java              # Main application window
-│   │   ├── NoteEditorBuider.java        # Builds editor from parsed NWC model
-│   │   └── ThemeColor.java
-│   │
-│   └── menu/                           # Menu bar and actions
-│       ├── EditActions.java
-│       ├── EditMenu.java
-│       ├── FileActions.java
-│       ├── FileMenu.java
-│       ├── HelpActions.java
-│       ├── HelpMenu.java
-│       ├── InsertActions.java
-│       ├── InsertMenu.java
-│       ├── MainMenuBar.java
-│       ├── NotesActions.java
-│       ├── NotesMenu.java
-│       ├── StaffActions.java
-│       ├── StaffMenu.java
-│       ├── ToolBarActions.java
-│       ├── ToolsActions.java
-│       ├── ToolsMenu.java
-│       ├── ViewActions.java
-│       ├── ViewMenu.java
-│       └── WindowMenu.java
-│
-│   └── options/                        # Options dialogs
-│       ├── AbstractOptionsPanel.java
-│       ├── ColorOptionsPanel.java
-│       ├── EditorOptionsPanel.java
-│       ├── FileOptionsPanel.java
-│       ├── FoldersOptionsPanel.java
-│       ├── ImportOptionsPanel.java
-│       ├── MidiOptionsPanel.java
-│       ├── OptionsDialog.java
-│       └── RecordOptionsPanel.java
-│
-└── nwc/                                # NWC file format support
-    ├── model/                          # Domain model (parsed NWC structure)
-    │   ├── Accidental.java
-    │   ├── Articulation.java
-    │   ├── Bar.java
-    │   ├── BarNumbers.java
-    │   ├── BarStyle.java
-    │   ├── BeamPosition.java
-    │   ├── Chord.java
-    │   ├── Clef.java
-    │   ├── ClefOctaveShift.java
-    │   ├── ClefType.java
-    │   ├── Duration.java
-    │   ├── Dynamics.java
-    │   ├── Editor.java
-    │   ├── EndingBar.java
-    │   ├── Font.java
-    │   ├── Fonts.java
-    │   ├── HairPin.java
-    │   ├── KeySignature.java
-    │   ├── Lyrics.java
-    │   ├── LyricsAlignment.java
-    │   ├── LyricsPlacement.java
-    │   ├── Margins.java
-    │   ├── MultiRestBar.java
-    │   ├── Note.java
-    │   ├── NoteDuration.java
-    │   ├── PageSetup.java
-    │   ├── Rest.java
-    │   ├── Score.java
-    │   ├── ScoreProperties.java
-    │   ├── SoundingElement.java
-    │   ├── Staff.java
-    │   ├── StaffInstrument.java
-    │   ├── StaffLabels.java
-    │   ├── StaffProperties.java
-    │   ├── StemDirection.java
-    │   ├── TimeSig.java
-    │   ├── TimeSignature.java
-    │   ├── Tonic.java
-    │   ├── TupletPosition.java
-    │   ├── VisibleElement.java
-    │   ├── VisibleElementVisitor.java
-    │   └── VisibleElement.java (duplicate?)
-    │
-    └── parser/                         # NWC file parsing
-        ├── NwcModelBuilder.java        # Builds domain model from parsed tokens
-        ├── NwcTextParser.java           # Parses NWC text format
-        └── NwcText.java                 # Intermediate representation
+Macchiato-gui is organized around a presentation shell, a score editor and
+layout core, an NWC-compatible domain model with its parsers and native format,
+and shared application/MIDI runtime services.
+
+```mermaid
+flowchart TB
+    ROOT["net.cadrian.macchiatogui"] --> MAIN["gui.main: MainFrame, tabs, toolbar, playback button"]
+    ROOT --> MENU["gui.menu: menus, menu bar, toolbar state contracts"]
+    ROOT --> OPTIONS["gui.options: options dialog and panels"]
+    ROOT --> ACTION["gui.action: action IDs, registry, base/editor actions, concrete commands"]
+    ROOT --> DIALOG["gui.dialog: element and property dialogs"]
+    ROOT --> EDITOR["gui.editor: ScoreEditor, StaffEditor, cursor, edits, headers"]
+
+    EDITOR --> ELEMENT["gui.editor.element: musical element view classes"]
+    EDITOR --> LAYOUT["gui.editor.layout: ScoreLayout, TimeSlice"]
+    LAYOUT --> CONSTRAINT["gui.editor.constraint: constraint model and solvers"]
+
+    ROOT --> CONTEXT["context: ApplicationContext, options, fonts, MIDI state"]
+    ROOT --> MIDI["midi + midi.player: ports, drivers, sequencers, automation"]
+    ROOT --> MIDI_JAVAX["midi.javax: Java Sound adapter"]
+
+    ROOT --> NWC["nwc"]
+    NWC --> MODEL["nwc.model: Score, Staff, VisibleElement domain"]
+    NWC --> PARSER["nwc.parser: nwctxt token/intermediate/model builder"]
+    NWC --> MGZ["nwc.mgz + nwc.mgz.dto: native mgz codec and JSON DTOs"]
+    NWC --> INSTRUMENT["nwc.instrument: nwcitree parser and instrument library"]
+
+    MAIN --> MENU
+    MAIN --> OPTIONS
+    MAIN --> EDITOR
+    MAIN --> CONTEXT
+    MAIN --> MIDI
+    MENU --> ACTION
+    ACTION --> EDITOR
+    ACTION --> DIALOG
+    DIALOG --> EDITOR
+    ACTION --> CONTEXT
+    EDITOR --> MODEL
+    PARSER --> MODEL
+    MGZ --> MODEL
+    MIDI --> MODEL
+    CONTEXT --> NWC
 ```
 
----
+# Package responsibilities
 
-# Key Classes and Responsibilities
+| Package | Responsibility | Depends on |
+|---|---|---|
+| `net.cadrian.macchiatogui` | Application entry point (`MacchiatoGui`). | `context`, `gui.main` |
+| `context` | Application-wide services: options, file history, music font, action registry, MIDI driver/ports/note preview, current directory, instrument library. | `gui.action`, `gui.menu`, `midi`, `nwc.instrument` |
+| `gui.main` | Main frame, tabs, menus/toolbar assembly, file open/save/history wiring, playback button, toolbar icons and theme colors. | `context`, `gui.action`, `gui.menu`, `gui.editor`, `gui.options`, `nwc.mgz`, `nwc.parser`, `midi.player` |
+| `gui.menu` | Declarative menus using registered actions, menu bar, toolbar-state contract and default implementation. | `context`, `gui.action` |
+| `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion, notes, staff, zoom, playback, and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
+| `gui.dialog` | Element edit/insertion dialogs, staff/page setup/options-style forms, placement/visibility panels. | `context`, `gui.editor`, `nwc.model` |
+| `gui.options` | Options dialog with color, editor, file, folders, import, MIDI, and record panels. | `context` |
+| `gui.editor` | Score view and editing controller: `ScoreEditor`, `StaffEditor`, cursor, selection, headers, selection-aware edits (`Edit*`), playback highlight, lyric planning, staff grouping, fonts/font styles. | `context`, `gui.editor.element`, `gui.editor.layout`, `gui.editor.constraint`, `nwc.model` |
+| `gui.editor.element` | Renderable musical elements and positioned items: notes/chords/rests, bars, clefs, signatures, dynamics, tempo, lyrics/slurs/ties, groups, multi-bar rests, MPC, text, endings, pedals. | `context`, `gui.editor`, `nwc.model` |
+| `gui.editor.layout` | `ScoreLayout` orchestration, time slicing, staff heights and placement, header sizing. | `gui.editor`, `gui.editor.constraint`, `gui.editor.element` |
+| `gui.editor.constraint` | Constraint nodes/solvers for intra-slice alignment, inter-slice spacing, and deterministic chord layout. | `gui.editor`, `gui.editor.element`, `gui.editor.layout` |
+| `midi` | MIDI abstraction: driver factory, javax adapter, port manager, output/input devices, note preview, silent driver for tests. | `context` |
+| `midi.player` | Score-to-MIDI player, sequencer management, message/automation model, dynamic/tempo/MPC planners, playback start setup. | `context`, `midi`, `nwc.model` |
+| `nwc.model` | Domain model for scores, staves, properties, instruments, lyrics, and all visible element types; visitor contract. | none |
+| `nwc.parser` | `.nwctxt` token parser, intermediate values/elements, and model builder. | `nwc.model`, Macchiato core parser primitives |
+| `nwc.mgz` + `nwc.mgz.dto` | Native `.mgz` ZIP/JSON format: reader, writer, codec, element codec, format exception, DTO records. | `nwc.model`, Gson |
+| `nwc.instrument` | `.nwcitree` instrument definitions parser and library loading with bundled General MIDI fallback. | Macchiato core parser primitives |
 
-## Core GUI Classes
+# Detailed package tree
 
-| Class | Responsibility | Key Methods |
-|-------|---------------|-------------|
-| `MacchiatoGui` | Main entry point | `main()` |
-| `MainFrame` | Application window | Creates menu, toolbar, editors |
-| `ScoreEditor` | Score-level Swing component | `paintComponent()`, `computePreferredSize()` |
-| `StaffEditor` | Staff-level editor | Manages musical elements per staff |
-| `StaffHeader` | Staff header rendering | Draws clefs, key signatures, etc. |
+```mermaid
+flowchart LR
+    ROOT["net.cadrian.macchiatogui"] --> ENTRY[MacchiatoGui.java]
+    ROOT --> CONTEXT[context]
+    ROOT --> GUI[gui]
+    GUI --> ACTION[action]
+    GUI --> DIALOG[dialog]
+    GUI --> EDITOR[editor]
+    GUI --> MAIN[main]
+    GUI --> MENU[menu]
+    GUI --> OPTIONS[options]
+    EDITOR --> CONSTRAINT[constraint]
+    EDITOR --> ELEMENT[element]
+    EDITOR --> LAYOUT[layout]
+    ROOT --> MIDI[midi]
+    MIDI --> MIDI_JAVAX[javax]
+    MIDI --> MIDI_PLAYER[player]
+    ROOT --> NWC[nwc]
+    NWC --> INSTRUMENT[instrument]
+    NWC --> MGZ[mgz]
+    MGZ --> MGZ_DTO[dto]
+    NWC --> MODEL[model]
+    NWC --> PARSER[parser]
+```
 
-## Domain Model Classes
+`gui.toolbar` is an empty legacy package directory; toolbar widgets live in
+`gui.main`.
 
-| Class | Responsibility | Key Fields |
-|-------|---------------|------------|
-| `Score` | Complete musical score | List of Staff objects |
-| `Staff` | Single staff | List of VisibleElement, StaffProperties |
-| `Note` | Single note | Duration, Position, Accidental, StemDirection |
-| `Chord` | Multiple notes | List of Note positions |
-| `Bar` | Bar line | BarStyle, EndingBar type |
-| `Rest` | Rest symbol | Duration |
-| `Clef` | Clef | ClefType, ClefOctaveShift |
-| `TimeSignature` | Time signature | Numerator, Denominator |
-| `KeySignature` | Key signature | Tonic, accidental count |
+# Key-class inventory
 
-## Layout Engine Classes
+This reference comes last; see the subsystem pages for behavior.
 
-| Class | Responsibility | Key Methods |
-|-------|---------------|-------------|
-| `ScoreLayout` | Orchestrates layout | `solve()`, `setSizes()` |
-| `TimeSlice` | Time-based grouping | `computeMinWidth()`, `computeMaxWidth()` |
-| `ConstraintNode` | Graph node | `solve()`, `addConstraint()` |
-| `MusicalEventsConstraintsSolver` | Intra-slice solver | `solve()`, visitor methods |
-| `TimeSlicesConstraintsSolver` | Inter-slice solver | `solve()` |
-| `PositionedMusicalElementConstraintsSolver` | Per-element solver | `solve()` |
+## Entry, context, and runtime
 
-## Element Rendering Classes
+| Class | Responsibility |
+|---|---|
+| `MacchiatoGui` | Installs FlatLaf, creates `ApplicationContext`, warms music font, shows `MainFrame`. |
+| `ApplicationContext` | Owns options, fonts, action registry, MIDI driver/ports/note preview, current directory, toolbar state, instrument library. |
+| `ApplicationOptions` | Loads/saves persisted preferences and MIDI port policy. |
+| `FileHistory` | Persists recent file paths. |
+| `MusicFont` / `GlyphImpl` / `Glyph` | Bravura SMuFL font loading, glyph metadata, metrics, glyph lookup. |
+| `MidiDriverFactory` / `MidiDriver` / `JavaxMidiDriver` | MIDI backend abstraction and Java Sound implementation. |
+| `MidiPortManager` / `MidiPortUsage` / `MidiPortInfo` | Output port policy, acquisition/release, port metadata. |
+| `MidiNotePreview` | Preview note playback during entry. |
 
-| Class | Responsibility | Key Methods |
-|-------|---------------|-------------|
-| `PositionedMusicalElement` | Container for positioned items | `draw()`, `drawBeams()`, `drawStem()` |
-| `NoteHeadItem` | Individual note head | `draw()`, `getStemPosition()` |
-| `BarElement` | Bar line rendering | `draw()` |
-| `ClefElement` | Clef rendering | `draw()` |
-| `RestItem` | Rest rendering | `draw()` |
-| `ChordLayout` | Chord note head layout | Computes positions |
+## Main frame, menus, options, dialogs
 
-## Parsing Classes
+| Class | Responsibility |
+|---|---|
+| `MainFrame` | Main window, tab lifecycle, file open/save, file history, toolbar, menu bar, action registration, window focus MIDI policy. |
+| `ButtonTabComponent` | Closeable tab header. |
+| `PlayPauseButton` | Play/pause/stop state machine and player lifecycle. |
+| `NoteDurationButtons` / `NoteAccidentalButtons` | Toolbar entry-state controls. |
+| `ThemeColor` / `HairpinIcon` / `NoteAttributeIcon` / `SlurTieIcon` / `SmuflIcon` / `StemDirectionIcon` | Theme colors and toolbar icons. |
+| `MainMenuBar` / `*Menu` | Declarative menus: file, edit, view, staff, insert, notes, tools, window, help. |
+| `ToolBarActions` / `DefaultToolBarActions` | Toolbar mode query contract and default implementation. |
+| `OptionsDialog` and `*OptionsPanel` / `AbstractOptionsPanel` | Options UI panels. |
+| `ElementDialog` / `NoteDialog` / `RestDialog` / `BarDialog` / `ClefDialog` / `KeySignatureDialog` / `TimeSignatureDialog` / `TempoDialog` / `TempoVarianceDialog` / `DynamicDialog` / `DynamicVarianceDialog` / `MpcDialog` / `SpecialEndingDialog` / `SustainPedalDialog` / `TextDialog` / `LyricsDialog` / `StaffPropertiesDialog` / `PageSetupDialog` / `InstrumentChangeDialog` / `MultiRestBarDialog` / `FileHistoryDialog` / `EditorZoomDialog` | Element and property editing dialogs and shared form/placement/visibility helpers. |
 
-| Class | Responsibility | Key Methods |
-|-------|---------------|-------------|
-| `NwcTextParser` | Text parsing | `parse()`, `parseBanner()`, `parseElement()` |
-| `NwcModelBuilder` | Model building | `build()`, visitor methods for each element type |
-| `NwcText` | Intermediate representation | Stores parsed elements |
+## Actions
 
----
+| Class | Responsibility |
+|---|---|
+| `ActionId` | Action command ID constants. |
+| `ActionRegistry` / `ActionInitializer` | Registration, lookup, active-editor propagation, key binding installation, initial action set. |
+| `BaseAction` / `EditorAction` / `StubAction` | Action base classes with fluent metadata, editor-scoped dispatch, disabled placeholders. |
+| `CursorMoveAction` / `StaffNavigateAction` / zoom actions | Navigation and zoom commands. |
+| `Select*Action` / `MoveSelectionAction` | Selection and horizontal movement commands. |
+| `EnterNoteAction` / `EnterChordAction` / `RemoveLeftElementAction` / `RemoveChordNoteAction` / `NoteAttributeAction` / `NoteDotAction` / `StemDirectionAction` / `HairPinAction` / `SlurTieAction` / `LyricsEditorAction` / `PropertiesAction` | Score editing and note-attribute commands. |
+| `Insert*Action` | Insertion commands for bars, rests, clefs, signatures, tempo/dynamics, text, endings, pedals, instruments, MPC. |
+| `StaffEditAction` / `Toggle*Action` | Staff add/remove/move and mode toggles. |
+| `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` | File/frame commands. |
+| `PlayPauseScoreAction` / `StopScoreAction` | Playback control commands. |
 
+## Editor view and layout
 
+| Class | Responsibility |
+|---|---|
+| `ScoreEditor` | Live score model, staff view tree, cursor, undo manager, dirty/selection listeners, zoom, headers, layout scheduling, paint entry, playback highlight. |
+| `StaffEditor` | Per-staff elements and geometry, clef/key cache, selection manager, staff drawing, incremental insert/remove, lyric drawing, play highlight state. |
+| `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
+| `SelectionManager` | Per-staff anchor/end/applied selection indices. |
+| `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |
+| `ScoreReminderViewport` | Viewport painting sticky clef/key reminder overlay after content. |
+| `ScoreDrawContext` / `EditorUtils` / `ScoreFonts` / `ZoomLevels` / `StaffGrouping` / `LyricPlanner` / `PlayHighlight` / `MusicalElementQuery` / `InsertChoices` / `InsertChoicePopup` | Drawing scratch context, shared geometry, font resolution, zoom levels, staff groups, lyric placement, dirty-rect/culling helpers, element lookup, insertion popups. |
+| `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |
+| `Edit*` classes (`EditAddNote`, `EditAddChord`, `EditAddChordNote`, `EditRemoveElement`, `EditRemoveChordNote`, `EditElement`, `EditStaff`, `EditStaffProperties`, `EditPageSetup`, `EditSpecialEnding`, `EditSustainPedal`, `EditLyrics`, `EditArticulation`, `EditHairPin`, `EditDots`, `EditStemDirection`, `EditSlurTie`, `EditTieSelection`, `EditMoveSelection`, `EditBarStyle`, `EditZoom`, `EditAddArticulatedNote`, `EditAddArticulatedChordNote`) | Undoable model/view edits. |
+| `NoteEditorBuider` | Model-to-view tree builder and beam/slur/tie/hairpin/ending analysis. |
+| `ScoreLayout` / `TimeSlice` | Layout orchestration and time-slice grouping. |
+| `Constraint` / `ConstraintNode` / `ConstraintsSolver` / `MusicalEventsConstraintsSolver` / `MusicalEventsConstraintMinDistance` / `MusicalEventsConstraintSamePosition` / `MusicalEventsConstraintBarMinDistance` / `MusicalEventsConstraintGroupPosition` / `TimeSlicesConstraintsSolver` / `TimeSlicesConstraintLayout` / `PositionedMusicalElementConstraintsSolver` | Constraint graph and relaxation solvers. |
+| `PositionedMusicalElement` / `PositionedMusicalItem` / `NoteHeadItem` / `RestItem` / `ChordLayout` / `MusicalElementsGroup` / `SlurTieArc` / `LyricSyllable` | Positioned notation drawing units and grouping. |
+| `BarElement` / `ClefElement` / `KeySignatureElement` / `TimeSignatureElement` / `MultiBarRestStartElement` / `MultiBarRestEndElement` / `TempoElement` / `TempoVarianceElement` / `DynamicElement` / `DynamicVarianceElement` / `HairpinElement` / `EndingElement` / `TextElement` / `SustainPedalElement` / `InstrumentChangeElement` / `MpcElement` / `ArticulationItem` | Additional view elements and items. |
 
-## Instrument library (`nwc.instrument`)
-- `InstrumentDefinition` — immutable predefined instrument entry.
-- `NwcitreeParser` — recursive-descent `.nwcitree` parser (`ParserBuffer`/`Position`/`ParserException`).
-- `InstrumentLibrary` — loads the active `.nwcitree` (bundled General MIDI fallback) exposed via `ApplicationContext.getInstrumentLibrary()`.
+## Domain model, parsing, native format, instruments
+
+| Class | Responsibility |
+|---|---|
+| `Score` / `ScoreProperties` / `Staff` / `StaffProperties` / `StaffInstrument` / `StaffSettings` / `StaffLabels` / `Lyrics` / `PageSetup` / `Margins` / `SongInfo` / `Editor` / `Fonts` / `Font` / `Visibility` | Score and staff metadata model. |
+| `VisibleElement` / `SoundingElement` / `Note` / `Chord` / `Rest` / `Bar` / `MultiRestBar` / `Clef` / `KeySignature` / `TimeSignature` / `Tempo` / `TempoVariance` / `Dynamic` / `DynamicVariance` / `HairPin` / `Ending` / `Text` / `SustainPedal` / `InstrumentChange` / `Mpc` | Visible element model hierarchy and supporting enums. |
+| `VisitableElement` / `VisitableElementVisitor` | Model visitor contract used by the editor builder and player. |
+| `NwcTextParser` / `NwcText` / `NwcTextElement` / `NwcTextProperty` / `NwcTextSpecial` / `NwcTextString` / `NwcTextValue` | `.nwctxt` token parser and intermediate representation. |
+| `NwcModelBuilder` | Builds the model `Score` from `NwcText`. |
+| `MgzScoreReader` / `MgzScoreWriter` / `MgzScoreCodec` / `MgzElementCodec` / `MgzFormatException` | Native `.mgz` load/save, validation, score/element JSON mapping. |
+| `MgzFile` / `MgzScore` / `MgzStaff` / `MgzUiState` / `MgzCaret` / `MgzSelection` and related DTO records | JSON DTO shapes for native format. |
+| `InstrumentDefinition` / `NwcitreeParser` / `InstrumentLibrary` | `.nwcitree` parsing and active instrument library. |
+
+## MIDI playback and automation
+
+| Class | Responsibility |
+|---|---|
+| `ScorePlayer` / `Player` / `PlayerSequencerImpl` / `PlayerException` | Player creation and sequencer master/slave lifecycle. |
+| `ScorePlayerVisitor` / `MidiMessages` / `PlayerMessage*` / `PlayerSequencerMessageVisitor` | Model-to-MIDI event generation, message ordering, and sequence insertion. |
+| `PlaybackStartResolver` / `PlaybackStartSetup` / `PlaybackTiming` | Start tick resolution, mid-score MIDI state restoration, written duration timing. |
+| `ScoreAutomationPlanner` / `DynamicAutomationPlanner` / `TempoAutomationPlanner` / `MpcAutomationPlanner` / `AutomationTimeline` / `AutomationTarget` / `AutomationCurve` / `AutomationEmitter` / `LinearAutomationCurve` / `StepAutomationCurve` | Automation planning, curves, and MIDI emission. |
+| `MidiDriver` / `JavaxMidiDriver` / `MidiOutputDevice` / `MidiInputDevice` / `MidiPortManager` / `MidiNotePreview` / `SilentMidiDriver` | MIDI device/port infrastructure and test driver. |

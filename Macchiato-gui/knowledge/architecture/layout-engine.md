@@ -1,100 +1,134 @@
 ---
 type: Architecture
 title: "Macchiato-gui — Layout Engine"
-description: "The layout engine must position musical elements such that:"
+description: "How ScoreLayout turns musical events into time slices and uses constraint relaxation to compute horizontal positions and staff geometry."
 ---
 
-# Constraint Solving Architecture
+# Layout problem
 
-## Problem Space
+The layout engine must position musical events so that:
 
-The layout engine must position musical elements such that:
-1. Elements at the same time position across staves are aligned
-2. Elements maintain minimum distances from each other
-3. Bars, clefs, and other symbols are properly spaced
-4. Beams connect notes correctly
-5. Staff height accommodates all content
+1. Events at the same time on different staves align horizontally.
+2. Events on the same staff keep minimum horizontal separation, including
+   wider gaps between consecutive barlines.
+3. Time slices are spaced left to right according to their content widths and
+   lyric overhangs.
+4. Brace, bracket, and connected-bar staff groups reserve left-hand columns.
+5. Staff heights accommodate declared boundaries and lyrics, and layered staves
+   share vertical space.
+6. The result fits the `ScoreEditor` preferred size and the header components.
 
-## Solution Approach
-
-**Constraint Relaxation**: Iteratively apply constraints until convergence
-
-```java
-// In ScoreLayout.solve()
-do {
-    // Intra-slice: position elements within each time slice
-    for each timeSlice:
-        while (musicalEventsSolver.solve()) { ... }
-    
-    // Inter-slice: position time slices relative to each other
-    for each timeSlice:
-        while (timeSlicesSolver.solve()) { ... }
-} while (anyChange)
-```
+# Pipeline
 
 ```mermaid
 flowchart TD
-    A["ScoreLayout.solve()"] --> B{"changedIndex < nt?"}
-    B -->|yes| C["for each timeSlice"]
-    C --> D["while musicalEventsSolver.solve()"]
-    D --> E["while timeSlicesSolver.solve()"]
-    E --> F["positioned-element solvers"]
-    F --> B
-    B -->|no| G[layout complete]
+    BUILD["ScoreLayout constructor"] --> TIMEMAP["Build TimeSlice map by start time + next edges"]
+    BUILD --> GROUPING["StaffGrouping.compute"]
+    TIMEMAP --> SOLVE["ScoreLayout.solve(startx, starty)"]
+    SOLVE --> INIT["Set initial slice positions from min widths"]
+    INIT --> OUTER["Outer relaxation loop"]
+    OUTER --> INTRA["Reverse intra-slice passes"]
+    INTRA --> INTER["Forward inter-slice passes"]
+    INTER --> CHECK{"Changed?"}
+    CHECK -->|yes| OUTER
+    CHECK -->|no| DONE["Solved TimeSlice positions"]
+    DONE --> APPLY["layout.apply + setSizes on EDT"]
+    APPLY --> GEOMETRY["Staff heights, Y positions, layered reconciliation, headers"]
 ```
 
-## Constraint Types
+`ScoreLayout` is constructed with the `ScoreEditor`, both headers, the staff
+list, viewer mode, and zoom. The constructor builds a `TreeMap` of `TimeSlice`
+objects keyed by start tick: every drawable event is added to its time slice,
+and adjacent model elements on a staff create `next` edges between slices.
+`StaffGrouping.compute` derives brace/bracket/connect-bar groups from staff
+"with next" flags and assigns non-overlapping symbol columns.
 
-1. **SamePositionConstraint**: Elements of same type across staves must align
-2. **MinDistanceConstraint**: Elements on same staff must maintain minimum distance
-3. **BarMinDistanceConstraint**: Bar lines need extra spacing
-4. **GroupPositionConstraint**: Cross-staff alignment for groups
+`solve(startx, starty)` initializes each slice position cumulatively from the
+left margin, group indent, and each slice's minimum width, then relaxes
+constraints. The solved positions are applied on the EDT by
+`layout.apply(timeSlices)` and `layout.setSizes(...)`.
 
-## Known Issues and Fixes
+# Constraint relaxation
 
-1. **Contradictory Constraints**
-   - Two BarElements at same time position
-   - SamePosition + MinDistance cannot both be satisfied
-   - **Fix**: Don't add duplicate closing bar when staff already ends with bar
-
-2. **Non-Monotone Constraints**
-   - Soft constraints in multi-staff scenarios can decrease positions
-   - Can cause oscillation and infinite loops
-   - **Status**: Theoretical issue, not yet observed in practice
-
-3. **No Iteration Caps**
-   - Original code had unbounded while loops
-   - **Fix**: Added 200-iteration caps with logging (lines 85-94, 115-124 in ScoreLayout.java)
-
----
-
-# Staff Height Calculation
-
-## Current Implementation
-
-In `ScoreLayout.computeStaffHeight()`:
-```java
-int boundaryTop = staff.getBoundaryTop();
-int boundaryBottom = staff.getBoundaryBottom();
-int fallback = (int) (2 * zoom + .5);
-if (boundaryTop == 0 && boundaryBottom == 0) {
-    return fallback;
-}
-double declaredHeight = EditorUtils.getPosition(
-    boundaryTop + boundaryBottom, 
-    staff.getMusicFont(), 
-    zoom);
-return (int) Math.max(fallback, declaredHeight + .5);
+```mermaid
+flowchart TD
+    A["ScoreLayout.solve()"] --> B["changedIndex = 0, outerIteration = 0"]
+    B --> C["Intra-slice: t from end down to changedIndex"]
+    C --> D["MusicalEventsConstraintsSolver.solve() loop, cap 200"]
+    D --> E["Track width change -> changedIndex"]
+    E --> F["Inter-slice: t from changedIndex forward"]
+    F --> G["TimeSlicesConstraintsSolver.solve() loop, cap 200"]
+    G --> H{"Any change and changedIndex < nt?"}
+    H -->|yes, under outer cap| C
+    H -->|no or outer cap nt+1| I["Return time slices"]
 ```
 
-## Source of Boundary Values
+## Intra-slice constraints
 
-From NWC file format:
-```
-|StaffProperties|...|BoundaryTop:18|BoundaryBottom:10|...
-```
+`MusicalEventsConstraintsSolver` builds a `ConstraintNode` per event in one
+time slice. It creates:
 
-Parsed by `NwcModelBuilder.parseStaffPropertiesElement()` into `StaffProperties`
+- **Group position** constraints across staves for comparable event types
+  (`Bar`, `Clef`, `Keysig`, `Timesig`, `PositionedMusical`, `Tempo`,
+  `Dynamic`, `Ending`, `InstrumentChange`, `Mpc`, `Text`, `SustainPedal`, and
+  others). Only the last same-type event per staff represents that staff, and
+  representatives broadcast through `MusicalEventsConstraintGroupPosition` to
+  a shared group maximum instead of pairwise comparisons.
+- **Minimum distance** constraints between events on the same staff
+  (`MusicalEventsConstraintMinDistance`).
+- **Bar minimum distance** constraints between consecutive barlines on the same
+  staff (`MusicalEventsConstraintBarMinDistance`), giving a wider gap than the
+  generic rule.
 
----
+The solver iterates `ConstraintNode.solve()` until no node moves or until the
+200-iteration guard logs a bailout warning.
 
+## Inter-slice constraints
+
+`TimeSlicesConstraintsSolver` / `TimeSlicesConstraintLayout` enforce spacing
+between a slice and its `next` slices:
+
+- Same-staff overlap is a **hard** constraint.
+- Cross-staff overlap is a **soft** constraint.
+- Event right extents include preferred width and lyric overhang; next-slice
+  left extents include lyric left overhang.
+- Slice positions are **monotonic**: a constraint may grow a position, never
+  shrink it. This prevents soft/hard constraint oscillation on uneven
+  multi-staff scores.
+
+## Positioned-element layout
+
+`PositionedMusicalElementConstraintsSolver` is now deterministic rather than
+iterative: its constructor resolves stem direction, splits noteheads into
+up/down sides, and runs `ChordLayout` to compute stem X positions, accidental
+columns, and extra note spacing. Its `solve()` returns `false`. The solver runs
+when a positioned element refreshes its internal layout before drawing.
+
+# Staff geometry
+
+`setSizes(...)` computes heights, Y positions, and preferred sizes:
+
+- Staff height comes from `StaffProperties.BoundaryTop` / `BoundaryBottom`
+  when declared; otherwise a fixed fallback based on zoom is used.
+- Lyrics add extra top/bottom height when present.
+- Layered staves share a vertical band and are reconciled so their contents
+  align without clipping.
+- Staff labels are normally centered on their own staff; when a brace/bracket
+  group has exactly one label, it is centered across the whole group.
+- The bars header receives the solved time slices, while the staves header and
+  the editor itself receive their preferred sizes.
+
+# Known failure modes and guards
+
+- **Contradictory constraints**: duplicate closing barlines once required both
+  same-position alignment and minimum separation. `NoteEditorBuider` now adds a
+  closing bar only from the model's explicit closing bar/bar elements.
+- **Non-monotone oscillation**: soft inter-slice constraints previously allowed
+  shrinking, letting them fight hard constraints. The solver now only grows
+  positions.
+- **Runaway loops**: all three loops have explicit caps with warning logs:
+  intra-slice 200, inter-slice 200, outer `nt + 1`.
+
+Relevant investigations: `log/2026-07-02-beam-rendering-investigation-hang-discovered.md`,
+`log/2026-07-06-real-world-multi-staff-file-hits-the-flagged-soft-constraint-bug.md`,
+and `log/2026-07-05-ending-bar-real-fix-replacing-the-earlier-band-aid.md`.

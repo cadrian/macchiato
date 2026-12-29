@@ -1,72 +1,87 @@
 ---
 type: Architecture
-title: "Selection Model"
-description: "Current as of 2026-11-22."
+title: "Macchiato-gui — Selection Model"
+description: "Per-staff contiguous selection state, index boundaries, painting, cursor interaction, and cross-staff selection preservation."
 ---
 
+# Selection state
 
-**Current as of 2026-11-22.**
+Selection is per-staff and contiguous, owned by the package-private
+`SelectionManager` inside each `StaffEditor`. It stores indices into the
+staff's element list:
 
-# Model
-
-Selection is a per-staff contiguous range of element indices. It lives in
-`StaffEditor.SelectionManager`:
-
-- `anchor` — the fixed end of the selection (`-1` = none).
-- `end` — the moving end, the element just to the left of the cursor.
-- The selected/painted range is the **inclusive** closed range
-  `[min(anchor, end), max(anchor, end)]`, stored as
-  `appliedFrom`/`appliedTo`.
-- The synthetic start bar (visual index `0`) is excluded.
-
-There is **no per-element `selected` flag** anymore. `MusicalElement.isSelected()`
-asks its `StaffEditor`, which derives membership from `appliedFrom/appliedTo`
-via a binary search on element position.
-
-# Important gotchas
-
-**`anchor` and `end` are boundary indices, not "the selected element".**
-
-For a single keystroke (`Shift+Left` / `Shift+Right`):
-
-- `anchor` and `end` differ by 1 (`anchor` = the element left of the cursor
-  *before* the move, `end` = the element left of the cursor *after* the move).
-- The one element the user just selected is **`end`**, not `min(anchor,end)`.
-
-Consequences for actions:
-
-```java
-if (anchor == end) {
-    selectedIndex = anchor;                 // preserved/restored single selection
-} else if (Math.abs(anchor - end) == 1) {
-    selectedIndex = end;                    // normal single-step selection
-} else {
-    // multi-element selection -> out of scope for now
-}
+```mermaid
+flowchart LR
+    ANCHOR["anchor: fixed end"] --> RANGE["selected range: min(anchor, end) .. max(anchor, end)"]
+    END["end: moving end (element left of cursor)"] --> RANGE
+    RANGE --> CLAMP["exclude synthetic start bar at index 0"]
+    CLAMP --> APPLIED["appliedFrom / appliedTo: currently painted range"]
+    APPLIED --> QUERY["isSelected(element): index lookup against applied range"]
 ```
 
-- A selection range of `[868..867]` logged from one `Shift+Left` still means a
-  single element selection; the selected index is `867` (`end`).
-- Do **not** test `anchor == end` to detect a single-element selection.
+- `anchor` is the fixed end (`-1` means no selection).
+- `end` is the moving end, tracked as the element just to the left of the
+  cursor for left/right selection moves.
+- The logical range is the inclusive closed range
+  `[min(anchor, end), max(anchor, end)]`; the painted range is recorded in
+  `appliedFrom` / `appliedTo` after clamping out the synthetic start bar at
+  visual index `0`.
+- There is no per-element `selected` flag. `MusicalElement.isSelected()` asks
+  its `StaffEditor`; `StaffEditor.isSelected` finds the element's index by
+  position via binary search and checks the painted range. Selection changes
+  are therefore O(1) plus the dirty band repaint.
+- `getSelectionFrom()` / `getSelectionTo()` return the clamped painted range
+  used by selection-aware commands.
 
-# Painting
+# Boundary semantics
+
+`anchor` and `end` are boundary indices, not "the selected element" in every
+case. For a single-step `Shift+Left` / `Shift+Right`:
+
+- `anchor` and `end` differ by 1: `anchor` is the element left of the cursor
+  before the move, `end` is the element left of the cursor after the move.
+- The element just selected is `end`, not necessarily `min(anchor, end)`.
+
+Selection-aware code therefore treats a range whose ends differ by one as a
+single-element selection via its moving end, and only treats equal ends as a
+preserved single selection. A logged range `[868..867]` from one `Shift+Left`
+still means one selected element.
+
+# Painting and hit ranges
 
 `StaffEditor.selectionBandRect(from, to)` draws one contiguous band from the
 left edge of the first selected element to the right edge of the last selected
-element, full staff height. Elements draw on top in their normal color.
+element, full staff height, padded by one pixel. Elements draw on top in their
+normal color. Elements whose selectable anchor is narrower than their drawn
+content (for example `EndingElement` brackets) override
+`getSelectionMaxX(...)` to return the selectable width while keeping
+`getDrawMaxX(...)` for painting and culling.
 
-For elements whose selectable anchor is narrower than their drawn content
-(e.g. `EndingElement` bracket spans a whole measure but the object is the
-description), `MusicalElement.getSelectionMaxX(...)` returns the anchor width;
-`getDrawMaxX(...)` keeps returning the full drawn extent for painting/culling.
+# Keyboard and mouse interaction
 
-# Cross-staff preservation
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant C as Cursor
+    participant S as StaffEditor
+    participant M as SelectionManager
+    participant E as ScoreEditor
+    U->>C: Shift+Left / Shift+Right / Ctrl+Shift+arrow
+    C->>S: selectLeft/selectRight/selectRightBar/...
+    S->>M: update anchor/end
+    S->>M: markApplied(clamped from, to)
+    S->>E: repaint dirty selection band union
+    S->>E: selectionChanged -> listeners
+    E-->>E: refresh toolbar/menu states
+```
 
-`previousStaff`/`nextStaff` capture the X positions of the first and last
-selected elements, clear the old staff, then call
-`StaffEditor.tryPreserveSelectionByPosition` to restore the selection by
-horizontal position on the target staff.
+Selection is keyboard-driven. Left mouse click in edit mode positions the
+cursor from the clicked staff/X/pitch (`ScoreEditor.positionCursorFromClick`)
+and clears selection; dragging a range with the mouse is not implemented.
 
-# Mouse selection
-
-Not implemented. Selection is keyboard-only for now.
+Cross-staff selection preservation (`previousStaff` / `nextStaff`) captures
+the X positions of the first and last selected elements, clears the old staff,
+and asks the target `StaffEditor.tryPreserveSelectionByPosition` to recreate a
+visually matching range by horizontal position. `ScoreEditor.rebuild()` uses
+the same position-based restoration after structural edits and preserves
+focused staff, cursor pitch/position, and selections.

@@ -1,0 +1,111 @@
+---
+type: Architecture
+title: "Macchiato-gui — Playback Pipeline"
+description: "How the model is converted into MIDI messages, routed through sequencers and devices, and reported back as playback highlights."
+---
+
+# Playback overview
+
+Playback is model-driven: `ScorePlayer` reads the live `Score`, builds MIDI
+messages with `ScorePlayerVisitor` and the score automation planners, and
+plays them through Java Sound sequencers attached to configured MIDI output
+devices. UI highlighting is carried in-band by UI trigger meta events on the
+master sequence and queued back to the EDT.
+
+```mermaid
+flowchart TB
+    subgraph STARTUP["Startup"]
+        TRIGGER["PlayPauseButton / PlayPauseScoreAction"] --> START["Resolve start tick"]
+        START --> PLAYER_CREATE["ScorePlayer.getPlayer(context, listener, startTick)"]
+        PLAYER_CREATE --> PORTS["MidiPortManager.acquirePlayback"]
+    end
+
+    subgraph BUILD["Build MIDI"]
+        PLAYER_CREATE --> PLAN["ScoreAutomationPlanner.plan per staff"]
+        PLAN --> VISIT["ScorePlayerVisitor visits model staff elements"]
+        VISIT --> MESSAGES["MidiMessages"]
+        MESSAGES --> SETUP["PlaybackStartSetup.prepare"]
+        SETUP --> SEQUENCES["PlayerSequencerMessageVisitor fills master + slave sequences"]
+    end
+
+    subgraph OUTPUT["Playback and UI"]
+        SEQUENCES --> SEQUENCERS["MIDI sequencers + output devices"]
+        SEQUENCERS -->|UI trigger meta events| LISTENER["Listener.onEvent(timestamp)"]
+        LISTENER --> HIGHLIGHT["ScoreEditor.playingAt -> EDT dirty repaint and scroll"]
+    end
+```
+
+# Start and port setup
+
+`PlayPauseButton` owns the play/pause/stop state machine and lifecycle. Before
+playing it asks `ScoreEditor.getPlaybackStartTick(playFrom)`, which resolves the
+configured start mode through `PlaybackStartResolver`:
+
+- `BEGINNING`: tick 0.
+- `INSERTION_POINT`: the focused staff insertion position tick.
+- measure-relative modes: the start tick of the current measure minus the
+  configured number of measures back, clamped to the beginning.
+
+`PlayerSequencerImpl` asks `MidiPortManager.acquirePlayback()` for the open
+output devices according to `MidiPortUsage` (`ALWAYS`, `WHILE_ACTIVE`,
+`WHILE_PLAYING`, or never). The first acquired device is the master sequencer;
+additional configured devices get slave sequencers. Each staff uses its
+`StaffProperties` device index and MIDI channel. On missing devices the player
+fails with a `PlayerException`; on stop/close ports are released under policy.
+
+# Message generation
+
+```mermaid
+flowchart TD
+    STAFF["For each model Staff"] --> PLAN["ScoreAutomationPlanner.plan(staff)"]
+    PLAN --> DYN["DynamicAutomationPlanner"]
+    PLAN --> TEMPO["TempoAutomationPlanner"]
+    PLAN --> MPC["MpcAutomationPlanner"]
+    DYN --> TIMELINE["AutomationTimeline + sample ticks"]
+    TEMPO --> TIMELINE
+    MPC --> TIMELINE
+    STAFF --> VISIT["Walk VisibleElements with ScorePlayerVisitor"]
+    TIMELINE --> VISIT
+    VISIT --> NOTES["Notes, chords, rests, graces, ties, slurs, articulations"]
+    VISIT --> CONTROL["Tempo, dynamics, hairpins, sustain pedal, instrument changes, MPC"]
+    NOTES --> MESSAGES["MidiMessages (device + timestamp + MIDI/UI message)"]
+    CONTROL --> MESSAGES
+```
+
+## Score conversion
+
+`PlayerSequencerImpl` iterates every staff, setting the channel and device and
+emitting bank select and program change before visiting elements. For each
+staff it resets the visitor timestamp and runs:
+
+- `ScoreAutomationPlanner.plan(staff)` merges dynamic, tempo, and MPC curves
+  into one `AutomationTimeline` plus sample ticks. Dynamic/hairpin planning can
+  target note velocity and channel volume; tempo variance and MPC can target
+  tempo, pitch bend, or arbitrary control-change controllers.
+- `ScorePlayerVisitor` walks the staff model elements in order, tracking
+  current clef/key signature/bar state, grace-note delay, tie chains, sustain
+  pedal state, and automation values. It emits `MidiMessages` for note on/off,
+  control changes, program/bank changes, tempo changes, pitch bend, and UI-only
+  messages.
+- `PlaybackStartSetup.prepare(messages, startTick)` restores MIDI state when
+  starting mid-score: last tempo, bank/program, control changes, and notes that
+  were already sounding at the start tick.
+
+`PlayerSequencerMessageVisitor` writes messages into per-device sequences at
+their timestamps and deduplicates UI trigger meta events (`META_UI_TRIGGER` =
+`0x7F`, payload is the tick timestamp) on the master sequence. Tempo changes
+are broadcast to every device sequence.
+
+# Highlight and lifecycle
+
+The master sequencer's meta listener converts each UI trigger into
+`Listener.onEvent(timestamp)`, which calls `ScoreEditor.playingAt(time)`.
+`playingAt` queues timestamps and schedules one EDT flush; `flushPlaying`
+calls `StaffEditor.applyPlayingAt(time)`, unions dirty rectangles, optionally
+auto-scrolls the viewport when playback reaches the jump zone, and repaints the
+visible region. `onFinished` stops playback and clears highlights.
+
+Pausing stops sequencers and remembers the tick position. Stopping resets to
+the initial start tick and clears UI highlights. Closing releases sequencers
+and MIDI ports. Under `WHILE_PLAYING` port policy, pausing closes the ports;
+under `WHILE_ACTIVE`, focus loss stops playback through `stopFromPolicy()`.
