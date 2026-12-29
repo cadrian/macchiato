@@ -107,10 +107,21 @@ with preceding rests, text, or chords. Drawing then proceeds through:
 1. Ledger lines for the chord.
 2. Noteheads/rests on each side at their solver offsets.
 3. Stems with flags and beam geometry (`MusicalElementsGroup` from the editor
-   builder).
+   builder; viewer mode counts only visible members so hidden notes do not
+   break beam/tuplet completion).
 4. Articulations, tuplets (bracket/number from group bounds across notes/chords/rests, or beam-aligned number when the tuplet matches a beam group; glyph uses the written count, e.g. `2` for a duplet or `3` for a triplet), slurs/ties, and grace-note geometry.
 5. Selected or playing color override (`ThemeColor.PLAY_HIGHLIGHT` while
    playing).
+
+Visibility is resolved by pure `VisibilityResolver` using viewer mode, staff
+index, and staff count: editor mode always paints elements, using
+active/inactive hidden-notation colors for `NEVER` or contextually non-printable
+items so they remain selectable/editable; viewer/print mode omits non-printable
+items and returns zero preferred width. `TOP_STAFF` is staff index 0,
+`SINGLE_STAFF_PRINTS` approximates single-staff print with `staffCount == 1`,
+and `MULTI_STAFF_PRINTS` requires multiple staves. Hidden styling takes
+precedence over per-notehead custom color overrides, and auxiliary group
+rendering ignores hidden members in viewer mode.
 
 Other element classes render timeless notation and expression marks: bars,
 clefs, key/time signatures, multi-bar rests, tempo and tempo variance, dynamics

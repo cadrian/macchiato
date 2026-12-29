@@ -1,12 +1,12 @@
 ---
 type: Plan
 title: "Complete muted notes and hidden notes/items"
-description: "Status: PROPOSED — make note/chord muting correct in playback and visibly identifiable in the editor, and complete Visibility/Hidden behavior for notes, rests, and other items in editor and viewer modes."
+description: "Status: COMPLETED — corrected muted note/chord playback timing without adding visuals (NWC parity) and completed Visibility/Hidden behavior for notes, rests, and other items in editor and viewer modes."
 ---
 
 # Status
 
-**PROPOSED** — awaiting review before Step 1.
+**COMPLETED** — both steps implemented and verified; see Outcome below.
 
 # Goal
 
@@ -208,3 +208,28 @@ Centralize visibility evaluation in a small pure helper
 - Add focused tests, then run
   `mvn -q -pl Macchiato-gui -Dmacchiato.test=true test`; run
   `./bin/export_doc.sh` after knowledge updates.
+
+# Outcome
+
+Both steps completed:
+
+1. **Muted playback**: `ScorePlayerVisitor` now keeps muted notes/chords on
+   the written timeline (advance by duration / chord min duration, clear grace
+   delay, break/finalize ties, emit UI-only triggers) while preventing MIDI note
+   events; muted graces add no delay; hidden notes remain audible. No visual
+   muted indicator was added (NWC parity). Tests in `TestScorePlayerVisitor` and
+   `TestMutedNoteDisplay` cover timing, UI triggers, grace/tie/chord behavior,
+   hidden audibility, visual parity, and mute preservation across edits.
+2. **Visibility/Hidden**: added pure `VisibilityResolver` covering all six
+   visibility modes in editor vs viewer contexts; `AbstractMusicalElement`
+   exposes context-aware visibility/color and active/inactive hidden styling;
+   viewer mode omits hidden items and collapses preferred width; editor keeps
+   them selectable/editable; notehead color overrides yield to hidden styling;
+   viewer beam/tuplet group rendering counts only visible members; all element
+   draw/width paths use explicit viewer-mode visibility. Tests in
+   `TestVisibility` cover resolver modes, editor hidden color vs notehead color,
+   viewer omission/zero width, print-mode variants, and mixed visible/hidden
+   beam/tuplet rendering.
+
+Final verification: full suite 520 tests, 0 failures, 0 errors; gap-analysis
+Notes & Rests updated to 12/15 full (80%); docs re-exported.

@@ -145,7 +145,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(leftGlyphs, musicFont, zoom) + zoom / 10;
+		return !isVisible(viewerMode) ? 0 : EditorUtils.getWidth(leftGlyphs, musicFont, zoom) + zoom / 10;
 	}
 
 	@Override

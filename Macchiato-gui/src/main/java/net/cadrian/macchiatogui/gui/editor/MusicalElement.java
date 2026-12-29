@@ -44,6 +44,15 @@ public interface MusicalElement extends MusicalEvent {
 
 	boolean isVisible();
 
+	/**
+	 * Whether this element should paint in the given mode. In editor mode all
+	 * elements are paintable (hidden/conditional ones get hidden styling); in
+	 * viewer/print mode non-print-visible elements are omitted.
+	 */
+	default boolean isVisible(final boolean viewerMode) {
+		return isVisible();
+	}
+
 	boolean playAt(long time);
 
 	void stopPlaying();

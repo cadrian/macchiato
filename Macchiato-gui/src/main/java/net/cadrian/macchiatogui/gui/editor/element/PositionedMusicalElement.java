@@ -334,7 +334,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return 0;
 		}
 
@@ -352,7 +352,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	 * extends left of this element's position anchor.
 	 */
 	public double getLeftOverhang(final boolean viewerMode, final double zoom) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return 0;
 		}
 		refreshLayout(zoom);
@@ -417,7 +417,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	public double getNotationWidth(final boolean viewerMode, final double zoom) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return 0;
 		}
 		refreshLayout(zoom);
@@ -442,7 +442,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return;
 		}
 
@@ -452,6 +452,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		if (color != null) {
 			// one of the highlight colors
 			g2.setColor(color);
+		}
+		final boolean applyNoteheadColor = isPlaying() || isPrintVisible(viewerMode);
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHead.setApplyNoteheadColor(applyNoteheadColor);
+			}
 		}
 
 		if (!noLegerLines) {
@@ -510,8 +516,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
 			final double stemLength = effectiveStemLength(flagCount);
-			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom), sdc,
-					new StemFlags(StemSide.UP, this.stemLength == null, flagCount));
+			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYup, maxYup + stemLength, zoom),
+					viewerMode, sdc, new StemFlags(StemSide.UP, this.stemLength == null, flagCount));
 		}
 		if (hasStemDown) {
 			final int flagCount = switch (durationDown.get() == null ? NoteDuration.WHOLE : durationDown.get()) {
@@ -523,8 +529,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			default -> throw new IllegalStateException("unexpected note duration");
 			};
 			final double stemLength = effectiveStemLength(flagCount);
-			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom), sdc,
-					new StemFlags(StemSide.DOWN, this.stemLength == null, flagCount));
+			drawStem(g2, new StemGeometry(x + solverExtraNoteSpace, y, minYdown - stemLength, maxYdown, zoom),
+					viewerMode, sdc, new StemFlags(StemSide.DOWN, this.stemLength == null, flagCount));
 		}
 
 		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, StemPresence.of(hasStemUp, hasStemDown));
@@ -544,7 +550,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 		drawSlurTies(g2, x, y, zoom);
 		if (tupletGroup != null) {
-			drawTuplet(g2, x, y, zoom, sdc, hasStemUp, maxYup, hasStemDown, minYdown);
+			drawTuplet(g2, x, y, zoom, viewerMode, sdc, hasStemUp, maxYup, hasStemDown, minYdown);
 		}
 	}
 
@@ -731,8 +737,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return grace ? length * NoteHeadItem.GRACE_SCALE : length;
 	}
 
-	private void drawStem(final Graphics2D g2, final StemGeometry geometry, final ScoreDrawContext sdc,
-			final StemFlags flags) {
+	private void drawStem(final Graphics2D g2, final StemGeometry geometry, final boolean viewerMode,
+			final ScoreDrawContext sdc, final StemFlags flags) {
 		final double x = geometry.x();
 		final double y = geometry.y();
 		final double y0 = geometry.y0();
@@ -781,7 +787,12 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final double posy1 = y - EditorUtils.getPosition(y1 + 4 + (up ? delta : 0), musicFont, zoom);
 
 		if (beamGroup != null) {
-			final int nb = beamGroup.getGroupCount();
+			int nb = 0;
+			for (int i = 0; i < beamGroup.getGroupCount(); i++) {
+				if (beamGroup.getNote(i).isVisible(viewerMode)) {
+					nb++;
+				}
+			}
 			List<BeamPosition> beamPositions = sdc.get(beamGroup);
 			if (beamPositions == null) {
 				beamPositions = new ArrayList<>(nb);
@@ -865,8 +876,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawTuplet(final Graphics2D g2, final double x, final double y, final double zoom,
-			final ScoreDrawContext sdc, final boolean hasStemUp, final double maxYup, final boolean hasStemDown,
-			final double minYdown) {
+			final boolean viewerMode, final ScoreDrawContext sdc, final boolean hasStemUp, final double maxYup,
+			final boolean hasStemDown, final double minYdown) {
 		double left = x - getLeftOverhang(false, zoom);
 		double right = x + solverExtraNoteSpace;
 		double top = Double.MAX_VALUE;
@@ -896,13 +907,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final TupletBounds existing = sdc.get(tupletGroup);
 		final TupletBounds bounds = existing == null ? member : existing.union(member);
 		sdc.set(tupletGroup, bounds);
-		if (this == tupletGroup.getNote(tupletGroup.getGroupCount() - 1)) {
+		if (isLastVisibleTupletMember(viewerMode)) {
 			final boolean beamMatched = beamGroup != null && beamGroup.sameRange(tupletGroup);
 			final String glyphs = tupletGroup.getGlyphs();
 			if (!beamMatched && glyphs != null) {
 				drawBracketTuplet(g2, bounds, zoom, glyphs);
 			}
 		}
+	}
+
+	private boolean isLastVisibleTupletMember(final boolean viewerMode) {
+		boolean seen = false;
+		for (int i = 0; i < tupletGroup.getGroupCount(); i++) {
+			final PositionedMusicalElement member = tupletGroup.getNote(i);
+			if (member == this) {
+				seen = true;
+			} else if (seen && member.isVisible(viewerMode)) {
+				return false;
+			}
+		}
+		return seen;
 	}
 
 	private static int flagCount(final NoteDuration duration) {

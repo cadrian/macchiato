@@ -166,7 +166,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |
 | `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |
 | `ScoreReminderViewport` | Viewport painting sticky clef/key reminder overlay after content. |
-| `ScoreDrawContext` / `EditorUtils` / `ScoreFonts` / `ZoomLevels` / `StaffGrouping` / `LyricPlanner` / `PlayHighlight` / `ViewportBounds` / `MusicalElementQuery` / `InsertChoices` / `InsertChoicePopup` | Drawing scratch context, shared geometry, font resolution, zoom levels, staff groups, lyric placement, dirty-rect/culling helpers, viewport clamping bounds, element lookup, insertion preview/popups. |
+| `ScoreDrawContext` / `EditorUtils` / `ScoreFonts` / `ZoomLevels` / `StaffGrouping` / `LyricPlanner` / `PlayHighlight` / `VisibilityResolver` / `ViewportBounds` / `MusicalElementQuery` / `InsertChoices` / `InsertChoicePopup` | Drawing scratch context, shared geometry, font resolution, zoom levels, staff groups, lyric placement, dirty-rect/culling helpers, pure editor/viewer visibility resolution, viewport clamping bounds, element lookup, insertion preview/popups. |
 | `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |
 | `AbstractRebuildEdit` | Shared base for model-mutate-then-rebuild edits: holds the editor, rebuild helper(s), and optional staff selection snapshot/restore. |
 | `BeamEditPlanner` / `EditBeam` | Pure beam-marker toggle/split/merge planner over valid FIRST..END groups (grace-skip/rest-gap selection rules) and undoable staff-scoped edit applying/restoring its marker changes. |

@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.VisibilityResolver;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 
@@ -124,22 +125,26 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		g2.drawString(anchor, x, y);
 	}
 
+	protected VisibilityResolver.Context visibilityContext(final boolean viewerMode) {
+		if (staff == null) {
+			return new VisibilityResolver.Context(viewerMode, 0, 1);
+		}
+		return new VisibilityResolver.Context(viewerMode, staff.getIndex(),
+				staff.getScoreEditor().getScore().getStaffCount());
+	}
+
+	public boolean isPrintVisible(final boolean viewerMode) {
+		return VisibilityResolver.isPrintVisible(visibility, visibilityContext(viewerMode));
+	}
+
 	@Override
 	public boolean isVisible() {
-		switch (visibility) {
-		case ALWAYS, DEFAULT:
-			return true;
-		case NEVER:
-			return false;
-		case MULTI_STAFF_PRINTS:
-		case SINGLE_STAFF_PRINTS:
-			// TODO
-			return true;
-		case TOP_STAFF:
-			return staff.getIndex() == 0;
-		default:
-			return true;
-		}
+		return isVisible(staff != null && staff.isViewerMode());
+	}
+
+	@Override
+	public boolean isVisible(final boolean viewerMode) {
+		return VisibilityResolver.isVisible(visibility, visibilityContext(viewerMode));
 	}
 
 	@Override
@@ -148,7 +153,8 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	public Color getColor() {
-		return isVisible() ? visibleColor() : invisibleColor();
+		final boolean viewerMode = staff != null && staff.isViewerMode();
+		return isPrintVisible(viewerMode) ? visibleColor() : invisibleColor();
 	}
 
 	protected Color visibleColor() {
@@ -156,7 +162,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	protected Color invisibleColor() {
-		return staff.isFocused() ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
+		return staff != null && staff.isFocused() ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
 				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
 	}
 

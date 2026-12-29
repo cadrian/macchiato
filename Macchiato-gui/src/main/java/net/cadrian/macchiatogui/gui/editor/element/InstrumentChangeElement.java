@@ -47,7 +47,7 @@ public class InstrumentChangeElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return;
 		}
 		final boolean anchorMode = !viewerMode && !isWide();
@@ -66,7 +66,7 @@ public class InstrumentChangeElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return 0;
 		}
 		if (!isWide()) {

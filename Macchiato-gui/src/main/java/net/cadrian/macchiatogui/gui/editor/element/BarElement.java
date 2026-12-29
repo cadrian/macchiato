@@ -196,7 +196,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		return viewerMode && !isVisible() ? 0 : EditorUtils.getWidth(glyphs, musicFont, zoom);
+		return !isVisible(viewerMode) ? 0 : EditorUtils.getWidth(glyphs, musicFont, zoom);
 	}
 
 	public static double staffHeightScale(final int lines) {
@@ -206,7 +206,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return;
 		}
 

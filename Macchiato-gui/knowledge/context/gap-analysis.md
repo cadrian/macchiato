@@ -78,7 +78,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
 | RestChords | ✅ | ❌ | Stubbed in parser |
 | Muted notes | ✅ | ✅ | Parsed/saved/editable via `NoteDialog`; muted notes/chords are silent in playback while still advancing written time, clearing grace delay, breaking ties, and emitting UI triggers (2026-12-29). Visually identical to unmuted notes (NWC parity; no editor indicator). |
-| Hidden notes/items | ✅ | 🟡 | Parsed; editor display in inactive color — not done |
+| Hidden notes/items | ✅ | ✅ | Parsed/saved/editable via Visibility panel; `VisibilityResolver` implements DEFAULT/ALWAYS/NEVER/TOP_STAFF/SINGLE_STAFF_PRINTS/MULTI_STAFF_PRINTS (2026-12-29): editor shows hidden/conditional items in active/inactive hidden color and keeps them selectable, viewer omits them with zero width; hidden items remain audible. |
 
 ## Accidentals
 
@@ -321,7 +321,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 
 | Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 🚫 Out of scope | Full % |
 |---|---:|---:|---:|---:|---:|---:|
-| Notes & Rests | 15 | 10 | 2 | 3 | 0 | 67% |
+| Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
 | Accidentals | 6 | 3 | 0 | 3 | 0 | 50% |
 | Articulations & Expressions | 17 | 9 | 7 | 1 | 0 | 53% |
 | Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |

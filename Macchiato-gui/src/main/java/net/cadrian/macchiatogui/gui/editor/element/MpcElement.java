@@ -45,7 +45,7 @@ public class MpcElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (viewerMode && !isVisible()) {
+		if (!isVisible(viewerMode)) {
 			return;
 		}
 		final boolean anchorMode = !viewerMode && !isWide();
@@ -64,6 +64,9 @@ public class MpcElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
+		if (!isVisible(viewerMode)) {
+			return 0;
+		}
 		final Font textFont = getConfiguredTextFont(FontStyle.STAFF_ITALIC.getKey(), 1.0, zoom);
 		final FontRenderContext frc = new FontRenderContext(new AffineTransform(), true, true);
 		return textFont.getStringBounds(label, frc).getWidth();

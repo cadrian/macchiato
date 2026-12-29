@@ -45,6 +45,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private StemPosition stemPosition;
 	private final boolean grace;
 	private final String noteheadColor;
+	private boolean applyNoteheadColor = true;
 
 	private double accidentalOffset;
 
@@ -131,14 +132,14 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		}
 
 		final Color previousColor = g2.getColor();
-		if (noteheadColor != null) {
+		if (noteheadColor != null && applyNoteheadColor) {
 			g2.setColor(ThemeColor.highlight(noteheadColor).getColor());
 		}
 		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
 				glyphs);
 		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
 		g2.fill(noteHeadShape);
-		if (noteheadColor != null) {
+		if (noteheadColor != null && applyNoteheadColor) {
 			g2.setColor(previousColor);
 		}
 
@@ -175,6 +176,10 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	public void setStemPosition(final StemPosition stemPosition) {
 		this.stemPosition = stemPosition;
+	}
+
+	void setApplyNoteheadColor(final boolean applyNoteheadColor) {
+		this.applyNoteheadColor = applyNoteheadColor;
 	}
 
 	@Override

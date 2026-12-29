@@ -351,6 +351,10 @@ public class StaffEditor {
 		return scoreEditor;
 	}
 
+	public boolean isViewerMode() {
+		return viewerMode.get();
+	}
+
 	void drawBackground(final Graphics g, final boolean fill) {
 		if (!isStaffVisible()) {
 			return;
