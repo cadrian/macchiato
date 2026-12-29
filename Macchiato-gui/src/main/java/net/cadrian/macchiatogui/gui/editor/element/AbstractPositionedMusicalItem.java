@@ -19,7 +19,6 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.nwc.model.Duration;
@@ -35,9 +34,9 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 
 	protected double position;
 
-	protected AbstractPositionedMusicalItem(final ApplicationContext context, final float itemPosition,
+	protected AbstractPositionedMusicalItem(final MusicFont musicFont, final float itemPosition,
 			final Duration itemDuration) {
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		this.itemDuration = itemDuration;
 		this.itemPosition = itemPosition;
 

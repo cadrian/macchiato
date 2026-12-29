@@ -150,8 +150,8 @@ public class TestCursorMouse {
 		final double zoom = 35;
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.WHOLE);
-		final NoteHeadItem note = new NoteHeadItem(context, 0, duration, null, false, null, null);
-		final PositionedMusicalElement chord = new PositionedMusicalElement(0, context, null, null, null, true, 0);
+		final NoteHeadItem note = new NoteHeadItem(context.getMusicFont(), 0, duration, null, false, null, null);
+		final PositionedMusicalElement chord = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, true, 0);
 		chord.addItem(note);
 		chord.setPosition(100);
 		final double chordRight = chord.getCursorRightEdge(zoom);
@@ -160,8 +160,8 @@ public class TestCursorMouse {
 
 		final Duration restDuration = new Duration();
 		restDuration.setDuration(NoteDuration.QUARTER);
-		final RestItem rest = new RestItem(context, 0, restDuration, null);
-		final PositionedMusicalElement restElement = new PositionedMusicalElement(0, context, null, null, null, true, 0);
+		final RestItem rest = new RestItem(context.getMusicFont(), 0, restDuration, null);
+		final PositionedMusicalElement restElement = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, true, 0);
 		restElement.addItem(rest);
 		restElement.setPosition(200);
 		Assert.assertEquals(200 + rest.getStemPositionX(zoom), restElement.getCursorRightEdge(zoom), 0.001);

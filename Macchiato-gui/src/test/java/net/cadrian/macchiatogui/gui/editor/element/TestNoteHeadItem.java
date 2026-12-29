@@ -28,7 +28,7 @@ public class TestNoteHeadItem {
 	private NoteHeadItem newItem(final int position, final Accidental accidental) {
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.QUARTER);
-		return new NoteHeadItem(new ApplicationContext(), position, duration, accidental, false,
+		return new NoteHeadItem(new ApplicationContext().getMusicFont(), position, duration, accidental, false,
 				NoteHeadItem.StemPosition.LEFT, null);
 	}
 
@@ -60,12 +60,12 @@ public class TestNoteHeadItem {
 		final Duration dotted = new Duration();
 		dotted.setDuration(NoteDuration.QUARTER);
 		dotted.setDotted(1);
-		final NoteHeadItem single = new NoteHeadItem(context, 2, dotted, null, false,
+		final NoteHeadItem single = new NoteHeadItem(context.getMusicFont(), 2, dotted, null, false,
 				NoteHeadItem.StemPosition.LEFT, null);
 		final Duration doubleDotted = new Duration();
 		doubleDotted.setDuration(NoteDuration.QUARTER);
 		doubleDotted.setDotted(2);
-		final NoteHeadItem dbl = new NoteHeadItem(context, 2, doubleDotted, null, false,
+		final NoteHeadItem dbl = new NoteHeadItem(context.getMusicFont(), 2, doubleDotted, null, false,
 				NoteHeadItem.StemPosition.LEFT, null);
 		Assert.assertEquals(1, single.extraGlyphs.length());
 		Assert.assertEquals(1, dbl.extraGlyphs.length());
@@ -76,9 +76,9 @@ public class TestNoteHeadItem {
 		final ApplicationContext context = new ApplicationContext();
 		final Duration duration = new Duration();
 		duration.setDuration(NoteDuration.QUARTER);
-		final NoteHeadItem normal = new NoteHeadItem(context, 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
+		final NoteHeadItem normal = new NoteHeadItem(context.getMusicFont(), 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
 				null);
-		final NoteHeadItem grace = new NoteHeadItem(context, 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
+		final NoteHeadItem grace = new NoteHeadItem(context.getMusicFont(), 2, duration, null, false, NoteHeadItem.StemPosition.LEFT,
 				null, true);
 		final double zoom = 1.0;
 		Assert.assertTrue(grace.isGrace());

@@ -34,7 +34,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -87,16 +86,16 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private boolean grace;
 	private List<LyricSyllable> lyrics = List.of();
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Float stemLength,
+	public PositionedMusicalElement(final long startTime, final MusicFont musicFont, final Float stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace) {
-		this(startTime, context, stemLength, color, visibility, wide, extraNoteSpace, 0f, false);
+		this(startTime, musicFont, stemLength, color, visibility, wide, extraNoteSpace, 0f, false);
 	}
 
-	public PositionedMusicalElement(final long startTime, final ApplicationContext context, final Float stemLength,
+	public PositionedMusicalElement(final long startTime, final MusicFont musicFont, final Float stemLength,
 			final String color, final Visibility visibility, final boolean wide, final float extraNoteSpace,
 			final float extraAccidentalSpace, final boolean noLegerLines) {
 		super(startTime, color, visibility, wide);
-		musicFont = context.getMusicFont();
+		this.musicFont = musicFont;
 		this.stemLength = stemLength;
 		this.extraNoteSpace = extraNoteSpace;
 		this.extraAccidentalSpace = extraAccidentalSpace;

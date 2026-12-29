@@ -19,7 +19,6 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
@@ -34,9 +33,9 @@ public class RestItem extends AbstractPositionedMusicalItem {
 	private final StemDirection stemDirection;
 	private final String ledgerLineGlyphs;
 
-	public RestItem(final ApplicationContext context, final float restPosition, final Duration restDuration,
+	public RestItem(final MusicFont musicFont, final float restPosition, final Duration restDuration,
 			final StemDirection stemDirection) {
-		super(context, restPosition, restDuration);
+		super(musicFont, restPosition, restDuration);
 
 		this.stemDirection = stemDirection;
 

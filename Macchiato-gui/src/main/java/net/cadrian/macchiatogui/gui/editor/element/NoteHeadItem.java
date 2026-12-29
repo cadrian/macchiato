@@ -20,7 +20,7 @@ import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.font.GlyphVector;
 
-import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -48,23 +48,23 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	private double accidentalOffset;
 
-	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
+	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection) {
-		this(context, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, false);
+		this(musicFont, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, false);
 	}
 
-	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
+	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection, final boolean grace) {
-		this(context, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, grace,
+		this(musicFont, notePosition, noteDuration, accidental, isCourtesyAccidental, stemPosition, stemDirection, grace,
 				null);
 	}
 
-	public NoteHeadItem(final ApplicationContext context, final float notePosition, final Duration noteDuration,
+	public NoteHeadItem(final MusicFont musicFont, final float notePosition, final Duration noteDuration,
 			final Accidental accidental, final boolean isCourtesyAccidental, final StemPosition stemPosition,
 			final StemDirection stemDirection, final boolean grace, final String noteheadColor) {
-		super(context, notePosition, noteDuration);
+		super(musicFont, notePosition, noteDuration);
 
 		this.accidental = accidental;
 		this.stemDirection = stemDirection;

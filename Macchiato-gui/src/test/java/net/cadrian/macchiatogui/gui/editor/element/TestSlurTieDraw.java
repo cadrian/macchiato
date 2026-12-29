@@ -56,19 +56,19 @@ public class TestSlurTieDraw {
 	public void slurClearsMiddleNoteheadAccidentals() {
 		final ApplicationContext context = new ApplicationContext();
 
-		final PositionedMusicalElement source = new PositionedMusicalElement(0, context, null, null, null, false, 0);
-		source.addItem(new NoteHeadItem(context, 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, false, 0);
+		source.addItem(new NoteHeadItem(context.getMusicFont(), 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
 				StemDirection.DOWN));
 		source.setPosition(100);
 
 		// middle of the chain: higher notehead with an accidental
-		final PositionedMusicalElement middle = new PositionedMusicalElement(1260, context, null, null, null, false, 0);
-		middle.addItem(new NoteHeadItem(context, 8, duration(NoteDuration.SIXTEENTH), Accidental.SHARP, false,
+		final PositionedMusicalElement middle = new PositionedMusicalElement(1260, context.getMusicFont(), null, null, null, false, 0);
+		middle.addItem(new NoteHeadItem(context.getMusicFont(), 8, duration(NoteDuration.SIXTEENTH), Accidental.SHARP, false,
 				StemPosition.LEFT, StemDirection.DOWN));
 		middle.setPosition(500);
 
-		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context, null, null, null, false, 0);
-		target.addItem(new NoteHeadItem(context, 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), null, null, null, false, 0);
+		target.addItem(new NoteHeadItem(context.getMusicFont(), 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
 				StemDirection.DOWN));
 		target.setPosition(900);
 
@@ -96,13 +96,13 @@ public class TestSlurTieDraw {
 	public void slurDrawnBetweenLayoutPositions() {
 		final ApplicationContext context = new ApplicationContext();
 
-		final PositionedMusicalElement source = new PositionedMusicalElement(0, context, null, null, null, false, 0);
-		source.addItem(new NoteHeadItem(context, 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), null, null, null, false, 0);
+		source.addItem(new NoteHeadItem(context.getMusicFont(), 3, duration(NoteDuration.SIXTEENTH), null, false, StemPosition.LEFT,
 				StemDirection.DOWN));
 		source.setPosition(100);
 
-		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context, null, null, null, false, 0);
-		target.addItem(new NoteHeadItem(context, 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(), null, null, null, false, 0);
+		target.addItem(new NoteHeadItem(context.getMusicFont(), 7, duration(NoteDuration.HALF), null, false, StemPosition.LEFT,
 				StemDirection.DOWN));
 		target.setPosition(900);
 

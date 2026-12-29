@@ -1017,7 +1017,7 @@ public class StaffEditor {
 			return result;
 		}
 		final NoteHeadItem existing = ctx.chord.getNoteHeads().get(0);
-		final NoteHeadItem noteHead = new NoteHeadItem(context, cursor.getPos(), copyDuration(ctx.chord), accidental,
+		final NoteHeadItem noteHead = new NoteHeadItem(musicFont, cursor.getPos(), copyDuration(ctx.chord), accidental,
 				false, null, existing.getStemDirection(), false);
 		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead);
 		result.execute();
@@ -1101,11 +1101,11 @@ public class StaffEditor {
 		}
 
 		// 2. insert the new note
-		final PositionedMusicalElement newNote = new PositionedMusicalElement(tick, context, null, null, null, true,
+		final PositionedMusicalElement newNote = new PositionedMusicalElement(tick, musicFont, null, null, null, true,
 				0.0f);
 		final Duration duration = new Duration();
 		duration.setDuration(noteDuration);
-		final NoteHeadItem noteHeadItem = new NoteHeadItem(context, pos, duration, accidental, false, null, null,
+		final NoteHeadItem noteHeadItem = new NoteHeadItem(musicFont, pos, duration, accidental, false, null, null,
 				false);
 		newNote.addItem(noteHeadItem);
 		elements.add(insertIndex, newNote);

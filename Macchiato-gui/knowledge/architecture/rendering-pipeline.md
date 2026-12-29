@@ -142,6 +142,13 @@ resolves page-setup font styles to AWT fonts, preferring bundled Linux Libertine
 O and EB Garamond files before falling back to system families. Zoom combines
 page setup staff size (`baseZoom`) with the editor zoom level.
 
+Positioned view elements no longer depend on the whole `ApplicationContext`:
+`PositionedMusicalElement`, `AbstractPositionedMusicalItem`, `NoteHeadItem`, and
+`RestItem` take a `MusicFont` directly. `NoteEditorBuider` and `StaffEditor`
+remain the composition points and pass `context.getMusicFont()`; text fonts and
+theme colors are still resolved through the staff/theme collaborators. Other
+element families can be narrowed incrementally without changing rendering.
+
 # Repaint and scrolling performance
 
 - Only dirty rectangles are repainted for selection, playback, cursor, and
