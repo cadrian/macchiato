@@ -83,8 +83,9 @@ staff it resets the visitor timestamp and runs:
   `PlaybackTiming.writtenDuration`) plus the clef, key signature, bar
   accidental snapshot, and bar length seen when visiting each element. It is
   the shared timing/context foundation for the playback planners and visitor;
-  `DynamicAutomationPlanner` now consumes its entries for element timing while
-  the tempo/MPC planners and visitor keep their existing per-staff walks.
+  `DynamicAutomationPlanner`, `TempoAutomationPlanner`, and
+  `MpcAutomationPlanner` consume its entries for element timing while the
+  visitor keeps its existing per-staff walk.
 
 - `ScoreAutomationPlanner.plan(staff)` merges dynamic, tempo, and MPC curves
   into one `AutomationTimeline` plus sample ticks. Dynamic/hairpin planning can

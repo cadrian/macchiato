@@ -41,14 +41,12 @@ final class MpcAutomationPlanner {
 	static Plan plan(final Staff staff) {
 		final AutomationTimeline timeline = new AutomationTimeline();
 		final Set<Long> sampleTicks = new TreeSet<>();
-		long tick = 0;
-		final int count = staff.getElementsCount();
-		for (int i = 0; i < count; i++) {
-			final VisibleElement element = staff.getElement(i);
+		final StaffPlaybackTimeline staffTimeline = StaffPlaybackTimeline.of(staff);
+		for (final StaffPlaybackTimeline.Entry entry : staffTimeline.entries()) {
+			final VisibleElement element = entry.modelElement();
 			if (element instanceof final Mpc mpc) {
-				addMpc(timeline, sampleTicks, mpc, tick);
+				addMpc(timeline, sampleTicks, mpc, entry.startTick());
 			}
-			tick += PlaybackTiming.writtenDuration(element);
 		}
 		return new Plan(timeline, List.copyOf(sampleTicks));
 	}

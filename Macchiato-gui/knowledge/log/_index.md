@@ -104,6 +104,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-architecture-refactoring-step-7-monotonic-spacing-epsilon.md`
 - `2026-12-29-architecture-refactoring-step-8-staff-playback-timeline.md`
 - `2026-12-29-architecture-refactoring-step-9-dynamic-planner-timeline.md`
+- `2026-12-29-architecture-refactoring-step-10-tempo-mpc-planners-timeline.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

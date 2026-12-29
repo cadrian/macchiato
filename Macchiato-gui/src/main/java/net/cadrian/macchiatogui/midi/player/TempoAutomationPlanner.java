@@ -47,21 +47,20 @@ final class TempoAutomationPlanner {
 		final List<TempoMark> tempos = new ArrayList<>();
 		final List<VarianceMark> variances = new ArrayList<>();
 		final Set<Long> sampleTicks = new TreeSet<>();
-		long tick = 0;
-		final int count = staff.getElementsCount();
-		for (int i = 0; i < count; i++) {
-			final VisibleElement element = staff.getElement(i);
-			final long start = tick;
+		final StaffPlaybackTimeline staffTimeline = StaffPlaybackTimeline.of(staff);
+		for (final StaffPlaybackTimeline.Entry entry : staffTimeline.entries()) {
+			final int index = entry.index();
+			final VisibleElement element = entry.modelElement();
+			final long start = entry.startTick();
 			if (element instanceof final Tempo tempo) {
-				tempos.add(new TempoMark(i, start, quarterBpm(tempo)));
+				tempos.add(new TempoMark(index, start, quarterBpm(tempo)));
 				sampleTicks.add(start);
 			} else if (element instanceof final TempoVariance variance) {
-				variances.add(new VarianceMark(i, start, variance));
+				variances.add(new VarianceMark(index, start, variance));
 				sampleTicks.add(start);
 			} else if (element instanceof Rest || element instanceof SoundingElement) {
 				sampleTicks.add(start);
 			}
-			tick = start + PlaybackTiming.writtenDuration(element);
 		}
 
 		final AutomationTimeline timeline = new AutomationTimeline();
