@@ -1,12 +1,12 @@
 ---
 type: Plan
 title: "Better animated tempo-based playback countdown"
-description: "Status: PROPOSED — replace the fixed-seconds countdown with a first-tempo tick count, remove the 60 cap, and add a large animated countdown overlay at the center of the window."
+description: "Status: COMPLETED — replaced the fixed-seconds countdown with a first-tempo tick count, removed the 60 cap, added a show-countdown option, and added a large animated centered overlay with precise scheduling and graceful quality degradation."
 ---
 
 # Status
 
-**PROPOSED** — awaiting review before Step 1.
+**COMPLETED** — all three steps implemented and verified; see Outcome below.
 
 # Goal
 
@@ -234,3 +234,26 @@ Precision matters more than animation smoothness:
 - Verify focused tests, then
   `mvn -q -pl Macchiato-gui -Dmacchiato.test=true test`; run
   `./bin/export_doc.sh` after knowledge updates.
+
+# Outcome
+
+All three steps completed:
+
+1. Added `TempoTiming` and public `PlaybackCountdown`/`CountdownPlan`
+   resolving the earliest `Tempo` by written start tick across staves (default
+   60 BPM quarter), with values above 60 supported and 0/negative disabled.
+2. Removed the 60 cap in `ApplicationOptions`/`MidiOptionsPanel`, added
+   persisted `PlayShowCountdown` (default true), and regrouped the Midi Play
+   Options into aligned topic rows (countdown, play/notes, port usage);
+   `OptionsDialog` packs to preferred size to prevent text truncation.
+3. Added `CountdownController` (daemon monotonic scheduler, exact deadline
+   playback start, coalesced latest-snapshot EDT updates, session-token
+   cancellation, adaptive quality), `CountdownOverlay` (non-interactive glass
+   pane, cached sprite, layered shadow/glow, ring pulse, per-tick pop/fade and
+   final fade-out), `CountdownSnapshot`/`CountdownQuality`/`CountdownPresenter`,
+   and wired `MainFrame`/`PlayPauseButton`. Pause/stop/focus-policy/error cancel
+   and hide the overlay; zero disables it; hidden mode still honors the deadline.
+
+Final verification: focused countdown tests (controller + overlay) pass, full
+suite 473 tests, 0 failures, 0 errors; docs re-exported. Residual risk: actual
+window/audio interaction needs normal manual GUI verification.

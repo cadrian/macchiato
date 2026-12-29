@@ -1038,6 +1038,11 @@ public class MainFrame extends JFrame {
 
 		setContentPane(content);
 
+		final CountdownOverlay countdownOverlay = new CountdownOverlay();
+		getRootPane().setGlassPane(countdownOverlay);
+		countdownOverlay.setVisible(false);
+		playPauseButton.setCountdownOverlay(countdownOverlay);
+
 		addWindowListener(new WindowAdapter() {
 			@Override
 			public void windowClosing(final WindowEvent e) {

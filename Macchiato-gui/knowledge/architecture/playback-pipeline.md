@@ -16,7 +16,9 @@ master sequence and queued back to the EDT.
 flowchart TB
     subgraph STARTUP["Startup"]
         TRIGGER["PlayPauseButton / PlayPauseScoreAction"] --> START["Resolve start tick"]
-        START --> PLAYER_CREATE["ScorePlayer.getPlayer(context, listener, startTick)"]
+        START --> COUNTDOWN["PlaybackCountdown.plan + CountdownController"]
+        COUNTDOWN -.snapshots.-> OVERLAY["CountdownOverlay glass pane"]
+        COUNTDOWN --> PLAYER_CREATE["ScorePlayer.getPlayer(context, listener, startTick)"]
         PLAYER_CREATE --> PORTS["MidiPortManager.acquirePlayback"]
     end
 
@@ -48,12 +50,35 @@ configured start mode through `PlaybackStartResolver`:
 - measure-relative modes: the start tick of the current measure minus the
   configured number of measures back, clamped to the beginning.
 
-`PlayerSequencerImpl` asks `MidiPortManager.acquirePlayback()` for the open
-output devices according to `MidiPortUsage` (`ALWAYS`, `WHILE_ACTIVE`,
-`WHILE_PLAYING`, or never). The first acquired device is the master sequencer;
+After the optional countdown deadline passes, `PlayerSequencerImpl` asks
+`MidiPortManager.acquirePlayback()` for the open output devices according to
+`MidiPortUsage` (`ALWAYS`, `WHILE_ACTIVE`, `WHILE_PLAYING`, or never). The first acquired device is the master sequencer;
 additional configured devices get slave sequencers. Each staff uses its
 `StaffProperties` device index and MIDI channel. On missing devices the player
 fails with a `PlayerException`; on stop/close ports are released under policy.
+
+# Countdown
+
+When `PlayStartCountdown` is greater than zero, `PlayPauseButton` resolves a
+`PlaybackCountdown.CountdownPlan` from the score's first `Tempo` (default 60 BPM
+quarter) and hands it to `CountdownController`. A dedicated daemon scheduler
+owns the monotonic deadlines: tick boundaries and the final playback deadline
+are independent of EDT paint delays. The controller publishes immutable
+`CountdownSnapshot` values and coalesces at most one pending EDT update per
+session, so a busy EDT skips stale frames instead of accumulating a backlog.
+At the deadline the scheduler invokes playback start directly; UI-only hide/
+update work is posted to the EDT.
+
+`CountdownOverlay` is the non-interactive glass-pane presenter installed once
+by `MainFrame` (`contains(...)` passes mouse events through). It draws a huge
+theme-aware numeral with a cached glyph sprite: layered soft shadow/glow,
+per-tick pop and gradual fade, optional expanding ring, and final fade-out.
+`CountdownQuality` degrades RICH -> REDUCED -> MINIMAL when paint time exceeds
+its budget or EDT updates are still pending; timing accuracy never depends on
+quality or paint completion. When `PlayShowCountdown` is false, the controller
+still honors the deadline but performs no overlay show/update/hide calls.
+Cancellation (pause/stop/focus policy/error) invalidates the session token, so
+a cancelled countdown can never start playback later.
 
 # Message generation
 

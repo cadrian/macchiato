@@ -21,7 +21,6 @@ import java.io.IOException;
 import javax.swing.JButton;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +30,7 @@ import net.cadrian.macchiatogui.context.MidiPortUsage;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.midi.player.Player;
 import net.cadrian.macchiatogui.midi.player.PlayerException;
+import net.cadrian.macchiatogui.midi.player.PlaybackCountdown;
 import net.cadrian.macchiatogui.midi.player.ScorePlayer;
 
 class PlayPauseButton extends JToggleButton {
@@ -47,14 +47,15 @@ class PlayPauseButton extends JToggleButton {
 		STOPPED, PLAYING, PAUSED
 	}
 
-	private State currentState = State.STOPPED;
+	private volatile State currentState = State.STOPPED;
 	private final JButton stopButton;
 	private final ApplicationContext context;
+	private final CountdownController countdownController = new CountdownController();
+	private final Object playerLock = new Object();
 
-	private ScoreEditor editor;
-	private ScorePlayer scorePlayer;
-	private Player player;
-	private Timer countdownTimer;
+	private volatile ScoreEditor editor;
+	private volatile ScorePlayer scorePlayer;
+	private volatile Player player;
 	private long pausedTick;
 	private volatile int playGeneration;
 
@@ -133,50 +134,69 @@ class PlayPauseButton extends JToggleButton {
 		final long startTick = editor.getPlaybackStartTick(context.getOptions().getPlayFrom());
 		pausedTick = startTick;
 		setState(State.PLAYING);
+		final int generation = ++playGeneration;
 		final int countdown = context.getOptions().getPlayStartCountdown();
 		if (countdown > 0) {
-			countdownTimer = new Timer(countdown * 1000, event -> {
-				countdownTimer = null;
-				startPlayback(startTick);
-			});
-			countdownTimer.setRepeats(false);
-			countdownTimer.start();
-		} else {
-			startPlayback(startTick);
+			final PlaybackCountdown.CountdownPlan plan = PlaybackCountdown.plan(editor.getScore(), countdown);
+			if (!plan.isEmpty()) {
+				countdownController.start(plan, context.getOptions().isPlayShowCountdown(),
+						() -> startPlayback(generation, startTick));
+				return;
+			}
 		}
+		startPlayback(generation, startTick);
 	}
 
 	private void resumePlayback() {
 		if (scorePlayer == null || editor == null) {
 			return;
 		}
-		if (player != null) {
+		final Player current = player;
+		if (current != null) {
 			setState(State.PLAYING);
 			try {
-				player.play();
+				current.play();
 			} catch (final PlayerException e) {
 				LOGGER.error("Player resume error", e);
 				resetAfterError();
 			}
 		} else {
 			setState(State.PLAYING);
-			startPlayback(pausedTick);
+			final int generation = ++playGeneration;
+			startPlayback(generation, pausedTick);
 		}
 	}
 
-	private void startPlayback(final long startTick) {
-		if (scorePlayer == null) {
-			setState(State.STOPPED);
+	private void startPlayback(final int generation, final long startTick) {
+		if (generation != playGeneration) {
 			return;
 		}
-		final int generation = ++playGeneration;
+		final ScorePlayer currentScorePlayer = scorePlayer;
+		if (currentScorePlayer == null) {
+			SwingUtilities.invokeLater(() -> {
+				if (generation == playGeneration) {
+					setState(State.STOPPED);
+				}
+			});
+			return;
+		}
 		try {
-			final Player newPlayer = scorePlayer.getPlayer(context, createListener(generation), startTick);
-			player = newPlayer;
-			newPlayer.play();
+			final Player newPlayer = currentScorePlayer.getPlayer(context, createListener(generation), startTick);
+			synchronized (playerLock) {
+				if (generation != playGeneration) {
+					closeQuietly(newPlayer);
+					return;
+				}
+				player = newPlayer;
+				newPlayer.play();
+			}
 		} catch (final PlayerException e) {
 			LOGGER.error("Player play error", e);
-			resetAfterError();
+			SwingUtilities.invokeLater(() -> {
+				if (generation == playGeneration) {
+					resetAfterError();
+				}
+			});
 		}
 	}
 
@@ -213,20 +233,20 @@ class PlayPauseButton extends JToggleButton {
 	}
 
 	private void pausePlayback() {
-		if (countdownTimer != null) {
-			countdownTimer.stop();
-			countdownTimer = null;
+		if (countdownController.isActive()) {
+			countdownController.cancel();
 			playGeneration++;
 			setState(State.STOPPED);
 			return;
 		}
-		if (player == null) {
+		final Player current = player;
+		if (current == null) {
 			setState(State.PAUSED);
 			return;
 		}
 		try {
-			player.pause();
-			pausedTick = player.getTickPosition();
+			current.pause();
+			pausedTick = current.getTickPosition();
 			if (context.getOptions().getMidiPortUsage() == MidiPortUsage.WHILE_PLAYING) {
 				playGeneration++;
 				closePlayer();
@@ -239,10 +259,7 @@ class PlayPauseButton extends JToggleButton {
 	}
 
 	private void stopPlayback() {
-		if (countdownTimer != null) {
-			countdownTimer.stop();
-			countdownTimer = null;
-		}
+		countdownController.cancel();
 		playGeneration++;
 		closePlayer();
 		setState(State.STOPPED);
@@ -256,17 +273,14 @@ class PlayPauseButton extends JToggleButton {
 	 * the "While Active" policy.
 	 */
 	void stopFromPolicy() {
-		if (currentState != State.STOPPED || player != null || countdownTimer != null) {
+		if (currentState != State.STOPPED || player != null || countdownController.isActive()) {
 			stopPlayback();
 		}
 	}
 
 	private void resetAfterError() {
+		countdownController.cancel();
 		playGeneration++;
-		if (countdownTimer != null) {
-			countdownTimer.stop();
-			countdownTimer = null;
-		}
 		closePlayer();
 		setState(State.STOPPED);
 		if (editor != null) {
@@ -275,8 +289,15 @@ class PlayPauseButton extends JToggleButton {
 	}
 
 	private void closePlayer() {
-		final Player current = player;
-		player = null;
+		final Player current;
+		synchronized (playerLock) {
+			current = player;
+			player = null;
+		}
+		closeQuietly(current);
+	}
+
+	private static void closeQuietly(final Player current) {
 		if (current != null) {
 			try {
 				current.close();
@@ -286,8 +307,15 @@ class PlayPauseButton extends JToggleButton {
 		}
 	}
 
+	void setCountdownOverlay(final CountdownOverlay overlay) {
+		countdownController.setPresenter(overlay);
+		if (overlay != null) {
+			overlay.setPaintReporter(countdownController::reportPaintNanos);
+		}
+	}
+
 	public void setScoreEditor(final ScoreEditor editor) {
-		if (currentState != State.STOPPED || player != null || countdownTimer != null) {
+		if (currentState != State.STOPPED || player != null || countdownController.isActive()) {
 			stopPlayback();
 		}
 		this.editor = editor;

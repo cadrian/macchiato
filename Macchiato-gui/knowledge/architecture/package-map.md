@@ -112,7 +112,7 @@ This reference comes last; see the subsystem pages for behavior.
 |---|---|
 | `MacchiatoGui` | Installs FlatLaf, creates `ApplicationContext`, warms music font, shows `MainFrame`. |
 | `ApplicationContext` | Owns options, fonts, action registry, MIDI driver/ports/note preview, current directory, toolbar state, instrument library. |
-| `ApplicationOptions` | Loads/saves persisted preferences and MIDI port policy. |
+| `ApplicationOptions` | Loads/saves persisted preferences (including unbounded countdown ticks and show-countdown toggle) and MIDI port policy. |
 | `FileHistory` | Persists recent file paths. |
 | `MusicFont` / `GlyphImpl` / `Glyph` | Bravura SMuFL font loading, glyph metadata, metrics, glyph lookup. |
 | `MidiDriverFactory` / `MidiDriver` / `JavaxMidiDriver` | MIDI backend abstraction and Java Sound implementation. |
@@ -126,8 +126,9 @@ This reference comes last; see the subsystem pages for behavior.
 | `MainFrame` | Main window, toolbar, menu bar, action registration, window focus MIDI policy; delegates file/tab lifecycle to `MainFrameFileController`. |
 | `MainFrameFileController` | Package-private file and tab lifecycle controller: new/open/import/save/save-as/save-all, file history persistence, per-editor paths/import flags, tab panel creation/closing/titles, active editor selection, and close prompts. |
 | `ButtonTabComponent` | Closeable tab header. |
-| `PlayPauseButton` | Play/pause/stop state machine and player lifecycle. |
+| `PlayPauseButton` | Play/pause/stop state machine and player lifecycle; delegates tempo-based countdown timing/overlay to `CountdownController` and starts playback at the deadline. |
 | `NoteDurationButtons` / `NoteAccidentalButtons` | Toolbar entry-state controls. |
+| `CountdownController` / `CountdownOverlay` / `CountdownPresenter` / `CountdownSnapshot` / `CountdownQuality` | Package-private countdown scheduler/controller (monotonic deadlines, coalesced EDT snapshots, adaptive quality), non-interactive glass-pane overlay with cached glyph sprite, presenter contract, immutable snapshot, and quality enum. |
 | `ThemeColor` / `HairpinIcon` / `NoteAttributeIcon` / `SlurTieIcon` / `SmuflIcon` / `StemDirectionIcon` | Theme colors and toolbar icons. |
 | `MainMenuBar` / `*Menu` | Declarative menus: file, edit, view, staff, insert, notes, tools, window, help. |
 | `ToolBarActions` / `DefaultToolBarActions` | Toolbar mode query contract and default implementation. |
