@@ -398,6 +398,27 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public UndoableEdit toggleBeamOnSelection() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		final List<BeamEditPlanner.Change> changes = BeamEditPlanner.plan(model, elements);
+		if (changes.isEmpty()) {
+			return null;
+		}
+		final EditBeam edit = new EditBeam(this, staff, changes);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public boolean isStemDirectionOnSelection(final StemDirection direction) {
 		if (!hasSelection() || direction == null || direction == StemDirection.AUTO) {
 			return false;

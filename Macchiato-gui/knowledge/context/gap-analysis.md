@@ -72,7 +72,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Split-stem chords | ✅ | ❌ | Not implemented |
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
-| Beam groups | ✅ | 🟡 | Rendering complete; beam edit (`Ctrl+B`) still a stub. |
+| Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
 | Tuplets | ✅ | 🟡 | Parsed and rendered; extreme cases may need tuning |
 | Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
 | RestChords | ✅ | ❌ | Stubbed in parser |

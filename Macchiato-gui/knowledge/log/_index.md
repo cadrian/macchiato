@@ -131,6 +131,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-selection-key-performance-step-3-incremental-accidentals.md`
 - `2026-12-29-selection-key-performance-step-4-staff-scoped-duration.md`
 - `2026-12-29-selection-key-performance-step-5-redundant-selection-refresh.md`
+- `2026-12-29-beam-and-tuplet-editing-step-1.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

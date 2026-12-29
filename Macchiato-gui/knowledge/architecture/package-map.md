@@ -149,7 +149,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `StaffEditAction` / `Toggle*Action` | Staff add/remove/move and mode toggles. |
 | `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` | File/frame commands. |
 | `ActionMetadata` / `ToggleBinding` / `IntBinding` | Named action registration metadata and typed state toggle/update bindings used by stateful editor actions. |
-| `PlayPauseScoreAction` / `StopScoreAction` | Playback control commands. |
+| `BeamAction` / `PlayPauseScoreAction` / `StopScoreAction` | Beam selection edit and playback control commands. |
 
 ## Editor view and layout
 
@@ -169,6 +169,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `ScoreDrawContext` / `EditorUtils` / `ScoreFonts` / `ZoomLevels` / `StaffGrouping` / `LyricPlanner` / `PlayHighlight` / `ViewportBounds` / `MusicalElementQuery` / `InsertChoices` / `InsertChoicePopup` | Drawing scratch context, shared geometry, font resolution, zoom levels, staff groups, lyric placement, dirty-rect/culling helpers, viewport clamping bounds, element lookup, insertion preview/popups. |
 | `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |
 | `AbstractRebuildEdit` | Shared base for model-mutate-then-rebuild edits: holds the editor, rebuild helper(s), and optional staff selection snapshot/restore. |
+| `BeamEditPlanner` / `EditBeam` | Pure beam-marker toggle/split/merge planner over valid FIRST..END groups (grace-skip/rest-gap selection rules) and undoable staff-scoped edit applying/restoring its marker changes. |
 | `Edit*` classes (`EditAddNote`, `EditAddChordNote`, `EditRemoveElement`, `EditRemoveChordNote`, `EditElement`, `EditStaff`, `EditStaffProperties`, `EditPageSetup`, `EditSpecialEnding`, `EditSustainPedal`, `EditLyrics`, `EditArticulation`, `EditHairPin`, `EditDots`, `EditDuration`, `EditAccidentals`, `EditStemDirection`, `EditSlurTie`, `EditTieSelection`, `EditMoveSelection`, `EditBarStyle`, `EditZoom`, `EditAddArticulatedNote`, `EditAddArticulatedChordNote`) | Undoable model/view edits; rebuild-only edits extend `AbstractRebuildEdit`. |
 | `NoteEditorBuider` | Model-to-view tree builder and beam/ending analysis; supports full and single-staff fills (`fillStaff`), delegates hairpin and slur/tie pass logic to `HairpinPlanner` and `SlurTieLinker`. |
 | `HairpinPlanner` | Shared hairpin run/span planner used by the builder and incremental hairpin edits. |

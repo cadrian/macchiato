@@ -324,7 +324,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `<` / `>` (Crescendo/Diminuendo hairpin) | ✅ Implemented |
 | `Y` (Insert Dynamic Variance) | ✅ Implemented |
 | `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
-| `Ctrl+B` (Beam) | ❌ Not implemented |
+| `Ctrl+B` (Beam) | ✅ Implemented (selection toggle with split/merge normalization, grace skip, rest gaps) |
 | `Ctrl+T` (Tuplet) | ❌ Not implemented |
 | `Ctrl+A` (New Staff) | ❌ Not implemented |
 | `Ctrl+D` (Delete Staff) | ❌ Not implemented |

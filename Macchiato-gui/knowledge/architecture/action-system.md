@@ -44,6 +44,12 @@ articulations, grace, hairpins). These stateful actions are constructed from
 and `IntBinding` records instead of long positional callback lists. Shortcuts,
 menus, and action availability are the same effective map as before.
 
+`BeamAction` replaces the `EDIT_BEAM` stub under `Ctrl+B` and delegates to
+`ScoreEditor.toggleBeamOnSelection()`; `BeamEditPlanner` computes deterministic
+marker changes (including split/merge normalization of affected old groups and
+skipping grace notes in mixed selections) and `EditBeam` applies them through
+the staff-scoped rebuild path.
+
 Duration/accidental toolbar buttons and numeric actions share
 `ScoreEditor.selectDuration`/`selectAccidental`. With no selection they update
 the independent next-entry defaults; with a uniform selection they invoke
