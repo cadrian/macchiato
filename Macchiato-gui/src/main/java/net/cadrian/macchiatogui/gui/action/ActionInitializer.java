@@ -121,8 +121,7 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.EDIT_PASTE, "Paste").withMnemonic(KeyEvent.VK_P)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK)));
 		reg.register(new BeamAction());
-		reg.register(new StubAction(ActionId.EDIT_TRIPLET, "Triplet").withMnemonic(KeyEvent.VK_T)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK)));
+		reg.register(new TupletAction());
 		reg.register(new StubAction(ActionId.EDIT_FIND, "Find…").withMnemonic(KeyEvent.VK_F)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK)));
 		reg.register(new StubAction(ActionId.EDIT_FIND_NEXT, "Find Next").withMnemonic(KeyEvent.VK_N)

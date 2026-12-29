@@ -85,7 +85,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private double solverExtraNoteSpace;
 	private final AtomicBoolean mustRefreshLayout = new AtomicBoolean();
 	private double layoutZoom = Double.NaN;
-	private String tupletGlyphs;
 	private List<Articulation> articulations = List.of();
 	private boolean grace;
 	private List<LyricSyllable> lyrics = List.of();
@@ -170,7 +169,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public void addToTupletGroup(final MusicalElementsGroup tupletGroup, final int tupletDivisor) {
 		addToTupletGroup(tupletGroup);
-		tupletGlyphs = EditorUtils.getGlyphsNumber(tupletDivisor, "tuplet", musicFont);
+		tupletGroup.setGlyphs(EditorUtils.getGlyphsNumber(tupletDivisor, "tuplet", musicFont));
 	}
 
 	public MusicalElementsGroup getBeamGroup() {
@@ -544,6 +543,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		}
 
 		drawSlurTies(g2, x, y, zoom);
+		if (tupletGroup != null) {
+			drawTuplet(g2, x, y, zoom, sdc, hasStemUp, maxYup, hasStemDown, minYdown);
+		}
 	}
 
 	/**
@@ -810,8 +812,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 				drawBeams(g2, straightenedBeamPositions, stemWidth, beamWidth, up, zoom);
 
-				if (tupletGroup != null && beamGroup.sameRange(tupletGroup)) {
-					assert tupletGlyphs != null; // because it is the end of the tuplet too
+				final String tupletGlyphs = tupletGroup == null ? null : tupletGroup.getGlyphs();
+				if (tupletGroup != null && beamGroup.sameRange(tupletGroup) && tupletGlyphs != null) {
 					final BeamPosition bp0 = beamPositions.get(0);
 					final BeamPosition bpn = beamPositions.get(beamPositions.size() - 1);
 
@@ -827,27 +829,6 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 					final Shape tupletShape = gv.getOutline((float) tupletX, (float) tupletY);
 					g2.fill(tupletShape);
-				} else {
-					PositionedMusicalElement start = null;
-					MusicalElementsGroup startTuplet = null;
-					int sb = 0;
-					for (int b = 0; b < nb; b++) {
-						final PositionedMusicalElement element = beamGroup.getNote(b);
-						final MusicalElementsGroup elementTuplet = element.getTupletGroup();
-						if (elementTuplet != startTuplet) {
-							if (start != null) {
-								beamGroup.getNote(b - 1).drawBracketTuplet(g2, up, beamPositions.get(sb),
-										beamPositions.get(b - 1), zoom, 0);
-							}
-							start = element;
-							startTuplet = elementTuplet;
-							sb = b;
-							sdc.set(elementTuplet, beamPositions.get(sb));
-						}
-					}
-					if (start != null && this == startTuplet.getNote(startTuplet.getGroupCount() - 1)) {
-						drawBracketTuplet(g2, up, beamPositions.get(sb), beamPositions.get(nb - 1), zoom, 0);
-					}
 				}
 			}
 		} else {
@@ -871,23 +852,83 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				g2.fill(flagShape);
 			}
 
-			if (tupletGroup != null) {
-				if (this == tupletGroup.getNote(0)) {
-					final BeamPosition bp0 = new BeamPosition(posx, xleft, xright, posy0, posy1, flagCount,
-							isDefaultStem);
-					sdc.set(tupletGroup, bp0);
-				} else if (this == tupletGroup.getNote(tupletGroup.getGroupCount() - 1)) {
-					final BeamPosition bp0 = sdc.get(tupletGroup);
-					final BeamPosition bpn = new BeamPosition(posx, xleft, xright, posy0, posy1, flagCount,
-							isDefaultStem);
-					drawBracketTuplet(g2, up, bp0, bpn, zoom, 3);
-				}
+		}
+	}
+
+	private record TupletBounds(double left, double right, double top, double bottom, Boolean stemsUp) {
+
+		TupletBounds union(final TupletBounds other) {
+			return new TupletBounds(Math.min(left, other.left), Math.max(right, other.right),
+					Math.min(top, other.top), Math.max(bottom, other.bottom),
+					stemsUp != null ? stemsUp : other.stemsUp);
+		}
+	}
+
+	private void drawTuplet(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc, final boolean hasStemUp, final double maxYup, final boolean hasStemDown,
+			final double minYdown) {
+		double left = x - getLeftOverhang(false, zoom);
+		double right = x + solverExtraNoteSpace;
+		double top = Double.MAX_VALUE;
+		double bottom = -Double.MAX_VALUE;
+		for (final PositionedMusicalItem item : items) {
+			right = Math.max(right, x + solverExtraNoteSpace + item.getPositionX() + item.getWidth(zoom));
+			final double itemY = y - EditorUtils.getPosition(item.getPositionY(), musicFont, zoom);
+			top = Math.min(top, itemY - zoom);
+			bottom = Math.max(bottom, itemY + zoom);
+		}
+		if (hasStemUp) {
+			final int flagCount = flagCount(durationUp.get());
+			top = Math.min(top,
+					y - EditorUtils.getPosition(maxYup + effectiveStemLength(flagCount) + 4, musicFont, zoom));
+			right = Math.max(right, x + solverExtraNoteSpace + Math.max(0, solverStemUpX));
+			left = Math.min(left, x + solverExtraNoteSpace + Math.min(0, solverStemUpX));
+		}
+		if (hasStemDown) {
+			final int flagCount = flagCount(durationDown.get());
+			bottom = Math.max(bottom,
+					y - EditorUtils.getPosition(minYdown - effectiveStemLength(flagCount) + 4, musicFont, zoom));
+			right = Math.max(right, x + solverExtraNoteSpace + Math.max(0, solverStemDownX));
+			left = Math.min(left, x + solverExtraNoteSpace + Math.min(0, solverStemDownX));
+		}
+		final Boolean stemsUp = hasStemUp ? Boolean.TRUE : hasStemDown ? Boolean.FALSE : null;
+		final TupletBounds member = new TupletBounds(left, right, top, bottom, stemsUp);
+		final TupletBounds existing = sdc.get(tupletGroup);
+		final TupletBounds bounds = existing == null ? member : existing.union(member);
+		sdc.set(tupletGroup, bounds);
+		if (this == tupletGroup.getNote(tupletGroup.getGroupCount() - 1)) {
+			final boolean beamMatched = beamGroup != null && beamGroup.sameRange(tupletGroup);
+			final String glyphs = tupletGroup.getGlyphs();
+			if (!beamMatched && glyphs != null) {
+				drawBracketTuplet(g2, bounds, zoom, glyphs);
 			}
 		}
 	}
 
-	private void drawBracketTuplet(final Graphics2D g2, final boolean up, final BeamPosition start,
-			final BeamPosition end, final double zoom, final double ypad) {
+	private static int flagCount(final NoteDuration duration) {
+		switch (duration == null ? NoteDuration.WHOLE : duration) {
+		case WHOLE, HALF, QUARTER -> {
+			return 0;
+		}
+		case EIGHTH -> {
+			return 1;
+		}
+		case SIXTEENTH -> {
+			return 2;
+		}
+		case THIRTY_SECOND -> {
+			return 3;
+		}
+		case SIXTY_FOURTH -> {
+			return 4;
+		}
+		default -> throw new IllegalStateException("unexpected note duration");
+		}
+	}
+
+	private void drawBracketTuplet(final Graphics2D g2, final TupletBounds bounds, final double zoom,
+			final String tupletGlyphs) {
+		final boolean up = bounds.stemsUp() == null || bounds.stemsUp();
 		final double pixelsPerStaffSpace = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		final double bracketThickness = musicFont.getEngravingDefault("tupletBracketThickness", 0.16);
 		final double bracketWidth = bracketThickness * pixelsPerStaffSpace;
@@ -898,20 +939,18 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final Rectangle2D numBounds = gv.getVisualBounds();
 
 		final double numWidth = numBounds.getWidth();
-		final double centerX = (start.xleft() + end.xright()) / 2.0;
+		final double centerX = (bounds.left() + bounds.right()) / 2.0;
 		final double gapStart = centerX - numWidth / 2.0 - zoom / 10;
 		final double gapEnd = centerX + numWidth / 2.0 + zoom / 10;
 
-		final double posy = up ? Math.max(start.posy1(), end.posy1()) - (2 + ypad) * hookHeight
-				: Math.min(start.posy0(), end.posy0()) + (2 + ypad) * hookHeight;
-
+		final double posy = up ? bounds.top() - 2 * hookHeight : bounds.bottom() + 2 * hookHeight;
 		final double bracketY = up ? posy - hookHeight : posy + hookHeight;
 
 		g2.setStroke(new BasicStroke((float) bracketWidth));
-		g2.draw(new Line2D.Double(start.xleft(), bracketY, gapStart, bracketY));
-		g2.draw(new Line2D.Double(gapEnd, bracketY, end.xright(), bracketY));
-		g2.draw(new Line2D.Double(start.xleft(), bracketY, start.xleft(), posy));
-		g2.draw(new Line2D.Double(end.xright(), bracketY, end.xright(), posy));
+		g2.draw(new Line2D.Double(bounds.left(), bracketY, gapStart, bracketY));
+		g2.draw(new Line2D.Double(gapEnd, bracketY, bounds.right(), bracketY));
+		g2.draw(new Line2D.Double(bounds.left(), bracketY, bounds.left(), posy));
+		g2.draw(new Line2D.Double(bounds.right(), bracketY, bounds.right(), posy));
 
 		final double numberX = centerX - numWidth / 2f;
 		final double numberY = up ? posy - 1 : posy + numBounds.getHeight();

@@ -134,6 +134,9 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		time = 0;
 		lastClef = null;
 		lastKeySignature = null;
+		currentBeamGroup = null;
+		currentGraceBeamGroup = null;
+		currentTupletGroup = null;
 		hairpinPlanner = new HairpinPlanner(musicFont);
 		slurTieLinker = new SlurTieLinker();
 		final Staff staff = score.getStaff(staffIndex);
@@ -292,6 +295,30 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
+	private void attachTuplet(final Duration duration, final PositionedMusicalElement element, final boolean grace) {
+		if (grace || duration == null) {
+			return;
+		}
+		final TupletPosition tupletPosition = duration.getTupletPosition();
+		if (tupletPosition == null) {
+			return;
+		}
+		switch (tupletPosition) {
+		case FIRST -> currentTupletGroup = element.createTupletGroup();
+		case MIDDLE -> {
+			if (currentTupletGroup != null) {
+				element.addToTupletGroup(currentTupletGroup);
+			}
+		}
+		case END -> {
+			if (currentTupletGroup != null) {
+				element.addToTupletGroup(currentTupletGroup, duration.getTupletDivisor());
+				currentTupletGroup = null;
+			}
+		}
+		}
+	}
+
 	@Override
 	public void visitChord(final Chord chord) {
 		LOGGER.debug("    Chord: {}", chord);
@@ -370,17 +397,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			attachBeamGroup(beam, newNote, grace);
 		}
 
-		final TupletPosition tupletPosition = chord.getDuration().getTupletPosition();
-		if (tupletPosition != null && !grace) {
-			switch (tupletPosition) {
-			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
-			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
-			case END -> {
-				newNote.addToTupletGroup(currentTupletGroup, chord.getDuration().getTupletDivisor());
-				currentTupletGroup = null;
-			}
-			}
-		}
+		attachTuplet(chord.getDuration(), newNote, grace);
 
 		// a grace chord takes no written time (see visitNote)
 		if (!grace) {
@@ -469,17 +486,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 			attachBeamGroup(beam, newNote, grace);
 		}
 
-		final TupletPosition tupletPosition = note.getDuration().getTupletPosition();
-		if (tupletPosition != null && !grace) {
-			switch (tupletPosition) {
-			case FIRST -> currentTupletGroup = newNote.createTupletGroup();
-			case MIDDLE -> newNote.addToTupletGroup(currentTupletGroup);
-			case END -> {
-				newNote.addToTupletGroup(currentTupletGroup, note.getDuration().getTupletDivisor());
-				currentTupletGroup = null;
-			}
-			}
-		}
+		attachTuplet(note.getDuration(), newNote, grace);
 
 		// a grace note takes no written time: it steals from the note that
 		// follows it, so staff durations stay in sync across staves
@@ -502,6 +509,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 
 		final RestItem restItem = new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);
+		attachTuplet(rest.getDuration(), newRest, false);
 
 		time += newRest.getDuration();
 		bar = false;

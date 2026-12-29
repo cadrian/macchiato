@@ -108,7 +108,7 @@ with preceding rests, text, or chords. Drawing then proceeds through:
 2. Noteheads/rests on each side at their solver offsets.
 3. Stems with flags and beam geometry (`MusicalElementsGroup` from the editor
    builder).
-4. Articulations, tuplets, slurs/ties, and grace-note geometry.
+4. Articulations, tuplets (bracket/number from group bounds across notes/chords/rests, or beam-aligned number when the tuplet matches a beam group), slurs/ties, and grace-note geometry.
 5. Selected or playing color override (`ThemeColor.PLAY_HIGHLIGHT` while
    playing).
 

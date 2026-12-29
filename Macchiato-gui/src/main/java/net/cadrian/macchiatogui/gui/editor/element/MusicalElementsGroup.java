@@ -23,9 +23,18 @@ public class MusicalElementsGroup {
 
 	private final List<PositionedMusicalElement> group = new ArrayList<>();
 	private final String tag;
+	private String glyphs;
 
 	MusicalElementsGroup(final String tag) {
 		this.tag = tag;
+	}
+
+	void setGlyphs(final String glyphs) {
+		this.glyphs = glyphs;
+	}
+
+	public String getGlyphs() {
+		return glyphs;
 	}
 
 	public int getGroupCount() {

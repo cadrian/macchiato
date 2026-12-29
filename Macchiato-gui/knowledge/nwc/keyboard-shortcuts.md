@@ -325,7 +325,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 | `Y` (Insert Dynamic Variance) | ✅ Implemented |
 | `;` / `/` (Slur/Tie) | ✅ Implemented (selection toggle + global arm for next note) |
 | `Ctrl+B` (Beam) | ✅ Implemented (selection toggle with split/merge normalization, grace skip, rest gaps) |
-| `Ctrl+T` (Tuplet) | ❌ Not implemented |
+| `Ctrl+T` (Tuplet) | ✅ Implemented (NWC triplet `3-on-2`; rest-safe tuplet grouping/bracket/beam number; non-NWC duplet in Step 3) |
 | `Ctrl+A` (New Staff) | ❌ Not implemented |
 | `Ctrl+D` (Delete Staff) | ❌ Not implemented |
 | `Alt+F` etc. (Menu mnemonics) | ✅ Swing handles automatically |

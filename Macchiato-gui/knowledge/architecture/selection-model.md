@@ -88,6 +88,12 @@ the selection; it skips grace notes in mixed grace/normal selections, allows
 selected rests as gaps, and ignores non-sounding selected elements; invalid
 selections are no-ops without undo or dirty state.
 
+`Ctrl+T` (`TupletAction`) applies/removes an NWC 3-on-2 triplet on exactly
+three selected equal-duration non-grace rhythmic elements (notes/chords/rests),
+skipping grace notes in mixed selections and rejecting partial/foreign tuplet
+metadata; it is a no-op without undo/dirty when invalid. Chords carry matching
+metadata on `duration2`, and rests participate in timing and bracket rendering.
+
 Selection-aware toolbar state is derived from the selected range and kept
 separate from next-entry defaults: duration buttons reflect uniform selected
 durations (neutral for mixed), accidental buttons reflect uniform selected

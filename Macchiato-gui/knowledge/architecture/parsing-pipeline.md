@@ -130,8 +130,11 @@ copied to the `StaffEditor`; the builder tracks current clef/key/time signature
 state and remembers beam, grace-beam, tuplet, slur, hairpin, and ending state
 across the staff pass. Beam groups resolve one shared stem direction per group
 (furthest note from the middle line wins) and malformed groups fall back to
-unbeamed flagged notes. `LyricPlanner` distributes lyric syllables before view
-elements are built.
+unbeamed flagged notes. Tuplet chains include notes, chords, and rests; the
+tuplet glyph text is stored on the shared `MusicalElementsGroup`, and malformed
+orphan/missing-end tuplet markers degrade to ungrouped elements instead of
+failing. `LyricPlanner` distributes lyric syllables before view elements are
+built.
 
 # Edits and model synchronization
 
@@ -221,6 +224,7 @@ This is the complete current classification of the `Edit*` classes in
 | `EditStaff` | Full rebuild | Staff add/remove/move changes the entire staff tree; focus is restored explicitly. |
 | `EditStaffProperties` | Full rebuild | Staff labels, lines, groups, instrument/device and geometry settings affect multiple views. |
 | `EditStemDirection` | Targeted update | Updates notehead stem direction and shared stem side in place (`updateStemDirection`). |
+| `EditTuplet` | Staff-scoped rebuild | Applies/undoes `TupletEditPlanner` divisor/position changes on selected non-grace durations (including chord `duration2`) and calls `rebuildStaff()` so tuplet groups/rest-safe brackets regenerate while selection/cursor/other staff views are preserved. |
 | `EditSustainPedal` | Full rebuild | Insertion/replacement of the pedal model element goes through the builder. |
 | `EditTieSelection` | Targeted update | Relinks per-notehead tie arcs in place via shared `SlurTieLinker`; view elements and selection kept. |
 | `EditPageSetup` | Editor-level rebuild | Applies model page setup/visibility then calls `applyPageSetupChange()` (rebuilds font/zoom/tree). |

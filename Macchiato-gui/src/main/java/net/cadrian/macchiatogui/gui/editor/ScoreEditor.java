@@ -998,6 +998,50 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	private List<VisibleElement> selectedRhythmicElements(final StaffEditor staff, final Staff model) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		final List<VisibleElement> result = new ArrayList<>();
+		if (from < 0 || to < from) {
+			return result;
+		}
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < model.getElementsCount()) {
+				final VisibleElement element = model.getElement(modelIndex);
+				if (element instanceof SoundingElement || element instanceof Rest) {
+					result.add(element);
+				}
+			}
+		}
+		return result;
+	}
+
+	public UndoableEdit toggleTripletOnSelection() {
+		return toggleTupletOnSelection(TupletSpec.TRIPLET);
+	}
+
+	public UndoableEdit toggleTupletOnSelection(final TupletSpec spec) {
+		if (!hasSelection() || spec == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<VisibleElement> elements = selectedRhythmicElements(staff, model);
+		final List<TupletEditPlanner.Change> changes = TupletEditPlanner.plan(elements, spec);
+		if (changes.isEmpty()) {
+			return null;
+		}
+		final EditTuplet edit = new EditTuplet(this, staff, changes);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	private void previewEnteredNote(final StaffEditor staff, final Accidental accidental) {
 		final ApplicationOptions options = context.getOptions();
 		if (!options.isPlayNotesOnEntry() || !options.getMidiPortUsage().allowsNotesOnEntry()) {
