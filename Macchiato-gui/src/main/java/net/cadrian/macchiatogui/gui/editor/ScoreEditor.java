@@ -145,7 +145,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
-	private boolean rebuilding;
+	private volatile boolean rebuilding;
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private volatile double zoom = DEFAULT_ZOOM;
@@ -2626,6 +2626,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		tryRevealPointer();
 		repaint();
 		return true;
+	}
+
+	boolean isRebuilding() {
+		return rebuilding;
 	}
 
 	long getLayoutRequestCount() {

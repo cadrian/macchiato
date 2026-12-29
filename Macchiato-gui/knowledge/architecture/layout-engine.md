@@ -52,7 +52,10 @@ constraints. The solved positions are applied on the EDT by
 package-private request counter used by tests; `TestSelectionEditBenchmark`
 (skipped when `tmp/sol-score.nwctxt` is absent) prints EDT/settle timings and
 layout-request counts for selection duration/accidental/step edits. Its
-wall-clock output is diagnostic only, not a correctness assertion.
+wall-clock output is diagnostic only, not a correctness assertion. During bulk
+editor rebuild/initial fill, `ScoreEditor.isRebuilding()` suppresses the
+per-element `StaffEditor.refresh()` relayout queue; the bulk pass schedules one
+final layout request instead of hundreds/thousands of redundant EDT runnables.
 
 # Constraint relaxation
 

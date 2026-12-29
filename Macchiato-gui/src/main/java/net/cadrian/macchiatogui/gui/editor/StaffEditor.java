@@ -230,6 +230,9 @@ public class StaffEditor {
 	}
 
 	void refresh(final Runnable run) {
+		if (scoreEditor.isRebuilding()) {
+			return;
+		}
 		SwingUtilities.invokeLater(() -> {
 			scoreEditor.computePreferredSize(run);
 		});
