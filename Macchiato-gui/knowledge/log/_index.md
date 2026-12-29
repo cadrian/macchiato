@@ -57,6 +57,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-page-setup-bundled-fonts-text.md`
 - `2026-12-28-tempo-variance-and-automation.md`
 - `2026-12-29-mpc.md`
+- `2026-12-29-better-playback-countdown-step-1.md`
 - `2026-12-29-element-enter-and-cursor-after-insert.md`
 - `2026-12-29-insert-shortcut-popups.md`
 - `2026-12-29-staff-add-remove-move.md`

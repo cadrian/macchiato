@@ -10,7 +10,6 @@ import javax.sound.midi.Sequence;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 import net.cadrian.macchiatogui.nwc.model.Duration;
-import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 
 class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 
@@ -92,15 +91,7 @@ class PlayerSequencerMessageVisitor implements PlayerMessageVisitor {
 	 * Value in microseconds per quarter note (MPQN)
 	 */
 	public long computeMPQN(final int tempoBPM, final Duration tempoBeat) {
-		final double beatTicks = switch (tempoBeat.getDotted()) {
-		case 1 -> tempoBeat.getDuration().tick * 1.5;
-		case 2 -> tempoBeat.getDuration().tick * 1.75;
-		default -> tempoBeat.getDuration().tick;
-		};
-
-		final double quarterRatio = beatTicks / NoteDuration.Tick.QUARTER;
-		final double bpmInQuarterNotes = tempoBPM * quarterRatio;
-		return Math.round(60_000_000.0 / bpmInQuarterNotes);
+		return TempoTiming.of(tempoBPM, tempoBeat).microsPerQuarter();
 	}
 
 }

@@ -20,8 +20,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import net.cadrian.macchiatogui.nwc.model.Duration;
-import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
@@ -53,7 +51,7 @@ final class TempoAutomationPlanner {
 			final VisibleElement element = entry.modelElement();
 			final long start = entry.startTick();
 			if (element instanceof final Tempo tempo) {
-				tempos.add(new TempoMark(index, start, quarterBpm(tempo)));
+				tempos.add(new TempoMark(index, start, TempoTiming.of(tempo).quarterBpm()));
 				sampleTicks.add(start);
 			} else if (element instanceof final TempoVariance variance) {
 				variances.add(new VarianceMark(index, start, variance));
@@ -107,14 +105,5 @@ final class TempoAutomationPlanner {
 		return null;
 	}
 
-	private static double quarterBpm(final Tempo tempo) {
-		final Duration base = tempo.getBase();
-		final double beatTicks = switch (base.getDotted()) {
-		case 1 -> base.getDuration().tick * 1.5;
-		case 2 -> base.getDuration().tick * 1.75;
-		default -> base.getDuration().tick;
-		};
-		return tempo.getTempo() * beatTicks / NoteDuration.Tick.QUARTER;
-	}
 
 }
