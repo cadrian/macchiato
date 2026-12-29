@@ -73,7 +73,12 @@ time slice. It creates:
   `Dynamic`, `Ending`, `InstrumentChange`, `Mpc`, `Text`, `SustainPedal`, and
   others). Only the last same-type event per staff represents that staff, and
   representatives broadcast through `MusicalEventsConstraintGroupPosition` to
-  a shared group maximum instead of pairwise comparisons.
+  a shared group maximum instead of pairwise comparisons. Before adding these
+  groups, the solver builds a per-staff representative type-order graph and
+  accepts an acyclic priority-ordered subset: structural anchors (`Bar`,
+  `Timesig`, `Keysig`, `Clef`) win over lower-priority types when staves order
+  the same types differently, preventing a positive MinDistance/GroupPosition
+  cycle.
 - **Minimum distance** constraints between events on the same staff
   (`MusicalEventsConstraintMinDistance`).
 - **Bar minimum distance** constraints between consecutive barlines on the same
@@ -123,6 +128,13 @@ when a positioned element refreshes its internal layout before drawing.
 - **Contradictory constraints**: duplicate closing barlines once required both
   same-position alignment and minimum separation. `NoteEditorBuider` now adds a
   closing bar only from the model's explicit closing bar/bar elements.
+- **Conflicting cross-staff type order**: a single-staff edit can shift its
+  slices relative to other staves, so one staff orders `Dynamic -> Bar` while
+  another orders `Bar -> Dynamic` in the same slice. Aligning both types across
+  staves while enforcing both per-staff MinDistances creates a positive cycle
+  that grows positions until the bailout guard. The solver now drops
+  conflicting lower-priority group alignment (structural anchors win) so the
+  remaining constraint graph is acyclic.
 - **Non-monotone oscillation**: soft inter-slice constraints previously allowed
   shrinking, letting them fight hard constraints. The solver now only grows
   positions.
@@ -131,4 +143,5 @@ when a positioned element refreshes its internal layout before drawing.
 
 Relevant investigations: `log/2026-07-02-beam-rendering-investigation-hang-discovered.md`,
 `log/2026-07-06-real-world-multi-staff-file-hits-the-flagged-soft-constraint-bug.md`,
-and `log/2026-07-05-ending-bar-real-fix-replacing-the-earlier-band-aid.md`.
+`log/2026-07-05-ending-bar-real-fix-replacing-the-earlier-band-aid.md`, and
+`log/2026-12-29-architecture-refactoring-step-5a-cross-staff-conflict.md`.

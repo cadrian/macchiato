@@ -128,6 +128,32 @@ focused tests, and updates the relevant architecture documentation.
 
 # Phase 2 — Layout solver lifecycle and convergence
 
+## Step 5a (bugfix): break conflicting cross-staff alignment cycles
+
+- Commit message: `Break conflicting cross-staff alignment cycles`
+
+- Root cause found in the latest `log.txt`: at a single time slice, one staff
+  can order `Dynamic -> Bar` while another orders `Bar -> Dynamic`. Per-staff
+  `MusicalEventsConstraintMinDistance` enforces both directions while
+  `MusicalEventsConstraintGroupPosition` aligns both types across staves to
+  shared maxima. This positive cycle grows positions until the 200-iteration
+  bailout, then repeats for every outer iteration (observed 839 outer loops,
+  `5,003,197 px` preferred width, ~717 ms layout). Editing one staff shifts its
+  time slices relative to others and produces the opposing order.
+- Fix: detect ordering conflicts among cross-staff aligned event types per
+  slice before adding `MusicalEventsConstraintGroupPosition` constraints. Keep
+  structural alignment where possible (bar, clef, key/time signature) and skip
+  conflicting non-structural group alignment so the remaining constraint graph
+  is monotone and acyclic.
+- Preserve correct alignment for non-conflicting slices.
+- Add a regression test reproducing the edited-staff shifted-slice scenario
+  (e.g. `342720` / `1542240` conflict) and assert no bailout and reasonable
+  positions/preferred width.
+- Docs: update `architecture/layout-engine.md` constraint-conflict handling and
+  failure modes.
+- Verification: new regression test, layout tests, then
+  `mvn -pl Macchiato-gui test`; verify no `BAILING OUT` warnings on the repro.
+
 ## Step 5 (small): remove dead positioned-element solver loop
 
 - Commit message: `Remove dead positioned-element solver loop`

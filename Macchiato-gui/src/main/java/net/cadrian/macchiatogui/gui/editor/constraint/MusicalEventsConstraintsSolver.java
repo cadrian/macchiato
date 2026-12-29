@@ -15,11 +15,19 @@
  */
 package net.cadrian.macchiatogui.gui.editor.constraint;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -45,6 +53,13 @@ import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 
 public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, ConstraintsSolver<MusicalEvent> {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(MusicalEventsConstraintsSolver.class);
+
+	// Structural alignment wins when two cross-staff groups have conflicting order.
+	private static final List<String> ALIGNMENT_PRIORITY = List.of("Bar", "Timesig", "Keysig", "Clef",
+			"MultiBarRestStart", "MultiBarRestEnd", "Ending", "PositionedMusical", "Tempo", "TempoVariance",
+			"Dynamic", "DynamicVariance", "Text", "InstrumentChange", "Mpc", "SustainPedal");
+
 	private final TimeSlice slice;
 	private final Map<String, List<MusicalEvent>> comparableEvents = new HashMap<>();
 	private final Map<MusicalEvent, ConstraintNode<MusicalEvent>> nodes = new HashMap<>();
@@ -65,8 +80,14 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			eventsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
 		}
 
+		final Map<MusicalEvent, String> eventTypes = new HashMap<>();
+		final Map<String, Map<StaffEditor, MusicalEvent>> representativesByType = new LinkedHashMap<>();
 		for (final Map.Entry<String, List<MusicalEvent>> entry : comparableEvents.entrySet()) {
+			final String type = entry.getKey();
 			final List<MusicalEvent> events = entry.getValue();
+			for (final MusicalEvent event : events) {
+				eventTypes.put(event, type);
+			}
 			if (events.size() < 2) {
 				continue;
 			}
@@ -84,18 +105,40 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			for (final MusicalEvent event : events) {
 				representativePerStaff.put(event.getStaff(), event);
 			}
-			if (representativePerStaff.size() < 2) {
-				// Everything here is on the same staff; nothing to align across
-				// staves.
-				continue;
+			if (representativePerStaff.size() >= 2) {
+				representativesByType.put(type, representativePerStaff);
 			}
+		}
+
+		// A staff can order two aligned types differently from another staff
+		// (for example Dynamic before Bar on one staff and Bar before Dynamic on
+		// another after a single-staff edit shifts its slices). Adding both
+		// cross-staff group alignments together with per-staff MinDistance
+		// creates a positive cycle, so select an acyclic, priority-ordered
+		// subset of groups.
+		final Map<String, Set<String>> orderEdges = buildTypeOrderEdges(eventsPerStaff, eventTypes, representativesByType);
+		final List<String> candidates = new ArrayList<>(representativesByType.keySet());
+		candidates.sort(Comparator.comparingInt(MusicalEventsConstraintsSolver::alignmentRank)
+				.thenComparing(Comparator.naturalOrder()));
+		final Set<String> acceptedTypes = new LinkedHashSet<>();
+		for (final String candidate : candidates) {
+			final Set<String> trial = new LinkedHashSet<>(acceptedTypes);
+			trial.add(candidate);
+			if (hasOrderingCycle(trial, orderEdges)) {
+				LOGGER.debug("Skipping conflicting cross-staff alignment for {} at time {}", candidate, slice.getTime());
+			} else {
+				acceptedTypes.add(candidate);
+			}
+		}
+
+		for (final String type : acceptedTypes) {
 			// Broadcast to a single shared group maximum instead of pairwise
 			// comparisons — converges in a small, constant number of passes
-			// regardless of how many staves are in the group (see
+			// regardless of how many members are in the group (see
 			// MusicalEventsConstraintGroupPosition), instead of needing more
 			// passes the more staves are involved.
 			final double[] groupMax = { Double.NEGATIVE_INFINITY };
-			for (final MusicalEvent event : representativePerStaff.values()) {
+			for (final MusicalEvent event : representativesByType.get(type).values()) {
 				final ConstraintNode<MusicalEvent> node = nodes.get(event);
 				node.addConstraint(new MusicalEventsConstraintGroupPosition(node, viewerMode, groupMax));
 			}
@@ -123,6 +166,80 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 				}
 			}
 		}
+	}
+
+	private static int alignmentRank(final String type) {
+		final int index = ALIGNMENT_PRIORITY.indexOf(type);
+		return index < 0 ? ALIGNMENT_PRIORITY.size() : index;
+	}
+
+	private static Map<String, Set<String>> buildTypeOrderEdges(final Map<StaffEditor, List<MusicalEvent>> eventsPerStaff,
+			final Map<MusicalEvent, String> eventTypes,
+			final Map<String, Map<StaffEditor, MusicalEvent>> representativesByType) {
+		final Map<String, Set<String>> edges = new HashMap<>();
+		for (final Map.Entry<StaffEditor, List<MusicalEvent>> entry : eventsPerStaff.entrySet()) {
+			final StaffEditor staff = entry.getKey();
+			final List<String> sequence = new ArrayList<>();
+			for (final MusicalEvent event : entry.getValue()) {
+				final String type = eventTypes.get(event);
+				if (type == null) {
+					continue;
+				}
+				final Map<StaffEditor, MusicalEvent> reps = representativesByType.get(type);
+				if (reps != null && reps.get(staff) == event) {
+					sequence.add(type);
+				}
+			}
+			for (int i = 0; i < sequence.size(); i++) {
+				for (int j = i + 1; j < sequence.size(); j++) {
+					edges.computeIfAbsent(sequence.get(i), k -> new LinkedHashSet<>()).add(sequence.get(j));
+				}
+			}
+		}
+		return edges;
+	}
+
+	private static boolean hasOrderingCycle(final Set<String> types, final Map<String, Set<String>> orderEdges) {
+		final Map<String, Integer> indegree = new HashMap<>();
+		for (final String type : types) {
+			indegree.put(type, 0);
+		}
+		for (final String from : types) {
+			final Set<String> targets = orderEdges.get(from);
+			if (targets == null) {
+				continue;
+			}
+			for (final String to : targets) {
+				if (types.contains(to)) {
+					indegree.put(to, indegree.get(to) + 1);
+				}
+			}
+		}
+		final Deque<String> queue = new ArrayDeque<>();
+		for (final Map.Entry<String, Integer> entry : indegree.entrySet()) {
+			if (entry.getValue() == 0) {
+				queue.add(entry.getKey());
+			}
+		}
+		int visited = 0;
+		while (!queue.isEmpty()) {
+			final String type = queue.remove();
+			visited++;
+			final Set<String> targets = orderEdges.get(type);
+			if (targets == null) {
+				continue;
+			}
+			for (final String to : targets) {
+				if (types.contains(to)) {
+					final int next = indegree.get(to) - 1;
+					indegree.put(to, next);
+					if (next == 0) {
+						queue.add(to);
+					}
+				}
+			}
+		}
+		return visited != types.size();
 	}
 
 	@Override
