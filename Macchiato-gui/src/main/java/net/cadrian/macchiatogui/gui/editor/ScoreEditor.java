@@ -1026,11 +1026,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
-		final ClefDialog dialog = new ClefDialog(SwingUtilities.getWindowAncestor(this), null);
-		if (!dialog.showDialog()) {
-			return null;
-		}
-		return insertElement(dialog.getElement());
+		new InsertChoicePopup<>(InsertChoices.clefRows(context), 235, 52, this::insertElement).show(this);
+		return null;
 	}
 
 	public UndoableEdit insertDynamic() {
@@ -1071,11 +1068,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
-		final KeySignatureDialog dialog = new KeySignatureDialog(SwingUtilities.getWindowAncestor(this), null);
-		if (!dialog.showDialog()) {
-			return null;
-		}
-		return insertElement(dialog.getElement());
+		new InsertChoicePopup<>(InsertChoices.keySignatureRows(context), 145, 74, this::insertElement).show(this);
+		return null;
 	}
 
 	public UndoableEdit insertText() {
@@ -1160,11 +1154,20 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
 		}
-		final TimeSignatureDialog dialog = new TimeSignatureDialog(SwingUtilities.getWindowAncestor(this), null);
-		if (!dialog.showDialog()) {
-			return null;
+		new InsertChoicePopup<>(InsertChoices.timeSignatureRows(context), 110, 76, this::insertTimeSignatureChoice)
+				.show(this);
+		return null;
+	}
+
+	private void insertTimeSignatureChoice(final InsertChoices.TimeChoice choice) {
+		if (choice.custom()) {
+			final TimeSignatureDialog dialog = new TimeSignatureDialog(SwingUtilities.getWindowAncestor(this), null);
+			if (dialog.showDialog()) {
+				insertElement(dialog.getElement());
+			}
+		} else {
+			insertElement(choice.element());
 		}
-		return insertElement(dialog.getElement());
 	}
 
 	public UndoableEdit insertSpecialEnding() {

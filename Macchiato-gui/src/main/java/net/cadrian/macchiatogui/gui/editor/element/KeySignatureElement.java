@@ -44,9 +44,9 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 	private static final int[] SHARP_POS_ALTO = { 7, 4, 8, 5, 2, 6, 3 };
 	private static final int[] SHARP_POS_TENOR = { 2, 6, 3, 7, 4, 8, 5 };
 
-	static final class SignatureGlyph {
-		final Accidental accidental;
-		final int pos;
+	public static final class SignatureGlyph {
+		public final Accidental accidental;
+		public final int pos;
 
 		SignatureGlyph(final Accidental accidental, final int pos) {
 			this.accidental = accidental;
@@ -87,8 +87,8 @@ public class KeySignatureElement extends AbstractTimelessMusicalElement {
 		return keySignature;
 	}
 
-	static List<SignatureGlyph> computeSignatureGlyphs(final KeySignature current, final KeySignature previous,
-			final ClefType clefType) {
+	public static List<SignatureGlyph> computeSignatureGlyphs(final KeySignature current,
+			final KeySignature previous, final ClefType clefType) {
 		final int[] posFlat;
 		final int[] posSharp;
 		if (clefType == null) {
