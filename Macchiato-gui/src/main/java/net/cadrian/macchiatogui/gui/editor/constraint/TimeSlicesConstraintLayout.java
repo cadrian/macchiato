@@ -29,6 +29,9 @@ import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 
 class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 
+	/** Minimum position growth treated as a real move; keeps monotonic convergence. */
+	private static final double MONOTONIC_SPACING_EPSILON = 0.5;
+
 	private final ConstraintNode<TimeSlice> current;
 	private final ConstraintNode<TimeSlice> next;
 	private final Map<StaffEditor, List<MusicalEvent>> currentElementsPerStaff = new HashMap<>();
@@ -165,7 +168,7 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 		// forever on multi-staff scores with uneven content density (e.g. a
 		// grand staff where one staff is busy and another sparse at the same
 		// time slice) — see design.md.
-		if (nextPosition - next.getPosition() > 0.5) {
+		if (nextPosition - next.getPosition() > MONOTONIC_SPACING_EPSILON) {
 			next.setPosition(nextPosition);
 			return true;
 		}

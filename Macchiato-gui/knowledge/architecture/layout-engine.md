@@ -107,8 +107,9 @@ between a slice and its `next` slices:
   left extents include lyric left overhang and the positioned element's
   accidental/notehead left overhang (`getLeftOverhang`).
 - Slice positions are **monotonic**: a constraint may grow a position, never
-  shrink it. This prevents soft/hard constraint oscillation on uneven
-  multi-staff scores.
+  shrink it. Growth below `MONOTONIC_SPACING_EPSILON` (0.5) is ignored to
+  avoid rounding noise. This prevents soft/hard constraint oscillation on
+  uneven multi-staff scores.
 
 ## Positioned-element layout
 
