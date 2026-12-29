@@ -189,6 +189,17 @@ normal/grace booleans, and `ArcPlacement` names forced slur/tie direction.
   staff, and pinned bar X on the EDT before the solve, then restores them on
   the EDT apply together with mouse-anchored zoom points and cursor/focused
   staff visibility scrolling.
+- On score load/editor realization, `ScoreEditor` requests a pointer reveal
+  after layout; `ViewportAnchorController.revealPointer` scrolls the viewport
+  so the cursor and focused staff are visible and flash-highlights the cursor.
+  Saved UI caret positions are restored exactly before the initial solve so
+  the reveal lands on the loaded pointer, and initial editor construction
+  suppresses `addStaff` focus scheduling so restored focus/caret are not
+  overwritten. For NWC `.nwctxt` loads, the model `Editor` metadata
+  (`ActiveStaff` 1-based, `CaretIndex` clamped view element index, `CaretPos`)
+  initializes the focused staff/caret after layout; initial focus is set before
+  the first solve and the bars header is revalidated/repainted so its focused
+  staff bars are populated.
 - `SelectionManager` derives selection membership from indices (no per-element
   flags), keeping selection changes constant-time; see
   `architecture/selection-model.md`.

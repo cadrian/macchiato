@@ -28,6 +28,8 @@ import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.Toolkit;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.InputEvent;
@@ -100,6 +102,7 @@ import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
+import net.cadrian.macchiatogui.nwc.model.Editor;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
@@ -160,6 +163,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	private final ViewportAnchorController viewportAnchorController;
 	private final PlaybackHighlightController playbackHighlightController;
+	private boolean pointerRevealPending;
+	private InitialCaret pendingInitialCaret;
 
 	private final TrackedUndoManager undoManager = new TrackedUndoManager();
 
@@ -1594,7 +1599,21 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		this.noteDurationButtons = noteDurationButtons;
 		this.noteAccidentalButtons = noteAccidentalButtons;
 
-		new NoteEditorBuider(context, this).fillEditor(this.score);
+		rebuilding = true;
+		try {
+			new NoteEditorBuider(context, this).fillEditor(this.score);
+		} finally {
+			rebuilding = false;
+		}
+		pendingInitialCaret = initialCaretFromScore();
+		final int initialFocus = pendingInitialCaret != null ? pendingInitialCaret.staff()
+				: (staves.isEmpty() ? -1 : Math.min(Math.max(focusedStaff, 0), staves.size() - 1));
+		if (initialFocus >= 0) {
+			focusedStaff = initialFocus;
+			focusStaff(initialFocus);
+		} else {
+			focusedStaff = -1;
+		}
 
 		setName(name);
 		setLayout(null);
@@ -1626,6 +1645,17 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				context.getActionRegistry().setActiveEditor(ScoreEditor.this);
 			}
 		});
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				tryRevealPointer();
+			}
+
+			@Override
+			public void componentShown(final ComponentEvent e) {
+				tryRevealPointer();
+			}
+		});
 
 		computePreferredSize();
 
@@ -1633,8 +1663,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		cleanUndoTop = undoManager.undoTop();
 
 		cursor.setPos(0, zoom);
-		cursor.setPosition(staves.get(focusedStaff), 0, zoom);
+		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
+			cursor.setPosition(staves.get(focusedStaff), 0, zoom);
+		}
 		cursor.start();
+		pointerRevealPending = true;
 	}
 
 	private static Score newBlankScore() {
@@ -1714,12 +1747,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (state == null || staves.isEmpty()) {
 			return;
 		}
+		pendingInitialCaret = null;
 		context.getToolBarActions().setViewerMode(state.viewerMode());
 		viewerMode.set(state.viewerMode());
 		final int staff = Math.max(0, Math.min(state.caret().staff(), staves.size() - 1));
 		setFocusedStaff(staff);
 		cursor.setPos(state.caret().pitch(), zoom);
-		cursor.setPosition(staves.get(staff), state.caret().position(), zoom);
+		// Keep the saved position exact across the initial background layout; it is
+		// resolved against the final element positions when the cursor is revealed.
+		cursor.restorePosition(staves.get(staff), state.caret().position(), zoom);
 		refreshFromToolBar();
 
 		for (final StaffEditor staffEditor : staves) {
@@ -1729,6 +1765,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final int index = Math.max(0, Math.min(selection.staff(), staves.size() - 1));
 			staves.get(index).restoreSelection(selection.anchor(), selection.end());
 		}
+		requestPointerReveal();
 	}
 
 	public void applyPageSetupChange() {
@@ -1758,6 +1795,60 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return stavesHeader;
 	}
 
+	private record InitialCaret(int staff, int elementIndex, int pitch) {
+	}
+
+	private InitialCaret initialCaretFromScore() {
+		if (staves.isEmpty()) {
+			return null;
+		}
+		final Editor editor = score.getProperties().getEditor();
+		if (editor.getActiveStaff() <= 0) {
+			return null;
+		}
+		final int staff = Math.max(0, Math.min(editor.getActiveStaff() - 1, staves.size() - 1));
+		return new InitialCaret(staff, editor.getCaretIndex(), editor.getCaretPos());
+	}
+
+	private void applyPendingInitialCaret() {
+		if (pendingInitialCaret == null) {
+			return;
+		}
+		final InitialCaret caret = pendingInitialCaret;
+		pendingInitialCaret = null;
+		if (caret.staff() < 0 || caret.staff() >= staves.size()) {
+			return;
+		}
+		final StaffEditor staff = staves.get(caret.staff());
+		if (focusedStaff != caret.staff()) {
+			setFocusedStaff(caret.staff());
+		}
+		if (staff.getElementsCount() == 0) {
+			return;
+		}
+		final int index = Math.max(0, Math.min(caret.elementIndex(), staff.getElementsCount() - 1));
+		cursor.setPos(caret.pitch(), zoom);
+		cursor.setPosition(staff, staff.getElement(index).getPosition(), zoom);
+	}
+
+	private void requestPointerReveal() {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(this::requestPointerReveal);
+			return;
+		}
+		pointerRevealPending = true;
+		tryRevealPointer();
+	}
+
+	private void tryRevealPointer() {
+		if (!pointerRevealPending || !SwingUtilities.isEventDispatchThread()) {
+			return;
+		}
+		if (viewportAnchorController.revealPointer()) {
+			pointerRevealPending = false;
+		}
+	}
+
 	private void setFocusedStaff(final int index) {
 		final StaffEditor previous = focusedStaff >= 0 && focusedStaff < staves.size()
 				? staves.get(focusedStaff)
@@ -1783,6 +1874,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			repaint();
 		}
 		stavesHeader.repaint();
+		barsHeader.repaint();
 	}
 
 	private Rectangle staffBand(final StaffEditor staff) {
@@ -1841,6 +1933,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public void repaint() {
 		super.repaint();
 		stavesHeader.repaint();
+		barsHeader.repaint();
 	}
 
 	public void setFocusedStaff(final StaffEditor staffEditor) {
@@ -1855,6 +1948,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		super.addNotify();
 		requestFocusInWindow();
 		repaint();
+		requestPointerReveal();
 	}
 
 	public StaffEditor addStaff() {
@@ -2272,12 +2366,16 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		layout.apply(timeSlices);
 		layout.setSizes(0, 0);
+		applyPendingInitialCaret();
+		barsHeader.revalidate();
+		barsHeader.repaint();
 		revalidate();
 		final Rectangle visible = getVisibleRect();
 		if (visible != null && visible.width > 0 && visible.height > 0 && getParent() != null) {
 			final Dimension pref = getPreferredSize();
 			viewportAnchorController.restore(anchor, pref.width, pref.height);
 		}
+		tryRevealPointer();
 		repaint();
 		return true;
 	}

@@ -77,6 +77,33 @@ final class ViewportAnchorController {
 		}
 	}
 
+	/**
+	 * Scroll the viewport so the pointer and focused staff are visible, then
+	 * flash-highlight the pointer. Returns false while layout/viewport extents are
+	 * not ready yet so callers can retry after layout.
+	 */
+	boolean revealPointer() {
+		final int prefW = editor.getPreferredSize().width;
+		final int prefH = editor.getPreferredSize().height;
+		if (prefW <= 0 || prefH <= 0) {
+			return false;
+		}
+		if (editor.getParent() instanceof final JViewport viewport) {
+			final Dimension extent = viewport.getExtentSize();
+			if (extent.width <= 0 || extent.height <= 0) {
+				return false;
+			}
+			final Dimension viewSize = viewport.getViewSize();
+			if (viewSize.width < prefW || viewSize.height < prefH) {
+				viewport.setViewSize(new Dimension(Math.max(viewSize.width, prefW),
+						Math.max(viewSize.height, prefH)));
+			}
+			ensureCursorAndFocusedStaffVisible(viewport, prefW, prefH);
+		}
+		editor.getScoreCursor().flashHighlight(editor.getZoom());
+		return true;
+	}
+
 	void restore(final ViewportAnchor anchor, final int prefW, final int prefH) {
 		if (anchor == null || anchor.focusedStaffIndex < 0 || anchor.focusedStaffIndex >= editor.getStaves().size()
 				|| editor.getParent() == null) {

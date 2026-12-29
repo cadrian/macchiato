@@ -119,6 +119,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-architecture-refactoring-step-21b-geometry-records.md`
 - `2026-12-29-architecture-refactoring-step-21c-range-event-action-metadata.md`
 - `2026-12-29-architecture-refactoring-step-21d-solver-config.md`
+- `2026-12-29-pointer-visible-on-score-load.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
