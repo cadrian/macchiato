@@ -114,11 +114,13 @@ between a slice and its `next` slices:
 ## Positioned-element layout
 
 `PositionedMusicalElementConstraintsSolver` is a deterministic, compute-only
-layout helper: its constructor resolves stem direction, splits noteheads into
-up/down sides, and runs `ChordLayout` to compute stem X positions, accidental
-columns, and extra note spacing. There is no iterative solve pass or iteration
-cap; the helper runs when a positioned element refreshes its internal layout
-before drawing. `PositionedMusicalElement.getLeftOverhang(viewerMode, zoom)`
+layout helper: its constructor takes a `Config` (items, zoom, extra note and
+accidental spacing) and `Sinks` (grouped `SideSinks` for up/down/rest item and
+duration assignments), resolves stem direction, splits noteheads into up/down
+sides, and runs `ChordLayout` to compute stem X positions, accidental columns,
+and extra note spacing. There is no iterative solve pass or iteration cap; the
+helper runs when a positioned element refreshes its internal layout before
+drawing. `PositionedMusicalElement.getLeftOverhang(viewerMode, zoom)`
 exposes how far accidentals or left-shifted noteheads extend left of the
 anchor so spacing constraints reserve that space without moving the anchor
 column.

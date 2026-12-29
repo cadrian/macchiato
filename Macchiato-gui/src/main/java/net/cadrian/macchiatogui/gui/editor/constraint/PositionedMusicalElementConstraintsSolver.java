@@ -38,6 +38,26 @@ public class PositionedMusicalElementConstraintsSolver {
 		void set(T item);
 	}
 
+	public record Config(List<PositionedMusicalItem> items, double zoom, float extraNoteSpace,
+			float extraAccidentalSpace) {
+
+		public Config(final List<PositionedMusicalItem> items, final double zoom, final float extraNoteSpace) {
+			this(items, zoom, extraNoteSpace, 0f);
+		}
+	}
+
+	public record SideSinks(Setter<PositionedMusicalItem> items, Setter<NoteDuration> durations) {
+
+		public static final SideSinks NOOP = new SideSinks(item -> {
+		}, duration -> {
+		});
+	}
+
+	public record Sinks(SideSinks up, SideSinks down, SideSinks rest) {
+
+		public static final Sinks NOOP = new Sinks(SideSinks.NOOP, SideSinks.NOOP, SideSinks.NOOP);
+	}
+
 	private final double stemUpX;
 	private final double stemDownX;
 	private final double extraNoteSpace;
@@ -54,18 +74,17 @@ public class PositionedMusicalElementConstraintsSolver {
 	private final List<NoteHeadItem> upNotes = new ArrayList<>();
 	private final List<NoteHeadItem> downNotes = new ArrayList<>();
 
-	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
-			final float extraNoteSpace, final Setter<PositionedMusicalItem> up, final Setter<NoteDuration> durUp,
-			final Setter<PositionedMusicalItem> down, final Setter<NoteDuration> durDown,
-			final Setter<PositionedMusicalItem> rest, final Setter<NoteDuration> durRest) {
-		this(items, zoom, extraNoteSpace, 0f, up, durUp, down, durDown, rest, durRest);
-	}
-
-	public PositionedMusicalElementConstraintsSolver(final List<PositionedMusicalItem> items, final double zoom,
-			final float extraNoteSpace, final float extraAccidentalSpace, final Setter<PositionedMusicalItem> up,
-			final Setter<NoteDuration> durUp, final Setter<PositionedMusicalItem> down,
-			final Setter<NoteDuration> durDown, final Setter<PositionedMusicalItem> rest,
-			final Setter<NoteDuration> durRest) {
+	public PositionedMusicalElementConstraintsSolver(final Config config, final Sinks sinks) {
+		final List<PositionedMusicalItem> items = config.items();
+		final double zoom = config.zoom();
+		final float extraNoteSpace = config.extraNoteSpace();
+		final float extraAccidentalSpace = config.extraAccidentalSpace();
+		final Setter<PositionedMusicalItem> up = sinks.up().items();
+		final Setter<NoteDuration> durUp = sinks.up().durations();
+		final Setter<PositionedMusicalItem> down = sinks.down().items();
+		final Setter<NoteDuration> durDown = sinks.down().durations();
+		final Setter<PositionedMusicalItem> rest = sinks.rest().items();
+		final Setter<NoteDuration> durRest = sinks.rest().durations();
 		this.up = up;
 		this.durUp = durUp;
 		this.down = down;

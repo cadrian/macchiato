@@ -40,6 +40,9 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
+import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Config;
+import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.SideSinks;
+import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Sinks;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
@@ -1413,8 +1416,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 			itemsDown.clear();
 			itemRest.set(null);
 			final PositionedMusicalElementConstraintsSolver layout = new PositionedMusicalElementConstraintsSolver(
-					items, zoom, extraNoteSpace, extraAccidentalSpace, itemsUp::add, durationUp::set, itemsDown::add,
-					durationDown::set, itemRest::set, durationRest::set);
+					new Config(items, zoom, extraNoteSpace, extraAccidentalSpace),
+					new Sinks(new SideSinks(itemsUp::add, durationUp::set),
+							new SideSinks(itemsDown::add, durationDown::set),
+							new SideSinks(itemRest::set, durationRest::set)));
 			solverStemUpX = layout.getStemUpX();
 			solverStemDownX = layout.getStemDownX();
 			solverExtraNoteSpace = layout.getExtraNoteSpace();

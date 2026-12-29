@@ -259,13 +259,9 @@ public class TestChordLayout {
 		final NoteHeadItem whole = newItem(2, null, NoteDuration.WHOLE, null);
 		final List<PositionedMusicalItem> items = new ArrayList<>();
 		items.add(whole);
-		new PositionedMusicalElementConstraintsSolver(items, ZOOM, 0f, i -> {
-		}, d -> {
-		}, i -> {
-		}, d -> {
-		}, i -> {
-		}, d -> {
-		});
+		new PositionedMusicalElementConstraintsSolver(
+				new PositionedMusicalElementConstraintsSolver.Config(items, ZOOM, 0f),
+				PositionedMusicalElementConstraintsSolver.Sinks.NOOP);
 		Assert.assertTrue(Double.isFinite(whole.getPositionX()));
 	}
 
@@ -278,13 +274,9 @@ public class TestChordLayout {
 		final List<PositionedMusicalItem> items = new ArrayList<>();
 		items.add(whole);
 		items.add(quarter);
-		new PositionedMusicalElementConstraintsSolver(items, ZOOM, 0f, i -> {
-		}, d -> {
-		}, i -> {
-		}, d -> {
-		}, i -> {
-		}, d -> {
-		});
+		new PositionedMusicalElementConstraintsSolver(
+				new PositionedMusicalElementConstraintsSolver.Config(items, ZOOM, 0f),
+				PositionedMusicalElementConstraintsSolver.Sinks.NOOP);
 		Assert.assertEquals(0, quarter.getPositionX(), 0.001);
 		Assert.assertEquals(referenceWidth + (referenceWidth - wW) / 2, whole.getPositionX(), 0.001);
 	}
