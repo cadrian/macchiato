@@ -81,11 +81,12 @@ and clears selection; dragging a range with the mouse is not implemented.
 
 Selection commands operate on focused-staff selected elements in staff order.
 `Ctrl+B` (`BeamAction`) beams selected flagged notes/chords (eighth or shorter)
-into `FIRST..END`, toggles a selected complete/subrange group off, splits or
-merges affected old beam groups into valid remaining runs, skips grace notes in
-mixed grace/normal selections, allows selected rests as gaps, and ignores
-non-sounding selected elements; invalid selections are no-ops without undo or
-dirty state.
+into `FIRST..END`, toggles a selected complete/subrange group off, splits
+affected old beam groups into valid remaining runs, and clears several
+involved beam groups first (un-beam-all) before a subsequent `Ctrl+B` merges
+the selection; it skips grace notes in mixed grace/normal selections, allows
+selected rests as gaps, and ignores non-sounding selected elements; invalid
+selections are no-ops without undo or dirty state.
 
 Selection-aware toolbar state is derived from the selected range and kept
 separate from next-entry defaults: duration buttons reflect uniform selected

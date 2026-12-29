@@ -216,7 +216,7 @@ public class TestBeamEdit {
 	}
 
 	@Test
-	public void mergingAcrossGroupsNormalizesBothOldGroups() throws Exception {
+	public void severalBeamGroupsUnbeamAllFirstThenBeamOnNextShortcut() throws Exception {
 		final Note a = note(NoteDuration.EIGHTH, 0f);
 		final Note b = note(NoteDuration.EIGHTH, 1f);
 		final Note c = note(NoteDuration.EIGHTH, 2f);
@@ -227,13 +227,20 @@ public class TestBeamEdit {
 		d.setBeamPosition(BeamPosition.END);
 		final ScoreEditor editor = build(staff(a, b, c, d));
 		SwingUtilities.invokeAndWait(() -> {
-			editor.getStaves().get(0).restoreSelection(3, 4); // b, c
+			editor.getStaves().get(0).restoreSelection(2, 5); // both groups
 			assertNotNull(editor.toggleBeamOnSelection());
 			assertNull(a.getBeamPosition());
-			assertEquals(BeamPosition.FIRST, b.getBeamPosition());
-			assertEquals(BeamPosition.END, c.getBeamPosition());
+			assertNull(b.getBeamPosition());
+			assertNull(c.getBeamPosition());
 			assertNull(d.getBeamPosition());
-			assertBeamGroup(editor, b, c);
+			assertNull(view(editor, a).getBeamGroup());
+
+			assertNotNull(editor.toggleBeamOnSelection());
+			assertEquals(BeamPosition.FIRST, a.getBeamPosition());
+			assertEquals(BeamPosition.MIDDLE, b.getBeamPosition());
+			assertEquals(BeamPosition.MIDDLE, c.getBeamPosition());
+			assertEquals(BeamPosition.END, d.getBeamPosition());
+			assertBeamGroup(editor, a, b, c, d);
 		});
 	}
 

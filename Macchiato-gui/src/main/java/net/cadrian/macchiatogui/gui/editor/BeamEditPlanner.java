@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.editor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,19 +59,20 @@ final class BeamEditPlanner {
 
 		final Set<SoundingElement> selectedSet = Collections.newSetFromMap(new IdentityHashMap<>());
 		selectedSet.addAll(eligible);
+		final Set<Integer> selectedGroupIds = new HashSet<>();
 		boolean allSameGroup = true;
 		Integer commonGroup = null;
 		for (final SoundingElement element : eligible) {
 			final Integer group = groupOf.get(element);
 			if (group == null) {
 				allSameGroup = false;
-				break;
+				continue;
 			}
+			selectedGroupIds.add(group);
 			if (commonGroup == null) {
 				commonGroup = group;
 			} else if (!commonGroup.equals(group)) {
 				allSameGroup = false;
-				break;
 			}
 		}
 
@@ -93,10 +95,18 @@ final class BeamEditPlanner {
 					normalizeRemaining(group, selectedSet, updates);
 				}
 			}
-			for (int i = 0; i < eligible.size(); i++) {
-				final BeamPosition beam = i == 0 ? BeamPosition.FIRST
-						: i == eligible.size() - 1 ? BeamPosition.END : BeamPosition.MIDDLE;
-				updates.put(eligible.get(i), beam);
+			if (selectedGroupIds.size() > 1) {
+				// Several existing beam groups are involved: first un-beam the
+				// whole selection; a subsequent Ctrl+B creates the merged group.
+				for (final SoundingElement element : eligible) {
+					updates.put(element, null);
+				}
+			} else {
+				for (int i = 0; i < eligible.size(); i++) {
+					final BeamPosition beam = i == 0 ? BeamPosition.FIRST
+							: i == eligible.size() - 1 ? BeamPosition.END : BeamPosition.MIDDLE;
+					updates.put(eligible.get(i), beam);
+				}
 			}
 		}
 

@@ -16,6 +16,9 @@ description: "Status: DONE — 2026-12-29 (selection beam grouping/toggling with
   - accepts only flagged durations (8th/16th/32nd/64th), >=2 eligible notes;
   - toggles off when all selected notes belong to the same existing beam
     group, splitting leftovers into valid runs or clearing singletons;
+  - if the selection involves several existing beam groups, first un-beams all
+    selected elements (normalizing affected old groups) without creating a new
+    group; a subsequent `Ctrl+B` creates the merged group;
   - otherwise clears selected markers, normalizes old groups intersected by
     the selection, and creates one new `FIRST..END` group over the selection
     (rest gaps and non-sounding selected elements are ignored);
@@ -29,8 +32,9 @@ description: "Status: DONE — 2026-12-29 (selection beam grouping/toggling with
   (existing `Ctrl+B` accelerator/menu preserved).
 - Added `TestBeamEdit` (11 tests): notes/chords, rest gaps, mixed grace skip,
   grace-only groups, invalid/no-op cases, complete-group toggle-off, subset
-  split normalization, cross-group merge normalization, malformed marker
-  recovery, other staff untouched, action/accelerator wiring.
+  split normalization, several-beam-groups un-beam-all first then merge on next
+  `Ctrl+B`, malformed marker recovery, other staff untouched, action/accelerator
+  wiring.
 - Updated `nwc/keyboard-shortcuts.md`, `context/gap-analysis.md`,
   `architecture/action-system.md`, `selection-model.md`,
   `parsing-pipeline.md`, `package-map.md`.

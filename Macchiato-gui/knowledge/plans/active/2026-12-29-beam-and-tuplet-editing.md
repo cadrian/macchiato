@@ -71,11 +71,16 @@ rewriting the feature.
     beam group**, remove their beam markers and normalize the remaining parts
     of that old group (contiguous remaining runs of length >=2 are re-encoded
     `FIRST..END`; singleton/empty runs are cleared).
-  - Otherwise, clear any old markers on the selected elements, normalize old
-    groups affected by that removal into valid runs (>=2) or clear them, then
-    create one new beam group over the selected sounding elements
-    (`FIRST`, `MIDDLE`..., `END`). Selecting across existing groups therefore
-    merges them; selecting a sub-range of one group un-beams that sub-range.
+  - If the selected elements involve **several existing beam groups**, first
+    clear all selected elements' markers (normalizing affected old groups into
+    valid leftover runs or clearing them) without creating a new group; a
+    subsequent `Ctrl+B` on the now-unbeamed selection creates the merged group.
+  - Otherwise (zero or one existing beam group involved without the complete
+    same-group toggle-off case), clear any old markers on the selected elements,
+    normalize old groups affected by that removal into valid runs (>=2) or clear
+    them, then create one new beam group over the selected sounding elements
+    (`FIRST`, `MIDDLE`..., `END`). Selecting a sub-range of one group un-beams
+    that sub-range.
 - Beam groups may span selected rests (the model/parser already allows gaps
   between beamed notes); rests themselves never receive beam markers.
 - Any invalid selection or no-op returns `null` without creating undo/dirty
@@ -275,9 +280,9 @@ produce `1/2`). Step 3 therefore makes the ratio explicit:
 - Add `TestBeamEdit` covering: 2/4-note/chord beams, rests as gaps, grace-only
   group, mixed grace/normal selection skips grace notes and beams normals,
   invalid <2/quarter/whole no-op, toggle off full group, subset split
-  normalization, cross-group merge normalization, malformed input recovery,
-  marker restoration across undo/redo, selection/cursor preserved, no
-  undo/dirty on no-op, other staff unchanged.
+  normalization, several-beam-groups un-beam-all-first then merge on next
+  `Ctrl+B`, malformed input recovery, marker restoration across undo/redo,
+  selection/cursor preserved, no undo/dirty on no-op, other staff unchanged.
 - Verify beam view groups/stem directions via existing `TestBeamStraighter`/
   builder tests; update architecture/action/selection docs and append log.
 
