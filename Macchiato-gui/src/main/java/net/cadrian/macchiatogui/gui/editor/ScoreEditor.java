@@ -462,6 +462,143 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return result;
 	}
 
+	public boolean isDurationOnSelection(final NoteDuration duration) {
+		if (!hasSelection() || duration == null) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		return !durations.isEmpty() && durations.stream().allMatch(item -> item.getDuration() == duration);
+	}
+
+	public boolean areSelectedDurationsUniform() {
+		if (!hasSelection()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return false;
+		}
+		final NoteDuration first = durations.get(0).getDuration();
+		return durations.stream().allMatch(item -> item.getDuration() == first);
+	}
+
+	public UndoableEdit changeDurationOnSelection(final NoteDuration duration) {
+		if (!hasSelection() || duration == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return null;
+		}
+		final NoteDuration first = durations.get(0).getDuration();
+		if (!durations.stream().allMatch(item -> item.getDuration() == first) || first == duration) {
+			return null;
+		}
+		final EditDuration edit = new EditDuration(this, staff, durations, duration);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public UndoableEdit stepDurationOnSelection(final int direction) {
+		if (!hasSelection() || direction == 0) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return null;
+		}
+		final NoteDuration first = durations.get(0).getDuration();
+		if (!durations.stream().allMatch(item -> item.getDuration() == first)) {
+			return null;
+		}
+		final NoteDuration target = direction > 0 ? first.longer() : first.shorter();
+		if (target == first) {
+			return null;
+		}
+		final EditDuration edit = new EditDuration(this, staff, durations, target);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public boolean isAccidentalOnSelection(final Accidental accidental) {
+		if (!hasSelection() || accidental == null) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		return !targets.isEmpty() && targets.stream().allMatch(target -> target.accidental() == accidental);
+	}
+
+	public boolean areSelectedAccidentalsUniform() {
+		if (!hasSelection()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		if (targets.isEmpty()) {
+			return false;
+		}
+		final Accidental first = targets.get(0).accidental();
+		return targets.stream().allMatch(target -> target.accidental() == first);
+	}
+
+	public UndoableEdit toggleAccidentalOnSelection(final Accidental accidental) {
+		if (!hasSelection() || accidental == null) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		if (targets.isEmpty()) {
+			return null;
+		}
+		final Accidental first = targets.get(0).accidental();
+		if (!targets.stream().allMatch(target -> target.accidental() == first)) {
+			return null;
+		}
+		final boolean remove = first == accidental;
+		final EditAccidentals edit = new EditAccidentals(this, staff, targets, accidental, remove);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public boolean isDotsOnSelection(final int dots) {
 		if (!hasSelection() || dots < 1 || dots > 2) {
 			return false;

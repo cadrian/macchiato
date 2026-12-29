@@ -56,6 +56,16 @@ public enum NoteDuration {
 		return NAME_MAP.get(name);
 	}
 
+	/** One step longer (clamped at WHOLE). */
+	public NoteDuration longer() {
+		return ordinal() == 0 ? this : values()[ordinal() - 1];
+	}
+
+	/** One step shorter (clamped at SIXTY_FOURTH). */
+	public NoteDuration shorter() {
+		return ordinal() == values().length - 1 ? this : values()[ordinal() + 1];
+	}
+
 	NoteDuration(final long tick, final int duration, final String name) {
 		this.tick = tick;
 		this.duration = duration;

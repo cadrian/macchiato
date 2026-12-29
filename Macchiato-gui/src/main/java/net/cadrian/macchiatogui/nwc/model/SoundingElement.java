@@ -164,6 +164,28 @@ public abstract class SoundingElement extends VisibleElement {
 		accidentals.add(index, accidental);
 	}
 
+	/**
+	 * Replaces the accidental at an existing notehead position without shifting
+	 * sibling positions. Passing {@code null} removes the accidental and clears its
+	 * courtesy flag while preserving the existing list shape.
+	 */
+	public void replaceAccidental(final int index, final Accidental accidental) {
+		if (index < 0 || index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		if (index < accidentals.size()) {
+			accidentals.set(index, accidental);
+		} else if (accidental != null) {
+			while (accidentals.size() < index) {
+				accidentals.add(null);
+			}
+			accidentals.add(accidental);
+		}
+		if (accidental == null && index < courtesyAccidentals.size()) {
+			courtesyAccidentals.set(index, false);
+		}
+	}
+
 	public boolean isCourtesyAccidental(final int index) {
 		return index < courtesyAccidentals.size() ? courtesyAccidentals.get(index) : false;
 	}
@@ -176,6 +198,24 @@ public abstract class SoundingElement extends VisibleElement {
 			courtesyAccidentals.add(false);
 		}
 		courtesyAccidentals.add(index, courtesyAccidental);
+	}
+
+	/**
+	 * Replaces the courtesy flag without shifting sibling positions; removes the
+	 * flag when false and beyond the current list shape.
+	 */
+	public void replaceCourtesyAccidental(final int index, final boolean courtesyAccidental) {
+		if (index < 0 || index >= maxPositionSize()) {
+			throw new IllegalStateException("too many positions");
+		}
+		if (index < courtesyAccidentals.size()) {
+			courtesyAccidentals.set(index, courtesyAccidental);
+		} else if (courtesyAccidental) {
+			while (courtesyAccidentals.size() < index) {
+				courtesyAccidentals.add(false);
+			}
+			courtesyAccidentals.add(true);
+		}
 	}
 
 	public int getTiesCount() {

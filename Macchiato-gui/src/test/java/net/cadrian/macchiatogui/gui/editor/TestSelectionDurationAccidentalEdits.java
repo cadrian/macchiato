@@ -1,0 +1,309 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.editor;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import javax.swing.SwingUtilities;
+import javax.swing.undo.UndoableEdit;
+
+import org.junit.Test;
+
+import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Clef;
+import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
+public class TestSelectionDurationAccidentalEdits {
+
+	@Test
+	public void durationEditAppliesToUniformNoteRestAndChord() throws Exception {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		note.getDuration().setDotted(1);
+		note.getDuration().setTupletDivisor(3);
+		final Rest rest = rest(NoteDuration.QUARTER);
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		final ScoreEditor editor = build(staff(note, rest, chord));
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor view = editor.getStaves().get(0);
+			view.restoreSelection(2, 4);
+
+			assertTrue(editor.areSelectedDurationsUniform());
+			final UndoableEdit edit = editor.changeDurationOnSelection(NoteDuration.HALF);
+			assertNotNull(edit);
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+			assertEquals(1, note.getDuration().getDotted());
+			assertEquals(3, note.getDuration().getTupletDivisor());
+			assertEquals(NoteDuration.HALF, rest.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, chord.getDuration().getDuration());
+			assertEquals(NoteDuration.HALF, chord.getDuration2().getDuration());
+
+			final StaffEditor rebuilt = editor.getStaves().get(0);
+			assertTrue(rebuilt.hasSelection());
+			assertEquals(2, rebuilt.getSelectionAnchor());
+			assertEquals(4, rebuilt.getSelectionEnd());
+			assertEquals(NoteDuration.HALF,
+					((PositionedMusicalElement) rebuilt.findViewElement(note)).getNoteHeads().get(0)
+							.getItemDuration().getDuration());
+
+			editor.undo();
+			assertEquals(NoteDuration.QUARTER, note.getDuration().getDuration());
+			assertEquals(1, note.getDuration().getDotted());
+			assertEquals(3, note.getDuration().getTupletDivisor());
+			assertEquals(NoteDuration.QUARTER, rest.getDuration().getDuration());
+			assertEquals(NoteDuration.QUARTER, chord.getDuration().getDuration());
+			assertEquals(NoteDuration.QUARTER, chord.getDuration2().getDuration());
+
+			editor.redo();
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+		});
+	}
+
+	@Test
+	public void durationEditIsNoOpForMixedSelectionOrMismatchedChordVoices() throws Exception {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		final Rest rest = rest(NoteDuration.EIGHTH);
+		final ScoreEditor editor = build(staff(note, rest));
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor view = editor.getStaves().get(0);
+			view.restoreSelection(2, 3);
+			assertFalse(editor.areSelectedDurationsUniform());
+			assertNull(editor.changeDurationOnSelection(NoteDuration.WHOLE));
+			assertNull(editor.stepDurationOnSelection(1));
+			assertEquals(NoteDuration.QUARTER, note.getDuration().getDuration());
+			assertEquals(NoteDuration.EIGHTH, rest.getDuration().getDuration());
+			assertFalse(editor.canUndo());
+			assertFalse(editor.isDirty());
+		});
+
+		final Chord mixedChord = chord(NoteDuration.QUARTER, NoteDuration.EIGHTH);
+		final ScoreEditor chordEditor = build(staff(mixedChord));
+		SwingUtilities.invokeAndWait(() -> {
+			chordEditor.getStaves().get(0).restoreSelection(2, 2);
+			assertFalse(chordEditor.areSelectedDurationsUniform());
+			assertNull(chordEditor.changeDurationOnSelection(NoteDuration.HALF));
+			assertEquals(NoteDuration.QUARTER, mixedChord.getDuration().getDuration());
+			assertEquals(NoteDuration.EIGHTH, mixedChord.getDuration2().getDuration());
+			assertFalse(chordEditor.canUndo());
+		});
+	}
+
+	@Test
+	public void stepDurationChangesUniformSelectionAndClamps() throws Exception {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		final ScoreEditor editor = build(staff(note));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 2);
+			assertNotNull(editor.stepDurationOnSelection(1));
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+			assertNotNull(editor.stepDurationOnSelection(1));
+			assertEquals(NoteDuration.WHOLE, note.getDuration().getDuration());
+			assertNull(editor.stepDurationOnSelection(1));
+			assertNotNull(editor.stepDurationOnSelection(-1));
+			assertEquals(NoteDuration.HALF, note.getDuration().getDuration());
+		});
+	}
+
+	@Test
+	public void accidentalToggleAppliesToNotesChordsAndRespectsUniformity() throws Exception {
+		final Note first = note(NoteDuration.QUARTER, 0f);
+		final Note second = note(NoteDuration.QUARTER, 2f);
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		final ScoreEditor editor = build(staff(first, second, chord));
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor view = editor.getStaves().get(0);
+			view.restoreSelection(2, 4);
+			assertTrue(editor.areSelectedAccidentalsUniform());
+			assertNotNull(editor.toggleAccidentalOnSelection(Accidental.SHARP));
+			assertEquals(Accidental.SHARP, first.getAccidental(0));
+			assertEquals(Accidental.SHARP, second.getAccidental(0));
+			assertEquals(Accidental.SHARP, chord.getAccidental(0));
+			assertEquals(Accidental.SHARP, chord.getAccidental(1));
+			assertEquals(Accidental.SHARP, chord.getAccidental2(0));
+			assertTrue(editor.isAccidentalOnSelection(Accidental.SHARP));
+
+			editor.undo();
+			assertNull(first.getAccidental(0));
+			assertNull(second.getAccidental(0));
+			assertNull(chord.getAccidental(0));
+			assertNull(chord.getAccidental(1));
+			assertNull(chord.getAccidental2(0));
+
+			editor.redo();
+			assertEquals(Accidental.SHARP, chord.getAccidental2(0));
+
+			// Same accidental on a uniform selection toggles it off.
+			assertNotNull(editor.toggleAccidentalOnSelection(Accidental.SHARP));
+			assertNull(first.getAccidental(0));
+			assertNull(chord.getAccidental2(0));
+		});
+	}
+
+	@Test
+	public void accidentalReplacementPreservesCourtesyAndRemovalClearsIt() throws Exception {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		note.setAccidental(0, Accidental.SHARP);
+		note.setCourtesyAccidental(0, true);
+		final ScoreEditor editor = build(staff(note));
+		SwingUtilities.invokeAndWait(() -> {
+			editor.getStaves().get(0).restoreSelection(2, 2);
+			assertNotNull(editor.toggleAccidentalOnSelection(Accidental.FLAT));
+			assertEquals(Accidental.FLAT, note.getAccidental(0));
+			assertTrue(note.isCourtesyAccidental(0));
+			assertNotNull(editor.toggleAccidentalOnSelection(Accidental.FLAT));
+			assertNull(note.getAccidental(0));
+			assertFalse(note.isCourtesyAccidental(0));
+		});
+	}
+
+	@Test
+	public void accidentalEditIsNoOpForMixedAccidentalsOrRestsOnly() throws Exception {
+		final Note sharp = note(NoteDuration.QUARTER, 0f);
+		sharp.setAccidental(0, Accidental.SHARP);
+		final Note natural = note(NoteDuration.QUARTER, 1f);
+		natural.setAccidental(0, Accidental.NATURAL);
+		final ScoreEditor mixedEditor = build(staff(sharp, natural));
+		SwingUtilities.invokeAndWait(() -> {
+			mixedEditor.getStaves().get(0).restoreSelection(2, 3);
+			assertFalse(mixedEditor.areSelectedAccidentalsUniform());
+			assertNull(mixedEditor.toggleAccidentalOnSelection(Accidental.FLAT));
+			assertEquals(Accidental.SHARP, sharp.getAccidental(0));
+			assertEquals(Accidental.NATURAL, natural.getAccidental(0));
+			assertFalse(mixedEditor.canUndo());
+			assertFalse(mixedEditor.isDirty());
+		});
+
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		chord.setAccidental(0, Accidental.NATURAL);
+		final ScoreEditor chordEditor = build(staff(chord));
+		SwingUtilities.invokeAndWait(() -> {
+			chordEditor.getStaves().get(0).restoreSelection(2, 2);
+			assertFalse(chordEditor.areSelectedAccidentalsUniform());
+			assertNull(chordEditor.toggleAccidentalOnSelection(Accidental.FLAT));
+			assertEquals(Accidental.NATURAL, chord.getAccidental(0));
+			assertNull(chord.getAccidental(1));
+			assertFalse(chordEditor.canUndo());
+		});
+
+		final Rest rest = rest(NoteDuration.QUARTER);
+		final ScoreEditor restEditor = build(staff(rest));
+		SwingUtilities.invokeAndWait(() -> {
+			restEditor.getStaves().get(0).restoreSelection(2, 2);
+			assertFalse(restEditor.areSelectedAccidentalsUniform());
+			assertNull(restEditor.toggleAccidentalOnSelection(Accidental.SHARP));
+			assertFalse(restEditor.canUndo());
+		});
+	}
+
+	@Test
+	public void modelReplaceAccidentalPreservesListShapesAndClearsCourtesy() {
+		final Note note = note(NoteDuration.QUARTER, 0f);
+		assertEquals(0, note.getAccidentalsCount());
+		note.replaceAccidental(0, Accidental.SHARP);
+		assertEquals(1, note.getAccidentalsCount());
+		assertEquals(Accidental.SHARP, note.getAccidental(0));
+		note.replaceCourtesyAccidental(0, true);
+		assertTrue(note.isCourtesyAccidental(0));
+		note.replaceAccidental(0, Accidental.FLAT);
+		assertEquals(1, note.getAccidentalsCount());
+		assertEquals(Accidental.FLAT, note.getAccidental(0));
+		assertTrue(note.isCourtesyAccidental(0));
+		note.replaceAccidental(0, null);
+		assertEquals(1, note.getAccidentalsCount());
+		assertNull(note.getAccidental(0));
+		assertFalse(note.isCourtesyAccidental(0));
+
+		final Chord chord = chord(NoteDuration.QUARTER, NoteDuration.QUARTER);
+		chord.replaceAccidental(0, Accidental.NATURAL);
+		chord.replaceAccidental(1, Accidental.SHARP);
+		assertEquals(2, chord.getAccidentalsCount());
+		chord.replaceAccidental(0, Accidental.FLAT);
+		assertEquals(2, chord.getAccidentalsCount());
+		assertEquals(Accidental.FLAT, chord.getAccidental(0));
+		assertEquals(Accidental.SHARP, chord.getAccidental(1));
+		chord.replaceAccidental2(0, Accidental.SHARP);
+		chord.replaceCourtesyAccidental2(0, true);
+		chord.replaceAccidental2(0, null);
+		assertEquals(1, chord.getAccidentals2Count());
+		assertNull(chord.getAccidental2(0));
+		assertFalse(chord.isCourtesyAccidental2(0));
+	}
+
+	private static ScoreEditor build(final Staff staff) throws Exception {
+		final Score score = new Score("test");
+		score.addStaff(staff);
+		final ScoreEditor[] holder = new ScoreEditor[1];
+		SwingUtilities.invokeAndWait(
+				() -> holder[0] = new ScoreEditor("test", score, new ApplicationContext(), null, null, null));
+		holder[0].awaitLayout();
+		return holder[0];
+	}
+
+	private static Staff staff(final VisibleElement... elements) {
+		final Staff staff = new Staff();
+		staff.addElement(new Clef());
+		for (final VisibleElement element : elements) {
+			staff.addElement(element);
+		}
+		return staff;
+	}
+
+	private static Note note(final NoteDuration duration, final float position) {
+		final Note note = new Note();
+		final Duration modelDuration = new Duration();
+		modelDuration.setDuration(duration);
+		note.setDuration(modelDuration);
+		note.setPosition(0, position);
+		return note;
+	}
+
+	private static Rest rest(final NoteDuration duration) {
+		final Rest rest = new Rest();
+		final Duration modelDuration = new Duration();
+		modelDuration.setDuration(duration);
+		rest.setDuration(modelDuration);
+		rest.setPosition(0, 0f);
+		return rest;
+	}
+
+	private static Chord chord(final NoteDuration duration, final NoteDuration duration2) {
+		final Chord chord = new Chord();
+		final Duration primary = new Duration();
+		primary.setDuration(duration);
+		chord.setDuration(primary);
+		final Duration secondary = new Duration();
+		secondary.setDuration(duration2);
+		chord.setDuration2(secondary);
+		chord.setPosition(0, 0f);
+		chord.setPosition(1, 4f);
+		chord.setPosition2(0, -2f);
+		return chord;
+	}
+
+}

@@ -164,6 +164,27 @@ public class Chord extends SoundingElement {
 		accidentals2.add(index, accidental);
 	}
 
+	/**
+	 * Replaces the second-voice accidental at an existing position without shifting
+	 * sibling positions; {@code null} removes it and clears courtesy.
+	 */
+	public void replaceAccidental2(final int index, final Accidental accidental) {
+		if (index < 0) {
+			throw new IllegalStateException("too many positions");
+		}
+		if (index < accidentals2.size()) {
+			accidentals2.set(index, accidental);
+		} else if (accidental != null) {
+			while (accidentals2.size() < index) {
+				accidentals2.add(null);
+			}
+			accidentals2.add(accidental);
+		}
+		if (accidental == null && index < courtesyAccidentals2.size()) {
+			courtesyAccidentals2.set(index, false);
+		}
+	}
+
 	public boolean isCourtesyAccidental2(final int index) {
 		return index < courtesyAccidentals2.size() ? courtesyAccidentals2.get(index) : false;
 	}
@@ -173,6 +194,20 @@ public class Chord extends SoundingElement {
 			courtesyAccidentals2.add(false);
 		}
 		courtesyAccidentals2.add(index, courtesyAccidental);
+	}
+
+	public void replaceCourtesyAccidental2(final int index, final boolean courtesyAccidental) {
+		if (index < 0) {
+			throw new IllegalStateException("too many positions");
+		}
+		if (index < courtesyAccidentals2.size()) {
+			courtesyAccidentals2.set(index, courtesyAccidental);
+		} else if (courtesyAccidental) {
+			while (courtesyAccidentals2.size() < index) {
+				courtesyAccidentals2.add(false);
+			}
+			courtesyAccidentals2.add(true);
+		}
 	}
 
 	@Override
