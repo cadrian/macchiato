@@ -1307,12 +1307,17 @@ public class StaffEditor {
 	}
 
 	public void restoreSelection(final int anchor, final int end) {
+		restoreSelectionSilently(anchor, end);
+		repaintDirty(null);
+		fireSelectionChanged();
+	}
+
+	/** Restores the selection range without notifying listeners or repainting. */
+	void restoreSelectionSilently(final int anchor, final int end) {
 		final int from = Math.max(0, Math.min(Math.min(anchor, end), elements.size() - 1));
 		final int to = Math.max(0, Math.min(Math.max(anchor, end), elements.size() - 1));
 		selection.setRange(from, to);
 		selection.markApplied(from, to);
-		repaintDirty(null);
-		fireSelectionChanged();
 	}
 
 	public int getSelectionAnchor() {

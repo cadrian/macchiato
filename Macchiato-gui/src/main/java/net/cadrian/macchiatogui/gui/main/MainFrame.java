@@ -1072,7 +1072,6 @@ public class MainFrame extends JFrame {
 	void refreshEditorControls(final ScoreEditor editor) {
 		refreshSlurTieButtons(editor);
 		refreshNoteAttributeButtons(editor);
-		refreshNoteEntryButtons(editor);
 		refreshStemDirectionButtons(editor);
 		refreshHairPinButtons(editor);
 	}

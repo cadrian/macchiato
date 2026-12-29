@@ -8,7 +8,7 @@ description: "Completed plan: selection-aware duration and accidental edits, num
 
 **COMPLETED** (2026-12-29, user-approved) — Steps 1–3 implemented, tested, and
 committed. Follow-up latency work is tracked in
-`plans/active/2026-12-29-selection-key-performance.md`.
+`plans/completed/2026-12-29-selection-key-performance.md`.
 
 # Goal
 

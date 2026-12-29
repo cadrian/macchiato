@@ -562,7 +562,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 			edit = null;
 		}
-		refreshNoteEntryButtonState();
+		if (edit == null) {
+			refreshNoteEntryButtonState();
+		}
 		return edit;
 	}
 
@@ -634,7 +636,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 			edit = null;
 		}
-		refreshNoteEntryButtonState();
+		if (edit == null) {
+			refreshNoteEntryButtonState();
+		}
 		return edit;
 	}
 
@@ -2301,7 +2305,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			rebuilding = false;
 		}
 		if (hadSelection) {
-			newStaff.restoreSelection(selectionAnchor, selectionEnd);
+			newStaff.restoreSelectionSilently(selectionAnchor, selectionEnd);
 		}
 		if (keepFocus == staffIndex) {
 			focusedStaff = -1;

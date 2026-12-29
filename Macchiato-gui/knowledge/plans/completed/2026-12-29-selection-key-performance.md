@@ -1,12 +1,12 @@
 ---
 type: Plan
 title: "Selection numeric-key performance improvements"
-description: "Status: PROPOSED — reduce the latency of 0-9/step duration and accidental edits on a selection by removing rebuild storms and avoiding whole-editor rebuilds."
+description: "Status: COMPLETED — reduced selection 0-9/step duration and accidental edit latency by removing rebuild storms, using staff-scoped duration rebuilds, and updating accidentals incrementally."
 ---
 
 # Status
 
-**PROPOSED** — awaiting review before starting Step 1.
+**COMPLETED** — all five steps implemented and verified; see Outcome below.
 
 # Problem
 
@@ -147,3 +147,36 @@ Likely hotspots found in the current code:
   `rendering-pipeline.md`, `package-map.md` as affected) and append dated log
   entries after each step; run focused tests, full module suite, and
   `./bin/export_doc.sh`.
+
+# Outcome
+
+All five steps completed:
+
+1. Diagnostic `TestSelectionEditBenchmark` with layout request counting
+   (`ScoreEditorLayoutScheduler` request counter).
+2. Bulk rebuild suppression via `ScoreEditor.rebuilding` /
+   `isRebuilding()` and `StaffEditor.refresh(Runnable)` short-circuit.
+3. Incremental accidental edits via `NoteHeadItem.updateAccidental`,
+   `PositionedMusicalElement.invalidateLayout`, and `EditAccidentals`
+   model/view targeted updates without rebuilding.
+4. Staff-scoped duration rebuilds via `NoteEditorBuider.fillStaff`,
+   `ScoreEditor.rebuildStaff`, and `AbstractRebuildEdit.rebuildStaff`,
+   preserving other staff views, focus, cursor, and selection.
+5. Duplicate per-key selection/toolbar refresh removed
+   (`StaffEditor.restoreSelectionSilently`, single selection notification per
+   duration rebuild, no duplicate MainFrame note-entry refresh).
+
+Final measured results on the 5-staff `sol-score` sample:
+
+- duration-change: avgAction ~4.4ms, avgTotal ~15.4ms, ~0.6 layout requests/edit
+- duration-step: avgAction ~5.0ms, avgTotal ~17.1ms, ~1.0 layout requests/edit
+- accidental-toggle: avgAction ~0.43ms, avgTotal ~16.5ms, ~1.0 layout requests/edit
+- repeated-key-burst: avgAction ~0.75ms, avgTotal ~1.30ms, ~0.2 layout requests/edit
+
+Compared with Step 1 baseline (duration-change ~34ms/1076 requests,
+accidental-toggle ~42ms/1793 requests), rebuild storms are gone and accidental
+edits avoid the builder. Residual duration action cost is the single-staff view
+rebuild plus coalesced background layout solve; no risky debounce or undo
+granularity change was introduced. Full suite: 456 tests, 0 failures, 0 errors,
+including focused tests for single layout request, retained accidental view
+identities, staff-scoped duration rebuilds, and single selection notification.

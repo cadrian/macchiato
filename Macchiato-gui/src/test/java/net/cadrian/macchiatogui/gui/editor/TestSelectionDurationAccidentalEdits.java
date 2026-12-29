@@ -91,6 +91,28 @@ public class TestSelectionDurationAccidentalEdits {
 	}
 
 	@Test
+	public void durationEditFiresSingleSelectionChange() throws Exception {
+		final Score score = new Score("test");
+		final Staff staff = new Staff();
+		staff.addElement(new Clef());
+		staff.addElement(note(NoteDuration.QUARTER, 0f));
+		score.addStaff(staff);
+		final ScoreEditor editor = build(score);
+		final int[] changes = new int[1];
+		SwingUtilities.invokeAndWait(() -> {
+			editor.addSelectionListener(() -> changes[0]++);
+			editor.getStaves().get(0).restoreSelection(2, 2);
+			changes[0] = 0;
+			assertNotNull(editor.changeDurationOnSelection(NoteDuration.HALF));
+			assertEquals(1, changes[0]);
+			editor.undo();
+			assertEquals(2, changes[0]);
+			editor.redo();
+			assertEquals(3, changes[0]);
+		});
+	}
+
+	@Test
 	public void durationEditRebuildsOnlyAffectedStaff() throws Exception {
 		final Score score = new Score("test");
 		for (int s = 0; s < 2; s++) {

@@ -92,3 +92,13 @@ and asks the target `StaffEditor.tryPreserveSelectionByPosition` to recreate a
 visually matching range by horizontal position. `ScoreEditor.rebuild()` uses
 the same position-based restoration after structural edits and preserves
 focused staff, cursor pitch/position, and selections.
+
+Staff-scoped rebuilds (`ScoreEditor.rebuildStaff`) restore the new staff's
+selection range silently (`StaffEditor.restoreSelectionSilently`); the enclosing
+rebuild edit performs the single normal selection notification, avoiding a
+duplicate selection change/repaint/toolbar scan per keypress. Selection
+duration commands also skip the extra `refreshNoteEntryButtonState()` when the
+edit's selection notification already refreshed the buttons. `MainFrame`'s
+selection listener refreshes slur/tie/attribute/stem/hairpin controls, while
+`ScoreEditor.selectionChanged()` owns note-entry button refresh (tab switches
+still refresh note-entry controls explicitly).
