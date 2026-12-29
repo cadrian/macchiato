@@ -181,6 +181,29 @@ focused tests, and updates the relevant architecture documentation.
 - Verification: full `Macchiato-gui` tests plus `TestLayoutBenchmark`; check no
   hang regression.
 
+## Step 6a (bugfix): reserve accidental left overhang in layout spacing
+
+- Commit message: `Reserve accidental left overhang in layout spacing`
+
+- Root cause found from the rendered `Symphoman-0-TEST.nwctxt` bar 27/28
+  right-hand area: `ChordLayout` draws accidentals left of the element anchor,
+  but neither `MusicalEventsConstraintMinDistance` nor
+  `TimeSlicesConstraintLayout.leftOverhang` accounts for that left overhang.
+  Example: a chord at `x=12761.92` had accidentals starting at `x=12717.27`,
+  overlapping the previous chord; rests before accidental chords were also
+  intruded on.
+- Fix: expose `PositionedMusicalElement.getLeftOverhang(zoom)` derived from the
+  laid-out items (`solverExtraNoteSpace + min(positionX, accidentalOffset)`),
+  include it in same-slice `MinDistance` right-overhang and inter-slice
+  `leftOverhang`, and keep the element anchor at the notehead column so
+  cross-staff notehead alignment is unchanged.
+- Add geometry regression tests: rest followed by accidental chord reserves the
+  left overhang; chord with stacked accidentals clears the previous chord.
+- Docs: update `architecture/layout-engine.md` (constraint/spacing overhang) and
+  `architecture/rendering-pipeline.md` (positioned element geometry).
+- Verification: new geometry tests, layout tests, then
+  `mvn -pl Macchiato-gui -Dmacchiato.test=true test`.
+
 ## Step 7: name inter-slice spacing threshold
 
 - Commit message: `Name inter-slice spacing threshold`

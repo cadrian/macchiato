@@ -74,7 +74,9 @@ down-stem, and rest groups. Before drawing it calls `refreshLayout(zoom)`,
 which lazily recomputes its internal geometry for the current zoom via the
 compute-only `PositionedMusicalElementConstraintsSolver` and `ChordLayout`
 (deterministic stem/accidental/notehead layout, no iterative solve pass).
-Drawing then proceeds through:
+Accidentals are drawn left of the element anchor; `getLeftOverhang` reports
+that extent so layout reserves space instead of letting accidentals collide
+with preceding rests, text, or chords. Drawing then proceeds through:
 
 1. Ledger lines for the chord.
 2. Noteheads/rests on each side at their solver offsets.

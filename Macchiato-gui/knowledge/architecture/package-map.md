@@ -167,7 +167,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `SlurTieLinker` | Shared slur/tie arc linker/relinker used by the builder and incremental slur/tie edits. |
 | `ScoreLayout` / `TimeSlice` | Layout orchestration and time-slice grouping. |
 | `Constraint` / `ConstraintNode` / `ConstraintsSolver` / `MusicalEventsConstraintsSolver` / `MusicalEventsConstraintMinDistance` / `MusicalEventsConstraintSamePosition` / `MusicalEventsConstraintBarMinDistance` / `MusicalEventsConstraintGroupPosition` / `TimeSlicesConstraintsSolver` / `TimeSlicesConstraintLayout` / `PositionedMusicalElementConstraintsSolver` | Constraint graph and relaxation solvers; `PositionedMusicalElementConstraintsSolver` is a deterministic compute-only layout helper (no iterative solve). |
-| `PositionedMusicalElement` / `PositionedMusicalItem` / `NoteHeadItem` / `RestItem` / `ChordLayout` / `MusicalElementsGroup` / `SlurTieArc` / `LyricSyllable` | Positioned notation drawing units and grouping. |
+| `PositionedMusicalElement` / `PositionedMusicalItem` / `NoteHeadItem` / `RestItem` / `ChordLayout` / `MusicalElementsGroup` / `SlurTieArc` / `LyricSyllable` | Positioned notation drawing units and grouping; `PositionedMusicalElement.getLeftOverhang` exposes accidental/notehead left overhang to layout. |
 | `BarElement` / `ClefElement` / `KeySignatureElement` / `TimeSignatureElement` / `MultiBarRestStartElement` / `MultiBarRestEndElement` / `TempoElement` / `TempoVarianceElement` / `DynamicElement` / `DynamicVarianceElement` / `HairpinElement` / `EndingElement` / `TextElement` / `SustainPedalElement` / `InstrumentChangeElement` / `MpcElement` / `ArticulationItem` | Additional view elements and items. |
 
 ## Domain model, parsing, native format, instruments

@@ -81,7 +81,8 @@ time slice. It creates:
   the same types differently, preventing a positive MinDistance/GroupPosition
   cycle.
 - **Minimum distance** constraints between events on the same staff
-  (`MusicalEventsConstraintMinDistance`).
+  (`MusicalEventsConstraintMinDistance`), including the next element's left
+  overhang (accidentals drawn left of the anchor or left-shifted seconds).
 - **Bar minimum distance** constraints between consecutive barlines on the same
   staff (`MusicalEventsConstraintBarMinDistance`), giving a wider gap than the
   generic rule.
@@ -103,7 +104,8 @@ between a slice and its `next` slices:
 - Same-staff overlap is a **hard** constraint.
 - Cross-staff overlap is a **soft** constraint.
 - Event right extents include preferred width and lyric overhang; next-slice
-  left extents include lyric left overhang.
+  left extents include lyric left overhang and the positioned element's
+  accidental/notehead left overhang (`getLeftOverhang`).
 - Slice positions are **monotonic**: a constraint may grow a position, never
   shrink it. This prevents soft/hard constraint oscillation on uneven
   multi-staff scores.
@@ -115,7 +117,10 @@ layout helper: its constructor resolves stem direction, splits noteheads into
 up/down sides, and runs `ChordLayout` to compute stem X positions, accidental
 columns, and extra note spacing. There is no iterative solve pass or iteration
 cap; the helper runs when a positioned element refreshes its internal layout
-before drawing.
+before drawing. `PositionedMusicalElement.getLeftOverhang(viewerMode, zoom)`
+exposes how far accidentals or left-shifted noteheads extend left of the
+anchor so spacing constraints reserve that space without moving the anchor
+column.
 
 # Staff geometry
 

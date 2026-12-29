@@ -151,7 +151,8 @@ class TimeSlicesConstraintLayout implements Constraint<TimeSlice> {
 
 	private double leftOverhang(final MusicalEvent event) {
 		if (event instanceof final PositionedMusicalElement positioned) {
-			return Math.max(0, -positioned.getLyricLeftExtent(viewerMode, zoom));
+			double result = Math.max(0, -positioned.getLyricLeftExtent(viewerMode, zoom));
+			return Math.max(result, positioned.getLeftOverhang(viewerMode, zoom));
 		}
 		return 0;
 	}

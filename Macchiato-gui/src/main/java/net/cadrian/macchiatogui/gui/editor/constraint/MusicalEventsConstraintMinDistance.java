@@ -39,6 +39,7 @@ class MusicalEventsConstraintMinDistance implements Constraint<MusicalEvent> {
 		double rightOverhang = 0;
 		if (right.getObject() instanceof final PositionedMusicalElement positioned) {
 			rightOverhang = Math.max(0, -positioned.getLyricLeftExtent(viewerMode, zoom));
+			rightOverhang = Math.max(rightOverhang, positioned.getLeftOverhang(viewerMode, zoom));
 		}
 		minDistance = Math.max(leftRight + gap + rightOverhang,
 				left.getObject().getPreferredWidth(viewerMode, zoom) + gap);

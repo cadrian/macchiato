@@ -340,6 +340,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		return !lyrics.isEmpty();
 	}
 
+	/**
+	 * How far the drawn content (accidentals or a left-shifted down-stem second)
+	 * extends left of this element's position anchor.
+	 */
+	public double getLeftOverhang(final boolean viewerMode, final double zoom) {
+		if (viewerMode && !isVisible()) {
+			return 0;
+		}
+		refreshLayout(zoom);
+		double leftmost = 0;
+		for (final PositionedMusicalItem item : items) {
+			double left = solverExtraNoteSpace + item.getPositionX();
+			if (item instanceof final NoteHeadItem noteHead && noteHead.hasAccidental()) {
+				left = Math.min(left, solverExtraNoteSpace + noteHead.getAccidentalOffset());
+			}
+			leftmost = Math.min(leftmost, left);
+		}
+		return -leftmost;
+	}
+
 	public double getLyricLeftExtent(final boolean viewerMode, final double zoom) {
 		if (lyrics.isEmpty() || getStaff() == null) {
 			return 0;
