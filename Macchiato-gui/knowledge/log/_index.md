@@ -94,6 +94,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-29-architecture-refactoring-step-1-edit-sync-tests.md`
 - `2026-12-29-architecture-refactoring-step-2-rebuild-edit-base.md`
 - `2026-12-29-architecture-refactoring-step-3-articulation-incremental.md`
+- `2026-12-29-architecture-refactoring-step-4-rebuild-boundaries.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
