@@ -327,6 +327,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	void selectionChanged() {
+		refreshNoteEntryButtonState();
 		for (final Runnable listener : selectionListeners) {
 			listener.run();
 		}
@@ -597,6 +598,95 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return edit;
+	}
+
+	public UndoableEdit selectDuration(final NoteDuration duration) {
+		if (duration == null) {
+			return null;
+		}
+		final UndoableEdit edit;
+		if (hasSelection()) {
+			edit = changeDurationOnSelection(duration);
+		} else {
+			if (noteDurationButtons != null) {
+				noteDurationButtons.select(duration);
+			}
+			edit = null;
+		}
+		refreshNoteEntryButtonState();
+		return edit;
+	}
+
+	public UndoableEdit selectAccidental(final Accidental accidental) {
+		if (accidental == null) {
+			return null;
+		}
+		final UndoableEdit edit;
+		if (hasSelection()) {
+			edit = toggleAccidentalOnSelection(accidental);
+		} else {
+			if (noteAccidentalButtons != null) {
+				noteAccidentalButtons.select(accidental);
+			}
+			edit = null;
+		}
+		refreshNoteEntryButtonState();
+		return edit;
+	}
+
+	/**
+	 * Synchronizes toolbar entry buttons with the active selection state, falling
+	 * back to the independent insertion defaults when there is no selection.
+	 */
+	public void refreshNoteEntryButtonState() {
+		if (noteDurationButtons != null) {
+			if (hasSelection()) {
+				noteDurationButtons.showSelection(selectedUniformDurationOrNull());
+			} else {
+				noteDurationButtons.showSelection(noteDurationButtons.getSelectedDuration());
+			}
+		}
+		if (noteAccidentalButtons != null) {
+			if (hasSelection()) {
+				noteAccidentalButtons.showSelection(selectedUniformAccidentalOrNull());
+			} else {
+				noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
+			}
+		}
+	}
+
+	private NoteDuration selectedUniformDurationOrNull() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<Duration> durations = selectedDurationObjects(staff, model);
+		if (durations.isEmpty()) {
+			return null;
+		}
+		final NoteDuration first = durations.get(0).getDuration();
+		return durations.stream().allMatch(item -> item.getDuration() == first) ? first : null;
+	}
+
+	private Accidental selectedUniformAccidentalOrNull() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		if (targets.isEmpty()) {
+			return null;
+		}
+		final Accidental first = targets.get(0).accidental();
+		return targets.stream().allMatch(target -> target.accidental() == first) ? first : null;
 	}
 
 	public boolean isDotsOnSelection(final int dots) {

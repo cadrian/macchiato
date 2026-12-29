@@ -890,6 +890,18 @@ public class MainFrame extends JFrame {
 
 		fileController = new MainFrameFileController(this, context, noteDurationButtons, noteAccidentalButtons);
 		tabs = fileController.getTabs();
+		noteAccidentalButtons.setSelectionHandler(accidental -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null) {
+				editor.selectAccidental(accidental);
+			}
+		});
+		noteDurationButtons.setSelectionHandler(duration -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null) {
+				editor.selectDuration(duration);
+			}
+		});
 
 		initActions();
 		if (slurAction != null) {
@@ -962,6 +974,7 @@ public class MainFrame extends JFrame {
 				editor.syncNotationTypeface();
 				refreshSlurTieButtons(editor);
 				refreshNoteAttributeButtons(editor);
+				refreshNoteEntryButtons(editor);
 				refreshStemDirectionButtons(editor);
 				refreshHairPinButtons(editor);
 				SwingUtilities.invokeLater(editor::refreshToolBar);
@@ -1013,6 +1026,7 @@ public class MainFrame extends JFrame {
 				fileController.setCurrentEditor(null);
 				context.getActionRegistry().setActiveEditor(null);
 				refreshNoteAttributeButtons(null);
+				refreshNoteEntryButtons(null);
 				refreshStemDirectionButtons(null);
 				refreshHairPinButtons(null);
 			}
@@ -1058,8 +1072,18 @@ public class MainFrame extends JFrame {
 	void refreshEditorControls(final ScoreEditor editor) {
 		refreshSlurTieButtons(editor);
 		refreshNoteAttributeButtons(editor);
+		refreshNoteEntryButtons(editor);
 		refreshStemDirectionButtons(editor);
 		refreshHairPinButtons(editor);
+	}
+
+	private void refreshNoteEntryButtons(final ScoreEditor editor) {
+		if (editor != null) {
+			editor.refreshNoteEntryButtonState();
+		} else {
+			noteDurationButtons.showSelection(noteDurationButtons.getSelectedDuration());
+			noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
+		}
 	}
 
 	private void setupKeyBindings() {

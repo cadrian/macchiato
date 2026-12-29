@@ -44,6 +44,14 @@ articulations, grace, hairpins). These stateful actions are constructed from
 and `IntBinding` records instead of long positional callback lists. Shortcuts,
 menus, and action availability are the same effective map as before.
 
+Duration/accidental toolbar buttons and numeric actions share
+`ScoreEditor.selectDuration`/`selectAccidental`. With no selection they update
+the independent next-entry defaults; with a uniform selection they invoke
+`EditDuration`/`EditAccidentals` (`0`/`3` Quarter, `1` Whole, `2` Half, `4`
+Eighth, `5` Sixteenth, `6` Thirty-second; `7` Natural, `8` Flat, `9` Sharp;
+64th toolbar-only). Mixed selections are neutral/no-op and do not overwrite the
+insertion defaults.
+
 Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
 extends `JMenu` and receives the context/registry. `ActionId` centralizes
 string command IDs for compatibility with tests and existing identifiers.

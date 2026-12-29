@@ -17,14 +17,22 @@ These are the shortcuts you use hundreds of times per score.
 
 | Key | Action |
 |---|---|
-| `0`–`9` | Enter note of current duration at cursor pitch |
+| `0` / `3` | Quarter note duration |
 | `1` | Whole note duration |
 | `2` | Half note duration |
-| `4` | Quarter note duration |
-| `8` | Eighth note duration |
-| `6` | Sixteenth note duration |
-| `3` | Thirty-second note duration |
-| `5` | Sixty-fourth note duration |
+| `4` | Eighth note duration |
+| `5` | Sixteenth note duration |
+| `6` | Thirty-second note duration |
+| `7` | Natural accidental (toggle off on repeat for a matching selection) |
+| `8` | Flat accidental (toggle off on repeat for a matching selection) |
+| `9` | Sharp accidental (toggle off on repeat for a matching selection) |
+
+> **Macchiato-gui note:** numeric keys are mapped to the duration/accidental
+toolbar buttons using the table above. With no selection they update the
+next-entry defaults; with a uniform selection they edit the selected
+durations/accidentals (`0`–`6` require uniform durations, `7`–`9` require
+uniform accidentals, otherwise no-op). Sixty-fourth duration remains available
+from the toolbar but has no numeric key.
 | `.` (period) | Add/remove dot from current note/rest |
 | `R` | Insert rest of current duration |
 | `↑` / `↓` | Move cursor up/down by staff position (pitch) |
@@ -289,7 +297,7 @@ These are not explicitly confirmed in scraped FAQ content but are implied by the
 
 | NWC Shortcut | Macchiato Status |
 |---|---|
-| Number keys (duration) | ✅ Implemented |
+| Numeric keys `0`–`9` (durations/accidentals) | ✅ Implemented; selection-aware |
 | Arrow keys (navigation) | ✅ Implemented |
 | `Shift+←/→` (select element) | ✅ Implemented |
 | `Ctrl+Shift+←/→` (select measure) | ✅ Implemented |

@@ -79,6 +79,13 @@ Selection is keyboard-driven. Left mouse click in edit mode positions the
 cursor from the clicked staff/X/pitch (`ScoreEditor.positionCursorFromClick`)
 and clears selection; dragging a range with the mouse is not implemented.
 
+Selection-aware toolbar state is derived from the selected range and kept
+separate from next-entry defaults: duration buttons reflect uniform selected
+durations (neutral for mixed), accidental buttons reflect uniform selected
+accidentals (neutral for mixed), and mixed-selection duration/accidental
+commands are no-ops. Clearing a selection restores the insertion-default
+button state.
+
 Cross-staff selection preservation (`previousStaff` / `nextStaff`) captures
 the X positions of the first and last selected elements, clears the old staff,
 and asks the target `StaffEditor.tryPreserveSelectionByPosition` to recreate a

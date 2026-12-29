@@ -21,15 +21,18 @@ public class SelectNoteDurationAction extends EditorAction {
 		withSecondaryKeyStroke(KeyStroke.getKeyStroke(numpadKeyEvent, 0));
 	}
 
+	public SelectNoteDurationAction(final String id, final String name, final NoteDuration duration) {
+		super(id, name);
+		this.duration = duration;
+	}
+
 	public NoteDuration getDuration() {
 		return duration;
 	}
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		if (editor.getNoteDurationButtons() != null) {
-			editor.getNoteDurationButtons().select(duration);
-		}
+		editor.selectDuration(duration);
 	}
 
 }

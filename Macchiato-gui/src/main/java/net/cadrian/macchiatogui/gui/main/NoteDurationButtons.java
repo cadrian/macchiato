@@ -20,6 +20,7 @@ import java.awt.Insets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JToggleButton;
@@ -61,9 +62,18 @@ public class NoteDurationButtons {
 			"\uE1DD" // 7: 64th note
 	};
 
+	private static class ClearableButtonGroup extends ButtonGroup {
+		private static final long serialVersionUID = 1L;
+
+		void clear() {
+			clearSelection();
+		}
+	}
+
 	private final Map<NoteDuration, Button> buttonsMap = new EnumMap<>(NoteDuration.class);
 	private final Button[] buttons = new Button[7];
-	private final ButtonGroup buttonGroup = new ButtonGroup();
+	private final ClearableButtonGroup buttonGroup = new ClearableButtonGroup();
+	private NoteDuration insertDuration = NoteDuration.QUARTER;
 
 	NoteDurationButtons(final ApplicationContext context) {
 		final NoteDuration[] noteDurations = NoteDuration.values();
@@ -85,29 +95,32 @@ public class NoteDurationButtons {
 		}
 	}
 
-	/**
-	 * Returns the 0-based index of the currently active button (0 for whole note up
-	 * to 6 for 64th note).
-	 */
-	private int getSelectedIndex() {
-		for (int i = 0; i < buttons.length; i++) {
-			if (buttons[i].isSelected()) {
-				return i;
-			}
+	void setSelectionHandler(final Consumer<NoteDuration> handler) {
+		for (final Button button : buttons) {
+			button.addActionListener(e -> handler.accept(button.getDuration()));
 		}
-		throw new RuntimeException("BUG: a button should be selected");
 	}
 
+	/**
+	 * Updates the next-entry duration and displays it. Independent of a selection
+	 * state display.
+	 */
 	public void select(final NoteDuration noteDuration) {
+		insertDuration = noteDuration == null ? NoteDuration.QUARTER : noteDuration;
+		showSelection(insertDuration);
+	}
+
+	/** Displays the requested duration, or clears all buttons for mixed/none. */
+	public void showSelection(final NoteDuration noteDuration) {
 		if (noteDuration == null) {
-			buttonsMap.get(NoteDuration.QUARTER).setSelected(true);
+			buttonGroup.clear();
 		} else {
 			buttonsMap.get(noteDuration).setSelected(true);
 		}
 	}
 
 	public NoteDuration getSelectedDuration() {
-		return buttons[getSelectedIndex()].getDuration();
+		return insertDuration;
 	}
 
 }

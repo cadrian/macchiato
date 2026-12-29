@@ -20,6 +20,7 @@ import java.awt.Insets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.ButtonGroup;
 import javax.swing.ButtonModel;
@@ -65,7 +66,9 @@ public class NoteAccidentalButtons {
 
 	// Custom ButtonGroup allowing toggle-off behavior for the currently active
 	// button
-	private final ButtonGroup buttonGroup = new ButtonGroup() {
+	private static class ClearableButtonGroup extends ButtonGroup {
+		private static final long serialVersionUID = 1L;
+
 		@Override
 		public void setSelected(final ButtonModel m, final boolean b) {
 			if (m == getSelection() && !b) {
@@ -74,7 +77,14 @@ public class NoteAccidentalButtons {
 				super.setSelected(m, b);
 			}
 		}
-	};
+
+		void clear() {
+			clearSelection();
+		}
+	}
+
+	private final ClearableButtonGroup buttonGroup = new ClearableButtonGroup();
+	private Accidental insertAccidental;
 
 	NoteAccidentalButtons(final ApplicationContext context) {
 		final Accidental[] accidentals = Accidental.values();
@@ -96,37 +106,35 @@ public class NoteAccidentalButtons {
 		}
 	}
 
-	/**
-	 * Returns the 0-based index of the currently active button (0: natural, 1:
-	 * sharp, 2: flat, 3: double sharp, 4: double flat), or -1 if no accidental is
-	 * selected.
-	 */
-	private int getSelectedIndex() {
-		for (int i = 0; i < buttons.length; i++) {
-			if (buttons[i].isSelected()) {
-				return i;
-			}
+	void setSelectionHandler(final Consumer<Accidental> handler) {
+		for (final Button button : buttons) {
+			button.addActionListener(e -> handler.accept(button.getAccidental()));
 		}
-		return -1;
 	}
 
+	/**
+	 * Toggles the next-entry accidental and displays it. Independent of a selection
+	 * state display.
+	 */
 	public void select(final Accidental accidental) {
-		if (accidental == null) {
-			buttonGroup.clearSelection();
+		if (accidental == null || insertAccidental == accidental) {
+			insertAccidental = null;
 		} else {
-			for (int i = 0; i < buttons.length; i++) {
-				if (buttons[i].getAccidental() == accidental) {
-					buttons[i].setSelected(!buttons[i].isSelected());
-				}
-			}
+			insertAccidental = accidental;
+		}
+		showSelection(insertAccidental);
+	}
+
+	/** Displays the requested accidental, or clears all buttons for none/mixed. */
+	public void showSelection(final Accidental accidental) {
+		if (accidental == null) {
+			buttonGroup.clear();
+		} else {
+			buttonsMap.get(accidental).setSelected(true);
 		}
 	}
 
 	public Accidental getSelectedAccidental() {
-		final int i = getSelectedIndex();
-		if (i == -1) {
-			return null;
-		}
-		return buttons[i].getAccidental();
+		return insertAccidental;
 	}
 }

@@ -27,9 +27,7 @@ public class SelectAccidentalAction extends EditorAction {
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		if (editor.getNoteAccidentalButtons() != null) {
-			editor.getNoteAccidentalButtons().select(accidental);
-		}
+		editor.selectAccidental(accidental);
 	}
 
 }

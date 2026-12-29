@@ -47,8 +47,11 @@ public final class ActionInitializer {
 				KeyEvent.VK_1, KeyEvent.VK_NUMPAD1));
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_HALF, "Half", NoteDuration.HALF,
 				KeyEvent.VK_2, KeyEvent.VK_NUMPAD2));
-		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_QUARTER, "Quarter", NoteDuration.QUARTER,
-				KeyEvent.VK_3, KeyEvent.VK_NUMPAD3));
+		final SelectNoteDurationAction quarter = new SelectNoteDurationAction(ActionId.NOTE_DURATION_QUARTER, "Quarter",
+				NoteDuration.QUARTER, KeyEvent.VK_3, KeyEvent.VK_NUMPAD3);
+		quarter.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_0, 0));
+		quarter.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD0, 0));
+		reg.register(quarter);
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_EIGHTH, "Eighth", NoteDuration.EIGHTH,
 				KeyEvent.VK_4, KeyEvent.VK_NUMPAD4));
 		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_SIXTEENTH, "16th", NoteDuration.SIXTEENTH,
@@ -67,7 +70,8 @@ public final class ActionInitializer {
 		// Note extra stubs
 		reg.register(new StubAction(ActionId.NOTE_COLOR, "Color…").withMnemonic(KeyEvent.VK_C)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SLASH, 0)));
-		reg.register(new StubAction(ActionId.NOTE_DURATION_SIXTYFOURTH, "Sixty-Fourth").withMnemonic(KeyEvent.VK_X));
+		reg.register(new SelectNoteDurationAction(ActionId.NOTE_DURATION_SIXTYFOURTH, "Sixty-Fourth",
+				NoteDuration.SIXTY_FOURTH));
 		reg.register(new StubAction(ActionId.NOTE_DURATION_GRACE, "Grace").withMnemonic(KeyEvent.VK_G)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0)));
 		reg.register(new StubAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT, "Double Flat").withMnemonic(KeyEvent.VK_L));
