@@ -56,26 +56,23 @@ final class DynamicAutomationPlanner {
 		final List<DynamicMark> dynamics = new ArrayList<>();
 		final List<VarianceMark> variances = new ArrayList<>();
 		final Set<Long> sampleTicks = new TreeSet<>();
-		long tick = 0;
-		final int count = staff.getElementsCount();
-		for (int i = 0; i < count; i++) {
-			final VisibleElement element = staff.getElement(i);
-			final long start = tick;
-			final long duration = PlaybackTiming.writtenDuration(element);
-			final long end = start + duration;
-			timed.add(new Timed(i, element, start, end));
+		final StaffPlaybackTimeline staffTimeline = StaffPlaybackTimeline.of(staff);
+		for (final StaffPlaybackTimeline.Entry entry : staffTimeline.entries()) {
+			final int index = entry.index();
+			final VisibleElement element = entry.modelElement();
+			final long start = entry.startTick();
+			timed.add(new Timed(index, element, start, entry.endTick()));
 			if (element instanceof final Dynamic dynamic) {
-				dynamics.add(new DynamicMark(i, start, dynamic));
+				dynamics.add(new DynamicMark(index, start, dynamic));
 				sampleTicks.add(start);
 			} else if (element instanceof final DynamicVariance variance) {
-				variances.add(new VarianceMark(i, start, variance));
+				variances.add(new VarianceMark(index, start, variance));
 				sampleTicks.add(start);
 			} else if (element instanceof Rest) {
 				sampleTicks.add(start);
 			} else if (element instanceof SoundingElement) {
 				sampleTicks.add(start);
 			}
-			tick = end;
 		}
 
 		final List<HairpinRun> hairpinRuns = findHairpinRuns(timed);
