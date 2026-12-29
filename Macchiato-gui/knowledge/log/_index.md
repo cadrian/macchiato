@@ -139,3 +139,4 @@ All past and future design investigations live here as individually loadable fil
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`
 - `2026-11-22-repo-agents-md-cleanup.md`
+- `2026-12-29-remove-obsolete-extra-note-space-plan.md`
