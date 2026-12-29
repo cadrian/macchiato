@@ -1,0 +1,317 @@
+---
+type: Plan
+title: "Architecture Design Refactoring"
+description: "Prioritized, independently committable steps to reduce edit-sync drift, layout and playback duplication, and editor god-class coupling without feature changes."
+---
+
+# Status
+
+**PROPOSED** — awaiting confirmation before starting Step 1.
+
+# Goal
+
+Improve architecture seams found while rewriting `architecture/`, in small
+independent steps. Every step preserves current user-visible behavior, includes
+focused tests, and updates the relevant architecture documentation.
+
+# Priority order
+
+1. **Edit synchronization consistency** — highest correctness risk; model and
+   view can drift because some edits update view incrementally and many others
+   call full `ScoreEditor.rebuild()`.
+2. **Layout solver lifecycle and convergence policy** — repeated solver graph
+   allocation inside the relaxation loop, magic iteration/spacing thresholds,
+   and a dead iterative positioned-element solver path.
+3. **Playback single staff timeline** — three automation planners and the
+   score visitor each walk the staff and recompute ticks independently.
+4. **God-class decomposition** — `ScoreEditor`, `StaffEditor`, and `MainFrame`
+   mix too many responsibilities; extract seams after the safer phases.
+5. **Narrow `ApplicationContext` coupling** — elements receive the whole
+   application context for fonts/colors/options; reduce only where it enables
+   tests or removes hidden dependencies.
+6. **Small hygiene** — `ActionRegistry` silent duplicate overwrite and
+   `DocExporter` monolithic export pipeline; lower user-visible risk.
+
+# Step discipline
+
+- The user manages git commits. Complete one step, stop for review, and let the
+  user commit it before proceeding.
+- One step per review handoff; do not mix phases in one step.
+- Every step is behavior-preserving unless explicitly called out. Do not change
+  features, UI behavior, persisted formats, or public contracts.
+- Known behavior bugs are out of scope. In particular, the existing bar
+  accidental approximation in `ScorePlayerVisitor` stays unchanged; fixing it
+  requires a separate bugfix decision and test expectations.
+- Every step must update the relevant architecture page(s) so the docs stay
+  aligned with the refactor.
+- Prefer behavior-preserving extraction before behavior changes.
+- After each step: run focused tests, then the relevant Maven module test suite,
+  verify `./bin/export_doc.sh` if knowledge docs changed, and append a dated log
+  entry. Stage only files changed by that step.
+
+# Phase 1 — Edit synchronization consistency
+
+## Step 1 (small, test-only): edit-sync characterization tests
+
+- Commit message: `Add edit-sync tests and document sync contract`
+
+- Add focused tests covering model/view synchronization and undo/redo for one
+  representative of each current strategy:
+  - incremental path: `EditAddNote` / `EditRemoveElement`
+  - full-rebuild path: `EditArticulation` / `EditDots`
+  - structural path: `EditElement` / `EditStaff`
+- Assert both the model mutation and the visible editor state after execute,
+  undo, and redo.
+- No production behavior change and no feature change.
+- Docs: refine the edit synchronization section in
+  `architecture/parsing-pipeline.md` to state the protected contract and the
+  current incremental versus full-rebuild boundaries.
+- Verification: `mvn -pl Macchiato-gui test`; export docs.
+
+## Step 2: make rebuild-only edits explicit and non-duplicated
+
+- Commit message: `Consolidate rebuild-only edit classes`
+
+- Introduce one small shared package-private base/helper for edit classes that
+  intentionally mutate the model and call `ScoreEditor.rebuild()` in execute,
+  undo, and redo.
+- Migrate only existing rebuild-only `Edit*` classes; preserve exact behavior,
+  callbacks, and existing user-visible effects.
+- Docs: update `architecture/parsing-pipeline.md` edit synchronization section
+  and `architecture/package-map.md` key-class inventory.
+- Verification: Step 1 tests plus `TestElementInsertEdit`,
+  `TestScoreEditorEditing`, `TestStaffPropertiesEdit`,
+  `TestTextAndPageSetupEditing`.
+
+## Step 3: convert one property-edit family to incremental view sync
+
+- Commit message: `Update articulation edits incrementally in the view`
+
+- Pick one safe family whose view objects already expose update methods
+  (start with articulations, then stem direction, dots, or hairpins after
+  checking the view API).
+- Add a model-element-to-view-element lookup in the staff if needed, update
+  only affected view elements, and keep full rebuild as fallback where needed.
+- Preserve visible behavior and selection/relayout behavior exactly.
+- Each family is its own step.
+- Docs: update `architecture/parsing-pipeline.md` with the updated
+  incremental-edit boundary; update `architecture/package-map.md` if a helper
+  is added.
+- Verification: model/view assertions for execute/undo/redo, selection
+  preservation, and relayout.
+
+## Step 4: document remaining rebuild boundaries
+
+- Commit message: `Document edit rebuild boundaries`
+
+- Produce a short matrix in the architecture doc classifying every `Edit*`
+  class as incremental, targeted update, or intentional full rebuild.
+- No need to eliminate every rebuild; structural changes (staff add/remove/move,
+  slur/tie relinking, page setup, zoom, typeface) stay full rebuilds.
+- Docs: update `architecture/parsing-pipeline.md` with this boundary matrix.
+- Verification: docs export only; existing test suite unchanged.
+
+# Phase 2 — Layout solver lifecycle and convergence
+
+## Step 5 (small): remove dead positioned-element solver loop
+
+- Commit message: `Remove dead positioned-element solver loop`
+
+- `PositionedMusicalElementConstraintsSolver.solve()` always returns `false`;
+  remove the legacy `while (solver.solve() && i > 0)` loop and cap in
+  `PositionedMusicalElement.refreshLayout`, and turn the solver API into a
+  deterministic compute-only class (or fold it into `ChordLayout` if cleaner).
+- Preserve current rendered output exactly.
+- Docs: update `architecture/layout-engine.md` (positioned-element layout) and
+  `architecture/rendering-pipeline.md` (positioned element pipeline).
+- Verification: `TestChordLayout`, `TestNoteHeadItem`, `TestBeamStraighter`,
+  layout tests, `TestLayoutBenchmark`.
+
+## Step 6: reuse constraint solver graphs across outer passes
+
+- Commit message: `Reuse layout solver graphs across passes`
+
+- Build intra-slice and inter-slice solver/node graphs once per
+  `ScoreLayout.solve` instead of inside every outer relaxation iteration; reset
+  positions between passes.
+- Extract convergence limits and bailout logging into named constants/helper.
+- Preserve solver results and layout geometry.
+- Docs: update `architecture/layout-engine.md` solver lifecycle and guards.
+- Verification: full `Macchiato-gui` tests plus `TestLayoutBenchmark`; check no
+  hang regression.
+
+## Step 7: name inter-slice spacing threshold
+
+- Commit message: `Name inter-slice spacing threshold`
+
+- Replace the raw `> 0.5` in `TimeSlicesConstraintLayout` with a named
+  monotonic-spacing epsilon constant and add a regression test for multi-staff
+  monotonic spacing.
+- Preserve existing behavior.
+- Docs: update `architecture/layout-engine.md` inter-slice constraints section.
+- Verification: layout tests, `TestStaffGrouping`.
+
+# Phase 3 — Playback single staff timeline
+
+## Step 8: add shared playback staff timeline
+
+- Commit message: `Add shared playback staff timeline`
+
+- Introduce a small model projection that walks a staff once and exposes
+  per-element start/end ticks plus current clef/key/bar-accidental context.
+- Keep planners and visitor unchanged initially; tests cover timing parity with
+  `PlaybackTiming.writtenDuration`.
+- Preserve all current MIDI output as-is.
+- Docs: update `architecture/playback-pipeline.md` message-generation overview
+  and `architecture/package-map.md` if a class is added.
+- Verification: playback timing and MIDI rendering tests.
+
+## Step 9: move dynamic automation onto the timeline
+
+- Commit message: `Use shared timeline in dynamic automation`
+
+- Update `DynamicAutomationPlanner` to use the shared timeline; no behavior
+  change.
+- Docs: update `architecture/playback-pipeline.md` score conversion and
+  automation planners.
+- Verification: `TestDynamicMidiRendering`, `TestAutomationTimeline`.
+
+## Step 10: move tempo and MPC planners onto the timeline
+
+- Commit message: `Use shared timeline in tempo and MPC planners`
+
+- Update `TempoAutomationPlanner` and `MpcAutomationPlanner`; one step each if
+  diffs stay clearer.
+- No behavior change.
+- Docs: update `architecture/playback-pipeline.md` automation planners.
+- Verification: `TestTempoVarianceMidi`, `TestMpcMidi`.
+
+## Step 11: move score visitor onto the shared timeline
+
+- Commit message: `Use shared timeline in score player visitor`
+
+- Update `ScorePlayerVisitor` to consume shared timeline state while keeping
+  current behavior, including the existing bar accidental approximation
+  unchanged.
+- Do not fix the bar accidental bug in this plan.
+- Docs: update `architecture/playback-pipeline.md` score conversion and add a
+  pointer that bar accidental correctness remains a separate known issue.
+- Verification: `TestScorePlayerVisitor`, `TestAttributeMidiRendering`,
+  `TestPlaybackStartSetup`.
+
+# Phase 4 — God-class decomposition
+
+## Step 12: extract layout scheduler from `ScoreEditor`
+
+- Commit message: `Extract ScoreEditor layout scheduler`
+
+- Move layout executor, coalescing flags, `computePreferredSize`, warm-up and
+  lock/unlock coordination into a package-private collaborator.
+- Preserve EDT/background behavior and timing logs.
+- Docs: update `architecture/overview.md` threading section,
+  `architecture/rendering-pipeline.md` layout/paint handoff, and
+  `architecture/package-map.md`.
+- Verification: editor/layout tests, `TestZoomLevels`, `TestDirtyScore`.
+
+## Step 13: extract viewport anchor/restore controller
+
+- Commit message: `Extract viewport anchor controller`
+
+- Move `ViewportAnchor`, snapshot/restore logic, pinned-bar restoration and
+  cursor-visibility scrolling out of `ScoreEditor`.
+- Preserve scrolling behavior exactly.
+- Docs: update `architecture/rendering-pipeline.md` repaint/scrolling section
+  and `architecture/package-map.md`.
+- Verification: cursor scrolling, zoom, playback start, and dirty repaint tests.
+
+## Step 14: extract playback highlight controller
+
+- Commit message: `Extract playback highlight controller`
+
+- Move `playingAt`, `flushPlaying`, pending timestamp queue, and stop-playing
+  dirty-union logic out of `ScoreEditor`.
+- Preserve highlight timing and scrolling behavior.
+- Docs: update `architecture/rendering-pipeline.md` dirty repaint/playback
+  highlight, `architecture/playback-pipeline.md` highlight lifecycle, and
+  `architecture/package-map.md`.
+- Verification: `TestPlayHighlight` and playback UI tests.
+
+## Step 15: extract staff rendering helpers
+
+- Commit message: `Extract staff rendering helpers`
+
+- Move staff geometry/staff-line drawing and clef/key cache helpers out of
+  `StaffEditor`, one helper per step if needed.
+- Preserve paint output exactly.
+- Docs: update `architecture/rendering-pipeline.md` staff content/overlays and
+  `architecture/package-map.md`.
+- Verification: `TestStaffClipCulling`, `TestStaffReminder`,
+  `TestBackgroundPainting`, `TestStaffLabels`.
+
+## Step 16: extract main-frame tab/file controller
+
+- Commit message: `Extract MainFrame file and tab controller`
+
+- Move open/save/save-as/save-all/history/tab lifecycle out of `MainFrame` into
+  a cohesive collaborator, one step if needed.
+- Preserve file/tab behavior and persistence exactly.
+- Docs: update `architecture/overview.md` runtime model, and
+  `architecture/package-map.md`.
+- Verification: frame-related tests and file history tests.
+
+# Phase 5 — Narrow `ApplicationContext` coupling
+
+## Step 17: narrow view-element render dependencies
+
+- Commit message: `Narrow view element render dependencies`
+
+- Start with one element family: replace whole-context constructor dependency
+  with the specific collaborators it actually uses (music font, score fonts,
+  theme/colors).
+- Keep `ApplicationContext` as composition root.
+- Preserve rendering output exactly.
+- Docs: update `architecture/rendering-pipeline.md` fonts/glyphs and
+  `architecture/package-map.md` context/view dependencies.
+- Verification: element rendering tests and `TestMusicFont`/`TestScoreFonts`.
+
+## Step 18: repeat per element family only where tests or coupling improve
+
+- Commit message: `Narrow remaining element context dependencies`
+
+- Do not mechanically churn every constructor; stop when remaining uses are
+  genuinely app-scoped.
+- Docs: update `architecture/package-map.md` package dependency notes with each
+  converted family.
+- Verification: affected rendering tests.
+
+# Phase 6 — Small hygiene
+
+## Step 19: make `ActionRegistry` duplicate handling explicit
+
+- Commit message: `Make ActionRegistry duplicate handling explicit`
+
+- Preserve current effective action registration map while making intentional
+  stub-to-real overrides explicit instead of implicit insertion order.
+- No change to shortcuts, menus, or action availability.
+- Docs: update `architecture/action-system.md` registration and binding section.
+- Verification: `TestActionRegistry`, `TestEnterNoteAction`.
+
+## Step 20: split `DocExporter` into pipeline stages
+
+- Commit message: `Split DocExporter into pipeline stages`
+
+- Separate frontmatter parsing, link resolution, Mermaid transform, TOC/id
+  generation, and page template into small helpers; add focused tests for
+  Mermaid block conversion and link rewriting.
+- Preserve generated HTML behavior, except no intentional visual/feature
+  changes.
+- Docs: update `rules/knowledge-maintenance.md` export contract. No GUI
+  architecture page change required for this tooling step.
+- Verification: `./bin/export_doc.sh` plus exporter tests.
+
+# Immediate next step
+
+Step 1 only: add the edit-sync characterization tests, refine the edit
+synchronization section of `architecture/parsing-pipeline.md`, run
+`mvn -pl Macchiato-gui test`, export docs, and stop for user review before
+Step 2.
