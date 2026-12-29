@@ -123,7 +123,8 @@ This reference comes last; see the subsystem pages for behavior.
 
 | Class | Responsibility |
 |---|---|
-| `MainFrame` | Main window, tab lifecycle, file open/save, file history, toolbar, menu bar, action registration, window focus MIDI policy. |
+| `MainFrame` | Main window, toolbar, menu bar, action registration, window focus MIDI policy; delegates file/tab lifecycle to `MainFrameFileController`. |
+| `MainFrameFileController` | Package-private file and tab lifecycle controller: new/open/import/save/save-as/save-all, file history persistence, per-editor paths/import flags, tab panel creation/closing/titles, active editor selection, and close prompts. |
 | `ButtonTabComponent` | Closeable tab header. |
 | `PlayPauseButton` | Play/pause/stop state machine and player lifecycle. |
 | `NoteDurationButtons` / `NoteAccidentalButtons` | Toolbar entry-state controls. |

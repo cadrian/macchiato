@@ -119,10 +119,12 @@ persistence, and edit-sync details.
 
 `ApplicationContext` owns application-wide services: options, the shared
 `MusicFont`, the action registry, MIDI driver/ports/note preview, current
-directory, toolbar state, and the instrument library. `MainFrame` owns open
-editor tabs and per-editor file metadata (path and nwctxt-import flag).
-`ScoreEditor` owns the cursor, undo manager, dirty flag, zoom, selection
-listeners, and the bar/staff headers.
+directory, toolbar state, and the instrument library. `MainFrame` owns the
+window, toolbar, menu bar, action registration, and window focus policy;
+`MainFrameFileController` owns open editor tabs, active editor selection,
+per-editor file metadata (path and nwctxt-import flag), file operations, and
+file history. `ScoreEditor` owns the cursor, undo manager, dirty flag, zoom,
+selection listeners, and the bar/staff headers.
 
 # Main runtime flows
 

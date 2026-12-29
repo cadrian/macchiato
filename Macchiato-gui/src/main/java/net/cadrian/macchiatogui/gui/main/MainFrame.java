@@ -20,54 +20,32 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
-import javax.swing.AbstractAction;
-import javax.swing.ActionMap;
 import javax.swing.Box;
 import javax.swing.Icon;
-import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
-import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
-import javax.swing.JViewport;
 import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
-import net.cadrian.macchiatogui.context.FileHistory;
 import net.cadrian.macchiatogui.context.MidiPortUsage;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
@@ -91,19 +69,13 @@ import net.cadrian.macchiatogui.gui.action.StopScoreAction;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
 import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
-import net.cadrian.macchiatogui.gui.dialog.FileHistoryDialog;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
-import net.cadrian.macchiatogui.gui.editor.ScoreReminderViewport;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
-import net.cadrian.macchiatogui.nwc.mgz.MgzScoreReader;
-import net.cadrian.macchiatogui.nwc.mgz.MgzScoreWriter;
-import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
-import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class MainFrame extends JFrame {
 
@@ -111,17 +83,11 @@ public class MainFrame extends JFrame {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(MainFrame.class);
 
-	private static final AtomicInteger NEW_FILE_COUNTER = new AtomicInteger();
-
 	private final ApplicationContext context;
-	private final FileHistory fileHistory;
+	private final MainFrameFileController fileController;
 	private final JToolBar tools;
 	private final JTabbedPane tabs;
 	private final MainMenuBar menubar;
-	private final AtomicReference<ScoreEditor> currentEditor = new AtomicReference<>();
-	private final List<ScoreEditor> editors = new ArrayList<>();
-	private final Map<ScoreEditor, Path> editorPaths = new HashMap<>();
-	private final Set<ScoreEditor> nwctxtImports = new HashSet<>();
 
 	private final ToggleIconButton muteStaff;
 	private final ToggleIconButton viewerMode;
@@ -166,96 +132,15 @@ public class MainFrame extends JFrame {
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
 
-	private void openFileDialog() {
-		LOGGER.debug("open file");
-		final JFileChooser fc = new JFileChooser();
-		fc.setCurrentDirectory(context.getCurrentDirectory());
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		final FileNameExtensionFilter mgz = new FileNameExtensionFilter("Macchiato-gui files", "mgz");
-		final FileNameExtensionFilter nwctxt = new FileNameExtensionFilter("NoteWorthy Composer files (import)",
-				"nwctxt");
-		fc.addChoosableFileFilter(mgz);
-		fc.addChoosableFileFilter(nwctxt);
-		fc.setFileFilter(mgz);
-		fc.setAcceptAllFileFilterUsed(true);
-		final int ret = fc.showOpenDialog(MainFrame.this);
-		if (ret == JFileChooser.APPROVE_OPTION) {
-			openFile(fc.getSelectedFile());
-		} else {
-			LOGGER.debug("cancelled");
-		}
-	}
-
-	private void openFile(final File file) {
-		final File parent = file.getParentFile();
-		if (parent != null && parent.isDirectory()) {
-			context.setCurrentDirectory(parent);
-		}
-		final String fileName = file.getName();
-		LOGGER.debug("opening file: {}", fileName);
-
-		try {
-			if (fileName.toLowerCase().endsWith(".mgz")) {
-				final MgzScoreReader.Result result = new MgzScoreReader().read(file.toPath());
-				final ScoreEditor scoreEditor = createEditor(fileName, result.score(), file.toPath(), false);
-				scoreEditor.restoreUiState(result.uiState());
-				LOGGER.debug("file opened: {}", scoreEditor.getName());
-			} else {
-				final NwcModelBuilder converter = new NwcModelBuilder(file.getAbsolutePath());
-				final Score score = converter.read();
-				final ScoreEditor scoreEditor = createEditor(fileName, score, file.toPath(), true);
-				LOGGER.debug("file imported: {}", scoreEditor.getName());
-			}
-			rememberFile(file.toPath());
-		} catch (final IOException | RuntimeException e) {
-			LOGGER.debug("could not open file", e);
-			SwingUtilities.invokeLater(() -> {
-				JOptionPane.showMessageDialog(
-						null, "<html>Error opening file <b>" + file.getPath() + "</b>:<br/><br/><i>"
-								+ e.getMessage() + "</i></html>",
-						"Application Error", JOptionPane.ERROR_MESSAGE);
-			});
-		}
-	}
-
-	private void showFileHistory() {
-		final FileHistoryDialog dialog = new FileHistoryDialog(this, fileHistory, this::saveFileHistory);
-		dialog.showDialog().ifPresent(this::openHistoryFile);
-	}
-
-	private void openHistoryFile(final Path path) {
-		final File file = path.toFile();
-		if (!file.isFile()) {
-			JOptionPane.showMessageDialog(MainFrame.this,
-					"<html>File not found: <b>" + path + "</b></html>", "Application Error",
-					JOptionPane.ERROR_MESSAGE);
-			return;
-		}
-		openFile(file);
-	}
-
-	private void rememberFile(final Path path) {
-		if (fileHistory.add(path)) {
-			saveFileHistory();
-		}
-	}
-
-	private void saveFileHistory() {
-		fileHistory.save(context.getOptions());
-	}
-
 	private void initActions() {
 		final ActionRegistry reg = context.getActionRegistry();
-		reg.register(new NewFileAction(() -> {
-			final ScoreEditor scoreEditor = createEditor("Unsaved " + NEW_FILE_COUNTER.incrementAndGet(), null);
-			LOGGER.debug("new file created: {}", scoreEditor.getName());
-		}));
-		reg.register(new OpenFileAction(this::openFileDialog));
-		reg.register(new SaveFileAction(this::saveEditor));
-		reg.register(new SaveFileAsAction(this::saveEditorAs));
-		reg.register(new SaveAllFilesAction(this::saveAllEditors));
+		reg.register(new NewFileAction(fileController::newFile));
+		reg.register(new OpenFileAction(fileController::openFileDialog));
+		reg.register(new SaveFileAction(fileController::saveEditor));
+		reg.register(new SaveFileAsAction(fileController::saveEditorAs));
+		reg.register(new SaveAllFilesAction(fileController::saveAllEditors));
 		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
-		reg.register(new ShowFileHistoryAction(this::showFileHistory));
+		reg.register(new ShowFileHistoryAction(fileController::showFileHistory));
 		reg.register(new QuitAction(this::closeApplication));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
 		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
@@ -264,7 +149,7 @@ public class MainFrame extends JFrame {
 				() -> viewerMode.isSelected(),
 				selected -> {
 					viewerMode.setSelected(selected);
-					final ScoreEditor editor = currentEditor.get();
+					final ScoreEditor editor = currentEditor();
 					if (editor != null) {
 						editor.refreshFromToolBar();
 					}
@@ -274,7 +159,7 @@ public class MainFrame extends JFrame {
 				() -> layeringMode.isSelected(),
 				selected -> {
 					layeringMode.setSelected(selected);
-					final ScoreEditor editor = currentEditor.get();
+					final ScoreEditor editor = currentEditor();
 					if (editor != null) {
 						editor.refreshFromToolBar();
 					}
@@ -284,7 +169,7 @@ public class MainFrame extends JFrame {
 				() -> muteStaff.isSelected(),
 				selected -> {
 					muteStaff.setSelected(selected);
-					final ScoreEditor editor = currentEditor.get();
+					final ScoreEditor editor = currentEditor();
 					if (editor != null) {
 						editor.refreshFromToolBar();
 					}
@@ -405,11 +290,11 @@ public class MainFrame extends JFrame {
 
 	private void setInsertStemDirection(final StemDirection direction) {
 		insertStemDirection = direction == null ? StemDirection.AUTO : direction;
-		refreshStemDirectionButtons(currentEditor.get());
+		refreshStemDirectionButtons(currentEditor());
 	}
 
 	private boolean isEffectiveStemDirection(final StemDirection direction) {
-		final ScoreEditor editor = currentEditor.get();
+		final ScoreEditor editor = currentEditor();
 		if (editor != null && editor.hasSelection()) {
 			return editor.isStemDirectionOnSelection(direction);
 		}
@@ -437,11 +322,11 @@ public class MainFrame extends JFrame {
 
 	private void setInsertDots(final int dots) {
 		insertDots = Math.max(0, Math.min(2, dots));
-		refreshNoteAttributeButtons(currentEditor.get());
+		refreshNoteAttributeButtons(currentEditor());
 	}
 
 	private boolean isEffectiveDots(final int dots) {
-		final ScoreEditor editor = currentEditor.get();
+		final ScoreEditor editor = currentEditor();
 		if (editor != null && editor.hasSelection()) {
 			return editor.isDotsOnSelection(dots);
 		}
@@ -456,7 +341,7 @@ public class MainFrame extends JFrame {
 		case GRACE -> insertGrace = selected;
 		default -> throw new IllegalArgumentException("unsupported entry articulation: " + articulation);
 		}
-		refreshNoteAttributeButtons(currentEditor.get());
+		refreshNoteAttributeButtons(currentEditor());
 	}
 
 	private boolean getInsertArticulation(final Articulation articulation) {
@@ -470,7 +355,7 @@ public class MainFrame extends JFrame {
 	}
 
 	private boolean isEffectiveArticulation(final Articulation articulation) {
-		final ScoreEditor editor = currentEditor.get();
+		final ScoreEditor editor = currentEditor();
 		if (editor != null && editor.hasSelection()) {
 			return editor.isArticulationOnSelection(articulation);
 		}
@@ -516,11 +401,11 @@ public class MainFrame extends JFrame {
 
 	private void setInsertHairPin(final HairPin hairPin) {
 		insertHairPin = hairPin;
-		refreshHairPinButtons(currentEditor.get());
+		refreshHairPinButtons(currentEditor());
 	}
 
 	private boolean isEffectiveHairPin(final HairPin hairPin) {
-		final ScoreEditor editor = currentEditor.get();
+		final ScoreEditor editor = currentEditor();
 		if (editor != null && editor.hasSelection()) {
 			return editor.isHairPinOnSelection(hairPin);
 		}
@@ -742,7 +627,6 @@ public class MainFrame extends JFrame {
 		setResizable(true);
 
 		this.context = context;
-		fileHistory = FileHistory.load(context.getOptions());
 		ThemeColor.initializeColors(context.getOptions());
 
 		final ToolBarActions toolBarActions = new ToolBarActionsImpl();
@@ -750,7 +634,7 @@ public class MainFrame extends JFrame {
 
 		tools = new JToolBar();
 		final ActionListener refreshEditorAction = e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null) { // should never be null, but...
 				editor.refreshFromToolBar();
 			}
@@ -805,7 +689,7 @@ public class MainFrame extends JFrame {
 		dotted.setToolTipText("Dotted (.)");
 		dotted.setEnabled(false);
 		dotted.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleDotsOnSelection(1);
 			} else {
@@ -821,7 +705,7 @@ public class MainFrame extends JFrame {
 		doubleDotted.setToolTipText("Double Dotted (:)");
 		doubleDotted.setEnabled(false);
 		doubleDotted.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleDotsOnSelection(2);
 			} else {
@@ -836,7 +720,7 @@ public class MainFrame extends JFrame {
 		slur.setToolTipText("Slur (;)");
 		slur.setEnabled(false);
 		slur.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleSlurOnSelection();
 			} else {
@@ -851,7 +735,7 @@ public class MainFrame extends JFrame {
 		tie.setToolTipText("Tie (/)");
 		tie.setEnabled(false);
 		tie.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleTieOnSelection();
 			} else {
@@ -866,7 +750,7 @@ public class MainFrame extends JFrame {
 		staccato.setToolTipText("Staccato (,)");
 		staccato.setEnabled(false);
 		staccato.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleArticulationOnSelection(Articulation.STACCATO);
 			} else {
@@ -881,7 +765,7 @@ public class MainFrame extends JFrame {
 		tenuto.setToolTipText("Tenuto (_)");
 		tenuto.setEnabled(false);
 		tenuto.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleArticulationOnSelection(Articulation.TENUTO);
 			} else {
@@ -896,7 +780,7 @@ public class MainFrame extends JFrame {
 		accent.setToolTipText("Accent (!)");
 		accent.setEnabled(false);
 		accent.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleArticulationOnSelection(Articulation.ACCENT);
 			} else {
@@ -911,7 +795,7 @@ public class MainFrame extends JFrame {
 		grace.setToolTipText("Grace (=)");
 		grace.setEnabled(false);
 		grace.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleArticulationOnSelection(Articulation.GRACE);
 			} else {
@@ -928,7 +812,7 @@ public class MainFrame extends JFrame {
 		stemUp.setToolTipText("Beam Up (Shift+Up)");
 		stemUp.setEnabled(false);
 		stemUp.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleStemDirectionOnSelection(StemDirection.UP);
 			} else {
@@ -943,7 +827,7 @@ public class MainFrame extends JFrame {
 		stemDown.setToolTipText("Beam Down (Shift+Down)");
 		stemDown.setEnabled(false);
 		stemDown.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleStemDirectionOnSelection(StemDirection.DOWN);
 			} else {
@@ -960,7 +844,7 @@ public class MainFrame extends JFrame {
 		hairpinCrescendo.setToolTipText("Crescendo (<)");
 		hairpinCrescendo.setEnabled(false);
 		hairpinCrescendo.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleHairPinOnSelection(HairPin.CRESCENDO);
 			} else {
@@ -975,7 +859,7 @@ public class MainFrame extends JFrame {
 		hairpinDiminuendo.setToolTipText("Diminuendo (>)");
 		hairpinDiminuendo.setEnabled(false);
 		hairpinDiminuendo.addActionListener(e -> {
-			final ScoreEditor editor = currentEditor.get();
+			final ScoreEditor editor = currentEditor();
 			if (editor != null && editor.hasSelection()) {
 				editor.toggleHairPinOnSelection(HairPin.DIMINUENDO);
 			} else {
@@ -988,6 +872,9 @@ public class MainFrame extends JFrame {
 
 		tools.add(Box.createHorizontalGlue());
 		tools.setFocusable(false);
+
+		fileController = new MainFrameFileController(this, context, noteDurationButtons, noteAccidentalButtons);
+		tabs = fileController.getTabs();
 
 		initActions();
 		if (slurAction != null) {
@@ -1030,7 +917,6 @@ public class MainFrame extends JFrame {
 		menubar = new MainMenuBar(context);
 		setJMenuBar(menubar);
 
-		tabs = new JTabbedPane(SwingConstants.BOTTOM, JTabbedPane.SCROLL_TAB_LAYOUT);
 		tabs.addChangeListener(e -> {
 			final int idx = tabs.getSelectedIndex();
 			if (idx >= 0) {
@@ -1056,7 +942,7 @@ public class MainFrame extends JFrame {
 				playPauseButton.setScoreEditor(editor);
 				noteDurationButtons.setEnabled(true);
 				noteAccidentalButtons.setEnabled(true);
-				currentEditor.set(editor);
+				fileController.setCurrentEditor(editor);
 				context.getActionRegistry().setActiveEditor(editor);
 				editor.syncNotationTypeface();
 				refreshSlurTieButtons(editor);
@@ -1109,7 +995,7 @@ public class MainFrame extends JFrame {
 				stopButton.setEnabled(false);
 				noteDurationButtons.setEnabled(false);
 				noteAccidentalButtons.setEnabled(false);
-				currentEditor.set(null);
+				fileController.setCurrentEditor(null);
 				context.getActionRegistry().setActiveEditor(null);
 				refreshNoteAttributeButtons(null);
 				refreshStemDirectionButtons(null);
@@ -1150,6 +1036,17 @@ public class MainFrame extends JFrame {
 		setLocationRelativeTo(null); // Center the frame on the screen
 	}
 
+	private ScoreEditor currentEditor() {
+		return fileController.getCurrentEditor();
+	}
+
+	void refreshEditorControls(final ScoreEditor editor) {
+		refreshSlurTieButtons(editor);
+		refreshNoteAttributeButtons(editor);
+		refreshStemDirectionButtons(editor);
+		refreshHairPinButtons(editor);
+	}
+
 	private void setupKeyBindings() {
 		final JRootPane root = getRootPane();
 		context.getActionRegistry().installKeyBindings(
@@ -1158,186 +1055,13 @@ public class MainFrame extends JFrame {
 
 	private void closeApplication() {
 		LOGGER.debug("Closing application");
-		for (final ScoreEditor editor : List.copyOf(editors)) {
-			if (!discardEditor(editor)) {
-				return;
-			}
+		if (!fileController.discardAllEditors()) {
+			return;
 		}
 		context.getMidiPortManager().shutdown();
 		dispose();
 		System.exit(0);
 	}
 
-	private ScoreEditor createEditor(final String title, final Score score) {
-		return createEditor(title, score, null, false);
-	}
-
-	private ScoreEditor createEditor(final String title, final Score score, final Path path, final boolean fromNwctxt) {
-		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
-				noteAccidentalButtons);
-		result.addSelectionListener(() -> {
-			refreshSlurTieButtons(result);
-			refreshNoteAttributeButtons(result);
-			refreshStemDirectionButtons(result);
-			refreshHairPinButtons(result);
-		});
-
-		result.lockCompute();
-
-		final JPanel noteEditorPanel = new JPanel();
-		noteEditorPanel.setLayout(new BorderLayout());
-		final JScrollPane noteEditorScroll = new JScrollPane();
-		noteEditorScroll.setViewport(new ScoreReminderViewport());
-		noteEditorScroll.getViewport().setScrollMode(JViewport.BACKINGSTORE_SCROLL_MODE);
-		noteEditorScroll.setViewportView(result);
-		noteEditorScroll.setColumnHeaderView(result.getBarsHeader());
-		noteEditorScroll.setRowHeaderView(result.getStavesHeader());
-		noteEditorPanel.add(noteEditorScroll, BorderLayout.CENTER);
-
-		disableScrollPaneKeyboardNavigation(noteEditorScroll);
-
-		editors.add(result);
-		if (path != null) {
-			editorPaths.put(result, path);
-		}
-		if (fromNwctxt) {
-			nwctxtImports.add(result);
-		}
-		addTab(result, noteEditorPanel);
-
-		// Ensure tool bar is in sync with editor
-		SwingUtilities.invokeLater(result::refreshToolBar);
-		// Ensure focus after tab is selected and UI is updated
-		SwingUtilities.invokeLater(result::requestFocusInWindow);
-
-		result.unlockCompute();
-		warmUp(result);
-		return result;
-	}
-
-	private void warmUp(final ScoreEditor editor) {
-		final Thread warm = new Thread(editor::warmUpLayout, "macchiato-layout-warmup");
-		warm.setDaemon(true);
-		warm.start();
-	}
-
-	private static void disableScrollPaneKeyboardNavigation(final JScrollPane scrollPane) {
-		final InputMap inputMap = scrollPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), "none");
-
-		// Optional: disable PageUp / PageDown / Home / End scrolling as well
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_HOME, 0), "none");
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_END, 0), "none");
-	}
-
-	private void saveEditor(final ScoreEditor editor) {
-		final Path path = editorPaths.get(editor);
-		if (path == null || nwctxtImports.contains(editor)) {
-			saveEditorAs(editor);
-			return;
-		}
-		try {
-			writeMgz(editor, path);
-		} catch (final IOException e) {
-			LOGGER.debug("could not save file", e);
-			JOptionPane.showMessageDialog(MainFrame.this,
-					"<html>Error saving file <b>" + path + "</b>:<br/><br/><i>" + e.getMessage() + "</i></html>",
-					"Application Error", JOptionPane.ERROR_MESSAGE);
-		}
-	}
-
-	private void saveEditorAs(final ScoreEditor editor) {
-		final JFileChooser fc = new JFileChooser();
-		fc.setCurrentDirectory(context.getCurrentDirectory());
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		fc.addChoosableFileFilter(new FileNameExtensionFilter("Macchiato-gui files", "mgz"));
-		fc.setAcceptAllFileFilterUsed(false);
-		if (fc.showSaveDialog(MainFrame.this) != JFileChooser.APPROVE_OPTION) {
-			return;
-		}
-		final File selected = fc.getSelectedFile();
-		final Path path = selected.getName().toLowerCase().endsWith(".mgz")
-				? selected.toPath()
-				: selected.toPath().resolveSibling(selected.getName() + ".mgz");
-		context.setCurrentDirectory(path.getParent().toFile());
-		try {
-			writeMgz(editor, path);
-			editorPaths.put(editor, path);
-			nwctxtImports.remove(editor);
-			editor.setName(path.getFileName().toString());
-			updateTabTitle(editor);
-		} catch (final IOException | RuntimeException e) {
-			LOGGER.debug("could not save file as", e);
-			JOptionPane.showMessageDialog(MainFrame.this,
-					"<html>Error saving file <b>" + path + "</b>:<br/><br/><i>" + e.getMessage() + "</i></html>",
-					"Application Error", JOptionPane.ERROR_MESSAGE);
-		}
-	}
-
-	private void saveAllEditors() {
-		for (final ScoreEditor editor : List.copyOf(editors)) {
-			saveEditor(editor);
-		}
-	}
-
-	private void writeMgz(final ScoreEditor editor, final Path path) throws IOException {
-		new MgzScoreWriter().write(editor.getScore(), editor.snapshotUiState(), path);
-		editor.markClean();
-		rememberFile(path);
-	}
-
-	private void updateTabTitle(final ScoreEditor editor) {
-		for (int i = 0; i < tabs.getTabCount(); i++) {
-			final JPanel panel = (JPanel) tabs.getComponentAt(i);
-			final JScrollPane scroll = (JScrollPane) panel.getComponent(0);
-			if (scroll.getViewport().getView() == editor) {
-				tabs.setTitleAt(i, editor.getName());
-				return;
-			}
-		}
-	}
-
-	private boolean discardEditor(final ScoreEditor editor) {
-		if (!editor.isDirty()) {
-			return true;
-		}
-		final int choice = JOptionPane.showOptionDialog(MainFrame.this,
-				"Save the changes to \"" + editor.getName() + "\" before closing?", "Unsaved changes",
-				JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null,
-				new String[] { "Save", "Don't Save", "Cancel" }, "Save");
-		return switch (choice) {
-			case JOptionPane.YES_OPTION -> {
-				saveEditor(editor);
-				yield true;
-			}
-			case JOptionPane.NO_OPTION -> true;
-			default -> false;
-		};
-	}
-
-	private void addTab(final ScoreEditor editor, final JPanel noteEditorPanel) {
-		tabs.addTab(editor.getName(), noteEditorPanel);
-		final JMenuItem item = new JMenuItem(editor.getName());
-		item.addActionListener(e -> tabs.setSelectedIndex(tabs.indexOfComponent(noteEditorPanel)));
-
-		final int index = tabs.indexOfComponent(noteEditorPanel);
-		tabs.setTabComponentAt(index, new ButtonTabComponent(editor, tabs, (i) -> {
-			if (!discardEditor(editor)) {
-				return false;
-			}
-			editors.remove(editor);
-			menubar.getWindowMenu().remove(item);
-			return true;
-		}));
-		tabs.setSelectedIndex(index);
-
-		menubar.getWindowMenu().add(item);
-	}
 
 }
