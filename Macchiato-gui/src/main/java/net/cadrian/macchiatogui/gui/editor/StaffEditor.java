@@ -1353,6 +1353,37 @@ public class StaffEditor {
 		}
 	}
 
+	/**
+	 * Selects all elements touched by the horizontal drag range (staff-local X
+	 * coordinates); the synthetic start bar is never selected.
+	 */
+	void selectByMouseRange(final double x1, final double x2) {
+		if (elements.size() <= 1) {
+			return;
+		}
+		final double left = Math.min(x1, x2);
+		final double right = Math.max(x1, x2);
+		final double zoom = scoreEditor.getZoom();
+		int first = -1;
+		int last = -1;
+		for (int i = 1; i < elements.size(); i++) {
+			final MusicalElement element = elements.get(i);
+			final double start = element.getPosition();
+			final double end = Math.max(start, element.getDrawMaxX(viewerMode.get(), zoom));
+			if (start <= right && end >= left) {
+				if (first < 0) {
+					first = i;
+				}
+				last = i;
+			}
+		}
+		if (first < 0) {
+			clearSelection();
+		} else if (!hasSelection() || getSelectionFrom() != first || getSelectionTo() != last) {
+			restoreSelection(first, last);
+		}
+	}
+
 	public void restoreSelection(final int anchor, final int end) {
 		restoreSelectionSilently(anchor, end);
 		repaintDirty(null);

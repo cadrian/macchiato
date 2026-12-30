@@ -224,7 +224,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Right-click notehead context | ✅ | ❌ | |
 | Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
-| Select whole staff | ✅ | 🟡 | Possible via Shift+Home/Shift+End; no single select-all or mouse-drag |
+| Select whole staff | ✅ | ✅ | Shift+Home/Shift+End plus single-staff mouse drag selection (2026-12-30); cross-staff selection intentionally unsupported |
 
 ## Display
 

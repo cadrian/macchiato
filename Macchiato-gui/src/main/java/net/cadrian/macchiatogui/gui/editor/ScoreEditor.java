@@ -145,6 +145,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	private final ApplicationContext context;
 
 	private final AtomicBoolean viewerMode = new AtomicBoolean();
+	private StaffEditor dragSelectStaff;
+	private double dragSelectStartX;
+	private boolean dragSelectMoved;
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
 	private volatile boolean rebuilding;
@@ -2123,6 +2126,38 @@ public class ScoreEditor extends JComponent implements Scrollable {
 						| InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
 				if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiersEx() & modifiers) == 0 && !viewerMode.get()) {
 					positionCursorFromClick(e.getX(), e.getY());
+					dragSelectStaff = null;
+					dragSelectMoved = false;
+					if (focusedStaff >= 0 && focusedStaff < staves.size()) {
+						final StaffEditor staff = staves.get(focusedStaff);
+						if (containsStaffY(staff, e.getY())) {
+							dragSelectStaff = staff;
+							dragSelectStartX = e.getX() - staff.getX();
+						}
+					}
+				}
+			}
+
+			@Override
+			public void mouseDragged(final MouseEvent e) {
+				if (dragSelectStaff != null) {
+					dragSelectStaff.selectByMouseRange(dragSelectStartX, e.getX() - dragSelectStaff.getX());
+					dragSelectMoved = true;
+				}
+			}
+
+			@Override
+			public void mouseReleased(final MouseEvent e) {
+				dragSelectStaff = null;
+				dragSelectMoved = false;
+			}
+		});
+		addMouseMotionListener(new MouseAdapter() {
+			@Override
+			public void mouseDragged(final MouseEvent e) {
+				if (dragSelectStaff != null) {
+					dragSelectStaff.selectByMouseRange(dragSelectStartX, e.getX() - dragSelectStaff.getX());
+					dragSelectMoved = true;
 				}
 			}
 		});
