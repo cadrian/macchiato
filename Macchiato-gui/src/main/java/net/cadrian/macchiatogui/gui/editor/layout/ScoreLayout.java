@@ -99,6 +99,15 @@ public class ScoreLayout {
 	 * don't collapse to zero height.
 	 */
 	private int computeStaffHeight(final StaffEditor staff) {
+		return computeStaffHeight(staff, zoom);
+	}
+
+	/**
+	 * Height for a staff, derived from the vertical boundaries declared in the
+	 * source file's StaffProperties (BoundaryTop / BoundaryBottom), plus lyric
+	 * space.
+	 */
+	public static int computeStaffHeight(final StaffEditor staff, final double zoom) {
 		final int boundaryTop = staff.getBoundaryTop();
 		final int boundaryBottom = staff.getBoundaryBottom();
 		final int fallback = (int) (2 * zoom + .5);

@@ -53,7 +53,7 @@ public final class PrintViewBuilder {
 				builder.fillStaff(modelIndex, staff);
 				staves.add(staff);
 			}
-			return new PrintView(context, staves);
+			return new PrintView(context, staves, score.getProperties().getSongInfo().copy());
 		} finally {
 			applicationContext.getMusicFont().setTypeface(previousTypeface);
 		}

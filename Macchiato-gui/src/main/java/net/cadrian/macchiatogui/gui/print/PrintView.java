@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.print;
 import java.util.List;
 
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 
 /**
  * Detached reader-mode view of a score's visible staves, ready for paged
@@ -27,10 +28,12 @@ public final class PrintView {
 
 	private final PrintViewContext context;
 	private final List<StaffEditor> staves;
+	private final SongInfo songInfo;
 
-	PrintView(final PrintViewContext context, final List<StaffEditor> staves) {
+	PrintView(final PrintViewContext context, final List<StaffEditor> staves, final SongInfo songInfo) {
 		this.context = context;
 		this.staves = List.copyOf(staves);
+		this.songInfo = songInfo;
 	}
 
 	public PrintViewContext getContext() {
@@ -39,6 +42,10 @@ public final class PrintView {
 
 	public List<StaffEditor> getStaves() {
 		return staves;
+	}
+
+	public SongInfo getSongInfo() {
+		return songInfo;
 	}
 
 }
