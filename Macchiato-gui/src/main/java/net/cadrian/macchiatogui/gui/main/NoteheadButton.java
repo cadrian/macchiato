@@ -15,21 +15,14 @@
  */
 package net.cadrian.macchiatogui.gui.main;
 
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.KeyEvent;
-import java.awt.RenderingHints;
 import java.util.function.Consumer;
 
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
@@ -37,7 +30,6 @@ import javax.swing.MenuElement;
 import javax.swing.MenuSelectionManager;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
-import javax.swing.UIManager;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
@@ -91,19 +83,11 @@ public class NoteheadButton extends JButton {
 			popupAction.run();
 			return;
 		}
-		final JPopupMenu popup = new JPopupMenu();
-		for (final NoteheadShape shape : NoteheadShape.values()) {
-			final JMenuItem item = new JMenuItem(shape.getLabel(), new NoteheadIcon(musicFont, shape));
-			setMnemonic(item, shape);
-			item.addActionListener(e -> {
-				if (selectionHandler != null) {
-					selectionHandler.accept(shape);
-				}
-				popup.setVisible(false);
-				MenuSelectionManager.defaultManager().clearSelectedPath();
-			});
-			popup.add(item);
-		}
+		final JPopupMenu popup = NoteheadMenu.create(musicFont, shape -> {
+			if (selectionHandler != null) {
+				selectionHandler.accept(shape);
+			}
+		});
 		final KeyEventDispatcher dispatcher = e -> dispatchPopupKey(popup, e);
 		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(dispatcher);
 		popup.addPopupMenuListener(new PopupMenuListener() {
@@ -121,25 +105,32 @@ public class NoteheadButton extends JButton {
 			}
 		});
 		popup.show(this, 0, getHeight());
-		selectPopupIndex(popup, Math.max(0, selectedShape.ordinal()));
-	}
-
-	private static void setMnemonic(final JMenuItem item, final NoteheadShape shape) {
-		item.setMnemonic(shape.getMnemonic());
-		final String label = shape.getLabel();
-		final int index = label.toLowerCase().indexOf(Character.toLowerCase(shape.getMnemonic()));
-		if (index >= 0) {
-			item.setDisplayedMnemonicIndex(index);
-		}
+		selectPopupIndex(popup, NoteheadMenu.indexOf(popup, selectedShape));
 	}
 
 	private static void selectPopupIndex(final JPopupMenu popup, final int requested) {
-		final int count = popup.getComponentCount();
-		if (count > 0) {
-			final int index = Math.max(0, Math.min(count - 1, requested));
-			MenuSelectionManager.defaultManager().setSelectedPath(
-					new MenuElement[] { popup, (MenuElement) popup.getComponent(index) });
+		int index = requested;
+		if (index < 0 || index >= popup.getComponentCount()
+				|| !(popup.getComponent(index) instanceof JMenuItem)) {
+			index = nextSelectableIndex(popup, -1, 1);
 		}
+		if (index >= 0) {
+			MenuSelectionManager.defaultManager().setSelectedPath(
+					new MenuElement[] { popup, (JMenuItem) popup.getComponent(index) });
+		}
+	}
+
+	private static int nextSelectableIndex(final JPopupMenu popup, final int current, final int step) {
+		final int count = popup.getComponentCount();
+		for (int offset = 1; offset <= count; offset++) {
+			final int index = current < 0 ? (step > 0 ? offset - 1 : count - offset)
+					: Math.floorMod(current + step * offset, count);
+			final Component component = popup.getComponent(index);
+			if (component instanceof final JMenuItem item && item.isEnabled()) {
+				return index;
+			}
+		}
+		return -1;
 	}
 
 	private static int selectedPopupIndex(final JPopupMenu popup) {
@@ -166,16 +157,15 @@ public class NoteheadButton extends JButton {
 		final int current = selectedPopupIndex(popup);
 		switch (e.getKeyCode()) {
 		case KeyEvent.VK_DOWN:
-			selectPopupIndex(popup, current < 0 ? 0 : (current + 1) % count);
+			selectPopupIndex(popup, nextSelectableIndex(popup, current, 1));
 			return true;
 		case KeyEvent.VK_UP:
-			selectPopupIndex(popup, current < 0 ? count - 1 : (current + count - 1) % count);
+			selectPopupIndex(popup, nextSelectableIndex(popup, current, -1));
 			return true;
 		case KeyEvent.VK_ENTER:
 		case KeyEvent.VK_SPACE: {
-			final int index = current < 0 ? 0 : current;
-			final Component item = popup.getComponent(index);
-			if (item instanceof final JMenuItem menuItem) {
+			final int index = current < 0 ? nextSelectableIndex(popup, -1, 1) : current;
+			if (index >= 0 && popup.getComponent(index) instanceof final JMenuItem menuItem) {
 				menuItem.doClick();
 			}
 			return true;

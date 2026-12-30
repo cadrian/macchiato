@@ -25,6 +25,8 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 import javax.swing.Icon;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 
 import org.junit.Test;
 
@@ -88,6 +90,58 @@ public class TestToolbarNoteIcons {
 			assertEquals(NoteGlyph.WIDTH, image.getWidth());
 			assertEquals(NoteGlyph.HEIGHT, image.getHeight());
 		}
+	}
+
+	@Test
+	public void noteheadMenuHasThreeSectionsLabelsAndMnemonics() {
+		final JPopupMenu menu = NoteheadMenu.create(new MusicFont(), shape -> {
+		});
+		final String[] expectedLabels = { "Standard", "X", "Harmonic (Open Diamond)", "Blank Space", null,
+				"Non-pitched", "Diamond", null, "Shape 1 do", "Shape 2 re", "Shape 3 mi", "Shape 4 fa",
+				"Shape 4 fa (alt)", "Shape 5 so", "Shape 6 la", "Shape 7 ti" };
+		final char[] expectedMnemonics = { 'S', 'X', 'H', 'B', 0, 'N', 'D', 0, '1', '2', '3', '4', 'L', '5', '6',
+				'7' };
+		assertEquals(expectedLabels.length, menu.getComponentCount());
+		for (int i = 0; i < expectedLabels.length; i++) {
+			final Component component = menu.getComponent(i);
+			if (expectedLabels[i] == null) {
+				assertFalse("expected separator at " + i, component instanceof JMenuItem);
+				continue;
+			}
+			assertTrue("expected menu item at " + i, component instanceof JMenuItem);
+			final JMenuItem item = (JMenuItem) component;
+			assertEquals(expectedLabels[i], item.getText());
+			assertEquals(expectedMnemonics[i], (char) item.getMnemonic());
+			final int expectedIndex = expectedLabels[i].toLowerCase()
+					.indexOf(Character.toLowerCase(expectedMnemonics[i]));
+			assertEquals(expectedIndex, item.getDisplayedMnemonicIndex());
+		}
+	}
+
+	@Test
+	public void doubleNoteheadIconsRenderTheSideDiamond() {
+		final MusicFont musicFont = new MusicFont();
+		final PixelBounds x = bounds(render(new NoteheadIcon(musicFont, NoteheadShape.X), true), true, false);
+		final PixelBounds nonPitched = bounds(
+				render(new NoteheadIcon(musicFont, NoteheadShape.NON_PITCHED), true), true, false);
+		final PixelBounds harmonic = bounds(
+				render(new NoteheadIcon(musicFont, NoteheadShape.HARMONIC), true), true, false);
+		final PixelBounds diamond = bounds(
+				render(new NoteheadIcon(musicFont, NoteheadShape.DIAMOND), true), true, false);
+		assertTrue(nonPitched.minX < x.minX);
+		assertTrue(nonPitched.minY < x.minY);
+		assertTrue(diamond.minX < harmonic.minX);
+		assertTrue(diamond.minY < harmonic.minY);
+	}
+
+	@Test
+	public void altFaStemGoesDown() {
+		final MusicFont musicFont = new MusicFont();
+		final BufferedImage image = render(new NoteheadIcon(musicFont, NoteheadShape.FA_ALT), true);
+		final PixelBounds head = bounds(image, true, false);
+		final PixelBounds stem = bounds(image, false, true);
+		assertTrue(stem.minY > head.minY);
+		assertTrue(stem.maxY > head.maxY);
 	}
 
 	@Test

@@ -53,3 +53,19 @@ description: "Added notehead shape model/parser/mgz/render/edit support and Q po
 
 - `NoteheadIcon` stem stroke reduced to `0.75f` via `NoteGlyph.NOTEHEAD_STEM_WIDTH`; stem-button arrow stroke remains `1.0f`.
 - Verification: `mvn -q -pl Macchiato-gui -am test` -> 547 tests, 0 failures.
+
+## Follow-up: NWC notehead menu structure and glyphs
+
+- Added shared `NoteheadMenu` builder used by both the toolbar button and the `Q` palette: three sections separated by separators matching the NWC screenshot.
+- Added `HARMONIC` shape and updated `NoteheadShape` order/labels/mnemonics: Standard (S), X (X), Harmonic (Open Diamond) (H), Blank Space (B); Non-pitched (N), Diamond (D); Shape 1 do (1) through Shape 7 ti (7), with `Shape 4 fa (alt)` using `l`.
+- Updated menu icons: Harmonic open diamond; Non-pitched and Diamond use double noteheads (hollow diamond side glyph plus main X/filled diamond); Shape 1-7 use the Aikin 7-shape SMuFL glyphs; alt fa uses the mirrored glyph with left stem.
+- Updated `NoteHeadItem` shape glyph mapping for the new shapes; updated popup keyboard navigation to skip separators.
+- Extended `TestToolbarNoteIcons` with menu structure/labels/mnemonics and double-notehead icon tests.
+- Verification: focused tests pass; `mvn -q -pl Macchiato-gui -am test` -> 548 tests, 0 failures (an earlier full run hit an unrelated background-layout race, clean on rerun).
+
+## Follow-up: alt-fa stem down and always-visible mnemonics
+
+- `NoteheadIcon` renders `FA_ALT` as a stem-down note: notehead raised to the mirrored center (`NoteGlyph.STEM_DOWN_NOTEHEAD_CENTER_Y`) and stem drawn down the left side to `STEM_BOTTOM_Y`.
+- Set FlatLaf `Component.hideMnemonics=false` at GUI startup so menu accelerators are always underlined, not only while Alt is held.
+- Added `altFaStemGoesDown` to `TestToolbarNoteIcons`.
+- Verification: `mvn -q -pl Macchiato-gui -am test` -> 550 tests, 0 failures.

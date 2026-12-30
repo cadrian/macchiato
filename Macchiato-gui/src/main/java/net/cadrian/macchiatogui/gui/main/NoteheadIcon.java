@@ -39,6 +39,9 @@ import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
  */
 public final class NoteheadIcon implements Icon {
 
+	private static final int DOUBLE_SIDE_OFFSET_X = -4;
+	private static final int DOUBLE_SIDE_OFFSET_Y = -3;
+
 	private final MusicFont musicFont;
 	private NoteheadShape shape;
 
@@ -63,12 +66,20 @@ public final class NoteheadIcon implements Icon {
 			final Color stemColor = disabled != null ? disabled
 					: c != null && c.getForeground() != null ? c.getForeground() : Color.BLACK;
 
-			final Shape outline = NoteGlyph.noteheadOutline(g2, musicFont, glyphChar(), x, y);
-			final double stemX = outline.getBounds2D().getMaxX();
+			final boolean stemDown = shape == NoteheadShape.FA_ALT;
+			final double noteheadCenterY = stemDown ? NoteGlyph.STEM_DOWN_NOTEHEAD_CENTER_Y
+					: NoteGlyph.NOTEHEAD_CENTER_Y;
+			final Shape outline = NoteGlyph.noteheadOutline(g2, musicFont, glyphChar(), x, y, noteheadCenterY);
+			final Shape sideOutline = isDoubleNotehead()
+					? NoteGlyph.noteheadOutline(g2, musicFont, diamondWhiteGlyph(), x + DOUBLE_SIDE_OFFSET_X,
+							y + DOUBLE_SIDE_OFFSET_Y)
+					: null;
 
+			final double stemX = stemDown ? outline.getBounds2D().getMinX() : outline.getBounds2D().getMaxX();
+			final double stemEndY = y + (stemDown ? NoteGlyph.STEM_BOTTOM_Y : NoteGlyph.STEM_TOP_Y);
 			g2.setColor(stemColor);
 			g2.setStroke(new BasicStroke(NoteGlyph.NOTEHEAD_STEM_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			g2.draw(new Line2D.Double(stemX, y + NoteGlyph.NOTEHEAD_CENTER_Y, stemX, y + NoteGlyph.STEM_TOP_Y));
+			g2.draw(new Line2D.Double(stemX, y + noteheadCenterY, stemX, stemEndY));
 
 			g2.setColor(headColor);
 			if (shape == NoteheadShape.BLANK) {
@@ -76,6 +87,9 @@ public final class NoteheadIcon implements Icon {
 						new float[] { 2f, 2f }, 0f));
 				g2.draw(outline);
 			} else {
+				if (sideOutline != null) {
+					g2.fill(sideOutline);
+				}
 				g2.fill(outline);
 			}
 		} finally {
@@ -83,9 +97,17 @@ public final class NoteheadIcon implements Icon {
 		}
 	}
 
+	private boolean isDoubleNotehead() {
+		return shape == NoteheadShape.NON_PITCHED || shape == NoteheadShape.DIAMOND;
+	}
+
 	private static Color disabledTextColor() {
 		final Color disabled = UIManager.getColor("Button.disabledText");
 		return disabled != null ? disabled : Color.GRAY;
+	}
+
+	private char diamondWhiteGlyph() {
+		return musicFont.getGlyph("noteheadDiamondWhite").getCharacter();
 	}
 
 	private char glyphChar() {
@@ -94,16 +116,17 @@ public final class NoteheadIcon implements Icon {
 		}
 		final String glyphName = switch (shape) {
 		case X -> "noteheadXBlack";
+		case HARMONIC -> "noteheadDiamondWhite";
 		case DIAMOND -> "noteheadDiamondBlack";
-		case NON_PITCHED -> "noteheadSlashHorizontalEnds";
-		case DO -> "noteShapeRoundBlack";
-		case RE -> "noteShapeDiamondBlack";
-		case MI -> "noteShapeSquareBlack";
-		case FA -> "noteShapeTriangleUpBlack";
-		case FA_ALT -> "noteShapeTriangleRoundBlack";
-		case SO -> "noteShapeTriangleRightBlack";
-		case LA -> "noteShapeTriangleLeftBlack";
-		case TI -> "noteShapeKeystoneBlack";
+		case NON_PITCHED -> "noteheadXBlack";
+		case DO -> "noteShapeTriangleUpBlack";
+		case RE -> "noteShapeMoonBlack";
+		case MI -> "noteShapeDiamondBlack";
+		case FA -> "noteShapeTriangleLeftBlack";
+		case FA_ALT -> "noteShapeTriangleRightBlack";
+		case SO -> "noteShapeRoundBlack";
+		case LA -> "noteShapeSquareBlack";
+		case TI -> "noteShapeTriangleRoundBlack";
 		case BLANK, STANDARD -> "noteheadHalfFilled";
 		};
 		return musicFont.getGlyph(glyphName).getCharacter();

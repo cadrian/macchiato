@@ -20,9 +20,10 @@ import java.util.Map;
 
 public enum NoteheadShape {
 
-	STANDARD("Standard", 'S'), NON_PITCHED("Non-pitched", 'N'), DIAMOND("Diamond", 'D'),
-	BLANK("Blank", 'B'), X("X", 'X'), DO("do", 'O'), RE("re", 'R'), MI("mi", 'M'), FA("fa", 'F'),
-	FA_ALT("fa (alt)", 'A'), SO("so", 'I'), LA("la", 'L'), TI("ti", 'T');
+	STANDARD("Standard", 'S'), X("X", 'X'), HARMONIC("Harmonic (Open Diamond)", 'H'),
+	BLANK("Blank Space", 'B'), NON_PITCHED("Non-pitched", 'N'), DIAMOND("Diamond", 'D'),
+	DO("Shape 1 do", '1'), RE("Shape 2 re", '2'), MI("Shape 3 mi", '3'), FA("Shape 4 fa", '4'),
+	FA_ALT("Shape 4 fa (alt)", 'L'), SO("Shape 5 so", '5'), LA("Shape 6 la", '6'), TI("Shape 7 ti", '7');
 
 	private static final Map<String, NoteheadShape> MAP = new HashMap<>();
 	static {
@@ -30,10 +31,23 @@ public enum NoteheadShape {
 			MAP.put(shape.name().toLowerCase(), shape);
 			MAP.put(shape.label.toLowerCase(), shape);
 			MAP.put(shape.label.replace(" ", "").toLowerCase(), shape);
+			if (shape.label.startsWith("Shape ")) {
+				final int end = shape.label.indexOf(' ', "Shape ".length());
+				if (end > 0) {
+					final String number = shape.label.substring("Shape ".length(), end);
+					MAP.putIfAbsent("shape " + number, shape);
+					MAP.putIfAbsent("shape" + number, shape);
+				}
+			}
 		}
 		MAP.put("normal", STANDARD);
 		MAP.put("cross", X);
 		MAP.put("none", BLANK);
+		MAP.put("space", BLANK);
+		MAP.put("open diamond", HARMONIC);
+		MAP.put("opendiamond", HARMONIC);
+		MAP.put("nonpitched", NON_PITCHED);
+		MAP.put("fa (alt)", FA_ALT);
 	}
 
 	private final String label;

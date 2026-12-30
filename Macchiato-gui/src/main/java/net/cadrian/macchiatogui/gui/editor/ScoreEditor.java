@@ -52,7 +52,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
-import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.MenuElement;
 import javax.swing.MenuSelectionManager;
@@ -97,7 +96,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
-import net.cadrian.macchiatogui.gui.main.NoteheadIcon;
+import net.cadrian.macchiatogui.gui.main.NoteheadMenu;
 import net.cadrian.macchiatogui.gui.main.ItemColorButton;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
 import net.cadrian.macchiatogui.gui.main.NoteDurationButtons;
@@ -753,28 +752,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	}
 
 	public void showNoteheadPalette() {
-		final JPopupMenu popup = new JPopupMenu();
-		for (final NoteheadShape shape : NoteheadShape.values()) {
-			final JMenuItem item = new JMenuItem(shape.getLabel(),
-					new NoteheadIcon(context.getMusicFont(), shape));
-			item.setMnemonic(shape.getMnemonic());
-			final int mnemonicIndex = shape.getLabel().toLowerCase()
-					.indexOf(Character.toLowerCase(shape.getMnemonic()));
-			if (mnemonicIndex >= 0) {
-				item.setDisplayedMnemonicIndex(mnemonicIndex);
-			}
-			item.addActionListener(e -> {
-				selectOrArmNoteheadShape(shape);
-				popup.setVisible(false);
-				MenuSelectionManager.defaultManager().clearSelectedPath();
-			});
-			popup.add(item);
-		}
+		final JPopupMenu popup = NoteheadMenu.create(context.getMusicFont(), this::selectOrArmNoteheadShape);
 		final Rectangle bounds = cursor.getBoundsForZoom(zoom);
 		popup.show(this, Math.max(0, bounds.x), Math.max(0, bounds.y));
 		if (popup.getComponentCount() > 0) {
 			MenuSelectionManager.defaultManager().setSelectedPath(
-					new MenuElement[] { popup, (javax.swing.MenuElement) popup.getComponent(0) });
+					new MenuElement[] { popup, (MenuElement) popup.getComponent(0) });
 		}
 	}
 

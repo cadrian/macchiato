@@ -75,6 +75,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			case HALF -> "noteheadXHalf";
 			default -> "noteheadXBlack";
 		};
+		case HARMONIC -> "noteheadDiamondWhite";
 		case DIAMOND -> switch (duration) {
 			case WHOLE -> "noteheadDiamondWhole";
 			case HALF -> "noteheadDiamondHalf";
@@ -85,14 +86,14 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			case HALF -> "noteheadSlashWhiteHalf";
 			default -> "noteheadSlashHorizontalEnds";
 		};
-		case DO -> "noteShapeRoundBlack";
-		case RE -> "noteShapeDiamondBlack";
-		case MI -> "noteShapeSquareBlack";
-		case FA -> "noteShapeTriangleUpBlack";
-		case FA_ALT -> "noteShapeTriangleRoundBlack";
-		case SO -> "noteShapeTriangleRightBlack";
-		case LA -> "noteShapeTriangleLeftBlack";
-		case TI -> "noteShapeKeystoneBlack";
+		case DO -> "noteShapeTriangleUpBlack";
+		case RE -> "noteShapeMoonBlack";
+		case MI -> "noteShapeDiamondBlack";
+		case FA -> "noteShapeTriangleLeftBlack";
+		case FA_ALT -> "noteShapeTriangleRightBlack";
+		case SO -> "noteShapeRoundBlack";
+		case LA -> "noteShapeSquareBlack";
+		case TI -> "noteShapeTriangleRoundBlack";
 		case BLANK, STANDARD -> switch (duration) {
 			case WHOLE -> "noteheadWhole";
 			case HALF -> "noteheadHalf";

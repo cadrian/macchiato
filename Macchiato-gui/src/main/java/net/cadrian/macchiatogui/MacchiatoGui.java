@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui;
 
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.UIManager;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
@@ -35,6 +36,7 @@ public class MacchiatoGui {
 		FlatDarkLaf.installLafInfo();
 		FlatLightLaf.installLafInfo();
 		FlatLightLaf.setup();
+		UIManager.put("Component.hideMnemonics", false);
 		final ApplicationContext context = new ApplicationContext();
 		context.getMusicFont().warmUp();
 		new MainFrame(context).setVisible(true);
