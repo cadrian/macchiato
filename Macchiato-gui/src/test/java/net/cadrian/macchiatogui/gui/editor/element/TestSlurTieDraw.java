@@ -100,6 +100,34 @@ public class TestSlurTieDraw {
 	}
 
 	@Test
+	public void tieDrawnBetweenSamePitchNoteheads() {
+		final ApplicationContext context = new ApplicationContext();
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		source.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.QUARTER))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
+		source.setPosition(100);
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(),
+				ElementStyle.DEFAULT, PositionedMusicalElement.LayoutSpec.DEFAULT);
+		target.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.QUARTER))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
+		target.setPosition(900);
+		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.TIE, null, Boolean.FALSE, 3, List.of(3f), source,
+				List.of(source, target));
+		source.addOutgoingSlurTie(arc);
+		target.addIncomingSlurTie(arc);
+		final BufferedImage image = new BufferedImage(2000, 300, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g2 = image.createGraphics();
+		g2.setClip(0, 0, 2000, 300);
+		target.draw(g2, 1000, 150, false, 35.0, new ScoreDrawContext());
+		g2.dispose();
+		final int pixels = countPixels(image, 210, 990, 20, 140);
+		assertTrue("expected tie pixels between matching noteheads, got " + pixels, pixels > 30);
+	}
+
+	@Test
 	public void slurDrawnBetweenLayoutPositions() {
 		final ApplicationContext context = new ApplicationContext();
 
