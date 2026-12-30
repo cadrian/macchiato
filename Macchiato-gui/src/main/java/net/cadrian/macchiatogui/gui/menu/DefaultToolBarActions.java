@@ -1,6 +1,7 @@
 package net.cadrian.macchiatogui.gui.menu;
 
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 public class DefaultToolBarActions implements ToolBarActions {
@@ -13,6 +14,7 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile StemDirection stemDirection = StemDirection.AUTO;
 	private volatile int dots;
 	private volatile String itemColor;
+	private volatile NoteheadShape noteheadShape = NoteheadShape.STANDARD;
 	private volatile boolean staccato;
 	private volatile boolean staccatissimo;
 	private volatile boolean marcato;
@@ -89,6 +91,16 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public int getDots() {
 		return dots;
+	}
+
+	@Override
+	public NoteheadShape getNoteheadShape() {
+		return noteheadShape;
+	}
+
+	@Override
+	public void setNoteheadShape(final NoteheadShape shape) {
+		this.noteheadShape = shape == null ? NoteheadShape.STANDARD : shape;
 	}
 
 	@Override

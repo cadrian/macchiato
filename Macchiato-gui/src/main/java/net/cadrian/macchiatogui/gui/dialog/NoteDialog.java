@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.TieDirection;
@@ -56,6 +57,8 @@ public class NoteDialog extends ElementDialog {
 	private final JCheckBox noLegerLines = new JCheckBox("No Leger Lines");
 	private final JCheckBox articulationsOnStem = new JCheckBox("Use stem for articulations");
 	private final ColorSwatchCombo noteheadColor = new ColorSwatchCombo();
+	private final JComboBox<LabeledValue<NoteheadShape>> noteheadShape = DialogSupport.enumCombo(
+			NoteheadShape.values(), NoteheadShape::getLabel);
 	private final VisibilityPanel visibility = new VisibilityPanel();
 	private final SoundingElement existing;
 
@@ -74,6 +77,7 @@ public class NoteDialog extends ElementDialog {
 			DialogSupport.select(slurDirection, SlurDirection.AUTO);
 			DialogSupport.select(tieDirection, TieDirection.AUTO);
 			DialogSupport.select(lyric, LyricSyllableMode.DEFAULT);
+			DialogSupport.select(noteheadShape, NoteheadShape.STANDARD);
 			visibility.load(Visibility.DEFAULT, null);
 		} else {
 			load(existing);
@@ -94,6 +98,7 @@ public class NoteDialog extends ElementDialog {
 		form.addRow("Slur Direction", slurDirection);
 		form.addRow("Tie Direction", tieDirection);
 		form.addRow("Lyric Syllable", lyric);
+		form.addRow("Notehead Shape", noteheadShape);
 		form.addRow("Notehead Color", noteheadColor);
 		addTab("Notes", form);
 		addTab("Visibility", visibility);
@@ -114,6 +119,7 @@ public class NoteDialog extends ElementDialog {
 		noLegerLines.setSelected(source.isNoLegerLines());
 		articulationsOnStem.setSelected(source.isArticulationsOnStem());
 		noteheadColor.selectColor(source.getNoteheadColor());
+		DialogSupport.select(noteheadShape, source.getNoteheadShape());
 		visibility.load(source);
 	}
 
@@ -185,6 +191,7 @@ public class NoteDialog extends ElementDialog {
 		target.setExtraAccidentalSpace(source.getExtraAccidentalSpace());
 		target.setNoLegerLines(source.isNoLegerLines());
 		target.setNoteheadColor(source.getNoteheadColor());
+		target.setNoteheadShape(source.getNoteheadShape());
 		target.setMuted(source.isMuted());
 		target.setArticulationsOnStem(source.isArticulationsOnStem());
 		target.setLyricSyllableMode(source.getLyricSyllableMode());
@@ -219,6 +226,7 @@ public class NoteDialog extends ElementDialog {
 		target.setExtraAccidentalSpace(((Number) extraAccidentalSpace.getValue()).floatValue());
 		target.setNoLegerLines(noLegerLines.isSelected());
 		target.setNoteheadColor(noteheadColor.getColor());
+		target.setNoteheadShape(DialogSupport.selected(noteheadShape));
 		target.setMuted(muted.isSelected());
 		target.setArticulationsOnStem(articulationsOnStem.isSelected());
 		target.setLyricSyllableMode(DialogSupport.selected(lyric));

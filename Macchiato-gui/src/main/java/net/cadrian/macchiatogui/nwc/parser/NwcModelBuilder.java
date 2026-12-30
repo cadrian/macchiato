@@ -59,6 +59,7 @@ import net.cadrian.macchiatogui.nwc.model.MpcStyle;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -1036,6 +1037,13 @@ public class NwcModelBuilder {
 							break;
 						case "NoteheadColor", "NoteColor", "HeadColor":
 							soundingElement.setNoteheadColor(parseColorValue(property.getValue()));
+							break;
+						case "Notehead", "NoteheadType":
+							final NoteheadShape shape = NoteheadShape.of(getSpecial(property.getValue()));
+							if (shape == null) {
+								throw new ParserException(property.getStartPosition().error(ERROR_INVALID_VALUE));
+							}
+							soundingElement.setNoteheadShape(shape);
 							break;
 						case "Lyric":
 							final LyricSyllableMode lyricMode = LyricSyllableMode

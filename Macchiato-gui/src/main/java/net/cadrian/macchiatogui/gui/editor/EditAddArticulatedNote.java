@@ -104,6 +104,7 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 		}
 		modelNote = new Note();
 		modelNote.setColor(staff.getScoreEditor().getEntryItemColor());
+		modelNote.setNoteheadShape(staff.getScoreEditor().getEntryNoteheadShape());
 		modelNote.setPosition(0, pos);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);

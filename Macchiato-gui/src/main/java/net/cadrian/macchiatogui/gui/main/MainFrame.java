@@ -49,6 +49,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MidiPortUsage;
+import net.cadrian.macchiatogui.gui.action.NoteheadPaletteAction;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionMetadata;
 import net.cadrian.macchiatogui.gui.action.IntBinding;
@@ -80,6 +81,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
@@ -146,6 +148,8 @@ public class MainFrame extends JFrame {
 	private final NoteDurationButtons noteDurationButtons;
 	private ItemColorButton itemColorCombo;
 	private String insertItemColor;
+	private NoteheadShape insertNoteheadShape = NoteheadShape.STANDARD;
+	private NoteheadButton noteheadButton;
 
 	private void initActions() {
 		final ActionRegistry reg = context.getActionRegistry();
@@ -304,6 +308,9 @@ public class MainFrame extends JFrame {
 				new ToggleBinding(() -> isEffectiveHairPin(HairPin.DIMINUENDO),
 						selected -> setInsertHairPin(selected ? HairPin.DIMINUENDO : null)));
 		reg.overrideStub(hairpinDiminuendoAction);
+
+		final NoteheadPaletteAction noteheadAction = new NoteheadPaletteAction(noteheadButton::showMenu);
+		reg.overrideStub(noteheadAction);
 
 		reg.register(new PlayPauseScoreAction(() -> {
 			if (playPauseButton.isEnabled()) {
@@ -584,6 +591,16 @@ public class MainFrame extends JFrame {
 		}
 
 		@Override
+		public NoteheadShape getNoteheadShape() {
+			return insertNoteheadShape;
+		}
+
+		@Override
+		public void setNoteheadShape(final NoteheadShape shape) {
+			insertNoteheadShape = shape == null ? NoteheadShape.STANDARD : shape;
+		}
+
+		@Override
 		public String getItemColor() {
 			return insertItemColor;
 		}
@@ -796,6 +813,20 @@ public class MainFrame extends JFrame {
 		noteDurationButtons.setEnabled(false);
 
 		tools.add(new ToolSeparator());
+
+		noteheadButton = new NoteheadButton(context);
+		noteheadButton.setEnabled(false);
+		noteheadButton.setSelectionHandler(shape -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null && editor.hasSelection()) {
+				editor.selectNoteheadShapeOnSelection(shape);
+			} else {
+				insertNoteheadShape = shape;
+				context.getToolBarActions().setNoteheadShape(shape);
+			}
+			refreshNoteheadButton(editor);
+		});
+		tools.add(noteheadButton);
 
 		itemColorCombo = new ItemColorButton();
 		itemColorCombo.setEnabled(false);
@@ -1134,6 +1165,7 @@ public class MainFrame extends JFrame {
 				noteDurationButtons.setEnabled(true);
 				noteAccidentalButtons.setEnabled(true);
 				itemColorCombo.setEnabled(true);
+				noteheadButton.setEnabled(true);
 				fileController.setCurrentEditor(editor);
 				context.getActionRegistry().setActiveEditor(editor);
 				editor.syncNotationTypeface();
@@ -1195,6 +1227,7 @@ public class MainFrame extends JFrame {
 				noteDurationButtons.setEnabled(false);
 				noteAccidentalButtons.setEnabled(false);
 				itemColorCombo.setEnabled(false);
+				noteheadButton.setEnabled(false);
 				fileController.setCurrentEditor(null);
 				context.getActionRegistry().setActiveEditor(null);
 				refreshNoteAttributeButtons(null);
@@ -1255,12 +1288,25 @@ public class MainFrame extends JFrame {
 
 	private void refreshNoteEntryButtons(final ScoreEditor editor) {
 		refreshItemColorCombo(editor);
+		refreshNoteheadButton(editor);
 		if (editor != null) {
 			editor.refreshNoteEntryButtonState();
 		} else {
 			noteDurationButtons.showSelection(noteDurationButtons.getSelectedDuration());
 			noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
 			noteAccidentalButtons.showCourtesy(noteAccidentalButtons.isCourtesySelected());
+		}
+	}
+
+	private void refreshNoteheadButton(final ScoreEditor editor) {
+		if (noteheadButton == null) {
+			return;
+		}
+		if (editor != null && editor.hasSelection()) {
+			final NoteheadShape uniform = editor.selectedUniformNoteheadShapeOrNull();
+			noteheadButton.selectShape(uniform == null ? NoteheadShape.STANDARD : uniform);
+		} else {
+			noteheadButton.selectShape(insertNoteheadShape);
 		}
 	}
 

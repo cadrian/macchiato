@@ -56,6 +56,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 	private final int staffIndex;
 	private final double successorPosition;
 	private final String entryColor;
+	private final net.cadrian.macchiatogui.nwc.model.NoteheadShape entryShape;
 
 	private boolean oldSlur;
 	private int modelNoteIndex;
@@ -77,6 +78,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		staffIndex = editor.getStaves().indexOf(staff);
 		successorPosition = successor != null ? successor.getPosition() : -1;
 		entryColor = staff.getScoreEditor().getEntryItemColor();
+		entryShape = staff.getScoreEditor().getEntryNoteheadShape();
 
 		if (modelElement instanceof final Chord chord) {
 			modelChord = chord;
@@ -116,6 +118,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		oldSlur = modelChord.isSlur();
 		modelNoteIndex = modelChord.getPositionCount();
 		modelChord.setColor(entryColor);
+		modelChord.setNoteheadShape(entryShape);
 		modelChord.addFirstNote((float) pos, accidental);
 		if (courtesy) {
 			modelChord.replaceCourtesyAccidental(modelNoteIndex, true);

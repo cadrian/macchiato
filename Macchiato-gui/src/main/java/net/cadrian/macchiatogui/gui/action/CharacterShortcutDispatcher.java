@@ -27,6 +27,7 @@ import java.util.Map;
 import javax.swing.Action;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
+import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
@@ -63,6 +64,9 @@ public final class CharacterShortcutDispatcher implements KeyEventDispatcher {
 	@Override
 	public boolean dispatchKeyEvent(final KeyEvent e) {
 		if (e.getID() != KeyEvent.KEY_PRESSED) {
+			return false;
+		}
+		if (MenuSelectionManager.defaultManager().getSelectedPath().length > 0) {
 			return false;
 		}
 		final int modifiers = e.getModifiersEx();

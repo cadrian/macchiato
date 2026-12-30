@@ -134,6 +134,8 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK)));
 		reg.register(new LyricsEditorAction());
 		reg.register(new PropertiesAction());
+		reg.register(new StubAction(ActionId.NOTE_NOTEHEAD, "Notehead...").withMnemonic(KeyEvent.VK_Q)
+				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, 0)));
 
 		// View stubs
 		reg.register(new StubAction(ActionId.VIEW_LABEL_PANEL, "Staff Labels").withMnemonic(KeyEvent.VK_L));

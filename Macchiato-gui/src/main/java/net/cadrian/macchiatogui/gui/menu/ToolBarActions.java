@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.menu;
 
 import net.cadrian.macchiatogui.nwc.model.HairPin;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 public interface ToolBarActions extends Actions {
@@ -47,6 +48,10 @@ public interface ToolBarActions extends Actions {
 	void setDots(int dots);
 
 	int getDots();
+
+	NoteheadShape getNoteheadShape();
+
+	void setNoteheadShape(NoteheadShape shape);
 
 	String getItemColor();
 

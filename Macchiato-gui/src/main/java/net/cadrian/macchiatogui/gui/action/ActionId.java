@@ -86,6 +86,7 @@ public final class ActionId {
 	public static final String NOTE_ARTICULATION_ACCENT = "notes.articulation.accent";
 	public static final String NOTE_ARTICULATION_DOT = "notes.articulation.dot";
 	public static final String NOTE_ARTICULATION_DOUBLE_DOT = "notes.articulation.doubleDot";
+	public static final String NOTE_NOTEHEAD = "notes.notehead";
 	public static final String NOTE_ARTICULATION_MARCATO = "notes.articulation.marcato";
 	public static final String NOTE_ARTICULATION_SLUR = "notes.articulation.slur";
 	public static final String NOTE_ARTICULATION_STACCATISSIMO = "notes.articulation.staccatissimo";

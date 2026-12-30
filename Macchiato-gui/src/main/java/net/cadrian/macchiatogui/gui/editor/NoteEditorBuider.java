@@ -372,6 +372,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 						.stemDirection(chord.getStemDirection())
 						.grace(GraceKind.of(grace))
 						.noteheadColor(chord.getNoteheadColor())
+						.noteheadShape(chord.getNoteheadShape())
 						.build());
 			newNote.addItem(noteHeadItem);
 		}
@@ -388,6 +389,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 						.stemDirection(chord.getStemDirection())
 						.grace(GraceKind.of(grace))
 						.noteheadColor(chord.getNoteheadColor())
+						.noteheadShape(chord.getNoteheadShape())
 						.build());
 			newNote.addItem(noteHeadItem2);
 		}
@@ -478,6 +480,7 @@ class NoteEditorBuider implements VisitableElementVisitor {
 					.stemDirection(note.getStemDirection())
 					.grace(GraceKind.of(grace))
 					.noteheadColor(note.getNoteheadColor())
+					.noteheadShape(note.getNoteheadShape())
 					.build());
 		newNote.addItem(noteHeadItem);
 

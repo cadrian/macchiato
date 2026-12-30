@@ -51,6 +51,7 @@ import net.cadrian.macchiatogui.nwc.model.MpcStyle;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
@@ -475,6 +476,7 @@ public final class MgzElementCodec {
 		obj.addProperty("noLegerLines", element.isNoLegerLines());
 		obj.add("noteheadColor", element.getNoteheadColor() == null ? JsonNull.INSTANCE
 				: new JsonPrimitive(element.getNoteheadColor()));
+		obj.addProperty("noteheadShape", element.getNoteheadShape().name());
 		obj.addProperty("muted", element.isMuted());
 		obj.addProperty("articulationsOnStem", element.isArticulationsOnStem());
 		obj.addProperty("lyricNever", element.isLyricNever());
@@ -685,6 +687,9 @@ public final class MgzElementCodec {
 		}
 		if (obj.has("noteheadColor") && !obj.get("noteheadColor").isJsonNull()) {
 			element.setNoteheadColor(obj.get("noteheadColor").getAsString());
+		}
+		if (obj.has("noteheadShape") && !obj.get("noteheadShape").isJsonNull()) {
+			element.setNoteheadShape(NoteheadShape.valueOf(obj.get("noteheadShape").getAsString()));
 		}
 		element.setMuted(obj.get("muted").getAsBoolean());
 		if (obj.has("articulationsOnStem")) {

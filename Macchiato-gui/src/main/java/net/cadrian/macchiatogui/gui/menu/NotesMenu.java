@@ -42,6 +42,7 @@ public class NotesMenu extends JMenu {
 		accidentalsMenu.addSeparator();
 		accidentalsMenu.add(reg.get(ActionId.NOTE_ACCIDENTAL_COURTESY));
 		add(accidentalsMenu);
+		add(reg.get(ActionId.NOTE_NOTEHEAD));
 
 		addSeparator();
 

@@ -1045,6 +1045,7 @@ public class StaffEditor {
 					.position(cursor.getPos())
 					.duration(copyDuration(ctx.chord))
 					.accidental(AccidentalMark.of(accidental, courtesy))
+					.noteheadShape(scoreEditor.getEntryNoteheadShape())
 					.stemDirection(existing.getStemDirection())
 					.build());
 		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead,
@@ -1145,6 +1146,7 @@ public class StaffEditor {
 					.position(pos)
 					.duration(duration)
 					.accidental(AccidentalMark.of(accidental, courtesy))
+					.noteheadShape(scoreEditor.getEntryNoteheadShape())
 					.build());
 		newNote.addItem(noteHeadItem);
 		elements.add(insertIndex, newNote);

@@ -59,6 +59,7 @@ import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -445,6 +446,7 @@ public class TestMgzScore {
 		note.addArticulation(Articulation.ACCENT);
 		note.setTie(0, true);
 		note.setAccidental(0, Accidental.SHARP);
+		note.setNoteheadShape(NoteheadShape.DIAMOND);
 		note.setCourtesyAccidental(0, true);
 		note.setStemDirection(StemDirection.DOWN);
 		note.setBeamPosition(BeamPosition.END);

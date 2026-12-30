@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 public class NoteHeadItem extends AbstractPositionedMusicalItem {
@@ -38,7 +39,9 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	/** Glyph scale for grace notes (NWC draws them as small notes). */
 	public static final double GRACE_SCALE = 0.65;
 
-	private final String glyphs;
+	private String glyphs;
+	private NoteheadShape noteheadShape;
+	private boolean blankNotehead;
 	private String accidentalGlyphs;
 	private Accidental accidental;
 	private StemDirection stemDirection;
@@ -58,25 +61,51 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		this.grace = spec.grace() == GraceKind.GRACE;
 		this.noteheadColor = spec.noteheadColor();
 
-		final Glyph noteGlyph;
-
-		final StringBuilder glyphs = new StringBuilder();
-
-		noteGlyph = switch (spec.noteDuration().getDuration()) {
-		case WHOLE -> musicFont.getGlyph("noteheadWhole");
-		case HALF -> musicFont.getGlyph("noteheadHalf");
-		case QUARTER -> musicFont.getGlyph("noteheadHalfFilled");
-		case EIGHTH -> musicFont.getGlyph("noteheadHalfFilled");
-		case SIXTEENTH -> musicFont.getGlyph("noteheadHalfFilled");
-		case THIRTY_SECOND -> musicFont.getGlyph("noteheadHalfFilled");
-		case SIXTY_FOURTH -> musicFont.getGlyph("noteheadHalfFilled");
-		default -> throw new IllegalStateException("unexpected duration");
-		};
-		glyphs.append(noteGlyph.getCharacter());
-
-		this.glyphs = glyphs.toString();
+		this.noteheadShape = spec.noteheadShape() == null ? NoteheadShape.STANDARD : spec.noteheadShape();
+		updateGlyph(spec.noteDuration().getDuration());
 
 		updateAccidental(spec.accidental().accidental(), spec.accidental().style() == AccidentalMark.Style.COURTESY);
+	}
+
+	private void updateGlyph(final NoteDuration duration) {
+		blankNotehead = noteheadShape == NoteheadShape.BLANK;
+		final String name = switch (noteheadShape) {
+		case X -> switch (duration) {
+			case WHOLE -> "noteheadXWhole";
+			case HALF -> "noteheadXHalf";
+			default -> "noteheadXBlack";
+		};
+		case DIAMOND -> switch (duration) {
+			case WHOLE -> "noteheadDiamondWhole";
+			case HALF -> "noteheadDiamondHalf";
+			default -> "noteheadDiamondBlack";
+		};
+		case NON_PITCHED -> switch (duration) {
+			case WHOLE -> "noteheadSlashWhiteWhole";
+			case HALF -> "noteheadSlashWhiteHalf";
+			default -> "noteheadSlashHorizontalEnds";
+		};
+		case DO -> "noteShapeRoundBlack";
+		case RE -> "noteShapeDiamondBlack";
+		case MI -> "noteShapeSquareBlack";
+		case FA -> "noteShapeTriangleUpBlack";
+		case FA_ALT -> "noteShapeTriangleRoundBlack";
+		case SO -> "noteShapeTriangleRightBlack";
+		case LA -> "noteShapeTriangleLeftBlack";
+		case TI -> "noteShapeKeystoneBlack";
+		case BLANK, STANDARD -> switch (duration) {
+			case WHOLE -> "noteheadWhole";
+			case HALF -> "noteheadHalf";
+			default -> "noteheadHalfFilled";
+		};
+		default -> throw new IllegalStateException("unexpected notehead shape");
+		};
+		glyphs = Character.toString(musicFont.getGlyph(name).getCharacter());
+	}
+
+	public void updateNoteheadShape(final NoteheadShape shape) {
+		this.noteheadShape = shape == null ? NoteheadShape.STANDARD : shape;
+		updateGlyph(itemDuration.getDuration());
 	}
 
 	/**
@@ -135,10 +164,12 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		if (noteheadColor != null && applyNoteheadColor) {
 			g2.setColor(ThemeColor.highlight(noteheadColor).getColor());
 		}
-		final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
-				glyphs);
-		final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
-		g2.fill(noteHeadShape);
+		if (!blankNotehead) {
+			final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
+					glyphs);
+			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
+			g2.fill(noteHeadShape);
+		}
 		if (noteheadColor != null && applyNoteheadColor) {
 			g2.setColor(previousColor);
 		}

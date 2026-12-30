@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor.element;
 
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
 /**
@@ -24,7 +25,8 @@ import net.cadrian.macchiatogui.nwc.model.StemDirection;
  * long positional constructor.
  */
 public record NoteHeadSpec(float notePosition, Duration noteDuration, AccidentalMark accidental,
-		NoteHeadItem.StemPosition stemPosition, StemDirection stemDirection, GraceKind grace, String noteheadColor) {
+		NoteHeadItem.StemPosition stemPosition, StemDirection stemDirection, GraceKind grace, String noteheadColor,
+		NoteheadShape noteheadShape) {
 
 	public static Builder builder() {
 		return new Builder();
@@ -39,6 +41,7 @@ public record NoteHeadSpec(float notePosition, Duration noteDuration, Accidental
 		private StemDirection stemDirection;
 		private GraceKind grace = GraceKind.NONE;
 		private String noteheadColor;
+		private NoteheadShape noteheadShape = NoteheadShape.STANDARD;
 
 		private Builder() {
 		}
@@ -78,12 +81,17 @@ public record NoteHeadSpec(float notePosition, Duration noteDuration, Accidental
 			return this;
 		}
 
+		public Builder noteheadShape(final NoteheadShape noteheadShape) {
+			this.noteheadShape = noteheadShape == null ? NoteheadShape.STANDARD : noteheadShape;
+			return this;
+		}
+
 		public NoteHeadSpec build() {
 			if (noteDuration == null) {
 				throw new IllegalStateException("noteDuration is required");
 			}
 			return new NoteHeadSpec(notePosition, noteDuration, accidental, stemPosition, stemDirection, grace,
-					noteheadColor);
+					noteheadColor, noteheadShape);
 		}
 	}
 

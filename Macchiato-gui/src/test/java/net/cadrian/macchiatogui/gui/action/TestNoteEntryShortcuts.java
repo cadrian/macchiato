@@ -68,6 +68,7 @@ public class TestNoteEntryShortcuts {
 		assertKey(registry, ActionId.VIEW_ZOOM_OUT, KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK);
 
 		assertKey(registry, ActionId.NOTE_ACCIDENTAL_COURTESY, KeyEvent.VK_LEFT_PARENTHESIS, 0);
+		assertKey(registry, ActionId.NOTE_NOTEHEAD, KeyEvent.VK_Q, 0);
 		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT) instanceof SelectAccidentalAction);
 		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_DOUBLE_SHARP) instanceof SelectAccidentalAction);
 		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_COURTESY) instanceof SelectCourtesyAction);

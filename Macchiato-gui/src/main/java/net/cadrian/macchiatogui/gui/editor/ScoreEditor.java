@@ -52,6 +52,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import javax.swing.MenuElement;
+import javax.swing.MenuSelectionManager;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -93,6 +97,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiatogui.gui.main.NoteheadIcon;
 import net.cadrian.macchiatogui.gui.main.ItemColorButton;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
 import net.cadrian.macchiatogui.gui.main.NoteDurationButtons;
@@ -122,6 +127,7 @@ import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -699,6 +705,85 @@ public class ScoreEditor extends JComponent implements Scrollable {
 
 	public String getEntryItemColor() {
 		return context.getToolBarActions().getItemColor();
+	}
+
+	public NoteheadShape getEntryNoteheadShape() {
+		return context.getToolBarActions().getNoteheadShape();
+	}
+
+	public NoteheadShape selectedUniformNoteheadShapeOrNull() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final NoteheadShape first = elements.get(0).getNoteheadShape();
+		return elements.stream().allMatch(element -> element.getNoteheadShape() == first) ? first : null;
+	}
+
+	public boolean areSelectedNoteheadShapesUniform() {
+		return selectedUniformNoteheadShapeOrNull() != null;
+	}
+
+	public UndoableEdit selectNoteheadShapeOnSelection(final NoteheadShape shape) {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final EditNotehead edit = new EditNotehead(staff, elements, shape);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	public void showNoteheadPalette() {
+		final JPopupMenu popup = new JPopupMenu();
+		for (final NoteheadShape shape : NoteheadShape.values()) {
+			final JMenuItem item = new JMenuItem(shape.getLabel(),
+					new NoteheadIcon(context.getMusicFont(), shape));
+			item.setMnemonic(shape.getMnemonic());
+			final int mnemonicIndex = shape.getLabel().toLowerCase()
+					.indexOf(Character.toLowerCase(shape.getMnemonic()));
+			if (mnemonicIndex >= 0) {
+				item.setDisplayedMnemonicIndex(mnemonicIndex);
+			}
+			item.addActionListener(e -> {
+				selectOrArmNoteheadShape(shape);
+				popup.setVisible(false);
+				MenuSelectionManager.defaultManager().clearSelectedPath();
+			});
+			popup.add(item);
+		}
+		final Rectangle bounds = cursor.getBoundsForZoom(zoom);
+		popup.show(this, Math.max(0, bounds.x), Math.max(0, bounds.y));
+		if (popup.getComponentCount() > 0) {
+			MenuSelectionManager.defaultManager().setSelectedPath(
+					new MenuElement[] { popup, (javax.swing.MenuElement) popup.getComponent(0) });
+		}
+	}
+
+	private void selectOrArmNoteheadShape(final NoteheadShape shape) {
+		if (hasSelection()) {
+			selectNoteheadShapeOnSelection(shape);
+		} else {
+			context.getToolBarActions().setNoteheadShape(shape);
+		}
 	}
 
 	public String selectedUniformColorOrNull() {
@@ -1433,6 +1518,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		final VisibleElement element = dialog.getElement();
 		element.setColor(getEntryItemColor());
+		if (element instanceof final SoundingElement soundingElement) {
+			soundingElement.setNoteheadShape(getEntryNoteheadShape());
+		}
 		if (element instanceof final SoundingElement sounding) {
 			if (noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected()) {
 				applyCourtesy(sounding);

@@ -40,6 +40,7 @@ public abstract class SoundingElement extends VisibleElement {
 	private float extraAccidentalSpace;
 	private boolean noLegerLines;
 	private String noteheadColor;
+	private NoteheadShape noteheadShape = NoteheadShape.STANDARD;
 	private boolean muted;
 	private boolean articulationsOnStem;
 	private LyricSyllableMode lyricSyllableMode = LyricSyllableMode.DEFAULT;
@@ -407,6 +408,14 @@ public abstract class SoundingElement extends VisibleElement {
 		this.noteheadColor = noteheadColor;
 	}
 
+	public NoteheadShape getNoteheadShape() {
+		return noteheadShape;
+	}
+
+	public void setNoteheadShape(final NoteheadShape noteheadShape) {
+		this.noteheadShape = noteheadShape == null ? NoteheadShape.STANDARD : noteheadShape;
+	}
+
 	@Override
 	public String toString() {
 		return "SoundingElement [duration=" + duration + ", articulations=" + articulations + ", ties=" + ties
@@ -415,7 +424,7 @@ public abstract class SoundingElement extends VisibleElement {
 				+ ", slurDirection=" + slurDirection + ", tie=" + tie + ", tieDirection=" + tieDirection
 				+ ", extraNoteSpace=" + extraNoteSpace + ", extraDotSpacing=" + extraDotSpacing
 				+ ", extraAccidentalSpace=" + extraAccidentalSpace + ", noLegerLines=" + noLegerLines
-				+ ", noteheadColor=" + noteheadColor + "]";
+				+ ", noteheadColor=" + noteheadColor + ", noteheadShape=" + noteheadShape + "]";
 	}
 
 }

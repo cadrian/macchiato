@@ -1,0 +1,42 @@
+---
+type: Log
+title: "2026-12-30 — Notes toolbar Step 2: notehead shapes and Q palette"
+description: "Added notehead shape model/parser/mgz/render/edit support and Q popup palette."
+---
+
+**Status: DONE — 2026-12-30**
+
+- Added `NoteheadShape` (`NORMAL`, `X`, `DIAMOND`, `BLANK`) with parser (`Opts:Notehead`), `.mgz` round-trip, `NoteDialog` shape combo, and `SoundingElement`/`Chord` state.
+- `NoteHeadItem` maps shapes to SMuFL glyphs (`noteheadX*`, `noteheadDiamond*`); blank suppresses the notehead glyph while keeping its layout footprint/width.
+- Added `EditNotehead` targeted selection edit, entry default via `ToolBarActions`, `Q` `NoteheadPaletteAction`, `ScoreEditor.showNoteheadPalette`, and Notes menu entry.
+- Tests: `TestNoteheadShape`, `TestNoteEntryShortcuts`, `TestMgzScore` pass (9).
+
+## Follow-up: toolbar notehead button
+
+- Added `NoteheadButton` immediately left of the item-color button; it opens the notehead shape popup menu and syncs selection/entry state. `Q` remains the keyboard shortcut to the same palette.
+
+## Follow-up: cursor popup, red glyphs, expanded palette
+
+- Toolbar notehead button now delegates to `ScoreEditor.showNoteheadPalette`, so both Q and the button open the menu at the cursor position.
+- Notehead button/menu icons render noteheads in red; blank uses a dotted contour.
+- Expanded shapes to Normal, X, Diamond, Blank, Circle, Square, Triangle, Triangle Down, Slash, Cross, Heavy X, Moon with SMuFL mappings.
+
+## Correction: button vs shortcut popup position
+
+- Toolbar notehead button opens its red-icon shape menu directly under the button; `Q` continues to open the palette at the cursor position.
+- `Q` now routes through the toolbar `NoteheadButton`, so it always opens the shape menu directly under the button, matching a button click.
+- Notehead shape popup selects its first item on open so arrow keys navigate the menu.
+
+## Follow-up: NWC shape list and keyboard selection
+
+- Replaced notehead shape set with NWC selector list: Standard, Non-pitched, Diamond, Blank, X, do, re, mi, fa, fa (alt), so, la, ti, with SMuFL shape mappings.
+- Added menu mnemonics and preselect the current notehead shape in the popup.
+
+## Follow-up: full keyboard navigation in notehead menu
+
+- While the notehead popup is open, global character shortcuts are suppressed and a dedicated dispatcher handles Up/Down/Enter/Space/Escape and shape mnemonics on the popup menu, preventing the underlying score from consuming keys.
+- Notehead menu mnemonics are underlined, selecting a shape closes the menu, and notehead icons include a black stem.
+- Notehead icon stems are drawn glued to the right edge of the red notehead, including blank notehead contour.
+- Reworked notehead icons to use the actual SMuFL glyph outline and attach the stem precisely at the notehead right edge; button and menu now share `NoteheadIcon`.
+- Rebuilt NoteheadIcon using the same 26x32 SMuFL glyph/clip/placement pattern as SlurTieIcon and StemDirectionIcon, with separate clipped colored notehead and black stem.
+- Notehead icons now scale the actual SMuFL glyph outline to a fixed notehead width and attach a thin stem exactly at its scaled right edge.
