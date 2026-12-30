@@ -2128,7 +2128,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				requestFocusInWindow();
 				final int modifiers = InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK
 						| InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
-				if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiersEx() & modifiers) == 0 && !viewerMode.get()) {
+				if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiersEx() & modifiers) == 0) {
 					positionCursorFromClick(e.getX(), e.getY());
 					dragSelectStaff = null;
 					dragSelectMoved = false;

@@ -220,7 +220,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Ctrl+Shift+↑/↓ move pitch | ✅ | ✅ | Moves selected elements by priority notes > other elements > rests > barlines; bars cycle BarStyle (2026-12-28) |
 | Ctrl+Enter chord member | ✅ | ✅ | |
 | Ctrl+Backspace remove chord | ✅ | ✅ | |
-| Alt+Enter edit properties | ✅ | 🟡 | Dialogs for all currently rendered element types, with Placement/Visibility tabs where applicable; unimplemented NWC elements have none; Ctrl+E with no selection edits staff properties |
+| Alt+Enter edit properties | ✅ | ✅ | All rendered model element types have properties dialogs; single selection opens the element dialog, no selection opens Staff Properties via Ctrl+E/Alt+Enter; multi-selection properties are a separate Filtered Properties gap (2026-12-30) |
 | Right-click notehead context | ✅ | ❌ | |
 | Find (Ctrl+F) / Find Next (F3) | ✅ | ❌ | |
 | Filtered Properties (Ctrl+F3) | ✅ | ❌ | |
@@ -238,7 +238,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, and playback highlight color |
 | Active staff boundary lines | ✅ | ✅ | Active background, outline, and left accent bar; focused staff follows cursor/focus |
 | Cross hair / insertion point | ✅ | ✅ | View > Show Crosshair toggle (`C`) draws a cursor-position crosshair across the pane using the Cursor Guide color (2026-12-30) |
-| Viewer Mode | ✅ | 🟡 | Toggle hides cursor/anchors and applies print visibility; keyboard edits are not fully blocked/read-only |
+| Viewer Mode | ✅ | ✅ | Toggle hides cursor/anchors and applies print visibility; display mode only, input/editing is not blocked (2026-12-30) |
 | Bar Number Panel | ✅ | ✅ | Top header with measure numbers, sticky |
 | Position indicator with leger lines | ✅ | ✅ | Active-staff left-margin notehead indicator with ledger lines, hidden-notation-compatible cursor pitch indicator and dedicated Cursor Guide theme color (2026-12-30) |
 | Multiple document tabs | ✅ | ✅ | Swing JTabbedPane |
@@ -305,7 +305,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | F5 Play/Pause | ✅ | ✅ | |
 | F6 / Esc Stop | ✅ | ✅ | |
 | F11 Viewer Mode | ✅ | ✅ | Via toggle action |
-| Alt+Enter edit | ✅ | 🟡 | All currently rendered element types; unimplemented elements have none; Ctrl+E with no selection edits staff properties |
+| Alt+Enter edit | ✅ | ✅ | All currently rendered element types; Ctrl+E with no selection edits staff properties; multi-selection uses Filtered Properties (missing) |
 | Ctrl+F Find | ✅ | ❌ | |
 | Ctrl+L Lyrics | ✅ | ✅ | Opens LyricsDialog with Configuration + Lyric 1..8 tabs (2026-12-28) |
 | Space rest entry | ✅ | ✅ | Direct rest entry with current duration/dots (no dialog), cursor advances after insert (2026-12-29) |
@@ -329,8 +329,8 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
-| Navigation & Editing | 13 | 8 | 2 | 3 | 0 | 62% |
-| Display | 13 | 10 | 1 | 2 | 0 | 77% |
+| Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 62% |
+| Display | 13 | 11 | 0 | 2 | 0 | 85% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
 | Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |
