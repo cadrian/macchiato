@@ -26,6 +26,9 @@ public class FileMenu extends JMenu {
 		addSeparator();
 		add(reg.get(ActionId.FILE_INFO));
 		add(reg.get(ActionId.FILE_PAGE_SETUP));
+		add(reg.get(ActionId.FILE_PRINT_PREVIEW));
+		add(reg.get(ActionId.FILE_PRINT));
+		add(reg.get(ActionId.FILE_EXPORT_PDF));
 		addSeparator();
 		add(reg.get(ActionId.FILE_HISTORY));
 		addSeparator();

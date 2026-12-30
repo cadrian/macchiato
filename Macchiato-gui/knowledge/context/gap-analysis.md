@@ -231,7 +231,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
-| Print Preview | ✅ | ❌ | |
+| Print Preview | ✅ | ✅ | Modeless dialog with page navigation, zoom/fit, page-format/scale controls, cursor-page open, background pagination; direct print/PDF buttons pending phases 5-6 (2026-12-30) |
 | Print whole score / selected staves | ✅ | ❌ | |
 | Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing/preview separate gaps |
 | Staff labels in editor | ✅ | ✅ | |
@@ -280,7 +280,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Page-based layout (systems, margins) | ✅ | ❌ | Infinite horizontal scroll only |
+| Page-based layout (systems, margins) | ✅ | 🟡 | Paged layout engine and Print Preview implemented (2026-12-30); editor remains horizontal; direct print/PDF output pending phases 5-6 |
 | System breaks | ✅ | ❌ | |
 | Page margins | ✅ | ❌ | Model has `Margins` but not used for layout |
 | Justify printed systems vertically | ✅ | ❌ | |
@@ -330,7 +330,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
 | Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 62% |
-| Display | 13 | 11 | 0 | 2 | 0 | 85% |
+| Display | 13 | 12 | 0 | 1 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
 | Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |

@@ -83,6 +83,7 @@ import net.cadrian.macchiatogui.gui.dialog.KeySignatureDialog;
 import net.cadrian.macchiatogui.gui.dialog.LyricsDialog;
 import net.cadrian.macchiatogui.gui.dialog.MultiRestBarDialog;
 import net.cadrian.macchiatogui.gui.dialog.PageSetupDialog;
+import net.cadrian.macchiatogui.gui.dialog.PrintPreviewDialog;
 import net.cadrian.macchiatogui.gui.dialog.NoteDialog;
 import net.cadrian.macchiatogui.gui.dialog.RestDialog;
 import net.cadrian.macchiatogui.gui.dialog.SpecialEndingDialog;
@@ -127,7 +128,9 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
+import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
@@ -1751,6 +1754,35 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return null;
 		}
 		return editPageSetup(dialog.getPageSetup(), dialog.getStaffVisibility());
+	}
+
+	public UndoableEdit editPrintPageFormat(final PageFormatMode mode, final PaperFormat format) {
+		final PageSetup current = getPageSetup();
+		if (current.getPageFormatMode() == mode && current.getPaperFormat().equals(format)) {
+			return null;
+		}
+		final PageSetup updated = current.copy();
+		updated.setPageFormatMode(mode);
+		updated.setPaperFormat(format);
+		final boolean[] visible = new boolean[score.getStaffCount()];
+		for (int i = 0; i < score.getStaffCount(); i++) {
+			visible[i] = score.getStaff(i).getProperties().isVisible();
+		}
+		return editPageSetup(updated, visible);
+	}
+
+	public long getCursorTick() {
+		if (staves.isEmpty()) {
+			return 0;
+		}
+		final int focus = Math.max(0, Math.min(focusedStaff, staves.size() - 1));
+		return Math.max(0, staves.get(focus).getInsertionStartTime(cursor.getPosition()));
+	}
+
+	public void showPrintPreview() {
+		final PrintPreviewDialog dialog = new PrintPreviewDialog(SwingUtilities.getWindowAncestor(this), this, context,
+				getCursorTick());
+		dialog.showDialog();
 	}
 
 	public UndoableEdit editPageSetup(final PageSetup updated, final boolean[] visible) {

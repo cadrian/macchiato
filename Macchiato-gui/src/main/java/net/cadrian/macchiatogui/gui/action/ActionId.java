@@ -13,6 +13,9 @@ public final class ActionId {
 	public static final String FILE_SAVE_ALL = "file.saveAll";
 	public static final String FILE_INFO = "file.info";
 	public static final String FILE_PAGE_SETUP = "file.pageSetup";
+	public static final String FILE_PRINT_PREVIEW = "file.printPreview";
+	public static final String FILE_PRINT = "file.print";
+	public static final String FILE_EXPORT_PDF = "file.exportPdf";
 	public static final String FILE_HISTORY = "file.history";
 	public static final String FILE_QUIT = "file.quit";
 
