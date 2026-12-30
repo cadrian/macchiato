@@ -92,7 +92,8 @@ public class TestScoreEditorEditing {
 			Assert.assertNotNull(editor.enterNote());
 			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
 			Assert.assertTrue(inserted.isSlur());
-			Assert.assertTrue(inserted.isTie());
+			Assert.assertTrue(inserted.isTie(0));
+			Assert.assertFalse("legacy whole-element tie flag must stay canonical false", inserted.isTie());
 
 			editor.undo();
 			Assert.assertEquals(2, editor.getScore().getStaff(0).getElementsCount());

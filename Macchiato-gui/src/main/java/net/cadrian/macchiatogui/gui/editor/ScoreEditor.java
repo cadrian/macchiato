@@ -1348,7 +1348,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 				sounding.setSlur(true);
 			}
 			if (context.getToolBarActions().isTie()) {
-				sounding.setTie(true);
+				sounding.setAllTies(true);
 			}
 			final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
 			if (stemDirection != StemDirection.AUTO) {

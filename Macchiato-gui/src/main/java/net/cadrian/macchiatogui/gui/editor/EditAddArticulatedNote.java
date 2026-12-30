@@ -113,7 +113,7 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 			modelNote.setCourtesyAccidental(0, true);
 		}
 		modelNote.setSlur(slur);
-		modelNote.setTie(tie);
+		modelNote.setAllTies(tie);
 		modelNote.setStemDirection(stemDirection);
 		modelNote.setHairPin(hairPin);
 		for (final Articulation articulation : articulations) {
