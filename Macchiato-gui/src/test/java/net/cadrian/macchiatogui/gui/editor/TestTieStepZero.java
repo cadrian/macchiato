@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import javax.swing.Action;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
@@ -63,6 +64,57 @@ public class TestTieStepZero {
 			Assert.assertFalse("last not tied internally", second.isTie(0));
 			final PositionedMusicalElement viewFirst = (PositionedMusicalElement) staff.getElement(2);
 			final PositionedMusicalElement viewSecond = (PositionedMusicalElement) staff.getElement(3);
+			Assert.assertEquals(1, viewFirst.getOutgoingSlurTies().size());
+			Assert.assertEquals(1, viewSecond.getIncomingSlurTies().size());
+			Assert.assertEquals(Boolean.FALSE, action.getValue(Action.SELECTED_KEY));
+		});
+	}
+
+	@Test
+	public void slashActionNotifiesSelectionListenersAndSyncsState() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			staff.restoreSelection(2, 2);
+			final boolean[] notified = { false };
+			editor.addSelectionListener(() -> notified[0] = true);
+			final SlurTieAction action = new SlurTieAction(SlurTieAction.Type.TIE,
+					new ActionMetadata(ActionId.NOTE_ARTICULATION_TIE, "Tie", KeyEvent.VK_T,
+							KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0)),
+					new ToggleBinding(() -> false, selected -> { }));
+			action.setEditor(editor);
+			action.actionPerformed(new ActionEvent(editor, 0, "tie"));
+			Assert.assertTrue("tie edit must refresh toolbar listeners", notified[0]);
+			Assert.assertEquals(Boolean.TRUE, action.getValue(Action.SELECTED_KEY));
+		});
+	}
+
+	@Test
+	public void tieOnFreshlyEnteredNotesRendersImmediately() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n");
+		SwingUtilities.invokeAndWait(() -> {
+			Assert.assertNotNull(editor.enterNote());
+			Assert.assertNotNull(editor.enterNote());
+			final StaffEditor staff = editor.getStaves().get(0);
+			int firstIndex = -1;
+			int secondIndex = -1;
+			for (int i = 1; i < staff.getElementsCount(); i++) {
+				if (staff.getElement(i) instanceof PositionedMusicalElement positioned
+						&& positioned.getModelElement() instanceof Note) {
+					if (firstIndex < 0) {
+						firstIndex = i;
+					} else {
+						secondIndex = i;
+						break;
+					}
+				}
+			}
+			Assert.assertTrue("two entered notes must be linked to the model", firstIndex > 0 && secondIndex > firstIndex);
+			staff.restoreSelection(firstIndex, secondIndex);
+			Assert.assertNotNull(editor.toggleTieOnSelection());
+			final PositionedMusicalElement viewFirst = (PositionedMusicalElement) staff.getElement(firstIndex);
+			final PositionedMusicalElement viewSecond = (PositionedMusicalElement) staff.getElement(secondIndex);
 			Assert.assertEquals(1, viewFirst.getOutgoingSlurTies().size());
 			Assert.assertEquals(1, viewSecond.getIncomingSlurTies().size());
 		});

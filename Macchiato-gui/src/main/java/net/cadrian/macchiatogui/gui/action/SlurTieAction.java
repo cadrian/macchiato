@@ -51,7 +51,11 @@ public class SlurTieAction extends EditorAction {
 	}
 
 	public void syncState() {
-		if (toggle.hasSupplier()) {
+		final ScoreEditor editor = getEditor();
+		if (editor != null && editor.hasSelection()) {
+			putValue(Action.SELECTED_KEY,
+					type == Type.SLUR ? editor.isSlurOnSelection() : editor.isTieOnSelection());
+		} else if (toggle.hasSupplier()) {
 			putValue(Action.SELECTED_KEY, toggle.isSelected());
 		}
 	}

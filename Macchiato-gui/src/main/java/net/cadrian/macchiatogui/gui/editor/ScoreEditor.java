@@ -385,6 +385,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			edit.execute();
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
+			selectionChanged();
 			return edit;
 		}
 
@@ -399,6 +400,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
+		selectionChanged();
 		return edit;
 	}
 

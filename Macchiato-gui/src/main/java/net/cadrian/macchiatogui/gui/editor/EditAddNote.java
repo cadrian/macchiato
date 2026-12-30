@@ -82,6 +82,7 @@ class EditAddNote extends AbstractUndoableEdit {
 		}
 		newNote = staff.insertNewNote(pos, position, duration, accidental, courtesy);
 		modelNote = new Note();
+		newNote.setModelElement(modelNote);
 		modelNote.setPosition(0, pos);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);
