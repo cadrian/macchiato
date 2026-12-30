@@ -106,8 +106,9 @@ public class TestTieStepZero {
 			final StaffEditor staff = editor.getStaves().get(0);
 			staff.restoreSelection(2, 2);
 			final Note first = (Note) editor.getScore().getStaff(0).getElement(1);
-			Assert.assertNotNull(editor.toggleTieOnSelection());
-			Assert.assertTrue("mismatched tie should not be set", first.isTie(0) == false);
+			Assert.assertNull(editor.toggleTieOnSelection());
+			Assert.assertFalse("mismatched tie should not be set", first.isTie(0));
+			Assert.assertFalse(editor.isDirty());
 		});
 	}
 

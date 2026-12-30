@@ -389,7 +389,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		final boolean clear = elements.stream().anyMatch(SoundingElement::hasAnyTie);
-		final List<EditTieSelection.Target> targets = computeTieTargets(elements, clear);
+		final List<EditTieSelection.Target> targets = computeTieTargets(elements, clear,
+				nextTieTarget(model, elements.get(elements.size() - 1)));
+		if (!hasTieChanges(elements, targets)) {
+			return null;
+		}
 		LOGGER.debug("tie selection: elements={} clear={} targets={}", elements.size(), clear, targets);
 		final EditTieSelection edit = new EditTieSelection(staff, elements, targets);
 		edit.execute();
@@ -984,7 +988,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
-	private List<EditTieSelection.Target> computeTieTargets(final List<SoundingElement> elements, final boolean clear) {
+	private List<EditTieSelection.Target> computeTieTargets(final List<SoundingElement> elements, final boolean clear,
+			final SoundingElement nextAfterSelection) {
 		final List<EditTieSelection.Target> result = new ArrayList<>();
 		for (int i = 0; i < elements.size(); i++) {
 			final SoundingElement element = elements.get(i);
@@ -992,7 +997,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			final boolean[] secondary = element instanceof final Chord chord ? new boolean[chord.getPosition2Count()]
 					: null;
 			if (!clear) {
-				final SoundingElement next = i + 1 < elements.size() ? elements.get(i + 1) : null;
+				final SoundingElement next = i + 1 < elements.size() ? elements.get(i + 1) : nextAfterSelection;
 				if (next != null) {
 					for (int p = 0; p < primary.length; p++) {
 						primary[p] = hasNoteheadPosition(next, element.getPosition(p));
@@ -1002,18 +1007,46 @@ public class ScoreEditor extends JComponent implements Scrollable {
 							secondary[p] = hasNoteheadPosition(next, chord.getPosition2(p));
 						}
 					}
-				} else if (elements.size() == 1) {
-					// A lone selected chord ties every notehead; the tie extends to the next
-					// matching notehead (or to the end of the score).
-					Arrays.fill(primary, true);
-					if (secondary != null) {
-						Arrays.fill(secondary, true);
-					}
 				}
 			}
 			result.add(new EditTieSelection.Target(primary, secondary));
 		}
 		return result;
+	}
+
+	private static SoundingElement nextTieTarget(final Staff staff, final SoundingElement after) {
+		final int start = staff.indexOf(after);
+		for (int i = start + 1; i >= 0 && i < staff.getElementsCount(); i++) {
+			final VisibleElement element = staff.getElement(i);
+			if (element instanceof Rest || element instanceof MultiRestBar) {
+				return null;
+			}
+			if (element instanceof final SoundingElement sounding && !sounding.isGrace()) {
+				return sounding;
+			}
+		}
+		return null;
+	}
+
+	private static boolean hasTieChanges(final List<SoundingElement> elements,
+			final List<EditTieSelection.Target> targets) {
+		for (int i = 0; i < elements.size(); i++) {
+			final SoundingElement element = elements.get(i);
+			final EditTieSelection.Target target = targets.get(i);
+			for (int p = 0; p < target.primary().length; p++) {
+				if (element.isTieEffective(p) != target.primary()[p]) {
+					return true;
+				}
+			}
+			if (target.secondary() != null && element instanceof final Chord chord) {
+				for (int p = 0; p < target.secondary().length; p++) {
+					if (chord.isTie2Effective(p) != target.secondary()[p]) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	private boolean hasNoteheadPosition(final SoundingElement element, final float position) {
