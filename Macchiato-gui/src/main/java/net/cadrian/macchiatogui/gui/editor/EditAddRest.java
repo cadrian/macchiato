@@ -84,6 +84,7 @@ class EditAddRest extends AbstractUndoableEdit {
 			modelIndex = Math.max(0, Math.min(viewIndex - 1, modelStaff.getElementsCount()));
 		}
 		modelRest = new Rest();
+		modelRest.setColor(staff.getScoreEditor().getEntryItemColor());
 		modelRest.setPosition(0, 0f);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);

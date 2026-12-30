@@ -12,6 +12,7 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile boolean tie;
 	private volatile StemDirection stemDirection = StemDirection.AUTO;
 	private volatile int dots;
+	private volatile String itemColor;
 	private volatile boolean staccato;
 	private volatile boolean staccatissimo;
 	private volatile boolean marcato;
@@ -88,6 +89,16 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public int getDots() {
 		return dots;
+	}
+
+	@Override
+	public String getItemColor() {
+		return itemColor;
+	}
+
+	@Override
+	public void setItemColor(final String color) {
+		this.itemColor = color;
 	}
 
 	@Override

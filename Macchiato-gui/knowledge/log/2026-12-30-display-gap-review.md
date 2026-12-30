@@ -18,3 +18,8 @@ description: "Corrected stale Display rows in the gap analysis, including the im
 ## Follow-up: Alt+Enter properties audit
 
 - No missing dialogs for rendered element types. Updated Alt+Enter rows to full status; multi-selection remains the separate Filtered Properties gap. Navigation & Editing partial count drops from 2 to 1.
+
+
+## Follow-up: Notes toolbar audit
+
+- Notes toolbar has all accidental, duration, dot, articulation, grace, slur/tie, stem, and hairpin controls including the recently added courtesy/staccatissimo/marcato buttons. Remaining toolbar gaps are the item color selector and notehead-glyph selector.

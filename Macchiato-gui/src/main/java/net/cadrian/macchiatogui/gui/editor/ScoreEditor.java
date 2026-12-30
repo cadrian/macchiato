@@ -47,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -92,6 +93,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiatogui.gui.main.ItemColorButton;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
 import net.cadrian.macchiatogui.gui.main.NoteDurationButtons;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -693,6 +695,81 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		refreshNoteEntryButtonState();
 		return edit;
+	}
+
+	public String getEntryItemColor() {
+		return context.getToolBarActions().getItemColor();
+	}
+
+	public String selectedUniformColorOrNull() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<VisibleElement> elements = selectedVisibleElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final String first = elements.get(0).getColor();
+		return elements.stream().allMatch(element -> Objects.equals(element.getColor(), first)) ? first : null;
+	}
+
+	public boolean areSelectedColorsUniform() {
+		if (!hasSelection()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<VisibleElement> elements = selectedVisibleElements(staff, model);
+		if (elements.isEmpty()) {
+			return false;
+		}
+		final String first = elements.get(0).getColor();
+		return elements.stream().allMatch(element -> Objects.equals(element.getColor(), first));
+	}
+
+	public UndoableEdit changeColorOnSelection(final String color) {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<VisibleElement> elements = selectedVisibleElements(staff, model);
+		if (elements.isEmpty()) {
+			return null;
+		}
+		final String normalized = ItemColorButton.normalizeColor(color);
+		final EditColor edit = new EditColor(staff, elements, normalized);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	private List<VisibleElement> selectedVisibleElements(final StaffEditor staff, final Staff model) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		final List<VisibleElement> result = new ArrayList<>();
+		if (from < 0 || to < from) {
+			return result;
+		}
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < model.getElementsCount()) {
+				result.add(model.getElement(modelIndex));
+			}
+		}
+		return result;
 	}
 
 	public UndoableEdit selectCourtesy() {
@@ -1355,6 +1432,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return null;
 		}
 		final VisibleElement element = dialog.getElement();
+		element.setColor(getEntryItemColor());
 		if (element instanceof final SoundingElement sounding) {
 			if (noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected()) {
 				applyCourtesy(sounding);

@@ -55,6 +55,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 	private final boolean tie;
 	private final int staffIndex;
 	private final double successorPosition;
+	private final String entryColor;
 
 	private boolean oldSlur;
 	private int modelNoteIndex;
@@ -75,6 +76,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		this.tie = tie;
 		staffIndex = editor.getStaves().indexOf(staff);
 		successorPosition = successor != null ? successor.getPosition() : -1;
+		entryColor = staff.getScoreEditor().getEntryItemColor();
 
 		if (modelElement instanceof final Chord chord) {
 			modelChord = chord;
@@ -113,6 +115,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		}
 		oldSlur = modelChord.isSlur();
 		modelNoteIndex = modelChord.getPositionCount();
+		modelChord.setColor(entryColor);
 		modelChord.addFirstNote((float) pos, accidental);
 		if (courtesy) {
 			modelChord.replaceCourtesyAccidental(modelNoteIndex, true);

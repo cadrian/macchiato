@@ -82,7 +82,12 @@ class EditAddNote extends AbstractUndoableEdit {
 		}
 		newNote = staff.insertNewNote(pos, position, duration, accidental, courtesy);
 		modelNote = new Note();
+		final String color = staff.getScoreEditor().getEntryItemColor();
+		modelNote.setColor(color);
 		newNote.setModelElement(modelNote);
+		if (newNote != null) {
+			newNote.updateColor(color);
+		}
 		modelNote.setPosition(0, pos);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);

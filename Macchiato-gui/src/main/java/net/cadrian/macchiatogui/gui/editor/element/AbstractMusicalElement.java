@@ -42,7 +42,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	private volatile long startTime;
 	private volatile double position;
 	private volatile double width;
-	private final String color;
+	private String color;
 	private final Visibility visibility;
 	private final boolean wide;
 
@@ -171,6 +171,10 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	@Override
 	public boolean isSelected() {
 		return staff != null && staff.isSelected(this);
+	}
+
+	public void updateColor(final String color) {
+		this.color = color;
 	}
 
 	public Color getColor() {

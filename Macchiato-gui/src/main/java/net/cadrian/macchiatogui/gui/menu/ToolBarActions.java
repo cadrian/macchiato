@@ -48,6 +48,10 @@ public interface ToolBarActions extends Actions {
 
 	int getDots();
 
+	String getItemColor();
+
+	void setItemColor(String color);
+
 	void setStaccato(boolean selected);
 
 	boolean isStaccato();

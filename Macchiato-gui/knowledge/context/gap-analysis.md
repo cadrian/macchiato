@@ -249,7 +249,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Customizable toolbars | ✅ | ❌ | Fixed toolbar layout |
-| Notes toolbar (accidentals + durations) | ✅ | 🟡 | Accidentals, durations, dots, note attributes, stem direction implemented; item color/notehead selectors remain |
+| Notes toolbar (accidentals + durations) | ✅ | 🟡 | All accidental/duration/dot/articulation/grace/slur/tie/stem/hairpin controls implemented (including courtesy, staccatissimo, marcato); item color selector and notehead-glyph selector remain missing (2026-12-30) |
 | Fast insert toolbar | ✅ | ❌ | |
 | On-screen piano | ✅ | ❌ | |
 

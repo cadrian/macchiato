@@ -77,6 +77,8 @@ class EditAddChordNote extends AbstractUndoableEdit {
 			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
 					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
 				modelChord = chordModel;
+				modelChord.setColor(staff.getScoreEditor().getEntryItemColor());
+				chord.updateColor(modelChord.getColor());
 				modelNoteIndex = modelChord.getPositionCount();
 				modelChord.addFirstNote((float) noteHead.getPositionY(), noteHead.getAccidental());
 				if (courtesy) {

@@ -144,6 +144,8 @@ public class MainFrame extends JFrame {
 
 	private final NoteAccidentalButtons noteAccidentalButtons;
 	private final NoteDurationButtons noteDurationButtons;
+	private ItemColorButton itemColorCombo;
+	private String insertItemColor;
 
 	private void initActions() {
 		final ActionRegistry reg = context.getActionRegistry();
@@ -582,6 +584,16 @@ public class MainFrame extends JFrame {
 		}
 
 		@Override
+		public String getItemColor() {
+			return insertItemColor;
+		}
+
+		@Override
+		public void setItemColor(final String color) {
+			insertItemColor = color;
+		}
+
+		@Override
 		public void setStaccato(final boolean selected) {
 			setInsertArticulation(Articulation.STACCATO, selected);
 		}
@@ -782,6 +794,22 @@ public class MainFrame extends JFrame {
 			tools.add(button);
 		}
 		noteDurationButtons.setEnabled(false);
+
+		tools.add(new ToolSeparator());
+
+		itemColorCombo = new ItemColorButton();
+		itemColorCombo.setEnabled(false);
+		itemColorCombo.setSelectionHandler(color -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null && editor.hasSelection()) {
+				editor.changeColorOnSelection(color);
+			} else {
+				insertItemColor = color;
+				context.getToolBarActions().setItemColor(color);
+			}
+			refreshItemColorCombo(editor);
+		});
+		tools.add(itemColorCombo);
 
 		tools.add(new ToolSeparator());
 
@@ -1105,6 +1133,7 @@ public class MainFrame extends JFrame {
 				playPauseButton.setScoreEditor(editor);
 				noteDurationButtons.setEnabled(true);
 				noteAccidentalButtons.setEnabled(true);
+				itemColorCombo.setEnabled(true);
 				fileController.setCurrentEditor(editor);
 				context.getActionRegistry().setActiveEditor(editor);
 				editor.syncNotationTypeface();
@@ -1165,6 +1194,7 @@ public class MainFrame extends JFrame {
 				stopButton.setEnabled(false);
 				noteDurationButtons.setEnabled(false);
 				noteAccidentalButtons.setEnabled(false);
+				itemColorCombo.setEnabled(false);
 				fileController.setCurrentEditor(null);
 				context.getActionRegistry().setActiveEditor(null);
 				refreshNoteAttributeButtons(null);
@@ -1224,12 +1254,29 @@ public class MainFrame extends JFrame {
 	}
 
 	private void refreshNoteEntryButtons(final ScoreEditor editor) {
+		refreshItemColorCombo(editor);
 		if (editor != null) {
 			editor.refreshNoteEntryButtonState();
 		} else {
 			noteDurationButtons.showSelection(noteDurationButtons.getSelectedDuration());
 			noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
 			noteAccidentalButtons.showCourtesy(noteAccidentalButtons.isCourtesySelected());
+		}
+	}
+
+	private void refreshItemColorCombo(final ScoreEditor editor) {
+		if (itemColorCombo == null) {
+			return;
+		}
+		if (editor != null && editor.hasSelection()) {
+			final String uniform = editor.selectedUniformColorOrNull();
+			if (editor.areSelectedColorsUniform()) {
+				itemColorCombo.selectColor(uniform);
+			} else {
+				itemColorCombo.selectColor(null);
+			}
+		} else {
+			itemColorCombo.selectColor(insertItemColor);
 		}
 	}
 
