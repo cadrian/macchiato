@@ -55,6 +55,9 @@ flowchart TB
 `NwcTextParser` is a recursive-descent tokenizer/parser over the shared
 `ParserBuffer`. It reads the `!header` banner, parses `|Element|Property:value`
 lines into `NwcTextElement` values, and expects the `!footer` banner.
+`|SongInfo|` metadata (title, author, lyricist, copyrights, comments) is parsed
+into `SongInfo` and round-tripped in `.mgz`; editing uses `EditSongInfo` through
+the File Info dialog.
 `NwcModelBuilder` walks the intermediate `NwcText` and dispatches by element
 type (`AddStaff`, `Staff`, `Note`, `Chord`, `Rest`, `Bar`, `Clef`, `Key`,
 `TimeSig`, `Tempo`, `Dynamic`, `HairPin`, `Text`, `Ending`, `SustainPedal`,

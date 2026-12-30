@@ -96,21 +96,21 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Staccato, accent, tenuto | ✅ | ✅ | Parsed, rendered, played; toolbar buttons and shortcuts `,` `_` `!` toggle selection/entry state (2026-12-28) |
-| Staccatissimo | ✅ | 🟡 | Parsed, rendered, and played; no dedicated toolbar/edit action yet |
-| Marcato | ✅ | 🟡 | Parsed, rendered, and played (velocity 3/2); no dedicated toolbar/edit action yet |
-| Fermata | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
-| Breath mark | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
-| Caesura | ✅ | 🟡 | Via `TempoVariance`; rendered/editable, pause playback delay pending |
-| Dynamic variance (cresc., decresc., dim., rfz, sfz) | ✅ | ✅ | Parsed/rendered/editable via `DynamicVarianceDialog` (`Y`); MIDI velocity/volume ramps for cresc./decresc./dim.; rfz/sfz not ramped |
+| Staccatissimo | ✅ | ✅ | Parsed, rendered, played, toolbar/selection action and entry state (`'`, 2026-12-30) |
+| Marcato | ✅ | ✅ | Parsed, rendered, played (velocity 3/2), toolbar/selection action and entry state (`^`, 2026-12-30) |
+| Fermata | ✅ | ✅ | Via `TempoVariance`; rendered/editable; pause playback delay implemented in 16th-note units (2026-12-30) |
+| Breath mark | ✅ | ✅ | Via `TempoVariance`; rendered/editable; pause playback delay implemented in 16th-note units (2026-12-30) |
+| Caesura | ✅ | ✅ | Via `TempoVariance`; rendered/editable; pause playback delay implemented in 16th-note units (2026-12-30) |
+| Dynamic variance (cresc., decresc., dim., rfz, sfz) | ✅ | ✅ | Parsed/rendered/editable via `DynamicVarianceDialog` (`Y`); MIDI velocity/volume ramps for cresc./decresc./dim.; rfz/sfz one-note velocity accents (2026-12-30) |
 | Graphic hairpins (Crescendo / Diminuendo) | ✅ | ✅ | Parsed from note `Opts`, rendered as wedges, toolbar/global state + `<`/`>` shortcuts, MIDI ramps |
 | Dynamics (p, f, mf, etc.) | ✅ | ✅ | Rendered/played; custom note velocity and channel-volume overrides via dialog |
 | Tempo marks | ✅ | ✅ | Parsed, rendered, saved; insert/edit via `TempoDialog`; playback tempo changes |
-| Tempo variance (rit., accel., fermata, caesura) | ✅ | 🟡 | Parsed/rendered/editable; linear tempo ramps between surrounding tempos; pause playback delay pending (2026-12-28) |
+| Tempo variance (rit., accel., fermata, caesura) | ✅ | ✅ | Parsed/rendered/editable; linear tempo ramps between surrounding tempos; pause styles shift playback in 16th-note pause units (2026-12-30) |
 | Custom text expressions | ✅ | ✅ | Parsed/rendered with Page Setup fonts, scale/justify/placement/preserve width; insert `X` + Properties edit (2026-12-28) |
 | Text "Preserve Width" | ✅ | ✅ | `Wide` model + Placement tab/anchor mode implemented (2026-12-28) |
-| Expression anchor symbols | ✅ | ❌ | Not implemented |
+| Expression anchor symbols | ✅ | ✅ | Non-wide edit anchors with hidden-notation color; Custom Expression Anchor right-arrow option, expression/object anchor sizes in Editor options (2026-12-30) |
 | Sustain pedal (down/up) | ✅ | ✅ | Parse/render (SMuFL pedal glyphs) + playback CC64 (2026-07-06) + insert/edit via `U` dialog (2026-12-28) |
-| Lyricist field | ✅ | 🟡 | Parsed/saved in score info; title-page rendering not implemented |
+| Lyricist field | ✅ | ✅ | Parsed/saved in `SongInfo`; editable via File Info dialog (`Ctrl-I`) with title/author/copyright/comments (2026-12-30) |
 | Predefined instrument trees (.nwcitree) | ✅ | ✅ | Bundled General MIDI default or globally selected user `.nwcitree`; `Change List…` file browser in configured folder; recursive-descent parser; shared Instrument panel applies templates to editable fields (2026-12-28) |
 
 ---
@@ -323,7 +323,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 |---|---:|---:|---:|---:|---:|---:|
 | Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
 | Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
-| Articulations & Expressions | 17 | 9 | 7 | 1 | 0 | 53% |
+| Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 100% |
 | Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |
 | Bar Lines & Repeats | 8 | 2 | 3 | 3 | 0 | 25% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |

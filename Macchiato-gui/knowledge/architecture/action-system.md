@@ -43,6 +43,11 @@ articulations, grace, hairpins). These stateful actions are constructed from
 `ActionMetadata` (ID, label, mnemonic, accelerator) plus typed `ToggleBinding`
 and `IntBinding` records instead of long positional callback lists. Shortcuts,
 menus, and action availability are the same effective map as before.
+`Ctrl-I` opens the undoable File Info dialog (`SongInfo` title, author,
+lyricist, copyrights, comments). Staccatissimo and marcato are real
+selection/entry-aware `NoteAttributeAction`s with toolbar toggles and the
+layout-independent `'`/`^` shortcuts.
+
 `CharacterShortcutDispatcher` additionally dispatches unmodified
 single-character shortcuts by produced key character, making punctuation/digit
 shortcuts layout-independent (including `/` and `.` on AZERTY) and routing Tab

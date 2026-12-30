@@ -194,6 +194,11 @@ construction, `PositionedMusicalElement.LayoutSpec` groups stem/layout extras,
 `NoteHeadSpec` (via its builder) replaces the long notehead constructors,
 `AccidentalMark` encodes none/normal/courtesy display, `GraceKind` replaces
 normal/grace booleans, and `ArcPlacement` names forced slur/tie direction.
+Non-preserve-width elements additionally draw edit-mode anchors using the
+hidden-notation color; `Editor` options control the custom right-arrow
+expression pointer and expression/object anchor sizes, while viewer mode omits
+anchors. Song metadata (`SongInfo`) is edited through the Ctrl-I File Info
+dialog and is not painted into the score canvas.
 
 # Repaint and scrolling performance
 

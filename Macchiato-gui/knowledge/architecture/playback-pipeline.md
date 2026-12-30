@@ -148,6 +148,12 @@ finalize/break tie chains at the muted boundary, and emit UI-only triggers at
 start/end so playback highlight advances. Muted grace notes produce no sound and
 contribute no grace delay; hidden items remain audible (visibility is not mute).
 
+Pause-style tempo variances (`FERMATA`, `BREATH_MARK`, `CAESURA`) reserve
+16th-note-unit pause ticks in `StaffPlaybackTimeline`; `ScorePlayerVisitor`
+advances the timestamp across the pause and emits UI triggers at both ends.
+`RINFORZANDO`/`SFORZANDO` dynamic variances apply one-note velocity accents
+(1.25x/1.5x) at the next sounding element without creating ramps.
+
 Tie chains merge by MIDI pitch; a tie flag whose next sounding element has no
 matching pitch is treated as broken/orphan and finalized at the source end
 rather than extending into an unrelated note. An explicit accidental on a tied

@@ -6,7 +6,7 @@ description: "Plan for completing staccatissimo/marcato editing, pause playback 
 
 # Status
 
-**ACTIVE** — planning; needs confirmation on expression-anchor and rfz/sfz semantics where noted.
+**COMPLETED** (2026-12-30) — implementation, tests, architecture/gap docs, and log completed.
 
 # Current state (verified in code)
 
@@ -75,3 +75,13 @@ description: "Plan for completing staccatissimo/marcato editing, pause playback 
 - Add focused tests, run `mvn -q -pl Macchiato-gui test`, append dated log, and re-export docs with `bin/export_doc.sh`.
 
 **Commit message:** `Document and verify articulation and expression completion`
+
+
+# Outcome
+
+- Step 1: staccatissimo/marcato actions, toolbar buttons, selection edit, entry state, shortcuts.
+- Step 2: pause-style tempo variance playback in 16th-note units.
+- Step 3: rfz/sfz one-note velocity accents (1.25x/1.5x).
+- Step 4: custom expression anchor options, hidden notation color, expression/object anchor sizes.
+- Step 5: File Info dialog replacing incorrect in-score title rendering; includes Comments round-trip.
+- Step 6: architecture docs, gap-analysis closeout, logs, and docs export.
