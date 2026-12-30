@@ -18,11 +18,6 @@ package net.cadrian.macchiatogui.gui.editor.layout;
 import java.awt.Dimension;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
@@ -31,18 +26,10 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditorBarsHeader;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditorStavesHeader;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.StaffGrouping;
-import net.cadrian.macchiatogui.gui.editor.constraint.ConstraintsSolver;
-import net.cadrian.macchiatogui.gui.editor.constraint.MusicalEventsConstraintsSolver;
-import net.cadrian.macchiatogui.gui.editor.constraint.TimeSlicesConstraintsSolver;
 
 public class ScoreLayout {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreLayout.class);
-
 	public static final double GROUP_COLUMN_WIDTH = 2.3; // staff spaces per symbol column
-
-	private static final int SLICE_SOLVER_MAX_ITERATIONS = 200;
-	private static final int OUTER_SOLVER_MARGIN = 1;
 
 	private final ScoreEditor scoreEditor;
 	private final ScoreEditorBarsHeader barsHeader;
@@ -50,7 +37,7 @@ public class ScoreLayout {
 	private final List<StaffEditor> staves;
 	private final boolean viewerMode;
 	private final double zoom;
-	private final Map<Long, TimeSlice> timeMap;
+	private final ScoreTimeSolver timeSolver;
 	private final StaffGrouping grouping;
 
 	public ScoreLayout(final ScoreEditor scoreEditor, final ScoreEditorBarsHeader barsHeader,
@@ -62,19 +49,15 @@ public class ScoreLayout {
 		this.staves = staves;
 		this.viewerMode = viewerMode;
 		this.zoom = zoom;
-		timeMap = buildTimeMap(staves, viewerMode, zoom);
-		grouping = StaffGrouping.compute(staves);
+		timeSolver = new ScoreTimeSolver(staves, viewerMode, zoom);
+		grouping = timeSolver.getGrouping();
 	}
 
 	/**
 	 * Left indent (pixels) reserved for the brace/bracket symbol columns.
 	 */
 	public double getGroupIndent() {
-		if (staves.isEmpty()) {
-			return 0;
-		}
-		final double pps = EditorUtils.getPixelsPerStaffSpace(staves.get(0).getMusicFont(), zoom);
-		return grouping.getMaxColumn() * GROUP_COLUMN_WIDTH * pps;
+		return timeSolver.getGroupIndent();
 	}
 
 	public StaffGrouping getGrouping() {
@@ -88,100 +71,9 @@ public class ScoreLayout {
 	 * @param starty
 	 */
 	public List<TimeSlice> solve(final int startx, final int starty) {
-		final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
-		final int nt = timeSlices.size();
-		if (nt == 0) {
-			invalidateClefKeyCaches();
-			return timeSlices;
-		}
-
-		setMinSlicePositions(startx, timeSlices);
-
-		final List<MusicalEventsConstraintsSolver> musicalEventsSolvers = new ArrayList<>(nt);
-		final List<TimeSlicesConstraintsSolver> timeSlicesSolvers = new ArrayList<>(nt);
-		for (final TimeSlice slice : timeSlices) {
-			musicalEventsSolvers.add(new MusicalEventsConstraintsSolver(slice, viewerMode, zoom));
-			timeSlicesSolvers.add(new TimeSlicesConstraintsSolver(slice, viewerMode, zoom));
-		}
-
-		int changedIndex = 0;
-		int outerIteration = 0;
-		do {
-			boolean anyChange = false;
-			final int init = changedIndex;
-			changedIndex = nt;
-			outerIteration++;
-
-			// Intra-slice constraints. Can be performed in any order
-			// (even parallelized, if useful, but the number of events per slice is not big)
-			for (int t = nt - 1; t >= init; t--) {
-				final TimeSlice slice = timeSlices.get(t);
-				boolean changed = false;
-				final double w0 = slice.computeMaxWidth();
-
-				final MusicalEventsConstraintsSolver musicalEventsSolver = musicalEventsSolvers.get(t);
-				musicalEventsSolver.reset();
-				changed = solveSlice(musicalEventsSolver, "musicalEventsSolver", t, slice.getTime());
-
-				if (changed) {
-					final double w = slice.computeMaxWidth();
-					if (w != w0) {
-						changedIndex = t;
-						anyChange = true;
-					}
-				}
-			}
-
-			// Inter-slice constraints.
-			// Must be performed in order as they propagate left to right.
-			// Optimize as much as possible as the number of constraints can be quite big.
-			final int max = changedIndex;
-			for (int t = init; t < max; t++) {
-				final TimeSlice slice = timeSlices.get(t);
-				boolean changed = false;
-
-				final TimeSlicesConstraintsSolver timeSlicesSolver = timeSlicesSolvers.get(t);
-				timeSlicesSolver.reset();
-				changed = solveSlice(timeSlicesSolver, "timeSlicesSolver", t, slice.getTime());
-
-				if (changed && changedIndex > t) {
-					changedIndex = t;
-					anyChange = true;
-				}
-			}
-			if (!anyChange) {
-				break;
-			}
-			if (outerIteration >= maxOuterIterations(nt)) {
-				LOGGER.warn("BAILING OUT (ScoreLayout.solve, {} time slices) after {} outer iterations to avoid a full freeze",
-						nt, outerIteration);
-				break;
-			}
-		} while (changedIndex < nt);
-
+		final List<TimeSlice> timeSlices = timeSolver.solve(startx, starty);
 		invalidateClefKeyCaches();
 		return timeSlices;
-	}
-
-	private static boolean solveSlice(final ConstraintsSolver<?> solver, final String solverName, final int sliceIndex,
-			final long time) {
-		boolean changed = false;
-		int iteration = 0;
-		while (solver.solve()) {
-			changed = true;
-			iteration++;
-			if (iteration >= SLICE_SOLVER_MAX_ITERATIONS) {
-				LOGGER.warn(
-						"BAILING OUT ({}, slice t={}, time={}) after {} iterations to avoid a full freeze",
-						solverName, sliceIndex, time, iteration);
-				break;
-			}
-		}
-		return changed;
-	}
-
-	private static int maxOuterIterations(final int timeSliceCount) {
-		return timeSliceCount + OUTER_SOLVER_MARGIN;
 	}
 
 	/**
@@ -216,14 +108,6 @@ public class ScoreLayout {
 		}
 		final double declaredHeight = EditorUtils.getPosition(boundaryTop + boundaryBottom, staff.getMusicFont(), zoom);
 		return (int) Math.max(fallback, declaredHeight + lyricsHeight + .5);
-	}
-
-	private void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
-		double x = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom + getGroupIndent();
-		for (final TimeSlice slice : timeSlices) {
-			slice.setPosition(x);
-			x += slice.computeMinWidth();
-		}
 	}
 
 	public void setSizes(final int startx, final int starty) {
@@ -342,31 +226,4 @@ public class ScoreLayout {
 		return preferredHeight + prefHeight;
 	}
 
-	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final boolean viewerMode,
-			final double zoom) {
-		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
-		for (final StaffEditor staff : staves) {
-			final int ne = staff.getElementsCount();
-			for (int e = 0; e < ne; e++) {
-				for (final MusicalEvent event : staff.getElement(e).getElementsToDraw()) {
-					result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, viewerMode, zoom))
-							.addEvent(event);
-				}
-			}
-			for (int e = 0; e < ne - 1; e++) {
-				final MusicalEvent me1 = staff.getElement(e);
-				final MusicalEvent me2 = staff.getElement(e + 1);
-				for (final MusicalEvent event1 : me1.getElementsToDraw()) {
-					for (final MusicalEvent event2 : me2.getElementsToDraw()) {
-						final long t1 = event1.getStartTime();
-						final long t2 = event2.getStartTime();
-						if (t1 < t2) {
-							result.get(t1).addNext(result.get(t2));
-						}
-					}
-				}
-			}
-		}
-		return result;
-	}
 }

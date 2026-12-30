@@ -160,7 +160,7 @@ public class SlurTieArc {
 	}
 
 	/** All elements spanned by the arc, layout-ordered (source first). */
-	List<PositionedMusicalElement> getChainElements() {
+	public List<PositionedMusicalElement> getChainElements() {
 		return chainElements;
 	}
 
