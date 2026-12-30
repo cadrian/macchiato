@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.BorderLayout;
+import java.awt.KeyboardFocusManager;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -51,6 +52,7 @@ import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.ActionMetadata;
 import net.cadrian.macchiatogui.gui.action.IntBinding;
 import net.cadrian.macchiatogui.gui.action.ActionRegistry;
+import net.cadrian.macchiatogui.gui.action.CharacterShortcutDispatcher;
 import net.cadrian.macchiatogui.gui.action.NewFileAction;
 import net.cadrian.macchiatogui.gui.action.NoteAttributeAction;
 import net.cadrian.macchiatogui.gui.action.NoteDotAction;
@@ -188,6 +190,8 @@ public class MainFrame extends JFrame {
 				new ActionMetadata(ActionId.NOTE_ARTICULATION_TIE, "Tie", KeyEvent.VK_T,
 						KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0)),
 				new ToggleBinding(() -> tieArmed, selected -> setTieArmed(selected)));
+		tieAction.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, InputEvent.SHIFT_DOWN_MASK));
+		tieAction.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_COLON, InputEvent.SHIFT_DOWN_MASK));
 		reg.overrideStub(tieAction);
 
 		stemUpAction = new StemDirectionAction(StemDirection.UP,
@@ -208,6 +212,8 @@ public class MainFrame extends JFrame {
 				new ActionMetadata(ActionId.NOTE_ARTICULATION_DOT, "Dot", KeyEvent.VK_O,
 						KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, 0)),
 				new ToggleBinding(() -> isEffectiveDots(1), null), new IntBinding(() -> insertDots, this::setInsertDots));
+		dotAction.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_PERIOD, InputEvent.SHIFT_DOWN_MASK));
+		dotAction.withSecondaryKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_SEMICOLON, InputEvent.SHIFT_DOWN_MASK));
 		reg.overrideStub(dotAction);
 
 		doubleDotAction = new NoteDotAction(NoteDotAction.Mode.DOUBLE,
@@ -1101,6 +1107,8 @@ public class MainFrame extends JFrame {
 		final JRootPane root = getRootPane();
 		context.getActionRegistry().installKeyBindings(
 				root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW), root.getActionMap());
+		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(
+				new CharacterShortcutDispatcher(context.getActionRegistry(), this));
 	}
 
 	private void closeApplication() {
