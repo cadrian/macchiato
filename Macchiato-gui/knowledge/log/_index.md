@@ -198,6 +198,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-30-printing-right-barline-start-width-fix.md`
 - `2026-12-30-printing-connected-bars-glyph-continuation.md`
 - `2026-12-30-printing-system-starts-repeats-bar-numbers.md`
+- `2026-12-30-printing-pdf-output-filename.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

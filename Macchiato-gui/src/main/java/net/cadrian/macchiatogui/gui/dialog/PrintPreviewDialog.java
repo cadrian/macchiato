@@ -334,7 +334,7 @@ public class PrintPreviewDialog extends JDialog {
 					JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
-		PrintJobRunner.printInteractive(this, document, model.getSettings());
+		PrintJobRunner.printInteractive(this, document, model.getSettings(), editor.getName());
 	}
 
 	private void openPageSetup() {

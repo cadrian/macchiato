@@ -1818,7 +1818,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 				try {
 					final PrintDocument document = get();
 					if (document != null) {
-						PrintJobRunner.printInteractive(parent, document, settings);
+						PrintJobRunner.printInteractive(parent, document, settings, getName());
 					}
 				} catch (final InterruptedException ex) {
 					Thread.currentThread().interrupt();

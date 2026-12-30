@@ -53,6 +53,16 @@ public final class PrintJobRunner {
 	 */
 	public static void printInteractive(final Component parent, final PrintDocument document,
 			final PrintSettings settings) {
+		printInteractive(parent, document, settings, null);
+	}
+
+	/**
+	 * Must be called on the EDT. {@code sourceName} is the source file name (or
+	 * score title), used as the print job name so PDF-printer output is named
+	 * after the source file.
+	 */
+	public static void printInteractive(final Component parent, final PrintDocument document,
+			final PrintSettings settings, final String sourceName) {
 		if (document == null || document.getPageCount() == 0) {
 			JOptionPane.showMessageDialog(parent, "There are no printable pages.", "Print",
 					JOptionPane.INFORMATION_MESSAGE);
@@ -77,9 +87,12 @@ public final class PrintJobRunner {
 		}
 		final AtomicBoolean cancelled = new AtomicBoolean();
 		job.setPrintable(new PrintDocumentPrintable(document, settings, cancelled::get), pageFormat);
+		final String jobName = jobNameFor(sourceName);
+		job.setJobName(jobName);
 		if (!job.printDialog()) {
 			return;
 		}
+		job.setJobName(jobName);
 
 		final Window parentWindow = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
 		final JDialog progress = createProgress(parentWindow, cancelled);
@@ -135,6 +148,42 @@ public final class PrintJobRunner {
 		dialog.pack();
 		dialog.setLocationRelativeTo(parent);
 		return dialog;
+	}
+
+	/**
+	 * Base source name used as the print job name (extension removed, so a PDF
+	 * printer creates {@code <source>.pdf}).
+	 */
+	public static String jobNameFor(final String sourceName) {
+		final String base = baseName(sourceName);
+		return base.isEmpty() ? "Macchiato" : base;
+	}
+
+	/**
+	 * Default exported PDF file name for a source file/title.
+	 */
+	public static String pdfFileNameFor(final String sourceName) {
+		final String trimmed = sourceName == null ? "" : sourceName.trim();
+		if (trimmed.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+			return trimmed;
+		}
+		return jobNameFor(sourceName) + ".pdf";
+	}
+
+	private static String baseName(final String sourceName) {
+		if (sourceName == null) {
+			return "";
+		}
+		String name = sourceName.trim();
+		final int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+		if (slash >= 0) {
+			name = name.substring(slash + 1);
+		}
+		final int dot = name.lastIndexOf('.');
+		if (dot > 0) {
+			name = name.substring(0, dot);
+		}
+		return name;
 	}
 
 	private static void showError(final Component parent, final Throwable error) {
