@@ -422,6 +422,8 @@ public class TestScoreEditorEditing {
 			final var toolBar = settings.context().getToolBarActions();
 			toolBar.setDots(2);
 			toolBar.setStaccato(true);
+			toolBar.setStaccatissimo(true);
+			toolBar.setMarcato(true);
 			toolBar.setTenuto(true);
 			toolBar.setAccent(true);
 			toolBar.setGrace(true);
@@ -430,6 +432,8 @@ public class TestScoreEditorEditing {
 			final Note inserted = (Note) editor.getScore().getStaff(0).getElement(0);
 			Assert.assertEquals(2, inserted.getDuration().getDotted());
 			Assert.assertTrue(inserted.isArticulation(Articulation.STACCATO));
+			Assert.assertTrue(inserted.isArticulation(Articulation.STACCATISSIMO));
+			Assert.assertTrue(inserted.isArticulation(Articulation.MARCATO));
 			Assert.assertTrue(inserted.isArticulation(Articulation.TENUTO));
 			Assert.assertTrue(inserted.isArticulation(Articulation.ACCENT));
 			Assert.assertTrue(inserted.isArticulation(Articulation.GRACE));

@@ -52,6 +52,14 @@ public interface ToolBarActions extends Actions {
 
 	boolean isStaccato();
 
+	void setStaccatissimo(boolean selected);
+
+	boolean isStaccatissimo();
+
+	void setMarcato(boolean selected);
+
+	boolean isMarcato();
+
 	void setTenuto(boolean selected);
 
 	boolean isTenuto();

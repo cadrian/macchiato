@@ -1200,6 +1200,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (toolBar.isAccent()) {
 			result.add(Articulation.ACCENT);
 		}
+		if (toolBar.isStaccatissimo()) {
+			result.add(Articulation.STACCATISSIMO);
+		}
+		if (toolBar.isMarcato()) {
+			result.add(Articulation.MARCATO);
+		}
 		if (toolBar.isGrace()) {
 			result.add(Articulation.GRACE);
 		}

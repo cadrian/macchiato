@@ -35,7 +35,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 class NoteAttributeIcon implements Icon {
 
 	enum Type {
-		DOTTED, DOUBLE_DOTTED, STACCATO, TENUTO, ACCENT, GRACE
+		DOTTED, DOUBLE_DOTTED, STACCATO, STACCATISSIMO, TENUTO, ACCENT, MARCATO, GRACE
 	}
 
 	private static final int WIDTH = 26;
@@ -92,7 +92,8 @@ class NoteAttributeIcon implements Icon {
 				return;
 			}
 
-			if (type == Type.STACCATO || type == Type.TENUTO || type == Type.ACCENT) {
+			if (type == Type.STACCATO || type == Type.STACCATISSIMO || type == Type.TENUTO
+					|| type == Type.ACCENT || type == Type.MARCATO) {
 				drawSmallDownStemNote(g2, c, x, y);
 			} else {
 				noteIcon.paintIcon(c, g2, x, y + 2);
@@ -106,6 +107,20 @@ class NoteAttributeIcon implements Icon {
 				drawDot(g2, x + 19.5, y + 22.0);
 			}
 			case STACCATO -> drawDot(g2, x + 13.5, y + 11.5);
+			case STACCATISSIMO -> {
+				final Path2D wedge = new Path2D.Double();
+				wedge.moveTo(x + 8.0, y + 7.8);
+				wedge.lineTo(x + 12.5, y + 10.5);
+				wedge.lineTo(x + 16.5, y + 7.8);
+				g2.draw(wedge);
+			}
+			case MARCATO -> {
+				final Path2D marcato = new Path2D.Double();
+				marcato.moveTo(x + 8.0, y + 14.0);
+				marcato.lineTo(x + 12.5, y + 8.0);
+				marcato.lineTo(x + 16.5, y + 14.0);
+				g2.draw(marcato);
+			}
 			case TENUTO -> g2.draw(new Line2D.Double(x + 8.5, y + 11.5, x + 15.5, y + 11.5));
 			case ACCENT -> {
 				final Path2D accent = new Path2D.Double();

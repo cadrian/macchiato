@@ -104,6 +104,8 @@ public class MainFrame extends JFrame {
 	private final ToggleIconButton staccato;
 	private final ToggleIconButton tenuto;
 	private final ToggleIconButton accent;
+	private final ToggleIconButton staccatissimo;
+	private final ToggleIconButton marcato;
 	private final ToggleIconButton grace;
 	private final ToggleIconButton stemUp;
 	private final ToggleIconButton stemDown;
@@ -117,6 +119,8 @@ public class MainFrame extends JFrame {
 	private StemDirection insertStemDirection = StemDirection.AUTO;
 	private int insertDots;
 	private boolean insertStaccato;
+	private boolean insertStaccatissimo;
+	private boolean insertMarcato;
 	private boolean insertTenuto;
 	private boolean insertAccent;
 	private boolean insertGrace;
@@ -128,6 +132,8 @@ public class MainFrame extends JFrame {
 	private NoteDotAction dotAction;
 	private NoteDotAction doubleDotAction;
 	private NoteAttributeAction staccatoAction;
+	private NoteAttributeAction staccatissimoAction;
+	private NoteAttributeAction marcatoAction;
 	private NoteAttributeAction tenutoAction;
 	private NoteAttributeAction accentAction;
 	private NoteAttributeAction graceAction;
@@ -243,6 +249,20 @@ public class MainFrame extends JFrame {
 						selected -> setInsertArticulation(Articulation.ACCENT, selected)));
 		reg.overrideStub(accentAction);
 
+		staccatissimoAction = new NoteAttributeAction(Articulation.STACCATISSIMO,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_STACCATISSIMO, "Staccatissimo", KeyEvent.VK_S,
+						KeyStroke.getKeyStroke(KeyEvent.VK_QUOTE, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.STACCATISSIMO),
+						selected -> setInsertArticulation(Articulation.STACCATISSIMO, selected)));
+		reg.overrideStub(staccatissimoAction);
+
+		marcatoAction = new NoteAttributeAction(Articulation.MARCATO,
+				new ActionMetadata(ActionId.NOTE_ARTICULATION_MARCATO, "Marcato", KeyEvent.VK_M,
+						KeyStroke.getKeyStroke(KeyEvent.VK_CIRCUMFLEX, 0)),
+				new ToggleBinding(() -> isEffectiveArticulation(Articulation.MARCATO),
+						selected -> setInsertArticulation(Articulation.MARCATO, selected)));
+		reg.overrideStub(marcatoAction);
+
 		graceAction = new NoteAttributeAction(Articulation.GRACE,
 				new ActionMetadata(ActionId.NOTE_DURATION_GRACE, "Grace", KeyEvent.VK_G,
 						KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0)),
@@ -357,6 +377,8 @@ public class MainFrame extends JFrame {
 	private void setInsertArticulation(final Articulation articulation, final boolean selected) {
 		switch (articulation) {
 		case STACCATO -> insertStaccato = selected;
+		case STACCATISSIMO -> insertStaccatissimo = selected;
+		case MARCATO -> insertMarcato = selected;
 		case TENUTO -> insertTenuto = selected;
 		case ACCENT -> insertAccent = selected;
 		case GRACE -> insertGrace = selected;
@@ -368,6 +390,8 @@ public class MainFrame extends JFrame {
 	private boolean getInsertArticulation(final Articulation articulation) {
 		return switch (articulation) {
 		case STACCATO -> insertStaccato;
+		case STACCATISSIMO -> insertStaccatissimo;
+		case MARCATO -> insertMarcato;
 		case TENUTO -> insertTenuto;
 		case ACCENT -> insertAccent;
 		case GRACE -> insertGrace;
@@ -389,6 +413,8 @@ public class MainFrame extends JFrame {
 			dotted.setSelected(editor.isDotsOnSelection(1));
 			doubleDotted.setSelected(editor.isDotsOnSelection(2));
 			staccato.setSelected(editor.isArticulationOnSelection(Articulation.STACCATO));
+			staccatissimo.setSelected(editor.isArticulationOnSelection(Articulation.STACCATISSIMO));
+			marcato.setSelected(editor.isArticulationOnSelection(Articulation.MARCATO));
 			tenuto.setSelected(editor.isArticulationOnSelection(Articulation.TENUTO));
 			accent.setSelected(editor.isArticulationOnSelection(Articulation.ACCENT));
 			grace.setSelected(editor.isArticulationOnSelection(Articulation.GRACE));
@@ -396,6 +422,8 @@ public class MainFrame extends JFrame {
 			dotted.setSelected(insertDots == 1);
 			doubleDotted.setSelected(insertDots == 2);
 			staccato.setSelected(insertStaccato);
+			staccatissimo.setSelected(insertStaccatissimo);
+			marcato.setSelected(insertMarcato);
 			tenuto.setSelected(insertTenuto);
 			accent.setSelected(insertAccent);
 			grace.setSelected(insertGrace);
@@ -409,11 +437,23 @@ public class MainFrame extends JFrame {
 		if (staccatoAction != null) {
 			staccatoAction.syncState();
 		}
+		if (staccatissimoAction != null) {
+			staccatissimoAction.syncState();
+		}
+		if (marcatoAction != null) {
+			marcatoAction.syncState();
+		}
 		if (tenutoAction != null) {
 			tenutoAction.syncState();
 		}
 		if (accentAction != null) {
 			accentAction.syncState();
+		}
+		if (staccatissimoAction != null) {
+			staccatissimoAction.syncState();
+		}
+		if (marcatoAction != null) {
+			marcatoAction.syncState();
 		}
 		if (graceAction != null) {
 			graceAction.syncState();
@@ -530,6 +570,26 @@ public class MainFrame extends JFrame {
 		@Override
 		public boolean isStaccato() {
 			return insertStaccato;
+		}
+
+		@Override
+		public void setStaccatissimo(final boolean selected) {
+			setInsertArticulation(Articulation.STACCATISSIMO, selected);
+		}
+
+		@Override
+		public boolean isStaccatissimo() {
+			return insertStaccatissimo;
+		}
+
+		@Override
+		public void setMarcato(final boolean selected) {
+			setInsertArticulation(Articulation.MARCATO, selected);
+		}
+
+		@Override
+		public boolean isMarcato() {
+			return insertMarcato;
 		}
 
 		@Override
@@ -812,6 +872,37 @@ public class MainFrame extends JFrame {
 		accent.setFocusable(false);
 		tools.add(accent);
 
+		staccatissimo = new ToggleIconButton(
+				new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.STACCATISSIMO));
+		staccatissimo.setToolTipText("Staccatissimo (')");
+		staccatissimo.setEnabled(false);
+		staccatissimo.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.STACCATISSIMO);
+			} else {
+				setInsertArticulation(Articulation.STACCATISSIMO, staccatissimo.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		staccatissimo.setFocusable(false);
+		tools.add(staccatissimo);
+
+		marcato = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.MARCATO));
+		marcato.setToolTipText("Marcato (^)");
+		marcato.setEnabled(false);
+		marcato.addActionListener(e -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null && editor.hasSelection()) {
+				editor.toggleArticulationOnSelection(Articulation.MARCATO);
+			} else {
+				setInsertArticulation(Articulation.MARCATO, marcato.isSelected());
+			}
+			refreshNoteAttributeButtons(editor);
+		});
+		marcato.setFocusable(false);
+		tools.add(marcato);
+
 		grace = new ToggleIconButton(new NoteAttributeIcon(context.getMusicFont(), NoteAttributeIcon.Type.GRACE));
 		grace.setToolTipText("Grace (=)");
 		grace.setEnabled(false);
@@ -937,11 +1028,23 @@ public class MainFrame extends JFrame {
 		if (staccatoAction != null) {
 			staccatoAction.syncState();
 		}
+		if (staccatissimoAction != null) {
+			staccatissimoAction.syncState();
+		}
+		if (marcatoAction != null) {
+			marcatoAction.syncState();
+		}
 		if (tenutoAction != null) {
 			tenutoAction.syncState();
 		}
 		if (accentAction != null) {
 			accentAction.syncState();
+		}
+		if (staccatissimoAction != null) {
+			staccatissimoAction.syncState();
+		}
+		if (marcatoAction != null) {
+			marcatoAction.syncState();
 		}
 		if (graceAction != null) {
 			graceAction.syncState();
@@ -970,6 +1073,8 @@ public class MainFrame extends JFrame {
 				slur.setEnabled(true);
 				tie.setEnabled(true);
 				staccato.setEnabled(true);
+				staccatissimo.setEnabled(true);
+				marcato.setEnabled(true);
 				tenuto.setEnabled(true);
 				accent.setEnabled(true);
 				grace.setEnabled(true);
@@ -1008,6 +1113,10 @@ public class MainFrame extends JFrame {
 				tie.setEnabled(false);
 				staccato.setSelected(false);
 				staccato.setEnabled(false);
+				staccatissimo.setSelected(false);
+				staccatissimo.setEnabled(false);
+				marcato.setSelected(false);
+				marcato.setEnabled(false);
 				tenuto.setSelected(false);
 				tenuto.setEnabled(false);
 				accent.setSelected(false);
@@ -1025,6 +1134,8 @@ public class MainFrame extends JFrame {
 				insertHairPin = null;
 				insertDots = 0;
 				insertStaccato = false;
+				insertStaccatissimo = false;
+				insertMarcato = false;
 				insertTenuto = false;
 				insertAccent = false;
 				insertGrace = false;

@@ -13,6 +13,8 @@ public class DefaultToolBarActions implements ToolBarActions {
 	private volatile StemDirection stemDirection = StemDirection.AUTO;
 	private volatile int dots;
 	private volatile boolean staccato;
+	private volatile boolean staccatissimo;
+	private volatile boolean marcato;
 	private volatile boolean tenuto;
 	private volatile boolean accent;
 	private volatile boolean grace;
@@ -96,6 +98,26 @@ public class DefaultToolBarActions implements ToolBarActions {
 	@Override
 	public boolean isStaccato() {
 		return staccato;
+	}
+
+	@Override
+	public void setStaccatissimo(final boolean selected) {
+		this.staccatissimo = selected;
+	}
+
+	@Override
+	public boolean isStaccatissimo() {
+		return staccatissimo;
+	}
+
+	@Override
+	public void setMarcato(final boolean selected) {
+		this.marcato = selected;
+	}
+
+	@Override
+	public boolean isMarcato() {
+		return marcato;
 	}
 
 	@Override
