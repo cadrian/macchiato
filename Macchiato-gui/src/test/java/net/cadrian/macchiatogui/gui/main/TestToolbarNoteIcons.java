@@ -1,0 +1,151 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.main;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+import javax.swing.Icon;
+
+import org.junit.Test;
+
+import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
+
+public class TestToolbarNoteIcons {
+
+	private static final class IconComponent extends Component {
+		private static final long serialVersionUID = 1L;
+
+		IconComponent(final boolean enabled) {
+			setForeground(Color.BLUE);
+			setEnabled(enabled);
+		}
+	}
+
+	private static final class PixelBounds {
+		int minX = Integer.MAX_VALUE;
+		int minY = Integer.MAX_VALUE;
+		int maxX = -1;
+		int maxY = -1;
+
+		void include(final int x, final int y) {
+			minX = Math.min(minX, x);
+			minY = Math.min(minY, y);
+			maxX = Math.max(maxX, x);
+			maxY = Math.max(maxY, y);
+		}
+
+		boolean isEmpty() {
+			return maxX < minX;
+		}
+	}
+
+	@Test
+	public void standardNoteheadMatchesStemDirectionNoteSizeAndPlacement() {
+		final MusicFont musicFont = new MusicFont();
+		final BufferedImage stemImage = render(new StemDirectionIcon(musicFont, StemDirection.UP), true);
+		final BufferedImage headImage = render(new NoteheadIcon(musicFont, NoteheadShape.STANDARD), true);
+
+		final PixelBounds stemNotehead = bounds(stemImage, false, true);
+		final PixelBounds headNotehead = bounds(headImage, true, false);
+		assertFalse(stemNotehead.isEmpty());
+		assertEquals(stemNotehead.minX, headNotehead.minX);
+		assertEquals(stemNotehead.maxX, headNotehead.maxX);
+		assertEquals(stemNotehead.minY, headNotehead.minY);
+		assertEquals(stemNotehead.maxY, headNotehead.maxY);
+	}
+
+	@Test
+	public void everyShapeRendersAHeadAndStem() {
+		final MusicFont musicFont = new MusicFont();
+		for (final NoteheadShape shape : NoteheadShape.values()) {
+			final BufferedImage image = render(new NoteheadIcon(musicFont, shape), true);
+			final PixelBounds head = bounds(image, true, false);
+			final PixelBounds stem = bounds(image, false, true);
+			assertFalse("missing notehead for " + shape, head.isEmpty());
+			assertFalse("missing stem for " + shape, stem.isEmpty());
+			assertEquals(NoteGlyph.WIDTH, image.getWidth());
+			assertEquals(NoteGlyph.HEIGHT, image.getHeight());
+		}
+	}
+
+	@Test
+	public void blankNoteheadIsAContourNotAFilledHead() {
+		final MusicFont musicFont = new MusicFont();
+		final BufferedImage blank = render(new NoteheadIcon(musicFont, NoteheadShape.BLANK), true);
+		final BufferedImage standard = render(new NoteheadIcon(musicFont, NoteheadShape.STANDARD), true);
+		assertTrue(redPixels(blank) < redPixels(standard));
+	}
+
+	@Test
+	public void disabledIconUsesNoRedInk() {
+		final MusicFont musicFont = new MusicFont();
+		final BufferedImage image = render(new NoteheadIcon(musicFont, NoteheadShape.STANDARD), false);
+		assertEquals(0, redPixels(image));
+	}
+
+	private static BufferedImage render(final Icon icon, final boolean enabled) {
+		final BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(),
+				BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g2 = image.createGraphics();
+		g2.setColor(new Color(240, 240, 240));
+		g2.fillRect(0, 0, image.getWidth(), image.getHeight());
+		icon.paintIcon(new IconComponent(enabled), g2, 0, 0);
+		g2.dispose();
+		return image;
+	}
+
+	private static PixelBounds bounds(final BufferedImage image, final boolean red, final boolean black) {
+		final PixelBounds result = new PixelBounds();
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				final Color color = new Color(image.getRGB(x, y), true);
+				if (red && isRed(color) || black && isBlack(color)) {
+					result.include(x, y);
+				}
+			}
+		}
+		return result;
+	}
+
+	private static int redPixels(final BufferedImage image) {
+		int count = 0;
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				if (isRed(new Color(image.getRGB(x, y), true))) {
+					count++;
+				}
+			}
+		}
+		return count;
+	}
+
+	private static boolean isRed(final Color color) {
+		return color.getRed() > color.getGreen() + 20 && color.getRed() > color.getBlue() + 20;
+	}
+
+	private static boolean isBlack(final Color color) {
+		return color.getBlue() > color.getRed() + 20 && color.getBlue() > color.getGreen() + 20;
+	}
+}

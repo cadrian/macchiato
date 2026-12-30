@@ -24,7 +24,6 @@ import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
-import java.awt.geom.Rectangle2D;
 
 import javax.swing.Icon;
 import javax.swing.UIManager;
@@ -39,16 +38,11 @@ import net.cadrian.macchiatogui.nwc.model.StemDirection;
  */
 class StemDirectionIcon implements Icon {
 
-	private static final int WIDTH = 26;
-	private static final int HEIGHT = 32;
-
-	private static final String NOTE_GLYPH = "\uE1D5";
-	private static final float STROKE_WIDTH = 1.0f;
 	private static final double CENTER_X = 13.0;
 	private static final double CENTER_Y = 16.0;
 	private static final double STEM_X = 12.5;
-	private static final double ARROW_START_Y = 22.0;
-	private static final double ARROW_TIP_Y = 7.5;
+	private static final double ARROW_START_Y = NoteGlyph.NOTEHEAD_CENTER_Y;
+	private static final double ARROW_TIP_Y = NoteGlyph.STEM_TOP_Y;
 	private static final double ARROW_HEAD_HALF_WIDTH = 3.5;
 	private static final double ARROW_HEAD_HEIGHT = 5.5;
 
@@ -56,7 +50,7 @@ class StemDirectionIcon implements Icon {
 	private final StemDirection direction;
 
 	StemDirectionIcon(final MusicFont musicFont, final StemDirection direction) {
-		noteIcon = new SmuflIcon(NOTE_GLYPH, musicFont.getFont(18.0), 20, 26, 20);
+		noteIcon = NoteGlyph.quarterIcon(musicFont);
 		this.direction = direction;
 	}
 
@@ -66,7 +60,7 @@ class StemDirectionIcon implements Icon {
 		try {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-			g2.setStroke(new BasicStroke(STROKE_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g2.setStroke(new BasicStroke(NoteGlyph.STROKE_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
 			final Color arrowColor;
 			if (c != null && !c.isEnabled()) {
@@ -99,7 +93,7 @@ class StemDirectionIcon implements Icon {
 			// Draw the notehead last so it sits above the stem in z-order.
 			final Graphics2D noteGraphics = (Graphics2D) g2.create();
 			try {
-				noteGraphics.clip(new Rectangle2D.Double(x + 5.0, y + 19.2, 10.0, 10.0));
+				noteGraphics.clip(NoteGlyph.noteheadClip(x, y));
 				noteIcon.paintIcon(c, noteGraphics, x, y + 2);
 			} finally {
 				noteGraphics.dispose();
@@ -113,12 +107,12 @@ class StemDirectionIcon implements Icon {
 
 	@Override
 	public int getIconWidth() {
-		return WIDTH;
+		return NoteGlyph.WIDTH;
 	}
 
 	@Override
 	public int getIconHeight() {
-		return HEIGHT;
+		return NoteGlyph.HEIGHT;
 	}
 
 }

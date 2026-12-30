@@ -22,10 +22,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
-import java.awt.font.FontRenderContext;
-import java.awt.font.GlyphVector;
-import java.awt.geom.AffineTransform;
-import java.awt.geom.Rectangle2D;
+import java.awt.geom.Line2D;
 
 import javax.swing.Icon;
 import javax.swing.UIManager;
@@ -36,14 +33,11 @@ import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 /**
  * Music-looking notehead icon: red SMuFL notehead with a black stem attached at
  * the glyph's right edge. Used by the toolbar button and shape menu.
+ *
+ * <p>Uses the same SMuFL note glyph size and placement as the stem-direction,
+ * slur/tie and note-attribute toolbar icons.</p>
  */
 public final class NoteheadIcon implements Icon {
-	private static final int WIDTH = 26;
-	private static final int HEIGHT = 32;
-	private static final double NOTEHEAD_WIDTH = 12.0;
-	private static final double LEFT = 6.0;
-	private static final double CENTER_Y_OFFSET = 21.0;
-	private static final float STEM_WIDTH = 1.0f;
 
 	private final MusicFont musicFont;
 	private NoteheadShape shape;
@@ -63,37 +57,35 @@ public final class NoteheadIcon implements Icon {
 		try {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-			final Color disabled = c != null && !c.isEnabled() ? UIManager.getColor("Button.disabledText") : null;
+
+			final Color disabled = c != null && !c.isEnabled() ? disabledTextColor() : null;
 			final Color headColor = disabled != null ? disabled : Color.RED;
-			final Color stemColor = disabled != null ? disabled : Color.BLACK;
-			final double centerY = y + CENTER_Y_OFFSET;
-			final double right = x + LEFT + NOTEHEAD_WIDTH;
+			final Color stemColor = disabled != null ? disabled
+					: c != null && c.getForeground() != null ? c.getForeground() : Color.BLACK;
+
+			final Shape outline = NoteGlyph.noteheadOutline(g2, musicFont, glyphChar(), x, y);
+			final double stemX = outline.getBounds2D().getMaxX();
+
+			g2.setColor(stemColor);
+			g2.setStroke(new BasicStroke(NoteGlyph.NOTEHEAD_STEM_WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g2.draw(new Line2D.Double(stemX, y + NoteGlyph.NOTEHEAD_CENTER_Y, stemX, y + NoteGlyph.STEM_TOP_Y));
+
+			g2.setColor(headColor);
 			if (shape == NoteheadShape.BLANK) {
-				g2.setColor(headColor);
 				g2.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
 						new float[] { 2f, 2f }, 0f));
-				g2.drawOval((int) Math.round(x + LEFT), (int) Math.round(centerY - 4.5),
-						(int) Math.round(NOTEHEAD_WIDTH), 9);
+				g2.draw(outline);
 			} else {
-				final GlyphVector glyphVector = musicFont.getFont(24.0)
-						.createGlyphVector(g2.getFontRenderContext(), Character.toString(glyphChar()));
-				final Shape outline = glyphVector.getOutline();
-				final Rectangle2D bounds = outline.getBounds2D();
-				final double scale = NOTEHEAD_WIDTH / bounds.getWidth();
-				final AffineTransform transform = new AffineTransform();
-				transform.translate(x + LEFT - bounds.getMinX() * scale,
-						centerY - bounds.getHeight() * scale / 2.0 - bounds.getMinY() * scale);
-				transform.scale(scale, scale);
-				g2.setColor(headColor);
-				g2.fill(transform.createTransformedShape(outline));
+				g2.fill(outline);
 			}
-			g2.setColor(stemColor);
-			g2.setStroke(new BasicStroke(STEM_WIDTH, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-			g2.drawLine((int) Math.round(right), (int) Math.round(centerY),
-					(int) Math.round(right), (int) Math.round(y + 5.0));
 		} finally {
 			g2.dispose();
 		}
+	}
+
+	private static Color disabledTextColor() {
+		final Color disabled = UIManager.getColor("Button.disabledText");
+		return disabled != null ? disabled : Color.GRAY;
 	}
 
 	private char glyphChar() {
@@ -119,11 +111,11 @@ public final class NoteheadIcon implements Icon {
 
 	@Override
 	public int getIconWidth() {
-		return WIDTH;
+		return NoteGlyph.WIDTH;
 	}
 
 	@Override
 	public int getIconHeight() {
-		return HEIGHT;
+		return NoteGlyph.HEIGHT;
 	}
 }
