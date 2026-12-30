@@ -162,7 +162,9 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 	public List<MusicalEvent> getElementsToDraw() {
 		// Show normal rests & bars instead of multi-bar count
 		// TODO The rests must be centered (if restGlyphs != null)
-		if (context.getToolBarActions().isViewerMode()) {
+		final StaffEditor staff = getStaff();
+		final boolean viewerMode = staff != null ? staff.isViewerMode() : context.getToolBarActions().isViewerMode();
+		if (viewerMode) {
 			return Collections.unmodifiableList(viewerBars);
 		}
 		return super.getElementsToDraw();

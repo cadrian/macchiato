@@ -115,12 +115,13 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		if (staff == null) {
 			return 1.0;
 		}
-		final ApplicationOptions options = staff.getScoreEditor().getOptions();
+		final ApplicationOptions options = staff.getViewContext().getOptions();
 		return usesExpressionAnchor() ? options.getExpressionAnchorSize() : options.getObjectAnchorSize();
 	}
 
 	private boolean customExpressionAnchor() {
-		return usesExpressionAnchor() && staff != null && staff.getScoreEditor().getOptions().isCustomExpressionAnchor();
+		return usesExpressionAnchor() && staff != null
+				&& staff.getViewContext().getOptions().isCustomExpressionAnchor();
 	}
 
 	/**
@@ -130,6 +131,9 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	 * drawn to its right.
 	 */
 	protected void drawAnchor(final Graphics2D g2, final int posx, final int posy, final double zoom) {
+		if (staff != null && staff.getViewContext().isPrintMode()) {
+			return;
+		}
 		final double reservedWidth = getAnchorWidth(zoom);
 		final Font anchorFont = new Font(Font.DIALOG, Font.PLAIN,
 				(int) Math.max(8.0, zoom / 2.0 * anchorSize()));
@@ -151,7 +155,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 			return new VisibilityResolver.Context(viewerMode, 0, 1);
 		}
 		return new VisibilityResolver.Context(viewerMode, staff.getIndex(),
-				staff.getScoreEditor().getScore().getStaffCount());
+				staff.getViewContext().getStaffCount());
 	}
 
 	public boolean isPrintVisible(final boolean viewerMode) {
@@ -183,12 +187,20 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	protected Color visibleColor() {
-		return color == null ? null : ThemeColor.highlight(color).getColor();
+		if (color == null) {
+			return null;
+		}
+		if (staff != null) {
+			return staff.getViewContext().resolveElementColor(color);
+		}
+		return ThemeColor.highlight(color).getColor();
 	}
 
 	protected Color invisibleColor() {
-		return staff != null && staff.isFocused() ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
-				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
+		if (staff != null) {
+			return staff.getViewContext().getHiddenNotationColor(staff.isFocused());
+		}
+		return ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
 	}
 
 	public static final Font getBoldTextFont(final double zoom) {
@@ -202,7 +214,7 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	protected final Font getConfiguredTextFont(final String styleKey, final double scaleFactor, final double zoom) {
 		final StaffEditor current = getStaff();
 		if (current != null) {
-			return current.getScoreEditor().getScoreFonts().getFont(styleKey, scaleFactor, zoom);
+			return current.getViewContext().getScoreFonts().getFont(styleKey, scaleFactor, zoom);
 		}
 		return FONT_ITALIC.deriveFont((float) (zoom * scaleFactor));
 	}

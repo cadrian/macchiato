@@ -92,6 +92,7 @@ public class StaffEditor {
 
 	private final int id;
 	private final ApplicationContext context;
+	private final ScoreViewContext viewContext;
 	private final ScoreEditor scoreEditor;
 	private final MusicFont musicFont;
 	private final StaffGeometry geometry;
@@ -114,7 +115,6 @@ public class StaffEditor {
 	private final Set<MusicalElement> playingElements = new HashSet<>();
 	private StaffClefKeyCache clefKeyCache = null;
 
-	private final AtomicBoolean viewerMode = new AtomicBoolean();
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 	private final AtomicBoolean mute = new AtomicBoolean();
 
@@ -124,7 +124,17 @@ public class StaffEditor {
 	private Double labelYOverride;
 
 	StaffEditor(final ApplicationContext context, final ScoreEditor scoreEditor) {
+		this(context, scoreEditor, scoreEditor);
+	}
+
+	public StaffEditor(final ApplicationContext context, final ScoreViewContext viewContext) {
+		this(context, viewContext, null);
+	}
+
+	private StaffEditor(final ApplicationContext context, final ScoreViewContext viewContext,
+			final ScoreEditor scoreEditor) {
 		id = ID_COUNT.incrementAndGet();
+		this.viewContext = viewContext;
 		this.scoreEditor = scoreEditor;
 		this.context = context;
 
@@ -232,7 +242,7 @@ public class StaffEditor {
 	}
 
 	void refresh(final Runnable run) {
-		if (scoreEditor.isRebuilding()) {
+		if (scoreEditor == null || scoreEditor.isRebuilding()) {
 			return;
 		}
 		SwingUtilities.invokeLater(() -> {
@@ -255,9 +265,9 @@ public class StaffEditor {
 
 	public boolean isLayeredWithNext() {
 		final boolean result;
-		if (!scoreEditor.getPageSetup().isAllowLayering()) {
+		if (!viewContext.getPageSetup().isAllowLayering()) {
 			result = false;
-		} else if (viewerMode.get() || layeringMode.get()) {
+		} else if (isViewerMode() || layeringMode.get()) {
 			result = properties.getWithNextStaff().isLayer();
 		} else {
 			result = false;
@@ -351,8 +361,12 @@ public class StaffEditor {
 		return scoreEditor;
 	}
 
+	public ScoreViewContext getViewContext() {
+		return viewContext;
+	}
+
 	public boolean isViewerMode() {
-		return viewerMode.get();
+		return viewContext.isViewerMode();
 	}
 
 	void drawBackground(final Graphics g, final boolean fill) {
@@ -362,14 +376,14 @@ public class StaffEditor {
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final int fillWidth = Math.max(width, scoreEditor.getWidth() - (int) (x + .5));
 
-		if (focused && !viewerMode.get()) {
+		if (focused && !isViewerMode()) {
 			if (fill) {
 				g2.setColor(ThemeColor.EDITOR_ACTIVE_BACKGROUND.getColor());
 				EditorUtils.fillBackground(g2, (int) (x + .5), (int) (y + .5), fillWidth, height);
 			}
 			g2.setColor(ThemeColor.STAFF_LABEL_PANEL.getColor());
 			EditorUtils.drawPixelAlignedOutline(g2, (int) (x + .5), (int) (y + .5), fillWidth + 1, height - 1);
-			final double zoom = scoreEditor.getZoom();
+			final double zoom = viewContext.getZoom();
 			g2.fillRect((int) (x + .5), (int) (y + .5), (int) (4 * zoom / ScoreEditor.DEFAULT_ZOOM + .5), height - 1);
 		} else if (fill) {
 			g2.setColor(ThemeColor.EDITOR_INACTIVE_BACKGROUND.getColor());
@@ -406,17 +420,17 @@ public class StaffEditor {
 		return PlayHighlight.reminderStripWidth(inset, clefW, keyW, gap);
 	}
 
-	void drawContent(final Graphics g, final ScoreDrawContext sdc) {
+	public void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		if (!isStaffVisible()) {
 			return;
 		}
 		final Graphics2D g2 = (Graphics2D) g.create();
 		final Rectangle clip = g2.getClipBounds();
-		final boolean viewerMode = this.viewerMode.get();
+		final boolean viewerMode = isViewerMode();
 
 		final Color g2Color = getColor();
 
-		final double zoom = scoreEditor.getZoom();
+		final double zoom = viewContext.getZoom();
 		final float strokeWidth = (float) (zoom / 33.0);
 		final Stroke stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1.0f);
 		g2.setStroke(stroke);
@@ -428,12 +442,12 @@ public class StaffEditor {
 		geometry.drawStaff(g2, zoom, staffOriginY, clip);
 
 		final double sx = x;
-		if (hasSelection()) {
+		if (!viewContext.isPrintMode() && hasSelection()) {
 			final int selFrom = Math.min(selection.getAnchor(), selection.getEnd());
 			final int selTo = Math.max(selection.getAnchor(), selection.getEnd());
 			final Rectangle band = selectionBandRect(selFrom, selTo);
 			if (band != null && (clip == null || band.x < clip.x + clip.width && band.x + band.width > clip.x)) {
-				g2.setColor(ThemeColor.SELECTION.getColor());
+				g2.setColor(viewContext.getSelectionColor());
 				g2.fillRect(band.x, band.y, band.width, band.height);
 				g2.setColor(g2Color);
 			}
@@ -477,7 +491,7 @@ public class StaffEditor {
 		if (lyrics == null || lyrics.getLyricsCount() == 0) {
 			return;
 		}
-		final Font font = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+		final Font font = viewContext.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
 		final FontMetrics metrics = g2.getFontMetrics(font);
 		final double lineHeight = metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
 		final double gap = zoom * 0.2;
@@ -509,7 +523,7 @@ public class StaffEditor {
 					continue;
 				}
 				final double anchorX = sx + positioned.getPosition();
-				final double centerX = anchorX + positioned.getNotationWidth(viewerMode.get(), zoom) / 2.0;
+				final double centerX = anchorX + positioned.getNotationWidth(isViewerMode(), zoom) / 2.0;
 				final double textWidth = metrics.stringWidth(syllable.text());
 				final double x = startAlignment ? anchorX : centerX - textWidth / 2.0;
 				final double baseline;
@@ -557,9 +571,9 @@ public class StaffEditor {
 		final ClefElement clef = current.clef();
 		final KeySignatureElement key = current.key();
 		final boolean clefOffscreen = clef != null && PlayHighlight.glyphOffscreenLeft(x + clef.getPosition(),
-				clef.getPreferredWidth(viewerMode.get(), zoom), viewX);
+				clef.getPreferredWidth(isViewerMode(), zoom), viewX);
 		final boolean keyOffscreen = key != null && PlayHighlight.glyphOffscreenLeft(x + key.getPosition(),
-				key.getPreferredWidth(viewerMode.get(), zoom), viewX);
+				key.getPreferredWidth(isViewerMode(), zoom), viewX);
 		if (!PlayHighlight.shouldShowReminder(clefOffscreen, keyOffscreen)) {
 			return;
 		}
@@ -585,16 +599,12 @@ public class StaffEditor {
 	}
 
 	public Color getColor() {
-		final Color result;
 		final String colorName = properties != null ? properties.getColor() : null;
-		if (colorName != null && !"Default".equals(colorName)) {
-			result = ThemeColor.highlight(colorName).getColor();
-		} else if (focused && !viewerMode.get()) {
-			result = ThemeColor.ACTIVE_STAFF.getColor();
-		} else {
-			result = ThemeColor.INACTIVE_STAFF.getColor();
+		final Color explicit = viewContext.resolveElementColor(colorName);
+		if (explicit != null) {
+			return explicit;
 		}
-		return result;
+		return viewContext.getDefaultStaffColor(focused);
 	}
 
 	public double getX() {
@@ -873,11 +883,6 @@ public class StaffEditor {
 	boolean refreshFromToolBar() {
 		final ToolBarActions toolBarActions = context.getToolBarActions();
 		boolean changed = false;
-		final boolean tbViewerMode = toolBarActions.isViewerMode();
-		if (viewerMode.get() != tbViewerMode) {
-			viewerMode.set(tbViewerMode);
-			changed = true;
-		}
 		final boolean tbLayeringMode = toolBarActions.isLayeringMode();
 		if (layeringMode.get() != tbLayeringMode) {
 			layeringMode.set(tbLayeringMode);
@@ -896,7 +901,6 @@ public class StaffEditor {
 	void refreshToolBar() {
 		final ToolBarActions toolBarActions = context.getToolBarActions();
 		toolBarActions.setMuteStaff(mute.get());
-		viewerMode.set(toolBarActions.isViewerMode());
 		layeringMode.set(toolBarActions.isLayeringMode());
 	}
 
@@ -924,7 +928,7 @@ public class StaffEditor {
 	 * collect starts into the provided list for auto-scroll decision.
 	 */
 	Rectangle applyPlayingAt(final long time, final List<PlayStart> started) {
-		final double zoom = scoreEditor.getZoom();
+		final double zoom = viewContext.getZoom();
 		final double pad = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		Rectangle result = null;
 
@@ -944,7 +948,7 @@ public class StaffEditor {
 			}
 
 			// Build dirty rect for this flipped element
-			final double[] span = PlayHighlight.elementOrGroupSpan(element, viewerMode.get(), zoom);
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, isViewerMode(), zoom);
 			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
 			result = PlayHighlight.union(result, dirty);
 
@@ -969,12 +973,12 @@ public class StaffEditor {
 	 * clear.
 	 */
 	Rectangle stopPlaying() {
-		final double zoom = scoreEditor.getZoom();
+		final double zoom = viewContext.getZoom();
 		final double pad = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		Rectangle result = null;
 
 		for (final MusicalElement element : playingElements) {
-			final double[] span = PlayHighlight.elementOrGroupSpan(element, viewerMode.get(), zoom);
+			final double[] span = PlayHighlight.elementOrGroupSpan(element, isViewerMode(), zoom);
 			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
 			result = PlayHighlight.union(result, dirty);
 			element.stopPlaying();
@@ -1365,13 +1369,13 @@ public class StaffEditor {
 		}
 		final double left = Math.min(x1, x2);
 		final double right = Math.max(x1, x2);
-		final double zoom = scoreEditor.getZoom();
+		final double zoom = viewContext.getZoom();
 		int first = -1;
 		int last = -1;
 		for (int i = 1; i < elements.size(); i++) {
 			final MusicalElement element = elements.get(i);
 			final double start = element.getPosition();
-			final double end = Math.max(start, element.getDrawMaxX(viewerMode.get(), zoom));
+			final double end = Math.max(start, element.getDrawMaxX(isViewerMode(), zoom));
 			if (start <= right && end >= left) {
 				if (first < 0) {
 					first = i;
@@ -1450,7 +1454,7 @@ public class StaffEditor {
 		if (from < 0 || to < from || from >= elements.size() || to >= elements.size()) {
 			return null;
 		}
-		final double zoom = scoreEditor.getZoom();
+		final double zoom = viewContext.getZoom();
 		final MusicalElement first = elements.get(from);
 		final MusicalElement last = elements.get(to);
 		final double contentLeft = x + first.getPosition();
@@ -1458,7 +1462,7 @@ public class StaffEditor {
 		for (final MusicalEvent ev : last.getElementsToDraw()) {
 			if (ev instanceof final MusicalElement me) {
 				contentRight = Math.max(contentRight,
-						x + me.getPosition() + me.getSelectionMaxX(viewerMode.get(), zoom) - me.getPosition());
+						x + me.getPosition() + me.getSelectionMaxX(isViewerMode(), zoom) - me.getPosition());
 			}
 		}
 

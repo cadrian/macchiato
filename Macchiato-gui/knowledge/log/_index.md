@@ -183,6 +183,9 @@ All past and future design investigations live here as individually loadable fil
 
 - `2026-12-30-gap-analysis-mgz-nwc.md`
 
+# Printing & Page Layout
+- `2026-12-30-printing-phase-1-render-context.md`
+
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`
 - `2026-07-05-user-contributed-additions-synced-theme-switching-proper-quit.md`

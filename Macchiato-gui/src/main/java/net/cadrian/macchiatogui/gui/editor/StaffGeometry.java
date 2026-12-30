@@ -50,12 +50,12 @@ final class StaffGeometry {
 	}
 
 	double getStaffBottomY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getScoreEditor().getZoom());
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getViewContext().getZoom());
 		return getStaffCenterY() + (getLines() - 1) * pps / 2.0;
 	}
 
 	double getStaffTopY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getScoreEditor().getZoom());
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getViewContext().getZoom());
 		return getStaffCenterY() - (getLines() - 1) * pps / 2.0;
 	}
 
@@ -74,7 +74,7 @@ final class StaffGeometry {
 	}
 
 	double getStaffCenterY() {
-		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getScoreEditor().getZoom());
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getViewContext().getZoom());
 		return getStaffOriginY() - 2 * pps;
 	}
 
@@ -83,19 +83,19 @@ final class StaffGeometry {
 	}
 
 	double getStaffPositionY(final double position) {
-		final double zoom = staff.getScoreEditor().getZoom();
+		final double zoom = staff.getViewContext().getZoom();
 		return getStaffOriginY() - EditorUtils.getPosition(getStaffPositionZeroOffset() + position, musicFont, zoom);
 	}
 
 	double getElementOriginY() {
-		final double zoom = staff.getScoreEditor().getZoom();
+		final double zoom = staff.getViewContext().getZoom();
 		return getStaffOriginY() + EditorUtils.getPosition(4 - getStaffPositionZeroOffset(), musicFont, zoom);
 	}
 
 	double getStaffOriginY() {
 		final int boundaryTop = staff.getBoundaryTop();
 		final int boundaryBottom = staff.getBoundaryBottom();
-		final double zoom = staff.getScoreEditor().getZoom();
+		final double zoom = staff.getViewContext().getZoom();
 		final double lyricsTop = getLyricsTopExtraHeight(zoom);
 		if (boundaryTop == 0 && boundaryBottom == 0) {
 			if (getLines() == 5) {
@@ -125,9 +125,9 @@ final class StaffGeometry {
 	}
 
 	private double getLyricsLineHeight(final double zoom) {
-		final ScoreEditor scoreEditor = staff.getScoreEditor();
-		final Font font = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
-		final FontMetrics metrics = scoreEditor.getFontMetrics(font);
+		final ScoreViewContext viewContext = staff.getViewContext();
+		final Font font = viewContext.getScoreFonts().getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
+		final FontMetrics metrics = viewContext.getFontMetrics(font);
 		return metrics.getAscent() + metrics.getDescent() + zoom * 0.15;
 	}
 

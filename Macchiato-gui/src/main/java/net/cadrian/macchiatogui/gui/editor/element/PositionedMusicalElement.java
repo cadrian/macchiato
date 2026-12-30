@@ -39,6 +39,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Config;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.SideSinks;
@@ -221,14 +222,30 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		this.grace = grace;
 	}
 
+	@Override
+	public void setStaff(final StaffEditor staff) {
+		super.setStaff(staff);
+		for (final PositionedMusicalItem item : items) {
+			if (item instanceof final NoteHeadItem noteHead) {
+				noteHead.setViewContext(staff == null ? null : staff.getViewContext());
+			}
+		}
+	}
+
 	public void addItem(final PositionedMusicalItem item) {
 		items.add(item);
+		if (item instanceof final NoteHeadItem noteHead && getStaff() != null) {
+			noteHead.setViewContext(getStaff().getViewContext());
+		}
 		recomputeStem();
 		refresh();
 	}
 
 	public void insertItem(final int index, final PositionedMusicalItem item) {
 		items.add(index, item);
+		if (item instanceof final NoteHeadItem noteHead && getStaff() != null) {
+			noteHead.setViewContext(getStaff().getViewContext());
+		}
 		recomputeStem();
 		refresh();
 	}
@@ -411,9 +428,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private java.awt.FontMetrics lyricMetrics(final double zoom) {
-		final java.awt.Font font = getStaff().getScoreEditor().getScoreFonts()
+		final java.awt.Font font = getStaff().getViewContext().getScoreFonts()
 				.getFont(FontStyle.STAFF_LYRIC, 1.0, zoom);
-		return getStaff().getScoreEditor().getFontMetrics(font);
+		return getStaff().getViewContext().getFontMetrics(font);
 	}
 
 	public double getNotationWidth(final boolean viewerMode, final double zoom) {
@@ -448,7 +465,10 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 		refreshLayout(zoom);
 
-		final Color color = isPlaying() ? ThemeColor.PLAY_HIGHLIGHT.getColor() : getColor();
+		final Color color = isPlaying()
+				? (getStaff() == null ? ThemeColor.PLAY_HIGHLIGHT.getColor()
+						: getStaff().getViewContext().getPlayHighlightColor())
+				: getColor();
 		if (color != null) {
 			// one of the highlight colors
 			g2.setColor(color);

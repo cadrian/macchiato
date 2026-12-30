@@ -142,7 +142,7 @@ import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
-public class ScoreEditor extends JComponent implements Scrollable {
+public class ScoreEditor extends JComponent implements Scrollable, ScoreViewContext {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScoreEditor.class);
 
@@ -3205,12 +3205,61 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		layoutScheduler.computePreferredSize(run);
 	}
 
+	@Override
 	public double getZoom() {
 		return zoom;
 	}
 
+	@Override
 	public ApplicationOptions getOptions() {
 		return context.getOptions();
+	}
+
+	@Override
+	public MusicFont getMusicFont() {
+		return context.getMusicFont();
+	}
+
+	@Override
+	public boolean isViewerMode() {
+		return viewerMode.get();
+	}
+
+	@Override
+	public boolean isPrintMode() {
+		return false;
+	}
+
+	@Override
+	public int getStaffCount() {
+		return score.getStaffCount();
+	}
+
+	@Override
+	public Color resolveElementColor(final String colorName) {
+		return colorName == null ? null : ThemeColor.highlight(colorName).getColor();
+	}
+
+	@Override
+	public Color getDefaultStaffColor(final boolean focused) {
+		return focused && !viewerMode.get() ? ThemeColor.ACTIVE_STAFF.getColor()
+				: ThemeColor.INACTIVE_STAFF.getColor();
+	}
+
+	@Override
+	public Color getHiddenNotationColor(final boolean focused) {
+		return focused ? ThemeColor.ACTIVE_HIDDEN_NOTATION.getColor()
+				: ThemeColor.INACTIVE_HIDDEN_NOTATION.getColor();
+	}
+
+	@Override
+	public Color getSelectionColor() {
+		return ThemeColor.SELECTION.getColor();
+	}
+
+	@Override
+	public Color getPlayHighlightColor() {
+		return ThemeColor.PLAY_HIGHLIGHT.getColor();
 	}
 
 	public void lockCompute() {

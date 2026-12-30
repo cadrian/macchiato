@@ -80,13 +80,14 @@ import net.cadrian.macchiatogui.nwc.model.TupletPosition;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
 
-class NoteEditorBuider implements VisitableElementVisitor {
+public class NoteEditorBuider implements VisitableElementVisitor {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(NoteEditorBuider.class);
 
 	private final ApplicationContext context;
 	private final MusicFont musicFont;
 	private final ScoreEditor scoreEditor;
+	private final Score score;
 	private StaffEditor staffEditor;
 
 	private ClefElement lastClef;
@@ -112,9 +113,18 @@ class NoteEditorBuider implements VisitableElementVisitor {
 	private HairpinPlanner hairpinPlanner;
 
 	NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor) {
+		this(context, scoreEditor, scoreEditor.getScore());
+	}
+
+	public NoteEditorBuider(final ApplicationContext context, final Score score) {
+		this(context, null, score);
+	}
+
+	private NoteEditorBuider(final ApplicationContext context, final ScoreEditor scoreEditor, final Score score) {
 		this.context = context;
 		musicFont = context.getMusicFont();
 		this.scoreEditor = scoreEditor;
+		this.score = score;
 	}
 
 	void fillEditor(final Score score) {
@@ -124,8 +134,8 @@ class NoteEditorBuider implements VisitableElementVisitor {
 		}
 	}
 
-	void fillStaff(final int staffIndex, final StaffEditor target) {
-		fillStaff(staffIndex, target, scoreEditor.getScore());
+	public void fillStaff(final int staffIndex, final StaffEditor target) {
+		fillStaff(staffIndex, target, score);
 	}
 
 	private void fillStaff(final int staffIndex, final StaffEditor target, final Score score) {

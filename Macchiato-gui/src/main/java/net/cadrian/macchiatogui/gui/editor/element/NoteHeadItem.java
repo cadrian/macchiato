@@ -23,6 +23,7 @@ import java.awt.font.GlyphVector;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
+import net.cadrian.macchiatogui.gui.editor.ScoreViewContext;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Duration;
@@ -49,6 +50,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private final boolean grace;
 	private final String noteheadColor;
 	private boolean applyNoteheadColor = true;
+	private ScoreViewContext viewContext;
 
 	private double accidentalOffset;
 
@@ -162,8 +164,12 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		}
 
 		final Color previousColor = g2.getColor();
-		if (noteheadColor != null && applyNoteheadColor) {
-			g2.setColor(ThemeColor.highlight(noteheadColor).getColor());
+		final Color resolvedNoteheadColor = noteheadColor == null ? null
+				: (viewContext == null ? ThemeColor.highlight(noteheadColor).getColor()
+						: viewContext.resolveElementColor(noteheadColor));
+		final boolean colorApplied = applyNoteheadColor && resolvedNoteheadColor != null;
+		if (colorApplied) {
+			g2.setColor(resolvedNoteheadColor);
 		}
 		if (!blankNotehead) {
 			final GlyphVector gvNotehead = musicFont.getFont(glyphZoom).createGlyphVector(g2.getFontRenderContext(),
@@ -171,7 +177,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 			final Shape noteHeadShape = gvNotehead.getOutline((float) (posx + position), (float) posy);
 			g2.fill(noteHeadShape);
 		}
-		if (noteheadColor != null && applyNoteheadColor) {
+		if (colorApplied) {
 			g2.setColor(previousColor);
 		}
 
@@ -212,6 +218,10 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 
 	void setApplyNoteheadColor(final boolean applyNoteheadColor) {
 		this.applyNoteheadColor = applyNoteheadColor;
+	}
+
+	void setViewContext(final ScoreViewContext viewContext) {
+		this.viewContext = viewContext;
 	}
 
 	@Override
