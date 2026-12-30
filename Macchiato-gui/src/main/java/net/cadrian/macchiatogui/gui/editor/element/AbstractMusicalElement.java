@@ -139,8 +139,11 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		final int x = posx + (int) ((reservedWidth - glyphWidth) / 2.0);
 		final int y = posy + metrics.getAscent() / 2;
 
+		final Color previousColor = g2.getColor();
 		g2.setFont(anchorFont);
+		g2.setColor(invisibleColor());
 		g2.drawString(anchor, x, y);
+		g2.setColor(previousColor);
 	}
 
 	protected VisibilityResolver.Context visibilityContext(final boolean viewerMode) {
