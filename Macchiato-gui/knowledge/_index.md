@@ -60,7 +60,7 @@ All past and future design investigations live in the [`log/`](log/index.html) d
 
 # Plans
 
-- [`plans/active/`](plans/active/index.html) — Currently active plans awaiting implementation
+- [`plans/active/`](plans/active/index.html) — Currently active plans awaiting implementation (none currently)
 - [`plans/completed/`](plans/completed/index.html) — Finished plans with full design rationale
 
 ---

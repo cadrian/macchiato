@@ -237,10 +237,10 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Staff labels in editor | ✅ | ✅ | |
 | Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, and playback highlight color |
 | Active staff boundary lines | ✅ | ✅ | Active background, outline, and left accent bar; focused staff follows cursor/focus |
-| Cross hair / insertion point | ✅ | 🟡 | Edit cursor and click positioning implemented; no crosshair on mouse |
+| Cross hair / insertion point | ✅ | ✅ | View > Show Crosshair toggle (`C`) draws a cursor-position crosshair across the pane using the Cursor Guide color (2026-12-30) |
 | Viewer Mode | ✅ | 🟡 | Toggle hides cursor/anchors and applies print visibility; keyboard edits are not fully blocked/read-only |
 | Bar Number Panel | ✅ | ✅ | Top header with measure numbers, sticky |
-| Position indicator with leger lines | ✅ | ❌ | |
+| Position indicator with leger lines | ✅ | ✅ | Active-staff left-margin notehead indicator with ledger lines, hidden-notation-compatible cursor pitch indicator and dedicated Cursor Guide theme color (2026-12-30) |
 | Multiple document tabs | ✅ | ✅ | Swing JTabbedPane |
 | File changed indicator | ✅ | ✅ | Tab title gets `*` and dirty color via `ButtonTabComponent` dirty-change listener |
 
@@ -330,7 +330,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
 | Navigation & Editing | 13 | 8 | 2 | 3 | 0 | 62% |
-| Display | 13 | 8 | 2 | 3 | 0 | 62% |
+| Display | 13 | 10 | 1 | 2 | 0 | 77% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
 | Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |

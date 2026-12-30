@@ -148,6 +148,14 @@ the reminder overlay drawing paths.
   the full label or abbreviation to fit the header width. Both headers are
   JScrollPane headers and paint only their intersecting clip band.
 
+# Viewport overlay
+
+`ScoreEditor.paintReminderOverlay` is invoked by `ScoreReminderViewport` after
+the score paint pass and is viewport-fixed across scrolling. It draws sticky
+clef/key reminders, the translucent active-staff position indicator with ledger
+lines, and the optional View > Show Crosshair guide at the edit cursor position;
+the indicator and crosshair use `ThemeColor.CURSOR_GUIDE`.
+
 # Drawing geometry and flag records
 
 Private drawing helpers use named geometry/flag records instead of long

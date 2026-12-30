@@ -6,7 +6,7 @@ description: "Plan for adding mouse crosshair guides and an active-staff positio
 
 # Status
 
-**ACTIVE** — planning; awaiting confirmation before implementation.
+**COMPLETED** (2026-12-30) — implementation, tests, architecture/gap docs, and log completed.
 
 # Goal
 
@@ -55,3 +55,10 @@ Close the two Display gaps:
 - Add dated log entry, run `mvn -q -pl Macchiato-gui test`, and re-export docs with `bin/export_doc.sh`.
 
 **Commit message:** `Document and verify cursor visual aids`
+
+
+# Outcome
+
+- Step 1: added persisted View > Show Crosshair (`C`) action and cursor-position crosshair; layout-independent shortcut dispatch preserved.
+- Step 2: added active-staff left-margin position indicator with ledger lines, anchored to visible margin, translucent with a dedicated Cursor Guide theme color.
+- Step 3: updated rendering architecture, gap analysis (Display 10 full / 1 partial / 2 missing), logs, and docs export.
