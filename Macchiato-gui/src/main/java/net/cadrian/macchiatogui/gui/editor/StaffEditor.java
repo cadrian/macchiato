@@ -216,7 +216,7 @@ public class StaffEditor {
 		}
 	}
 
-	List<HairpinElement> getHairpins() {
+	public List<HairpinElement> getHairpins() {
 		return Collections.unmodifiableList(hairpins);
 	}
 
@@ -306,6 +306,14 @@ public class StaffEditor {
 		return geometry.getStaffBottomY();
 	}
 
+	public double getStaffOriginY() {
+		return geometry.getStaffOriginY();
+	}
+
+	public double getElementOriginY() {
+		return geometry.getElementOriginY();
+	}
+
 	/**
 	 * Y of the top staff line.
 	 */
@@ -317,7 +325,7 @@ public class StaffEditor {
 		return geometry.getLines();
 	}
 
-	String getStaffGlyphName() {
+	public String getStaffGlyphName() {
 		return geometry.getStaffGlyphName();
 	}
 

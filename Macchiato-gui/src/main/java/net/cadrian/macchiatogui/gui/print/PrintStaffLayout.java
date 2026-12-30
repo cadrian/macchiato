@@ -15,9 +15,11 @@
  */
 package net.cadrian.macchiatogui.gui.print;
 
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+
 /**
  * Vertical placement of one printed staff within a system, in page pixels.
  */
-public record PrintStaffLayout(int printedStaffIndex, double y, double height) {
+public record PrintStaffLayout(int printedStaffIndex, StaffEditor staff, double y, double height) {
 
 }

@@ -568,7 +568,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
 
-		drawSlurTies(g2, x, y, zoom);
+		drawSlurTies(g2, x, y, zoom, sdc);
 		if (tupletGroup != null) {
 			drawTuplet(g2, x, y, zoom, viewerMode, sdc, hasStemUp, maxYup, hasStemDown, minYdown);
 		}
@@ -1211,7 +1211,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		g2.fill(beam);
 	}
 
-	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom) {
+	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom,
+			final ScoreDrawContext sdc) {
 		if (incomingSlurTies.isEmpty()) {
 			return;
 		}
@@ -1220,6 +1221,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		// relying on it having been drawn in this pass.
 		final double originX = x - getPosition();
 		for (final SlurTieArc arc : incomingSlurTies) {
+			if (sdc != null && !sdc.shouldDrawArc(arc)) {
+				continue;
+			}
 			final PositionedMusicalElement source = arc.getSource();
 			source.refreshLayout(zoom);
 			final double sourceX = originX + source.getPosition();

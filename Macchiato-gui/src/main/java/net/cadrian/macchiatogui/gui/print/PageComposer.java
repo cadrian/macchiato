@@ -149,7 +149,9 @@ public final class PageComposer {
 					final double absoluteY = placed.y + entry.yOffset();
 					entry.staff().setY(absoluteY);
 					entry.staff().setHeight(entry.height());
-					staffLayouts.add(new PrintStaffLayout(entry.staff().getIndex(), absoluteY, entry.height()));
+					entry.staff().setGroupIndent(pagedLayout.breakResult().groupIndent());
+					staffLayouts.add(new PrintStaffLayout(entry.staff().getIndex(), entry.staff(), absoluteY,
+							entry.height()));
 				}
 				final boolean showLabels = showStaffLabels(pageSetup.getStaffLabels(), breakInfo.index(), position);
 				if (showLabels) {
