@@ -343,6 +343,7 @@ public class TestMgzScore {
 		songInfo.setLyricist("Lyricist");
 		songInfo.setCopyright1("C1");
 		songInfo.setCopyright2("C2");
+		songInfo.setComments("Comments");
 
 		final PageSetup pageSetup = score.getProperties().getPageSetup();
 		pageSetup.setStaffSize(1.5f);

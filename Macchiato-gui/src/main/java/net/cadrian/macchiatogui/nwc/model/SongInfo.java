@@ -22,6 +22,7 @@ public class SongInfo {
 	private String lyricist;
 	private String copyright1;
 	private String copyright2;
+	private String comments;
 
 	public SongInfo() {
 		// explicit for dialog/undo use
@@ -39,6 +40,7 @@ public class SongInfo {
 		lyricist = source.lyricist;
 		copyright1 = source.copyright1;
 		copyright2 = source.copyright2;
+		comments = source.comments;
 	}
 
 	public String getTitle() {
@@ -79,6 +81,14 @@ public class SongInfo {
 
 	public void setCopyright2(final String copyright2) {
 		this.copyright2 = copyright2;
+	}
+
+	public String getComments() {
+		return comments;
+	}
+
+	public void setComments(final String comments) {
+		this.comments = comments;
 	}
 
 }

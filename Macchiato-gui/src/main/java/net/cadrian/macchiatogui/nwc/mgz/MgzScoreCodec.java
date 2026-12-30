@@ -98,7 +98,7 @@ public final class MgzScoreCodec {
 
 	private static MgzSongInfo toSongInfo(final SongInfo songInfo) {
 		return new MgzSongInfo(songInfo.getTitle(), songInfo.getAuthor(), songInfo.getLyricist(),
-				songInfo.getCopyright1(), songInfo.getCopyright2());
+				songInfo.getCopyright1(), songInfo.getCopyright2(), songInfo.getComments());
 	}
 
 	private static MgzPageSetup toPageSetup(final PageSetup pageSetup) {
@@ -225,6 +225,7 @@ public final class MgzScoreCodec {
 		songInfo.setLyricist(dto.lyricist());
 		songInfo.setCopyright1(dto.copyright1());
 		songInfo.setCopyright2(dto.copyright2());
+		songInfo.setComments(dto.comments());
 	}
 
 	private static void fillPageSetup(final PageSetup pageSetup, final MgzPageSetup dto) {

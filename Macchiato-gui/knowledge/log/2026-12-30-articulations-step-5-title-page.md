@@ -20,3 +20,8 @@ description: "Added score title-page header rendering for title, author, lyricis
 - Replaced the in-score approach with `FileInfoDialog` (`File ▸ Info`, `Ctrl-I`) editing `SongInfo` title/author/lyricist/copyright fields.
 - Added `SongInfo.copy`/`copyFrom`, `EditSongInfo` undoable edit, and `ScoreEditor.editFileInfo()`; wired `ShowFileInfoAction` to open the dialog.
 - Added `TestFileInfoEdit`; `TestFileInfoEdit` and `TestMgzScore` pass (8 tests).
+
+## Follow-up: Comments field
+
+- Added `SongInfo.comments`, nwctxt `Comments` parsing, `.mgz` DTO/codec round-trip, and a Comments text area in `FileInfoDialog`.
+- Extended `TestFileInfoEdit` / `TestMgzScore`; focused tests pass.

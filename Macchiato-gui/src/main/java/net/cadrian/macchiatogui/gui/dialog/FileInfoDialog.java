@@ -22,6 +22,8 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 import net.cadrian.macchiatogui.nwc.model.SongInfo;
@@ -35,6 +37,7 @@ public class FileInfoDialog extends JDialog {
 	private final JTextField lyricist = new JTextField(36);
 	private final JTextField copyright1 = new JTextField(36);
 	private final JTextField copyright2 = new JTextField(36);
+	private final JTextArea comments = new JTextArea(6, 36);
 	private boolean ok;
 
 	public FileInfoDialog(final Window parent, final SongInfo source) {
@@ -45,6 +48,9 @@ public class FileInfoDialog extends JDialog {
 		lyricist.setText(value(source.getLyricist()));
 		copyright1.setText(value(source.getCopyright1()));
 		copyright2.setText(value(source.getCopyright2()));
+		comments.setText(value(source.getComments()));
+		comments.setLineWrap(true);
+		comments.setWrapStyleWord(true);
 
 		final FormPanel form = new FormPanel();
 		form.addRow("Title", title);
@@ -52,6 +58,7 @@ public class FileInfoDialog extends JDialog {
 		form.addRow("Lyricist", lyricist);
 		form.addRow("Copyright 1", copyright1);
 		form.addRow("Copyright 2", copyright2);
+		form.addRow("Comments", new JScrollPane(comments));
 
 		final JButton okButton = new JButton("OK");
 		okButton.addActionListener(e -> {
@@ -75,7 +82,10 @@ public class FileInfoDialog extends JDialog {
 	}
 
 	private static String trimmed(final JTextField field) {
-		final String text = field.getText();
+		return trimmed(field.getText());
+	}
+
+	private static String trimmed(final String text) {
 		return text == null || text.isBlank() ? null : text;
 	}
 
@@ -98,6 +108,7 @@ public class FileInfoDialog extends JDialog {
 		result.setLyricist(trimmed(lyricist));
 		result.setCopyright1(trimmed(copyright1));
 		result.setCopyright2(trimmed(copyright2));
+		result.setComments(trimmed(comments.getText()));
 		return result;
 	}
 

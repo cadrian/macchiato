@@ -59,12 +59,14 @@ public class TestFileInfoEdit {
 			updated.setLyricist("New Lyricist");
 			updated.setCopyright1("(c) 2026");
 			updated.setCopyright2("License");
+			updated.setComments("Line 1\nLine 2");
 			final var edit = editor.editFileInfo(updated);
 			assertNotNull(edit);
 			final SongInfo model = editor.getScore().getProperties().getSongInfo();
 			assertEquals("New Title", model.getTitle());
 			assertEquals("New Lyricist", model.getLyricist());
 			assertEquals("(c) 2026", model.getCopyright1());
+			assertEquals("Line 1\nLine 2", model.getComments());
 			assertTrue(editor.isDirty());
 			editor.undo();
 			assertEquals("Old", model.getTitle());

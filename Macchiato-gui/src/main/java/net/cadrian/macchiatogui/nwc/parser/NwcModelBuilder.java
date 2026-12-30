@@ -185,6 +185,10 @@ public class NwcModelBuilder {
 		if (copyright2 != null) {
 			songInfo.setCopyright2(getString(copyright2));
 		}
+		final NwcTextValue comments = element.getValue("Comments");
+		if (comments != null) {
+			songInfo.setComments(getString(comments));
+		}
 	}
 
 	private void parsePageSetupElement(final PageSetup pageSetup, final NwcTextElement element) {

@@ -15,5 +15,6 @@
  */
 package net.cadrian.macchiatogui.nwc.mgz.dto;
 
-public record MgzSongInfo(String title, String author, String lyricist, String copyright1, String copyright2) {
+public record MgzSongInfo(String title, String author, String lyricist, String copyright1, String copyright2,
+		String comments) {
 }
