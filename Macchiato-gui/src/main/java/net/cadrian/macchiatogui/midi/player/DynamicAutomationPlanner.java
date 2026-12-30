@@ -109,6 +109,32 @@ final class DynamicAutomationPlanner {
 			addRamp(timeline, sampleTicks, new RampSpec(run.startTick, next.tick, previous, next));
 		}
 
+		// rfz/sfz are one-note accents, not ramps; add them last so they win
+		// over any ramp that happens to cover the accented note.
+		for (final VarianceMark variance : variances) {
+			if (variance.variance.getStyle().isMidiRamp()) {
+				continue;
+			}
+			final double factor = switch (variance.variance.getStyle()) {
+			case RINFORZANDO -> 1.25;
+			case SFORZANDO -> 1.5;
+			default -> 0.0;
+			};
+			if (factor == 0.0) {
+				continue;
+			}
+			final Timed nextSounding = nextSounding(timed, variance.index);
+			if (nextSounding == null) {
+				continue;
+			}
+			final DynamicMark base = latestDynamicBefore(dynamics, nextSounding.index);
+			final double baseVelocity = base == null ? BASE_VELOCITY : base.dynamic.getVelocity();
+			final double accented = Math.min(127.0, baseVelocity * factor);
+			timeline.addCurve(AutomationTarget.NOTE_VELOCITY,
+					LinearAutomationCurve.ramp(nextSounding.start, accented, nextSounding.start, accented));
+			sampleTicks.add(nextSounding.start);
+		}
+
 		return new Plan(timeline, List.copyOf(sampleTicks));
 	}
 
@@ -177,6 +203,15 @@ final class DynamicAutomationPlanner {
 			result.add(new HairpinRun(startIndex, endIndex, startTick, type));
 		}
 		return result;
+	}
+
+	private static Timed nextSounding(final List<Timed> timed, final int afterIndex) {
+		for (final Timed item : timed) {
+			if (item.index > afterIndex && item.element instanceof SoundingElement) {
+				return item;
+			}
+		}
+		return null;
 	}
 
 	private static DynamicMark previousDynamic(final List<DynamicMark> dynamics, final int index) {

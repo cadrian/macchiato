@@ -62,10 +62,16 @@ public class TestDynamicMidiRendering {
 	}
 
 	@Test
-	public void rinforzandoAndSforzandoAreIgnoredForMidi() throws Exception {
-		final Score score = parse("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Dynamic|Style:p\n"
-				+ "|DynamicVariance|Style:Rinforzando\n|Note|Dur:4th|Pos:0\n|Dynamic|Style:f\n");
-		assertEquals(List.of(45), noteOnVelocities(score));
+	public void rinforzandoAndSforzandoAccentOnlyNextNote() throws Exception {
+		final Score rinforzando = parse("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Dynamic|Style:p\n"
+				+ "|Note|Dur:4th|Pos:0\n|DynamicVariance|Style:Rinforzando\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		assertEquals(List.of(45, 56, 45), noteOnVelocities(rinforzando));
+
+		final Score sforzando = parse("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n|Dynamic|Style:p\n"
+				+ "|Note|Dur:4th|Pos:0\n|DynamicVariance|Style:Sforzando\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		assertEquals(List.of(45, 68, 45), noteOnVelocities(sforzando));
 	}
 
 	@Test
