@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,12 +85,26 @@ public final class ScoreTimeSolver {
 	 */
 	public List<TimeSlice> solve(final int startx, final int starty) {
 		final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
+		if (timeSlices.isEmpty()) {
+			return timeSlices;
+		}
+		final double origin = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom + getGroupIndent();
+		return solveSlices(timeSlices, origin, viewerMode, zoom);
+	}
+
+	/**
+	 * Solve a caller-provided list of time slices, beginning at startX with no
+	 * additional indentation. Used for per-system print layout and full-score
+	 * solving.
+	 */
+	public static List<TimeSlice> solveSlices(final List<TimeSlice> timeSlices, final double startX,
+			final boolean viewerMode, final double zoom) {
 		final int nt = timeSlices.size();
 		if (nt == 0) {
 			return timeSlices;
 		}
 
-		setMinSlicePositions(startx, timeSlices);
+		setMinPositions(startX, timeSlices);
 
 		final List<MusicalEventsConstraintsSolver> musicalEventsSolvers = new ArrayList<>(nt);
 		final List<TimeSlicesConstraintsSolver> timeSlicesSolvers = new ArrayList<>(nt);
@@ -177,8 +192,8 @@ public final class ScoreTimeSolver {
 		return timeSliceCount + OUTER_SOLVER_MARGIN;
 	}
 
-	public void setMinSlicePositions(final int startx, final List<TimeSlice> timeSlices) {
-		double x = startx + StaffEditor.LEFT_MARGIN_FACTOR * zoom + getGroupIndent();
+	private static void setMinPositions(final double startX, final List<TimeSlice> timeSlices) {
+		double x = startX;
 		for (final TimeSlice slice : timeSlices) {
 			slice.setPosition(x);
 			x += slice.computeMinWidth();
@@ -187,20 +202,37 @@ public final class ScoreTimeSolver {
 
 	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final boolean viewerMode,
 			final double zoom) {
+		return buildTimeMap(staves, viewerMode, zoom, event -> true);
+	}
+
+	/**
+	 * Build time slices from the events accepted by include, preserving the
+	 * same-staff next relationships between consecutive source elements.
+	 */
+	public static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final boolean viewerMode,
+			final double zoom, final Predicate<MusicalEvent> include) {
 		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
 		for (final StaffEditor staff : staves) {
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				for (final MusicalEvent event : staff.getElement(e).getElementsToDraw()) {
-					result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, viewerMode, zoom))
-							.addEvent(event);
+					if (include.test(event)) {
+						result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, viewerMode, zoom))
+								.addEvent(event);
+					}
 				}
 			}
 			for (int e = 0; e < ne - 1; e++) {
 				final MusicalEvent me1 = staff.getElement(e);
 				final MusicalEvent me2 = staff.getElement(e + 1);
 				for (final MusicalEvent event1 : me1.getElementsToDraw()) {
+					if (!include.test(event1)) {
+						continue;
+					}
 					for (final MusicalEvent event2 : me2.getElementsToDraw()) {
+						if (!include.test(event2)) {
+							continue;
+						}
 						final long t1 = event1.getStartTime();
 						final long t2 = event2.getStartTime();
 						if (t1 < t2) {
