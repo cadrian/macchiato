@@ -81,6 +81,10 @@ class Cursor {
 		return pos;
 	}
 
+	StaffEditor getStaff() {
+		return staff;
+	}
+
 	void setPos(final int pos, final double zoom) {
 		if (!SwingUtilities.isEventDispatchThread()) {
 			SwingUtilities.invokeLater(() -> setPos(pos, zoom));
@@ -208,7 +212,12 @@ class Cursor {
 		}
 
 		// 2. Combine bounds safely ignoring empty initial rectangles
-		final Rectangle repaintBounds = combineBounds(oldPaintBounds, paintBounds(newBounds, highlighted));
+		Rectangle repaintBounds = combineBounds(oldPaintBounds, paintBounds(newBounds, highlighted));
+		if (context.getOptions().isShowCrosshair() && !viewerMode.get() && staff != null) {
+			final Rectangle crosshair = new Rectangle(0, 0, Math.max(1, scoreEditor.getWidth()),
+					Math.max(1, scoreEditor.getHeight()));
+			repaintBounds = repaintBounds.isEmpty() ? crosshair : repaintBounds.union(crosshair);
+		}
 
 		if (!repaintBounds.isEmpty()) {
 			scoreEditor.repaint(repaintBounds);

@@ -139,6 +139,8 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.VIEW_LABEL_PANEL, "Staff Labels").withMnemonic(KeyEvent.VK_L));
 		reg.register(new StubAction(ActionId.VIEW_BAR_NUMBER_PANEL, "Measure Numbers").withMnemonic(KeyEvent.VK_B));
 		reg.register(new StubAction(ActionId.VIEW_STATUS_BAR, "Status Bar").withMnemonic(KeyEvent.VK_S));
+		reg.register(new StubAction(ActionId.VIEW_SHOW_CROSSHAIR, "Show Crosshair").withMnemonic(KeyEvent.VK_C)
+				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, 0)));
 
 		// Staff editing
 		for (final StaffEditAction.Operation operation : StaffEditAction.Operation.values()) {

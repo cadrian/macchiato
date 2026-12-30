@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.main;
 
 import java.awt.BorderLayout;
+import java.io.IOException;
 import java.awt.KeyboardFocusManager;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -71,6 +72,7 @@ import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
 import net.cadrian.macchiatogui.gui.action.SlurTieAction;
 import net.cadrian.macchiatogui.gui.action.StopScoreAction;
 import net.cadrian.macchiatogui.gui.action.ToggleBinding;
+import net.cadrian.macchiatogui.gui.action.ToggleCrosshairAction;
 import net.cadrian.macchiatogui.gui.action.ToggleLayeringModeAction;
 import net.cadrian.macchiatogui.gui.action.ToggleMuteStaffAction;
 import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
@@ -155,6 +157,23 @@ public class MainFrame extends JFrame {
 		reg.register(new QuitAction(this::closeApplication));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
 		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
+
+		final ToggleCrosshairAction crosshairAction = new ToggleCrosshairAction(
+				() -> context.getOptions().isShowCrosshair(),
+				selected -> {
+					context.getOptions().setShowCrosshair(selected);
+					try {
+						context.getOptions().save();
+					} catch (final IOException ex) {
+						LOGGER.error("Could not save options", ex);
+					}
+					final ScoreEditor editor = currentEditor();
+					if (editor != null) {
+						editor.repaint();
+					}
+				});
+		reg.overrideStub(crosshairAction);
+		crosshairAction.syncState();
 
 		reg.register(new ToggleViewerModeAction(
 				() -> viewerMode.isSelected(),

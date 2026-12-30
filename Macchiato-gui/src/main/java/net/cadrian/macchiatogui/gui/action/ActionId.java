@@ -100,6 +100,7 @@ public final class ActionId {
 	public static final String VIEW_BAR_NUMBER_PANEL = "view.barNumberPanel";
 	public static final String VIEW_LAYERING_MODE = "view.layeringMode";
 	public static final String VIEW_VIEWER_MODE = "toggleViewerMode";
+	public static final String VIEW_SHOW_CROSSHAIR = "view.showCrosshair";
 	public static final String VIEW_ZOOM_IN = "view.zoomIn";
 	public static final String VIEW_ZOOM_OUT = "view.zoomOut";
 	public static final String VIEW_ZOOM_DIALOG = "view.zoomDialog";

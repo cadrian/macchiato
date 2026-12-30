@@ -49,6 +49,7 @@ public class ApplicationOptions {
 	public static final String CUSTOM_EXPRESSION_ANCHOR = "CustomExpressionAnchor";
 	public static final String EXPRESSION_ANCHOR_SIZE = "ExpressionAnchorSize";
 	public static final String OBJECT_ANCHOR_SIZE = "ObjectAnchorSize";
+	public static final String SHOW_CROSSHAIR = "ShowCrosshair";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
 	public static final boolean DEFAULT_PLAY_SHOW_COUNTDOWN = true;
@@ -58,6 +59,7 @@ public class ApplicationOptions {
 	public static final boolean DEFAULT_CUSTOM_EXPRESSION_ANCHOR = false;
 	public static final double DEFAULT_EXPRESSION_ANCHOR_SIZE = 1.0;
 	public static final double DEFAULT_OBJECT_ANCHOR_SIZE = 1.0;
+	public static final boolean DEFAULT_SHOW_CROSSHAIR = false;
 
 	static {
 		final Path configRootDirectory;
@@ -187,6 +189,15 @@ public class ApplicationOptions {
 
 	public void setPlayNotesOnEntry(final boolean playNotesOnEntry) {
 		set(PLAY_NOTES_ON_ENTRY, Boolean.toString(playNotesOnEntry));
+	}
+
+	public boolean isShowCrosshair() {
+		final String value = get(SHOW_CROSSHAIR);
+		return value == null ? DEFAULT_SHOW_CROSSHAIR : Boolean.parseBoolean(value);
+	}
+
+	public void setShowCrosshair(final boolean show) {
+		set(SHOW_CROSSHAIR, Boolean.toString(show));
 	}
 
 	public boolean isCustomExpressionAnchor() {

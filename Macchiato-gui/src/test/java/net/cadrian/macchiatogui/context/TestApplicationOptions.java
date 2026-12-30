@@ -83,6 +83,9 @@ public class TestApplicationOptions {
 		assertEquals(2.0, options.getObjectAnchorSize(), 0.001);
 		options.setExpressionAnchorSize(-1.0);
 		assertEquals(0.25, options.getExpressionAnchorSize(), 0.001);
+		assertFalse(options.isShowCrosshair());
+		options.setShowCrosshair(true);
+		assertTrue(options.isShowCrosshair());
 	}
 
 	@Test

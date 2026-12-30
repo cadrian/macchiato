@@ -2418,6 +2418,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 	}
 
+	private void drawCrosshair(final Graphics2D g2) {
+		if (viewerMode.get() || !context.getOptions().isShowCrosshair()) {
+			return;
+		}
+		final StaffEditor staff = cursor.getStaff();
+		if (staff == null) {
+			return;
+		}
+		final Rectangle bounds = cursor.getBoundsForZoom(zoom);
+		final int x = bounds.x + bounds.width / 2;
+		final int y = bounds.y + bounds.height / 2;
+		final Color previous = g2.getColor();
+		final Color base = ThemeColor.SELECTION.getColor();
+		g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), 140));
+		g2.setStroke(new BasicStroke(1f));
+		g2.drawLine(x, 0, x, getHeight());
+		g2.drawLine(0, y, getWidth(), y);
+		g2.setColor(previous);
+	}
+
 	private void positionCursorFromClick(final int x, final int y) {
 		for (int staffIndex = 0; staffIndex < staves.size(); staffIndex++) {
 			staves.get(staffIndex).clearSelection();
@@ -2651,6 +2671,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		// TODO if clip...
+		drawCrosshair(g2);
 		cursor.draw(g2, zoom);
 
 		g2.dispose();

@@ -21,6 +21,7 @@ public class ViewMenu extends JMenu {
 		add(reg.get(ActionId.VIEW_BAR_NUMBER_PANEL));
 		addSeparator();
 		add(reg.get(ActionId.VIEW_LAYERING_MODE));
+		add(reg.get(ActionId.VIEW_SHOW_CROSSHAIR));
 		addSeparator();
 		add(reg.get(ActionId.VIEW_VIEWER_MODE));
 		addSeparator();
