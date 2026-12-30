@@ -89,6 +89,25 @@ public class TestPrintPreviewModel {
 	}
 
 	@Test
+	public void printScaleChangesPaginationWithoutMutatingScoreStaffSize() {
+		final Score score = forcedSystemsScore(10);
+		score.getProperties().getPageSetup().setStaffSize(18f);
+		final PrintPreviewModel model = new PrintPreviewModel(score, new ApplicationContext(), 0);
+		model.setPaperFormat(PaperFormat.custom("Custom", 600.0, 220.0, PageOrientation.PORTRAIT, 96));
+		model.setPrintScale(1.0);
+		final PrintSettings fullSettings = model.getSettings();
+		final PrintDocument full = model.buildSynchronously();
+		final int fullPages = full.getPageCount();
+		model.setPrintScale(0.5);
+		final PrintSettings halfSettings = model.getSettings();
+		final PrintDocument half = model.buildSynchronously();
+		assertTrue(half.getPageCount() < fullPages);
+		assertEquals(fullSettings.getStaffZoom() * 0.5, halfSettings.getStaffZoom(), 0.0001);
+		assertEquals(fullSettings.getPageWidthPixels(), halfSettings.getPageWidthPixels(), 0.0001);
+		assertEquals(18f, score.getProperties().getPageSetup().getStaffSize(), 0.0001f);
+	}
+
+	@Test
 	public void pageNavigationZoomAndCursorTickMapping() throws Exception {
 		final Score score = forcedSystemsScore(4);
 		final PrintPreviewModel model = new PrintPreviewModel(score, new ApplicationContext(), 0);

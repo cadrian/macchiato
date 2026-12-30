@@ -434,7 +434,7 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue color = element.getValue("Color");
 		if (color != null) {
-			properties.setColor(getSpecial(color));
+			properties.setColor(parseColorValue(color));
 		}
 		final NwcTextValue muted = element.getValue("Muted");
 		if (muted != null) {
@@ -1525,7 +1525,7 @@ public class NwcModelBuilder {
 		}
 		final NwcTextValue color = element.getValue("Color");
 		if (color != null) {
-			visibleElement.setColor(getBigDecimal(color).toString());
+			visibleElement.setColor(parseColorValue(color));
 		}
 		if (parsePosition) {
 			parsePosition(element, visibleElement);

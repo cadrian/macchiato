@@ -87,6 +87,17 @@ public class TestTextAndPageSetupParsing {
 	}
 
 	@Test
+	public void parsesColorTokensForStaffAndItemsConsistently() throws Exception {
+		final Score score = parse("|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|Color:Highlight 2\n|Clef|Type:Treble\n"
+				+ "|Text|Text:\"Hi\"|Pos:4|Color:Highlight 3\n"
+				+ "|Note|Dur:4th|Pos:0|Color:2\n");
+		assertEquals("Highlight 2", score.getStaff(0).getProperties().getColor());
+		assertEquals("Highlight 3", score.getStaff(0).getElement(1).getColor());
+		assertEquals("2", score.getStaff(0).getElement(2).getColor());
+	}
+
+	@Test
 	public void parsesBarSysBreakAndXBarCnt() throws Exception {
 		final Score score = parse("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Note|Dur:4th|Pos:0\n|Bar|Style:Double|SysBreak:Y|XBarCnt:Y\n"

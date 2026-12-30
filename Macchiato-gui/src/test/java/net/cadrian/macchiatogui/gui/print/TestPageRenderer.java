@@ -67,6 +67,22 @@ public class TestPageRenderer {
 	}
 
 	@Test
+	public void printsStaffLineColorViaFixedPrintPalette() {
+		final Score score = new Score("test");
+		final Staff staff = new Staff();
+		staff.getProperties().setColor("Highlight 2");
+		staff.addElement(new Clef());
+		staff.addElement(note());
+		staff.addElement(new Bar());
+		score.addStaff(staff);
+		final PrintDocument doc = compose(score, 600.0, 800.0);
+		final PrintPage page = doc.getPages().get(0);
+		final BufferedImage image = render(page, settings(score, 600.0, 800.0));
+		assertTrue(countPixels(image, PrintColorPalette.resolve("2")) > 0);
+		assertEquals(0, countPixels(image, ThemeColor.HIGHLIGHT_2.getColor()));
+	}
+
+	@Test
 	public void rendersMultiplePagesWithTitleAndPageNumber() {
 		final Score score = forcedSystemsScore(4);
 		final SongInfo info = score.getProperties().getSongInfo();

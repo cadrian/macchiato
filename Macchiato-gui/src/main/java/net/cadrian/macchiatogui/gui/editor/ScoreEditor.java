@@ -3359,7 +3359,10 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 
 	@Override
 	public Color resolveElementColor(final String colorName) {
-		return colorName == null ? null : ThemeColor.highlight(colorName).getColor();
+		if (colorName == null || colorName.isBlank() || "Default".equals(colorName)) {
+			return null;
+		}
+		return ThemeColor.highlight(colorName).getColor();
 	}
 
 	@Override

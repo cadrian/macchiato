@@ -18,10 +18,12 @@ package net.cadrian.macchiatogui.gui.dialog;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.Action;
 import javax.swing.Box;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JRootPane;
 import javax.swing.JToolBar;
@@ -31,8 +33,11 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.gui.dialog.PlacementPanel.Option;
+import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.print.PrintPreviewModel;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -89,6 +94,47 @@ public class TestDialogPanels {
 
 		Assert.assertEquals(2.5f, pedal.getPosition(0), 0f);
 		Assert.assertFalse(pedal.isWide());
+	}
+
+	@Test
+	public void previewSettingsPanelScalePresetsUpdateModel() {
+		final PrintPreviewModel model = new PrintPreviewModel(new Score("test"), new ApplicationContext(), 0);
+		final AtomicInteger changes = new AtomicInteger();
+		final PrintPreviewSettingsPanel panel = new PrintPreviewSettingsPanel(model, changes::incrementAndGet);
+		final JComboBox<?> preset = findScalePresetCombo(panel);
+		Assert.assertNotNull(preset);
+		preset.setSelectedItem("50");
+		Assert.assertEquals(0.5, model.getPrintScale(), 0.0001);
+		Assert.assertTrue(changes.get() > 0);
+		model.setPrintScale(0.75);
+		panel.load();
+		Assert.assertEquals("75", preset.getSelectedItem());
+		model.setPrintScale(0.63);
+		panel.load();
+		Assert.assertEquals("Custom", preset.getSelectedItem());
+	}
+
+	private static JComboBox<?> findScalePresetCombo(final java.awt.Container root) {
+		for (final java.awt.Component component : root.getComponents()) {
+			if (component instanceof final JComboBox<?> combo) {
+				boolean hasCustom = false;
+				boolean hasFifty = false;
+				for (int i = 0; i < combo.getItemCount(); i++) {
+					final Object item = combo.getItemAt(i);
+					hasCustom |= "Custom".equals(item);
+					hasFifty |= "50".equals(item);
+				}
+				if (hasCustom && hasFifty) {
+					return combo;
+				}
+			} else if (component instanceof final java.awt.Container container) {
+				final JComboBox<?> found = findScalePresetCombo(container);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 
 	@Test

@@ -79,6 +79,9 @@ public class TestPrintView {
 		assertTrue(view.getContext().isPrintMode());
 		assertEquals(2, view.getContext().getStaffCount());
 		assertEquals(PrintColorPalette.INK, view.getStaves().get(0).getColor());
+		top.getProperties().setColor("Highlight 2");
+		final PrintView coloredStaffView = new PrintViewBuilder().build(context, score, ZOOM);
+		assertEquals(PrintColorPalette.resolve("2"), coloredStaffView.getStaves().get(0).getColor());
 
 		final PositionedMusicalElement topView = positioned(view, topOnly);
 		final PositionedMusicalElement singleView = positioned(view, singleOnly);
@@ -96,6 +99,9 @@ public class TestPrintView {
 		assertEquals(0.0, bottomView.getPreferredWidth(true, ZOOM), 0.0001);
 
 		assertEquals(PrintColorPalette.resolve("2"), coloredView.getColor());
+		assertEquals(PrintColorPalette.resolve("2"), PrintColorPalette.resolve("Highlight 2"));
+		assertEquals(PrintColorPalette.resolve("3"), PrintColorPalette.resolve("Highlight 3"));
+		assertEquals(null, PrintColorPalette.resolve("Default"));
 		assertNotEquals(ThemeColor.HIGHLIGHT_2.getColor(), coloredView.getColor());
 		assertEquals(PrintColorPalette.INK, view.getContext().getDefaultStaffColor(false));
 		assertEquals(PrintColorPalette.INK, view.getContext().getHiddenNotationColor(true));
@@ -149,6 +155,9 @@ public class TestPrintView {
 		assertEquals(2, editor.getStaffCount());
 		assertEquals(context.getMusicFont(), editor.getMusicFont());
 		assertEquals(ThemeColor.HIGHLIGHT_2.getColor(), editor.resolveElementColor("2"));
+		assertEquals(ThemeColor.HIGHLIGHT_2.getColor(), editor.resolveElementColor("Highlight 2"));
+		assertEquals(ThemeColor.HIGHLIGHT_3.getColor(), editor.resolveElementColor("3"));
+		assertEquals(null, editor.resolveElementColor("Default"));
 		assertEquals(ThemeColor.ACTIVE_STAFF.getColor(), editor.getDefaultStaffColor(true));
 		assertEquals(ThemeColor.INACTIVE_STAFF.getColor(), editor.getDefaultStaffColor(false));
 		assertFalse(editor.getStaves().get(0).isLayeredWithNext());

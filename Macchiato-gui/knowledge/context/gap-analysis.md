@@ -124,7 +124,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
 | Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
 | Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only); `Boundary` objects deferred |
-| Staff line color | ✅ | ❌ | |
+| Staff line color | ✅ | ✅ | `StaffProperties.color` parsed/saved; resolved via editor theme highlights and the fixed print palette; raw NWC highlight tokens (`1`..`7`, `Highlight N`, `Default`) handled consistently |
 | Custom staff size / print size | ✅ | ✅ | Page Setup Fonts tab `StaffSize` drives notation base size |
 | Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
 | Grand Staff brace | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
@@ -286,8 +286,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Justify printed systems vertically | ✅ | ❌ | |
 | Right-align last system | ✅ | ❌ | |
 | Print 1 staff of a song | ✅ | ❌ | |
-| Fit more on printed page | ✅ | ❌ | |
-| Change print staff size | ✅ | ❌ | |
+| Fit more on printed page | ✅ | ✅ | Print Preview print-time scale presets/custom percentage; changes paginated layout/rendering without mutating `PageSetup.StaffSize` or editor zoom |
+| Change print staff size | ✅ | ✅ | Page Setup `StaffSize` plus Print Preview print-time scale percentage/presets |
 | Print to PDF | ✅ | ❌ | |
 
 ---
@@ -324,7 +324,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
 | Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
 | Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 100% |
-| Staff & System Features | 17 | 11 | 1 | 5 | 0 | 65% |
+| Staff & System Features | 17 | 12 | 1 | 4 | 0 | 71% |
 | Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 50% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
@@ -333,7 +333,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Display | 13 | 12 | 0 | 1 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
-| Page & Score Layout | 9 | 1 | 0 | 8 | 0 | 11% |
+| Page & Score Layout | 9 | 3 | 0 | 6 | 0 | 33% |
 | Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
 
 ---

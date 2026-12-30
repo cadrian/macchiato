@@ -195,6 +195,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-30-printing-phase-5-direct-print.md`
 - `2026-12-30-printing-phase-6-pdf-export.md`
 - `2026-12-30-printing-phase-7a-forced-breaks-excluded-measures.md`
+- `2026-12-30-printing-phase-7b-scale-colors.md`
 - `2026-12-30-printing-pdf-safe-margins.md`
 - `2026-12-30-printing-clef-left-barline-space.md`
 - `2026-12-30-printing-pdf-exec-classpath.md`

@@ -46,6 +46,8 @@ public class PrintPreviewSettingsPanel extends JPanel {
 	private final JComboBox<LabeledValue<PageOrientation>> orientation;
 	private final JSpinner dpi;
 	private final JSpinner printScale;
+	private final JComboBox<String> printScalePreset;
+	private static final String[] PRINT_SCALE_PRESETS = { "50", "75", "90", "100", "110", "125", "150", "Custom" };
 
 	public PrintPreviewSettingsPanel(final PrintPreviewModel model, final Runnable onChange) {
 		super(new FlowLayout(FlowLayout.LEFT, 6, 2));
@@ -62,6 +64,7 @@ public class PrintPreviewSettingsPanel extends JPanel {
 		orientation = DialogSupport.enumCombo(PageOrientation.values(), DialogSupport::humanize);
 		dpi = DialogSupport.intSpinner(PaperFormat.DEFAULT_DPI, 36, 4800, 1);
 		printScale = DialogSupport.intSpinner(100, 10, 400, 5);
+		printScalePreset = new JComboBox<>(PRINT_SCALE_PRESETS);
 
 		add(new JLabel("Mode"));
 		add(mode);
@@ -76,6 +79,7 @@ public class PrintPreviewSettingsPanel extends JPanel {
 		add(new JLabel("DPI"));
 		add(dpi);
 		add(new JLabel("Scale %"));
+		add(printScalePreset);
 		add(printScale);
 
 		mode.addActionListener(e -> changed());
@@ -84,7 +88,28 @@ public class PrintPreviewSettingsPanel extends JPanel {
 		heightMm.addChangeListener(e -> changed());
 		orientation.addActionListener(e -> changed());
 		dpi.addChangeListener(e -> changed());
-		printScale.addChangeListener(e -> changed());
+		printScale.addChangeListener(e -> {
+			if (updating) {
+				return;
+			}
+			updating = true;
+			syncScalePreset();
+			updating = false;
+			changed();
+		});
+		printScalePreset.addActionListener(e -> {
+			if (updating) {
+				return;
+			}
+			final String selected = (String) printScalePreset.getSelectedItem();
+			if (selected == null || "Custom".equals(selected)) {
+				return;
+			}
+			updating = true;
+			printScale.setValue(Integer.parseInt(selected));
+			updating = false;
+			changed();
+		});
 		load();
 	}
 
@@ -105,11 +130,23 @@ public class PrintPreviewSettingsPanel extends JPanel {
 			DialogSupport.select(orientation, format.getOrientation());
 			dpi.setValue(format.getPrintDpi());
 			printScale.setValue((int) Math.round(model.getPrintScale() * 100.0));
+			syncScalePreset();
 			widthMm.setEnabled(PaperFormat.CUSTOM_NAME.equals(paper.getSelectedItem()));
 			heightMm.setEnabled(PaperFormat.CUSTOM_NAME.equals(paper.getSelectedItem()));
 		} finally {
 			updating = false;
 		}
+	}
+
+	private void syncScalePreset() {
+		final String value = Integer.toString(((Number) printScale.getValue()).intValue());
+		for (final String preset : PRINT_SCALE_PRESETS) {
+			if (!"Custom".equals(preset) && preset.equals(value)) {
+				printScalePreset.setSelectedItem(preset);
+				return;
+			}
+		}
+		printScalePreset.setSelectedItem("Custom");
 	}
 
 	private void paperChanged() {
