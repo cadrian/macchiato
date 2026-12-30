@@ -28,3 +28,7 @@ description: "Fixed stale tie toolbar state after `/` selection edits and linked
 ## Follow-up: Tab bar insertion
 
 - Added `VK_TAB` to the character shortcut dispatcher so Tab inserts a bar when the score editor has focus instead of being consumed by Swing focus traversal.
+
+## Follow-up: Tab inside dialogs
+
+- `CharacterShortcutDispatcher` now requires the focused window to match the main frame's window before dispatching, so Tab navigates normally in open dialogs instead of inserting a bar in the background score.

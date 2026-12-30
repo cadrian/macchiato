@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.action;
 import java.awt.Component;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
@@ -78,7 +79,12 @@ public final class CharacterShortcutDispatcher implements KeyEventDispatcher {
 		if (id == null) {
 			return false;
 		}
-		final Component focus = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+		final KeyboardFocusManager focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+		final Window scopeWindow = SwingUtilities.getWindowAncestor(scope);
+		if (scopeWindow == null || focusManager.getFocusedWindow() != scopeWindow) {
+			return false;
+		}
+		final Component focus = focusManager.getFocusOwner();
 		if (!(focus instanceof final JComponent component) || !SwingUtilities.isDescendingFrom(component, scope)) {
 			return false;
 		}
