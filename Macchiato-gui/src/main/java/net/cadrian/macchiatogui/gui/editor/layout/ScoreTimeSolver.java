@@ -213,31 +213,21 @@ public final class ScoreTimeSolver {
 			final double zoom, final Predicate<MusicalEvent> include) {
 		final Map<Long, TimeSlice> result = new TreeMap<>(); // sorted by time
 		for (final StaffEditor staff : staves) {
+			Long lastTime = null;
 			final int ne = staff.getElementsCount();
 			for (int e = 0; e < ne; e++) {
 				for (final MusicalEvent event : staff.getElement(e).getElementsToDraw()) {
-					if (include.test(event)) {
-						result.computeIfAbsent(event.getStartTime(), t -> new TimeSlice(t, viewerMode, zoom))
-								.addEvent(event);
-					}
-				}
-			}
-			for (int e = 0; e < ne - 1; e++) {
-				final MusicalEvent me1 = staff.getElement(e);
-				final MusicalEvent me2 = staff.getElement(e + 1);
-				for (final MusicalEvent event1 : me1.getElementsToDraw()) {
-					if (!include.test(event1)) {
+					if (!include.test(event)) {
 						continue;
 					}
-					for (final MusicalEvent event2 : me2.getElementsToDraw()) {
-						if (!include.test(event2)) {
-							continue;
-						}
-						final long t1 = event1.getStartTime();
-						final long t2 = event2.getStartTime();
-						if (t1 < t2) {
-							result.get(t1).addNext(result.get(t2));
-						}
+					final long time = event.getStartTime();
+					final TimeSlice slice = result.computeIfAbsent(time, t -> new TimeSlice(t, viewerMode, zoom));
+					slice.addEvent(event);
+					if (lastTime == null) {
+						lastTime = time;
+					} else if (time > lastTime) {
+						result.get(lastTime).addNext(slice);
+						lastTime = time;
 					}
 				}
 			}

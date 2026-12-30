@@ -20,6 +20,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
@@ -56,6 +57,7 @@ import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.nwc.model.BarNumbers;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
@@ -72,8 +74,9 @@ public final class PageRenderer {
 	private static final double BRACKET_INNER_GAP = 0.15;
 	private static final double BRACKET_TERMINAL_HEIGHT = 1.18;
 	private static final double GROUP_SYMBOL_LINE_WIDTH = 0.16;
+	private static final double CONNECTOR_OVERLAP = 2.0;
 
-	private record SyntheticStaff(List<MusicalElement> elements, double width) {
+	private record BarAt(BarElement bar, double x) {
 	}
 
 	private PageRenderer() {
@@ -127,13 +130,13 @@ public final class PageRenderer {
 			layout.staff().setHeight((int) Math.round(layout.height()));
 		}
 
-		final Map<Integer, SyntheticStaff> syntheticByIndex = syntheticStarts(system, zoom);
-		double maxStartWidth = 0.0;
-		for (final SyntheticStaff synthetic : syntheticByIndex.values()) {
-			maxStartWidth = Math.max(maxStartWidth, synthetic.width());
-		}
+		final SystemStartElements.Starts synthetic = SystemStartElements.build(
+				systemStaffList(system), system.pagedSystem().breakInfo().startState(), system.startTick(), zoom,
+				system.pagedSystem().openRepeatAtStart());
+		final double maxStartWidth = synthetic.maxWidth();
 		final double musicX = system.contentX() + maxStartWidth;
-		final double contentRight = musicX + system.width();
+		final double contentRight = system.contentX() + system.width();
+		final Map<StaffEditor, List<BarAt>> syntheticBars = syntheticBars(system, synthetic, musicX, zoom);
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
 		final Set<PositionedMusicalElement> systemPositioned = positionedInSystem(system);
@@ -141,7 +144,7 @@ public final class PageRenderer {
 
 		final Graphics2D sg = (Graphics2D) g2.create();
 		try {
-			final double clipLeft = Math.min(system.contentX(), musicX) - zoom * 0.1;
+			final double clipLeft = Math.max(0.0, page.contentBox().x() - zoom * 0.1);
 			final double clipWidth = Math.max(1.0, contentRight - clipLeft + zoom * 0.2);
 			sg.clip(new Rectangle2D.Double(clipLeft, system.y() - zoom * 0.25, clipWidth,
 					system.height() + zoom * 0.5));
@@ -155,22 +158,31 @@ public final class PageRenderer {
 				staff.setWidth((int) Math.ceil(contentRight - system.contentX()));
 			}
 
-			// Groupings (brace / bracket) and connected bars
-			drawGroupings(sg, grouping, allStaves, system, zoom, musicX, systemPositioned);
+			// Bare single barline on the far left of every system
+			drawBareSystemBarline(sg, grouping, allStaves, system.contentX(), zoom, allStaves.get(0).getMusicFont());
 
-			// Synthetic running clef/key/time at system start
+			// Groupings (brace / bracket) and connected bars
+			drawGroupings(sg, grouping, allStaves, system, zoom, musicX, systemPositioned, syntheticBars);
+
+			// Synthetic running clef/key/time (and deferred open repeat) at system start
 			for (final PrintStaffLayout layout : system.staffLayouts()) {
-				final SyntheticStaff synthetic = syntheticByIndex.get(layout.printedStaffIndex());
-				if (synthetic == null || synthetic.elements().isEmpty()) {
+				final List<MusicalElement> syntheticElements = synthetic.elementsByStaff()
+						.get(layout.printedStaffIndex());
+				if (syntheticElements == null || syntheticElements.isEmpty()) {
 					continue;
 				}
 				final StaffEditor staff = layout.staff();
 				double x = system.contentX();
 				final double ey = staff.getElementOriginY();
-				for (final MusicalElement element : synthetic.elements()) {
+				for (final MusicalElement element : syntheticElements) {
 					sg.setColor(staff.getColor());
-					element.draw(sg, x, ey, true, zoom, sdc);
-					x += element.getPreferredWidth(true, zoom) + zoom * 0.1;
+					if (element instanceof final BarElement bar) {
+						final double barWidth = bar.getPreferredWidth(true, zoom);
+						bar.draw(sg, musicX - barWidth, ey, true, zoom, sdc);
+					} else {
+						element.draw(sg, x, ey, true, zoom, sdc);
+						x += element.getPreferredWidth(true, zoom) + zoom * 0.1;
+					}
 				}
 			}
 
@@ -183,6 +195,9 @@ public final class PageRenderer {
 					if (staff == null || !layoutByStaff.containsKey(staff)) {
 						continue;
 					}
+					if (isDeferredOpenRepeat(system, event)) {
+						continue;
+					}
 					final double ex = musicX + event.getPosition();
 					final double ey = staff.getElementOriginY();
 					if (event instanceof final MusicalElement element) {
@@ -193,6 +208,13 @@ public final class PageRenderer {
 						positionedByStaff.computeIfAbsent(positioned.getStaff(), s -> new ArrayList<>()).add(positioned);
 					}
 				}
+			}
+
+			if (system.pagedSystem().openRepeatDeferredAtEnd()) {
+				final MusicFont musicFont = allStaves.get(0).getMusicFont();
+				final String singleGlyph = BarElement.getGlyphs(BarStyle.SINGLE, musicFont);
+				final double singleWidth = EditorUtils.getWidth(singleGlyph, musicFont, zoom);
+				drawBareSystemBarline(sg, grouping, allStaves, contentRight - singleWidth, zoom, musicFont);
 			}
 
 			// Hairpins and lyrics
@@ -227,53 +249,10 @@ public final class PageRenderer {
 		return result;
 	}
 
-	private static Map<Integer, SyntheticStaff> syntheticStarts(final PrintSystem system, final double zoom) {
-		final Map<Integer, SyntheticStaff> result = new LinkedHashMap<>();
-		final SystemStartState startState = system.pagedSystem().breakInfo().startState();
-		if (startState == null) {
-			return result;
-		}
-		final long startTick = system.startTick();
+	private static List<StaffEditor> systemStaffList(final PrintSystem system) {
+		final List<StaffEditor> result = new ArrayList<>(system.staffLayouts().size());
 		for (final PrintStaffLayout layout : system.staffLayouts()) {
-			final int index = layout.printedStaffIndex();
-			if (index < 0 || index >= startState.staves().size()) {
-				continue;
-			}
-			final StaffStartState state = startState.staves().get(index);
-			final StaffEditor staff = layout.staff();
-			final MusicFont musicFont = staff.getMusicFont();
-			final List<MusicalElement> elements = new ArrayList<>();
-			double width = 0.0;
-			final ClefElement clefElement = new ClefElement(startTick, musicFont, state.clef(), false);
-			clefElement.setStaff(staff);
-			if (!state.clefAuthoredAtStart()) {
-				elements.add(clefElement);
-				width += clefElement.getPreferredWidth(true, zoom) + zoom * 0.1;
-			}
-			if (!state.keyAuthoredAtStart()) {
-				final KeySignatureElement keyElement = new KeySignatureElement(startTick, musicFont,
-						state.keySignature());
-				keyElement.setStaff(staff);
-				keyElement.setClef(clefElement);
-				final double keyWidth = keyElement.getPreferredWidth(true, zoom);
-				if (keyWidth > 0) {
-					elements.add(keyElement);
-					width += keyWidth + zoom * 0.1;
-				}
-			}
-			if (startState.firstSystem() && !state.timeAuthoredAtStart()) {
-				final TimeSignatureElement timeElement = new TimeSignatureElement(startTick, musicFont,
-						state.timeSignature());
-				timeElement.setStaff(staff);
-				final double timeWidth = timeElement.getPreferredWidth(true, zoom);
-				if (timeWidth > 0) {
-					elements.add(timeElement);
-					width += timeWidth + zoom * 0.1;
-				}
-			}
-			if (!elements.isEmpty()) {
-				result.put(index, new SyntheticStaff(elements, width));
-			}
+			result.add(layout.staff());
 		}
 		return result;
 	}
@@ -324,7 +303,7 @@ public final class PageRenderer {
 
 	private static void drawGroupings(final Graphics2D sg, final StaffGrouping grouping, final List<StaffEditor> staves,
 			final PrintSystem system, final double zoom, final double musicX,
-			final Set<PositionedMusicalElement> systemPositioned) {
+			final Set<PositionedMusicalElement> systemPositioned, final Map<StaffEditor, List<BarAt>> syntheticBars) {
 		if (grouping == null || grouping.isEmpty() || staves.isEmpty()) {
 			return;
 		}
@@ -339,7 +318,7 @@ public final class PageRenderer {
 		for (final StaffGrouping.Group group : grouping.getBracketGroups()) {
 			drawBracket(sg, musicFont, pps, contentStart, columnWidth, staves, group);
 		}
-		drawConnectBars(sg, grouping, staves, system, zoom, musicX);
+		drawConnectBars(sg, grouping, staves, system, zoom, musicX, syntheticBars);
 	}
 
 	private static double groupTopY(final List<StaffEditor> staves, final StaffGrouping.Group group) {
@@ -403,16 +382,29 @@ public final class PageRenderer {
 	}
 
 	private static void drawConnectBars(final Graphics2D g2, final StaffGrouping grouping,
-			final List<StaffEditor> staves, final PrintSystem system, final double zoom, final double musicX) {
-		final Map<StaffEditor, List<BarElement>> barsByStaff = new IdentityHashMap<>();
+			final List<StaffEditor> staves, final PrintSystem system, final double zoom, final double musicX,
+			final Map<StaffEditor, List<BarAt>> syntheticBars) {
+		if (staves.isEmpty()) {
+			return;
+		}
+		final MusicFont musicFont = staves.get(0).getMusicFont();
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final Map<StaffEditor, List<BarAt>> barsByStaff = new IdentityHashMap<>();
 		for (final TimeSlice slice : system.pagedSystem().timeSlices()) {
 			for (int i = 0; i < slice.getEventsCount(); i++) {
 				final MusicalEvent event = slice.getEvent(i);
-				if (event instanceof final BarElement bar && event.getStaff() != null) {
-					barsByStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(bar);
+				if (event instanceof final BarElement bar && event.getStaff() != null
+						&& !isDeferredOpenRepeat(system, event)) {
+					barsByStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>())
+							.add(new BarAt(bar, musicX + bar.getPosition()));
 				}
 			}
 		}
+		for (final Map.Entry<StaffEditor, List<BarAt>> extra : syntheticBars.entrySet()) {
+			barsByStaff.computeIfAbsent(extra.getKey(), s -> new ArrayList<>()).addAll(extra.getValue());
+		}
+		final Rectangle clip = g2.getClipBounds();
+		g2.setFont(musicFont.getFont(zoom));
 		for (final StaffGrouping.Group group : grouping.getConnectBarsGroups()) {
 			for (int k = group.firstStaff(); k < group.lastStaff() && k + 1 < staves.size(); k++) {
 				final StaffEditor upper = staves.get(k);
@@ -422,26 +414,160 @@ public final class PageRenderer {
 				}
 				final double y0 = upper.getStaffBottomY();
 				final double y1 = lower.getStaffTopY();
-				final List<BarElement> bars = barsByStaff.get(upper);
+				if (clip != null && (y1 < clip.y || y0 > clip.y + clip.height)) {
+					continue;
+				}
+				final List<BarAt> bars = barsByStaff.get(upper);
 				if (bars == null) {
 					continue;
 				}
-				g2.setColor(upper.getColor());
-				for (final BarElement bar : bars) {
-					final double x = musicX + bar.getPosition();
-					final Stroke stroke = g2.getStroke();
+				for (final BarAt barAt : bars) {
+					final BarElement bar = barAt.bar();
+					final Color baseColor = upper.getColor();
+					final Color color = bar.getColor() == null ? baseColor : bar.getColor();
+					g2.setColor(color);
+					final double posx = barAt.x();
 					if (bar.isBrokenBarline(zoom)) {
-						final double width = Math.max(1.0, zoom * 0.06);
-						g2.setStroke(new BasicStroke((float) width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f,
-								new float[] { (float) (zoom * 0.12), (float) (zoom * 0.12) }, 0f));
+						final double naturalTileHeight = 4 * pps;
+						final double tileScaleY = BarElement.staffHeightScale(upper.getLines());
+						final double tileHeight = naturalTileHeight * tileScaleY;
+						final double anchorBaseline = (int) (y0 + .5);
+						final double advance = EditorUtils.getWidth(bar.getGlyphString(), musicFont, zoom);
+						if (!horizontalClipIntersects(clip, posx, posx + advance)) {
+							continue;
+						}
+						final Graphics2D bg = (Graphics2D) g2.create();
+						try {
+							bg.clip(new Rectangle2D.Double(posx, y0 - CONNECTOR_OVERLAP, advance,
+									y1 - y0 + 2 * CONNECTOR_OVERLAP));
+							bg.setFont(musicFont.getFont(zoom));
+							for (double baseline = anchorBaseline; baseline < y1 + tileHeight;
+									baseline += tileHeight) {
+								if (tileScaleY == 1.0) {
+									bg.drawString(bar.getGlyphString(), (int) (posx + .5), (int) (baseline + .5));
+								} else {
+									final Graphics2D tile = (Graphics2D) bg.create();
+									try {
+										tile.translate(posx, baseline - tileHeight / 2.0);
+										tile.scale(1.0, tileScaleY);
+										tile.drawString(bar.getGlyphString(), 0, (int) (2 * pps + .5));
+									} finally {
+										tile.dispose();
+									}
+								}
+							}
+						} finally {
+							bg.dispose();
+						}
 					} else {
-						g2.setStroke(new BasicStroke((float) Math.max(1.0, zoom * 0.08)));
+						final double spanTop = upper.getStaffTopY();
+						final double spanBottom = lower.getStaffBottomY();
+						final double scaleY = (spanBottom - spanTop) / (4 * pps);
+						for (final double[] stroke : bar.getVerticalStrokes(zoom)) {
+							final double sx = posx + stroke[0];
+							final double sw = stroke[1] - stroke[0];
+							if (!horizontalClipIntersects(clip, sx, sx + sw)) {
+								continue;
+							}
+							final Graphics2D bg = (Graphics2D) g2.create();
+							try {
+								bg.clip(new Rectangle2D.Double(sx, y0 - CONNECTOR_OVERLAP, sw,
+										y1 - y0 + 2 * CONNECTOR_OVERLAP));
+								final AffineTransform at = new AffineTransform();
+								at.translate(posx, spanBottom);
+								at.scale(1, scaleY);
+								bg.transform(at);
+								bg.setFont(musicFont.getFont(zoom));
+								bg.drawString(bar.getGlyphString(), 0, 0);
+							} finally {
+								bg.dispose();
+							}
+						}
 					}
-					g2.draw(new Line2D.Double(x, y0, x, y1));
-					g2.setStroke(stroke);
 				}
 			}
 		}
+	}
+
+	private static Map<StaffEditor, List<BarAt>> syntheticBars(final PrintSystem system,
+			final SystemStartElements.Starts synthetic, final double musicX, final double zoom) {
+		final Map<StaffEditor, List<BarAt>> result = new IdentityHashMap<>();
+		for (final PrintStaffLayout layout : system.staffLayouts()) {
+			final List<MusicalElement> elements = synthetic.elementsByStaff().get(layout.printedStaffIndex());
+			if (elements == null) {
+				continue;
+			}
+			for (final MusicalElement element : elements) {
+				if (element instanceof final BarElement bar) {
+					final double barWidth = bar.getPreferredWidth(true, zoom);
+					result.computeIfAbsent(layout.staff(), s -> new ArrayList<>())
+							.add(new BarAt(bar, musicX - barWidth));
+				}
+			}
+		}
+		return result;
+	}
+
+	private static boolean isDeferredOpenRepeat(final PrintSystem system, final MusicalEvent event) {
+		return system.pagedSystem().openRepeatDeferredAtEnd() && event instanceof final BarElement bar
+				&& bar.getStartTime() == system.endTick() && bar.getModelElement() != null
+				&& PagedScoreLayout.isOpenRepeat(bar.getModelElement().getStyle());
+	}
+
+	private static void drawBareSystemBarline(final Graphics2D g2, final StaffGrouping grouping,
+			final List<StaffEditor> staves, final double x, final double zoom, final MusicFont musicFont) {
+		if (staves.isEmpty()) {
+			return;
+		}
+		final String glyph = BarElement.getGlyphs(BarStyle.SINGLE, musicFont);
+		if (glyph.isEmpty()) {
+			return;
+		}
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final boolean[] covered = new boolean[staves.size()];
+		if (grouping != null) {
+			for (final StaffGrouping.Group group : grouping.getConnectBarsGroups()) {
+				if (group.lastStaff() <= group.firstStaff()) {
+					continue;
+				}
+				drawBarSpan(g2, musicFont, zoom, glyph, x, groupTopY(staves, group), groupBottomY(staves, group), pps,
+						staves.get(group.firstStaff()).getColor());
+				for (int k = group.firstStaff(); k <= group.lastStaff() && k < staves.size(); k++) {
+					covered[k] = true;
+				}
+			}
+		}
+		for (int k = 0; k < staves.size(); k++) {
+			if (!covered[k]) {
+				final StaffEditor staff = staves.get(k);
+				drawBarSpan(g2, musicFont, zoom, glyph, x, staff.getStaffTopY(), staff.getStaffBottomY(), pps,
+						staff.getColor());
+			}
+		}
+	}
+
+	private static void drawBarSpan(final Graphics2D g2, final MusicFont musicFont, final double zoom,
+			final String glyph, final double x, final double topY, final double bottomY, final double pps,
+			final Color color) {
+		if (bottomY <= topY) {
+			return;
+		}
+		final Graphics2D bg = (Graphics2D) g2.create();
+		try {
+			bg.setColor(color == null ? PrintColorPalette.INK : color);
+			bg.setFont(musicFont.getFont(zoom));
+			final AffineTransform at = new AffineTransform();
+			at.translate(x, bottomY);
+			at.scale(1, (bottomY - topY) / (4 * pps));
+			bg.transform(at);
+			bg.drawString(glyph, 0, 0);
+		} finally {
+			bg.dispose();
+		}
+	}
+
+	private static boolean horizontalClipIntersects(final Rectangle clip, final double x0, final double x1) {
+		return clip == null || (x1 >= clip.x && x0 <= clip.x + clip.width);
 	}
 
 	private static void drawLyrics(final Graphics2D g2, final StaffEditor staff,
@@ -572,7 +698,7 @@ public final class PageRenderer {
 			return;
 		}
 		final StaffEditor topStaff = top.staff();
-		final Font font = topStaff.getViewContext().getScoreFonts().getFont(FontStyle.STAFF_BOLD, 1.0, zoom);
+		final Font font = topStaff.getViewContext().getScoreFonts().getFont(FontStyle.PAGE_SMALL_TEXT, 1.0, zoom);
 		g2.setFont(font);
 		final FontMetrics metrics = g2.getFontMetrics(font);
 		final Map<Long, Double> barPositions = new TreeMap<>();
@@ -584,22 +710,23 @@ public final class PageRenderer {
 				}
 			}
 		}
-		final double baseline = topStaff.getStaffTopY() - zoom * 0.25;
+		final double baseline = topStaff.getStaffTopY() - zoom * 0.25 - metrics.getDescent();
 		final List<Measure> measures = system.pagedSystem().breakInfo().measures();
-		double previousEnd = musicX;
-		for (final Measure measure : measures) {
+		double previousEnd = system.contentX();
+		for (int mi = 0; mi < measures.size(); mi++) {
+			final Measure measure = measures.get(mi);
 			final Double startPosition = barPositions.get(measure.startTick());
 			final Double endPosition = barPositions.get(measure.endTick());
-			final double start = startPosition == null ? previousEnd : startPosition;
+			final double start = mi == 0 ? system.contentX()
+					: startPosition == null ? previousEnd : startPosition;
 			final double end = endPosition == null ? start + zoom : endPosition;
 			previousEnd = end;
 			if (!measure.hasNumber()) {
 				continue;
 			}
 			final String text = Integer.toString(measure.measureNumber());
-			final double center = (start + end) / 2.0;
 			final double width = metrics.stringWidth(text);
-			final int x = (int) Math.round(center - width / 2.0);
+			final int x = (int) Math.round(start - width / 2.0);
 			final int y = (int) Math.round(baseline);
 			g2.setColor(topStaff.getColor());
 			g2.drawString(text, x, y);

@@ -83,10 +83,18 @@ public class TestPageComposer {
 		assertEquals(2, doc.getPages().size());
 		final PrintPage firstPage = doc.getPages().get(0);
 		final PrintPage lastPage = doc.getPages().get(1);
+		final PrintSystem firstFirst = firstPage.systems().get(0);
 		final PrintSystem firstLast = firstPage.systems().get(firstPage.systems().size() - 1);
-		assertEquals(firstPage.contentBox().y() + firstPage.contentBox().height(),
-				firstLast.y() + firstLast.height(), 0.01);
+		final double topExtra = firstFirst.y() - firstPage.contentBox().y();
+		final double bottomExtra = firstPage.contentBox().y() + firstPage.contentBox().height()
+				- (firstLast.y() + firstLast.height());
+		assertTrue(topExtra > 0);
+		assertEquals(topExtra, bottomExtra, 0.01);
+		final double firstPageGap = firstPage.systems().get(1).y()
+				- (firstPage.systems().get(0).y() + firstPage.systems().get(0).height());
+		assertEquals(gap + topExtra, firstPageGap, 0.01);
 		final PrintSystem lastLast = lastPage.systems().get(lastPage.systems().size() - 1);
+		assertEquals(lastPage.contentBox().y(), lastPage.systems().get(0).y(), 0.01);
 		assertTrue(lastLast.y() + lastLast.height()
 				< lastPage.contentBox().y() + lastPage.contentBox().height() - 0.01);
 		final double lastPageGap = lastPage.systems().get(1).y()

@@ -131,6 +131,76 @@ public class TestPrintDocumentPrintable {
 		assertFalse(PrintablePageFormat.isContentOutsideImageable(inside, format));
 	}
 
+	@Test
+	public void scalesContentIntoPrinterImageableAreaWhenClipped() throws Exception {
+		final Score score = score();
+		final PrintSettings settings = settings(score, 595.275590551, 841.889763779, PageOrientation.PORTRAIT, 96,
+				1.0);
+		final PageFormat printerDefault = new PageFormat();
+		final Paper printerPaper = new Paper();
+		printerPaper.setSize(595.275590551, 841.889763779);
+		printerPaper.setImageableArea(72.0, 72.0, 451.275590551, 697.889763779);
+		printerDefault.setPaper(printerPaper);
+		final PageFormat format = PrintablePageFormat.createPageFormat(settings, printerDefault);
+		assertTrue(PrintablePageFormat.isContentOutsideImageable(settings, format));
+		final PrintablePageFormat.PageTransform transform = PrintablePageFormat.computePageTransform(settings,
+				format);
+		assertTrue(transform.scale() < 1.0);
+		final PrintDocument document = compose(score, settings);
+		final PrintDocumentPrintable printable = new PrintDocumentPrintable(document, settings);
+		final BufferedImage image = new BufferedImage((int) Math.ceil(format.getWidth()),
+				(int) Math.ceil(format.getHeight()), BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g2 = image.createGraphics();
+		try {
+			g2.setColor(Color.WHITE);
+			g2.fillRect(0, 0, image.getWidth(), image.getHeight());
+			g2.clipRect(72, 72, 452, 698);
+			assertEquals(Printable.PAGE_EXISTS, printable.print(g2, format, 0));
+		} finally {
+			g2.dispose();
+		}
+		assertTrue(countNonWhite(image) > 0);
+		final int[] bounds = inkBounds(image);
+		assertTrue(bounds[0] >= 72);
+		assertTrue(bounds[1] >= 72);
+		assertTrue(bounds[2] <= 72 + 451);
+		assertTrue(bounds[3] <= 72 + 697);
+		assertTrue(inkInRegion(image, 72, 72, 110, 110) > 0);
+	}
+
+	private static int[] inkBounds(final BufferedImage image) {
+		final int white = Color.WHITE.getRGB();
+		int minX = image.getWidth();
+		int minY = image.getHeight();
+		int maxX = -1;
+		int maxY = -1;
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				if (image.getRGB(x, y) != white) {
+					minX = Math.min(minX, x);
+					minY = Math.min(minY, y);
+					maxX = Math.max(maxX, x);
+					maxY = Math.max(maxY, y);
+				}
+			}
+		}
+		return new int[] { minX, minY, maxX, maxY };
+	}
+
+	private static int inkInRegion(final BufferedImage image, final int x0, final int y0, final int x1,
+			final int y1) {
+		final int white = Color.WHITE.getRGB();
+		int count = 0;
+		for (int y = y0; y < Math.min(y1, image.getHeight()); y++) {
+			for (int x = x0; x < Math.min(x1, image.getWidth()); x++) {
+				if (image.getRGB(x, y) != white) {
+					count++;
+				}
+			}
+		}
+		return count;
+	}
+
 	private static BufferedImage render(final PrintDocumentPrintable printable, final PageFormat format,
 			final int pageIndex) throws PrinterException {
 		final BufferedImage image = new BufferedImage((int) Math.ceil(format.getWidth()),

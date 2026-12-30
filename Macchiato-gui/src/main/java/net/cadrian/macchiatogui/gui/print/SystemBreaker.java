@@ -302,6 +302,9 @@ public final class SystemBreaker {
 			boolean clefAuthored = false;
 			boolean keyAuthored = false;
 			boolean timeAuthored = false;
+			boolean clefSeen = false;
+			boolean keySeen = false;
+			boolean timeSeen = false;
 			for (int i = 0; i < staff.getElementsCount(); i++) {
 				final MusicalElement element = staff.getElement(i);
 				final long start = element.getStartTime();
@@ -311,15 +314,19 @@ public final class SystemBreaker {
 				if (element instanceof final ClefElement clefElement) {
 					clef = copyClef(clefElement.getModelElement());
 					clefAuthored = start == tick;
+					clefSeen = true;
 				} else if (element instanceof final KeySignatureElement keyElement) {
 					key = new KeySignature(keyElement.getModelElement());
 					keyAuthored = start == tick;
+					keySeen = true;
 				} else if (element instanceof final TimeSignatureElement timeElement) {
 					time = copyTimeSignature(timeElement.getModelElement());
 					timeAuthored = start == tick;
+					timeSeen = true;
 				}
 			}
-			states.add(new StaffStartState(clef, key, time, clefAuthored, keyAuthored, timeAuthored));
+			states.add(new StaffStartState(clef, key, time, clefAuthored, keyAuthored, timeAuthored, clefSeen,
+					keySeen, timeSeen));
 		}
 		return new SystemStartState(first, states);
 	}

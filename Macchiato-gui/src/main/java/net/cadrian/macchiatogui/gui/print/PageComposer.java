@@ -259,10 +259,11 @@ public final class PageComposer {
 			if (leftover <= EPSILON) {
 				continue;
 			}
-			final double[] additions = HorizontalJustifier.distribute(leftover, count - 1);
-			double shift = 0.0;
+			final double[] additions = HorizontalJustifier.distribute(leftover, count + 1);
+			double shift = additions[0];
+			page.systems.get(0).y += shift;
 			for (int i = 1; i < count; i++) {
-				shift += additions[i - 1];
+				shift += additions[i];
 				page.systems.get(i).y += shift;
 			}
 		}

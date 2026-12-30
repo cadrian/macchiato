@@ -75,6 +75,79 @@ public final class PrintablePageFormat {
 		return result;
 	}
 
+	public record PageTransform(double scale, double offsetX, double offsetY) {
+	}
+
+	/**
+	 * Compute a transform from logical page pixels to printer points that maps
+	 * content into the printer imageable area. Content is never scaled up; if it
+	 * exceeds the imageable area it is scaled down and centered. If it fits, its
+	 * existing page position is kept unless it needs shifting to stay inside.
+	 */
+	public static PageTransform computePageTransform(final PrintSettings settings, final PageFormat pageFormat) {
+		final double dpiScale = 72.0 / settings.getPrintDpi();
+		double imageLeft = pageFormat.getImageableX();
+		double imageTop = pageFormat.getImageableY();
+		double imageRight = imageLeft + pageFormat.getImageableWidth();
+		double imageBottom = imageTop + pageFormat.getImageableHeight();
+		if (pageFormat.getWidth() - (imageRight - imageLeft) > EPSILON
+				|| pageFormat.getHeight() - (imageBottom - imageTop) > EPSILON) {
+			// Keep strokes/barlines away from the printer clip boundary.
+			final double inset = 1.0;
+			imageLeft += inset;
+			imageTop += inset;
+			imageRight -= inset;
+			imageBottom -= inset;
+		}
+		double minX = Double.POSITIVE_INFINITY;
+		double minY = Double.POSITIVE_INFINITY;
+		double maxX = Double.NEGATIVE_INFINITY;
+		double maxY = Double.NEGATIVE_INFINITY;
+		for (int pageNumber = 1; pageNumber <= 2; pageNumber++) {
+			final PageBox box = settings.getContentBox(pageNumber);
+			final double x0 = box.x() * dpiScale;
+			final double y0 = box.y() * dpiScale;
+			final double x1 = (box.x() + box.width()) * dpiScale;
+			final double y1 = (box.y() + box.height()) * dpiScale;
+			minX = Math.min(minX, x0);
+			minY = Math.min(minY, y0);
+			maxX = Math.max(maxX, x1);
+			maxY = Math.max(maxY, y1);
+		}
+		if (!Double.isFinite(minX) || maxX <= minX || maxY <= minY) {
+			return new PageTransform(1.0, 0.0, 0.0);
+		}
+		final double contentWidth = maxX - minX;
+		final double contentHeight = maxY - minY;
+		final double imageWidth = Math.max(0.0, imageRight - imageLeft);
+		final double imageHeight = Math.max(0.0, imageBottom - imageTop);
+		double scale = 1.0;
+		if (contentWidth > imageWidth + EPSILON || contentHeight > imageHeight + EPSILON) {
+			scale = Math.min(imageWidth / contentWidth, imageHeight / contentHeight);
+			if (!Double.isFinite(scale) || scale <= 0.0) {
+				scale = 1.0;
+			}
+		}
+		double offsetX = 0.0;
+		double offsetY = 0.0;
+		if (scale < 1.0) {
+			offsetX = imageLeft + (imageWidth - contentWidth * scale) / 2.0 - minX * scale;
+			offsetY = imageTop + (imageHeight - contentHeight * scale) / 2.0 - minY * scale;
+		} else {
+			if (minX < imageLeft - EPSILON) {
+				offsetX = imageLeft - minX;
+			} else if (maxX > imageRight + EPSILON) {
+				offsetX = imageRight - maxX;
+			}
+			if (minY < imageTop - EPSILON) {
+				offsetY = imageTop - minY;
+			} else if (maxY > imageBottom + EPSILON) {
+				offsetY = imageBottom - maxY;
+			}
+		}
+		return new PageTransform(scale, offsetX, offsetY);
+	}
+
 	/**
 	 * Whether the score's page content box falls outside the printer's imageable
 	 * area for the supplied page format (checks both mirror-margin sides).

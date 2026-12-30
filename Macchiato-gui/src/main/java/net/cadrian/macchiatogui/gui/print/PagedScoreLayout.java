@@ -26,6 +26,8 @@ import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreTimeSolver;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiatogui.gui.print.SystemStartElements.Starts;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 
 /**
  * Solves each printed system independently with the existing time-slice
@@ -62,12 +64,20 @@ public final class PagedScoreLayout {
 			final Map<Long, TimeSlice> timeMap = ScoreTimeSolver.buildTimeMap(view.getStaves(), true, zoom, include);
 			final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 			ScoreTimeSolver.solveSlices(timeSlices, 0.0, true, zoom);
-			final double naturalWidth = contentWidth(timeSlices, zoom);
-			double targetWidth = naturalWidth;
-			if (!systemBreak.ragged()) {
-				targetWidth = Math.max(naturalWidth, systemBreak.width());
-			}
-			final double extra = targetWidth - naturalWidth;
+			final boolean openRepeatDeferredAtEnd = systemBreak.index() < systemBreaks.size() - 1
+					&& findOpenRepeatStyle(view, systemBreak.endTick()) != null;
+			final BarStyle openRepeatAtStart = systemBreak.index() > 0
+					? findOpenRepeatStyle(view, systemBreak.startTick())
+					: null;
+			final Starts synthetic = SystemStartElements.build(view.getStaves(), systemBreak.startState(),
+					systemBreak.startTick(), zoom, openRepeatAtStart);
+			final double naturalEventsWidth = contentWidth(timeSlices, zoom);
+			final double naturalWidth = naturalEventsWidth + synthetic.maxWidth();
+			final double targetVisualWidth = systemBreak.ragged() ? naturalWidth
+					: Math.max(naturalWidth, systemBreak.width());
+			final double targetEventsWidth = Math.max(naturalEventsWidth,
+					targetVisualWidth - synthetic.maxWidth());
+			final double extra = targetEventsWidth - naturalEventsWidth;
 			if (extra > EPSILON && timeSlices.size() > 1) {
 				final double[] additions = HorizontalJustifier.distribute(extra, timeSlices.size() - 1);
 				double shift = 0.0;
@@ -77,10 +87,28 @@ public final class PagedScoreLayout {
 					slice.setPosition(slice.getPosition() + shift);
 				}
 			}
-			final double width = contentWidth(timeSlices, zoom);
-			pagedSystems.add(new PagedSystem(systemBreak, timeSlices, naturalWidth, width));
+			final double visualWidth = contentWidth(timeSlices, zoom) + synthetic.maxWidth();
+			pagedSystems.add(new PagedSystem(systemBreak, timeSlices, naturalWidth, visualWidth, openRepeatAtStart,
+					openRepeatDeferredAtEnd));
 		}
 		return new Result(pagedSystems, breaks);
+	}
+
+	private static BarStyle findOpenRepeatStyle(final PrintView view, final long tick) {
+		for (final net.cadrian.macchiatogui.gui.editor.StaffEditor staff : view.getStaves()) {
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				final var element = staff.getElement(i);
+				if (element instanceof final BarElement bar && bar.getStartTime() == tick
+						&& bar.getModelElement() != null && isOpenRepeat(bar.getModelElement().getStyle())) {
+					return bar.getModelElement().getStyle();
+				}
+			}
+		}
+		return null;
+	}
+
+	public static boolean isOpenRepeat(final BarStyle style) {
+		return style == BarStyle.MASTER_REPEAT_OPEN || style == BarStyle.LOCAL_REPEAT_OPEN;
 	}
 
 	private static boolean includes(final MusicalEvent event, final SystemBreak system, final int systemCount) {

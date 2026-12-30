@@ -73,7 +73,7 @@ public final class PrintJobRunner {
 		}
 		final PageFormat pageFormat = PrintablePageFormat.createPageFormat(settings, job.defaultPage());
 		if (PrintablePageFormat.isContentOutsideImageable(settings, pageFormat)) {
-			LOGGER.warn("Print content extends outside the printer imageable area; margins may be clipped");
+			LOGGER.warn("Print content extends outside the printer imageable area; scaling content to fit");
 		}
 		final AtomicBoolean cancelled = new AtomicBoolean();
 		job.setPrintable(new PrintDocumentPrintable(document, settings, cancelled::get), pageFormat);

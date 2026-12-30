@@ -193,6 +193,11 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-30-printing-phase-3-page-renderer.md`
 - `2026-12-30-printing-phase-4-preview-ui.md`
 - `2026-12-30-printing-phase-5-direct-print.md`
+- `2026-12-30-printing-print-clipping-fix.md`
+- `2026-12-30-printing-review-bar-numbers-systems-right-bars.md`
+- `2026-12-30-printing-right-barline-start-width-fix.md`
+- `2026-12-30-printing-connected-bars-glyph-continuation.md`
+- `2026-12-30-printing-system-starts-repeats-bar-numbers.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

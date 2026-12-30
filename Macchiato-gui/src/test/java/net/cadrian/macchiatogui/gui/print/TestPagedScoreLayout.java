@@ -36,6 +36,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -44,6 +45,7 @@ import net.cadrian.macchiatogui.nwc.model.PageOrientation;
 import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 
 public class TestPagedScoreLayout {
 
@@ -137,6 +139,58 @@ public class TestPagedScoreLayout {
 		assertFalse(containsAtTick(first.timeSlices(), boundary, PositionedMusicalElement.class));
 		assertTrue(containsAtTick(second.timeSlices(), boundary, PositionedMusicalElement.class));
 		assertFalse(containsAtTick(second.timeSlices(), boundary, BarElement.class));
+	}
+
+	@Test
+	public void openRepeatAtSystemEndIsDeferredToNextSystemStart() {
+		final Score score = new Score("test");
+		final Staff staff = new Staff();
+		staff.addElement(new Clef());
+		staff.addElement(note());
+		final Bar openRepeat = new Bar();
+		openRepeat.setStyle(BarStyle.MASTER_REPEAT_OPEN);
+		openRepeat.setSysBreak(true);
+		staff.addElement(openRepeat);
+		staff.addElement(note());
+		staff.addElement(new Bar());
+		score.addStaff(staff);
+		final PrintView view = buildPrintView(score);
+		final MeasureIndex index = MeasureIndex.build(view);
+		final PagedScoreLayout.Result result = PagedScoreLayout.layout(view, index, settings(score, 100000.0));
+		assertEquals(2, result.systems().size());
+		final PagedSystem first = result.systems().get(0);
+		final PagedSystem second = result.systems().get(1);
+		assertTrue(first.openRepeatDeferredAtEnd());
+		assertEquals(BarStyle.MASTER_REPEAT_OPEN, second.openRepeatAtStart());
+		assertTrue(containsAtTick(first.timeSlices(), first.breakInfo().endTick(), BarElement.class));
+		assertFalse(containsAtTick(second.timeSlices(), second.breakInfo().startTick(), BarElement.class));
+	}
+
+	@Test
+	public void excludedBoundaryEventDoesNotDisconnectEndBarline() {
+		final Score score = new Score("test");
+		final Staff staff = new Staff();
+		staff.addElement(new Clef());
+		staff.addElement(note());
+		final SustainPedal pedal = new SustainPedal();
+		pedal.setStatus(SustainPedal.Status.Released);
+		pedal.setPosition(0, 0f);
+		staff.addElement(pedal);
+		final Bar forced = new Bar();
+		forced.setSysBreak(true);
+		staff.addElement(forced);
+		staff.addElement(note());
+		staff.addElement(new Bar());
+		score.addStaff(staff);
+		final PrintView view = buildPrintView(score);
+		final MeasureIndex index = MeasureIndex.build(view);
+		final PagedScoreLayout.Result result = PagedScoreLayout.layout(view, index, settings(score, 100000.0));
+		assertEquals(2, result.systems().size());
+		final PagedSystem first = result.systems().get(0);
+		final List<TimeSlice> slices = first.timeSlices();
+		assertTrue(slices.size() >= 2);
+		assertTrue(slices.get(slices.size() - 2).getPosition() < slices.get(slices.size() - 1).getPosition());
+		assertEquals(first.breakInfo().width(), first.width(), 0.01);
 	}
 
 	@Test

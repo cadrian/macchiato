@@ -24,6 +24,7 @@ import net.cadrian.macchiatogui.nwc.model.TimeSignature;
  * authored clef/key/time signature already exists exactly at that boundary.
  */
 public record StaffStartState(Clef clef, KeySignature keySignature, TimeSignature timeSignature,
-		boolean clefAuthoredAtStart, boolean keyAuthoredAtStart, boolean timeAuthoredAtStart) {
+		boolean clefAuthoredAtStart, boolean keyAuthoredAtStart, boolean timeAuthoredAtStart, boolean clefSeen,
+		boolean keySeen, boolean timeSeen) {
 
 }

@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.print;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.print.PageFormat;
@@ -54,8 +55,14 @@ public final class PrintDocumentPrintable implements Printable {
 		final PrintPage page = document.getPages().get(pageIndex);
 		final Graphics2D g2 = (Graphics2D) graphics.create();
 		try {
-			final double scale = 72.0 / settings.getPrintDpi();
-			g2.scale(scale, scale);
+			g2.setColor(Color.WHITE);
+			g2.fillRect(0, 0, (int) Math.ceil(pageFormat.getWidth()),
+					(int) Math.ceil(pageFormat.getHeight()));
+			final PrintablePageFormat.PageTransform transform = PrintablePageFormat.computePageTransform(settings,
+					pageFormat);
+			final double dpiScale = 72.0 / settings.getPrintDpi();
+			g2.translate(transform.offsetX(), transform.offsetY());
+			g2.scale(transform.scale() * dpiScale, transform.scale() * dpiScale);
 			PageRenderer.paintPage(g2, page, settings);
 		} finally {
 			g2.dispose();
