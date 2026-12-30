@@ -104,6 +104,11 @@ public class TestMgzScore {
 			Assert.assertEquals("S", readStaff.getLabelAbbr());
 			Assert.assertEquals("Voices", readStaff.getGroup());
 
+			final Bar readBar = (Bar) readStaff.getElement(6);
+			Assert.assertEquals(BarStyle.DOUBLE, readBar.getStyle());
+			Assert.assertTrue(readBar.isSysBreak());
+			Assert.assertTrue(readBar.isExcludeFromBarCount());
+
 			final StaffProperties readProperties = readStaff.getProperties();
 			Assert.assertEquals(EndingBar.MASTER_REPEAST_CLOSE, readProperties.getEndingBar());
 			Assert.assertTrue(readProperties.isVisible());

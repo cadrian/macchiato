@@ -20,6 +20,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +31,7 @@ import org.junit.Test;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.SlurTieArc;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
+import net.cadrian.macchiatogui.gui.editor.MeasureCounter;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
 import net.cadrian.macchiatogui.nwc.model.Clef;
@@ -41,6 +45,7 @@ import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestSystemBreaker {
 
@@ -105,6 +110,37 @@ public class TestSystemBreaker {
 		assertEquals(2, result.systems().get(1).firstMeasureIndex());
 		assertEquals(3, result.systems().get(1).lastMeasureIndex());
 		assertTrue(result.systems().get(0).endTick() == result.systems().get(1).startTick());
+	}
+
+	@Test
+	public void parsedSysBreakAndXBarCntDriveBreaksAndMeasureNumbers() throws Exception {
+		final Path file = Files.createTempFile("macchiato-bar-print", ".nwctxt");
+		try {
+			Files.writeString(file, "!NoteWorthyComposer(2.751)\n"
+					+ "|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+					+ "|Note|Dur:4th|Pos:0\n|Bar\n"
+					+ "|Note|Dur:4th|Pos:0\n|Bar|XBarCnt:Y|SysBreak:Y\n"
+					+ "|Note|Dur:4th|Pos:0\n|Bar\n"
+					+ "!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);
+			final Score score = new NwcModelBuilder(file.toString()).read();
+			final PrintView view = buildView(score);
+			final MeasureIndex index = MeasureIndex.build(view);
+			assertEquals(3, index.getMeasures().size());
+			assertFalse(index.getMeasures().get(0).forcedSystemBreak());
+			assertTrue(index.getMeasures().get(1).forcedSystemBreak());
+			assertTrue(index.getMeasures().get(1).excludeFromBarCount());
+			assertEquals(1, index.getMeasures().get(0).measureNumber());
+			assertEquals(MeasureCounter.NUMBER_NONE, index.getMeasures().get(1).measureNumber());
+			assertEquals(2, index.getMeasures().get(2).measureNumber());
+
+			final SystemBreaker.Result result = SystemBreaker.breakSystems(view, index,
+					settings(score, 100000.0, false));
+			assertEquals(2, result.systems().size());
+			assertEquals(1, result.systems().get(0).lastMeasureIndex());
+			assertEquals(2, result.systems().get(1).firstMeasureIndex());
+		} finally {
+			Files.deleteIfExists(file);
+		}
 	}
 
 	@Test

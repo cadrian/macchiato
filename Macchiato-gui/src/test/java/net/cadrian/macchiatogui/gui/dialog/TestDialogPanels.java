@@ -31,6 +31,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.gui.dialog.PlacementPanel.Option;
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -87,6 +89,34 @@ public class TestDialogPanels {
 
 		Assert.assertEquals(2.5f, pedal.getPosition(0), 0f);
 		Assert.assertFalse(pedal.isWide());
+	}
+
+	@Test
+	public void barDialogPreservesAndDefaultsSysBreakAndExcludeFromBarCount() {
+		final Bar existing = new Bar();
+		existing.setStyle(BarStyle.DOUBLE);
+		existing.setSysBreak(true);
+		existing.setExcludeFromBarCount(true);
+		existing.setVisibility(Visibility.TOP_STAFF);
+		final BarDialog editDialog = new BarDialog(null, existing);
+		try {
+			final Bar edited = editDialog.getElement();
+			Assert.assertEquals(BarStyle.DOUBLE, edited.getStyle());
+			Assert.assertTrue(edited.isSysBreak());
+			Assert.assertTrue(edited.isExcludeFromBarCount());
+			Assert.assertEquals(Visibility.TOP_STAFF, edited.getVisibility());
+		} finally {
+			editDialog.dispose();
+		}
+		final BarDialog insertDialog = new BarDialog(null, null);
+		try {
+			final Bar inserted = insertDialog.getElement();
+			Assert.assertEquals(BarStyle.SINGLE, inserted.getStyle());
+			Assert.assertFalse(inserted.isSysBreak());
+			Assert.assertFalse(inserted.isExcludeFromBarCount());
+		} finally {
+			insertDialog.dispose();
+		}
 	}
 
 	@Test

@@ -26,12 +26,15 @@ import java.nio.file.Path;
 
 import org.junit.Test;
 
+import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.MarginUnits;
 import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TextJustify;
 import net.cadrian.macchiatogui.nwc.model.TextPlacement;
@@ -81,6 +84,22 @@ public class TestTextAndPageSetupParsing {
 		assertTrue(text.isWide());
 		assertEquals(Visibility.NEVER, text.getVisibility());
 		assertEquals("3", text.getColor());
+	}
+
+	@Test
+	public void parsesBarSysBreakAndXBarCnt() throws Exception {
+		final Score score = parse("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar|Style:Double|SysBreak:Y|XBarCnt:Y\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n");
+		final Staff staff = score.getStaff(0);
+		final Bar firstBar = (Bar) staff.getElement(2);
+		assertEquals(BarStyle.DOUBLE, firstBar.getStyle());
+		assertTrue(firstBar.isSysBreak());
+		assertTrue(firstBar.isExcludeFromBarCount());
+		final Bar secondBar = (Bar) staff.getElement(4);
+		assertEquals(BarStyle.SINGLE, secondBar.getStyle());
+		assertFalse(secondBar.isSysBreak());
+		assertFalse(secondBar.isExcludeFromBarCount());
 	}
 
 	@Test

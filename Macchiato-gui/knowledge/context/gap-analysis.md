@@ -123,7 +123,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Staff abbreviated label | ✅ | ✅ | Rendered and editable via Staff Properties |
 | Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
 | Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
-| Force system break | ✅ | ❌ | No page/system concept |
+| Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only); `Boundary` objects deferred |
 | Staff line color | ✅ | ❌ | |
 | Custom staff size / print size | ✅ | ✅ | Page Setup Fonts tab `StaffSize` drives notation base size |
 | Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
@@ -148,9 +148,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Transparent bar line | ✅ | ❌ | |
 | Repeat signs (start, end) | ✅ | 🟡 | Bar styles parsed; **playback repeat logic**: not implemented |
 | Special endings (1st/2nd time) | ✅ | 🟡 | Rendered + insert/edit (`S` / `Alt+Enter` / `Ctrl+E`); playback iteration logic deferred |
-| Force system break on bar | ✅ | ❌ | No page concept |
+| Force system break on bar | ✅ | ✅ | `Bar.sysBreak` parsed, saved in `.mgz`, editable via `BarDialog`, and applied by print `SystemBreaker` (top printed staff only) |
 | Bar number panel | ✅ | ✅ | Measure numbers rendered in header; muted note indicator done |
-| Exclude bar from measure counter | ✅ | ❌ | |
+| Exclude bar from measure counter | ✅ | ✅ | `XBarCnt` parsed/saved in `.mgz`; shared `MeasureCounter` skips excluded bars in editor header and printed measure numbers |
 
 ---
 
@@ -281,7 +281,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Page-based layout (systems, margins) | ✅ | 🟡 | Paged layout engine and Print Preview implemented (2026-12-30); editor remains horizontal; direct print/PDF output pending phases 5-6 |
-| System breaks | ✅ | ❌ | |
+| System breaks | ✅ | ✅ | Forced breaks from `Bar.sysBreak`; `Boundary` objects deferred |
 | Page margins | ✅ | ❌ | Model has `Margins` but not used for layout |
 | Justify printed systems vertically | ✅ | ❌ | |
 | Right-align last system | ✅ | ❌ | |
@@ -324,8 +324,8 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
 | Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
 | Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 100% |
-| Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |
-| Bar Lines & Repeats | 8 | 2 | 3 | 3 | 0 | 25% |
+| Staff & System Features | 17 | 11 | 1 | 5 | 0 | 65% |
+| Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 50% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
@@ -333,7 +333,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Display | 13 | 12 | 0 | 1 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
-| Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |
+| Page & Score Layout | 9 | 1 | 0 | 8 | 0 | 11% |
 | Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
 
 ---
