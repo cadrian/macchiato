@@ -192,6 +192,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-30-printing-phase-2e-page-composer.md`
 - `2026-12-30-printing-phase-3-page-renderer.md`
 - `2026-12-30-printing-phase-4-preview-ui.md`
+- `2026-12-30-printing-phase-5-direct-print.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

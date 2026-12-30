@@ -49,6 +49,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
@@ -59,6 +60,7 @@ import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.undo.UndoManager;
 import javax.swing.undo.UndoableEdit;
 
@@ -97,6 +99,12 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiatogui.gui.print.PrintDocument;
+import net.cadrian.macchiatogui.gui.print.PrintDocumentPaginator;
+import net.cadrian.macchiatogui.gui.print.PrintJobRunner;
+import net.cadrian.macchiatogui.gui.print.PrintPreviewModel;
+import net.cadrian.macchiatogui.gui.print.PrintSettings;
+import net.cadrian.macchiatogui.gui.print.PrintView;
 import net.cadrian.macchiatogui.gui.main.NoteheadMenu;
 import net.cadrian.macchiatogui.gui.main.ItemColorButton;
 import net.cadrian.macchiatogui.gui.main.NoteAccidentalButtons;
@@ -1783,6 +1791,42 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final PrintPreviewDialog dialog = new PrintPreviewDialog(SwingUtilities.getWindowAncestor(this), this, context,
 				getCursorTick());
 		dialog.showDialog();
+	}
+
+	public void printScore() {
+		final PrintPreviewModel model = new PrintPreviewModel(score, context, getCursorTick());
+		final PrintSettings settings = model.getSettings();
+		final PrintView view;
+		try {
+			view = model.buildView();
+		} catch (final RuntimeException ex) {
+			LOGGER.error("Could not build print view", ex);
+			return;
+		}
+		final Window parent = SwingUtilities.getWindowAncestor(this);
+		new SwingWorker<PrintDocument, Void>() {
+			@Override
+			protected PrintDocument doInBackground() {
+				return PrintDocumentPaginator.paginate(view, settings, () -> isCancelled());
+			}
+
+			@Override
+			protected void done() {
+				if (isCancelled()) {
+					return;
+				}
+				try {
+					final PrintDocument document = get();
+					if (document != null) {
+						PrintJobRunner.printInteractive(parent, document, settings);
+					}
+				} catch (final InterruptedException ex) {
+					Thread.currentThread().interrupt();
+				} catch (final ExecutionException ex) {
+					LOGGER.error("Print preparation failed", ex.getCause());
+				}
+			}
+		}.execute();
 	}
 
 	public UndoableEdit editPageSetup(final PageSetup updated, final boolean[] visible) {

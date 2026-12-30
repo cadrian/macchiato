@@ -51,6 +51,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.print.PageRenderer;
 import net.cadrian.macchiatogui.gui.print.PrintDocument;
 import net.cadrian.macchiatogui.gui.print.PrintDocumentPaginator;
+import net.cadrian.macchiatogui.gui.print.PrintJobRunner;
 import net.cadrian.macchiatogui.gui.print.PrintPage;
 import net.cadrian.macchiatogui.gui.print.PrintPreviewModel;
 import net.cadrian.macchiatogui.gui.print.PrintSettings;
@@ -104,10 +105,13 @@ public class PrintPreviewDialog extends JDialog {
 
 		printButton = new JButton("Print");
 		printButton.setToolTipText("Print");
-		printButton.setEnabled(onPrint != null);
-		if (onPrint != null) {
-			printButton.addActionListener(e -> onPrint.run());
-		}
+		printButton.addActionListener(e -> {
+			if (onPrint != null) {
+				onPrint.run();
+			} else {
+				printCurrent();
+			}
+		});
 		exportButton = new JButton("Export PDF");
 		exportButton.setToolTipText("Export PDF");
 		exportButton.setEnabled(onExportPdf != null);
@@ -268,6 +272,7 @@ public class PrintPreviewDialog extends JDialog {
 		}
 		previousButton.setEnabled(selected > 0);
 		nextButton.setEnabled(selected >= 0 && selected < count - 1);
+		printButton.setEnabled(model.getDocument() != null && count > 0);
 	}
 
 	private void updateZoomLabel() {
@@ -320,6 +325,16 @@ public class PrintPreviewDialog extends JDialog {
 			pageCache.put(key, image);
 		}
 		canvas.setPageImage(image);
+	}
+
+	private void printCurrent() {
+		final PrintDocument document = model.getDocument();
+		if (document == null || document.getPageCount() == 0) {
+			JOptionPane.showMessageDialog(this, "The preview is not ready yet.", "Print",
+					JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		PrintJobRunner.printInteractive(this, document, model.getSettings());
 	}
 
 	private void openPageSetup() {
