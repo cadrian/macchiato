@@ -165,8 +165,10 @@ final class SlurTieLinker {
 			final boolean perPitchTie = hasPerPitchTie(lastSounding);
 			if (lastSounding.isTie() || perPitchTie) {
 				final List<Float> tiePositions = lastSounding.isTie() ? null : collectTiePositions(lastSounding);
-				addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions, newNote,
-						tieBreakClef);
+				if (hasMatchingTieTarget(lastSounding, tiePositions, sounding)) {
+					addSlurTieArc(SlurTieArc.Type.TIE, tieForcedAbove(lastSounding.getTieDirection()), tiePositions,
+							newNote, tieBreakClef);
+				}
 			}
 		}
 		lastSounding = sounding;
@@ -209,6 +211,51 @@ final class SlurTieLinker {
 			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				if (chord.isTie2(i)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean hasMatchingTieTarget(final SoundingElement source, final List<Float> tiePositions,
+			final SoundingElement target) {
+		if (tiePositions == null) {
+			final int n = source.getPositionCount();
+			for (int i = 0; i < n; i++) {
+				if (hasPosition(target, source.getPosition(i))) {
+					return true;
+				}
+			}
+			if (source instanceof final Chord chord) {
+				final int n2 = chord.getPosition2Count();
+				for (int i = 0; i < n2; i++) {
+					if (hasPosition(target, chord.getPosition2(i))) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+		for (final float position : tiePositions) {
+			if (hasPosition(target, position)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean hasPosition(final SoundingElement element, final float position) {
+		final int n = element.getPositionCount();
+		for (int i = 0; i < n; i++) {
+			if (element.getPosition(i) == position) {
+				return true;
+			}
+		}
+		if (element instanceof final Chord chord) {
+			final int n2 = chord.getPosition2Count();
+			for (int i = 0; i < n2; i++) {
+				if (chord.getPosition2(i) == position) {
 					return true;
 				}
 			}

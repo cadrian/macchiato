@@ -1222,7 +1222,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 						placement, SlurTieArc.Type.SLUR, zoom, arc.getScale(), constraints));
 			} else if (arc.getTieBreakClef() != null) {
 				drawBrokenTies(g2, arc, sourceAnchors, targetAnchors, originX, zoom);
-			} else if (arc.isAllPositions() && sourceAnchors.size() == targetAnchors.size()) {
+			} else if (arc.isAllPositions() && samePositions(sourceAnchors, targetAnchors)) {
 				// all source noteheads tie to matching target noteheads: single arc
 				// between the outer noteheads
 				final ArcPlacement placement = arc.getPlacement();
@@ -1241,6 +1241,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				}
 			}
 		}
+	}
+
+	private static boolean samePositions(final List<SlurTieArc.Anchor> sourceAnchors,
+			final List<SlurTieArc.Anchor> targetAnchors) {
+		if (sourceAnchors.size() != targetAnchors.size()) {
+			return false;
+		}
+		for (final SlurTieArc.Anchor source : sourceAnchors) {
+			boolean found = false;
+			for (final SlurTieArc.Anchor target : targetAnchors) {
+				if (source.position == target.position) {
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void drawBrokenTies(final Graphics2D g2, final SlurTieArc arc, final List<SlurTieArc.Anchor> sourceAnchors,

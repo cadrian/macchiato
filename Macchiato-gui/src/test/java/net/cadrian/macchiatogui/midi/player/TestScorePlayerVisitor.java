@@ -140,6 +140,37 @@ public class TestScorePlayerVisitor {
 	}
 
 	@Test
+	public void testMismatchedTieDoesNotExtendChain() {
+		final Note source = quarter(0);
+		source.setAccidental(0, Accidental.SHARP);
+		source.setTie(0, true);
+		final Note target = quarter(2);
+		final List<String> messages = play(source, target);
+		assertTrue(messages.contains(ShortMessage.NOTE_OFF + ":72@" + Q));
+		assertTrue(messages.contains(ShortMessage.NOTE_ON + ":74@" + Q));
+	}
+
+	@Test
+	public void testExplicitAccidentalOverridesTiedCarry() {
+		final Note source = quarter(0);
+		source.setAccidental(0, Accidental.SHARP);
+		source.setTie(0, true);
+		final Bar bar = new Bar();
+		final Note continuation = quarter(0);
+		continuation.setAccidental(0, Accidental.NATURAL);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(source);
+		visitor.visitBar(bar);
+		visitor.visitNote(continuation);
+		visitor.finalizeTies();
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertTrue(result.contains(ShortMessage.NOTE_OFF + ":72@" + Q));
+		assertTrue(result.contains(ShortMessage.NOTE_ON + ":71@" + Q));
+	}
+
+	@Test
 	public void testBrokenTieEndsAtSourceEnd() {
 		final Note tied = quarter(0);
 		tied.setTie(0, true);
