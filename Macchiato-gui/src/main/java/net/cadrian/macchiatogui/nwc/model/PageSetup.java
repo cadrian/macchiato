@@ -25,7 +25,7 @@ public class PageSetup {
 	private boolean justifyVertically;
 	private boolean printSystemSeparatorMark;
 	private boolean extendLastSystem;
-	private boolean durationPadding;
+	private boolean durationPadding = true;
 	private int pageNumbers;
 	private StaffLabels staffLabels = StaffLabels.NONE;
 	private BarNumbers barNumbers = BarNumbers.NONE;

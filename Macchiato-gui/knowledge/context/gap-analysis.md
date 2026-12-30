@@ -125,12 +125,12 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
 | Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only); `Boundary` objects deferred |
 | Staff line color | ✅ | ✅ | `StaffProperties.color` parsed/saved; resolved via editor theme highlights and the fixed print palette; raw NWC highlight tokens (`1`..`7`, `Highlight N`, `Default`) handled consistently |
-| Custom staff size / print size | ✅ | ✅ | Page Setup Fonts tab `StaffSize` drives notation base size |
+| Custom staff size / print size | ✅ | ✅ | Page Setup `StaffSize` plus Print Preview print-time scale percentage/presets |
 | Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
 | Grand Staff brace | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
 | Connected bars across staves | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
 | Layer with Next Staff | ✅ | ✅ | Rendered; editable via Staff Properties System Connections (layering tool separate) |
-| System separator mark | ✅ | ❌ | |
+| System separator mark | ✅ | ✅ | `PageSetup.printSystemSeparatorMark` draws separator marks between systems on the same page in print/PDF |
 | Treble, Bass, Alto, Tenor clefs | ✅ | ✅ | Rendered including octave shifts; insert (`C`) and edit via `ClefDialog` |
 | Percussion clef | ✅ | ❌ | |
 | Common time / alla breve | ✅ | ✅ | Rendered; insert (`G`) and edit via `TimeSignatureDialog` |
@@ -231,9 +231,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
-| Print Preview | ✅ | ✅ | Modeless dialog with page navigation, zoom/fit, page-format/scale controls, cursor-page open, background pagination; direct print/PDF buttons pending phases 5-6 (2026-12-30) |
+| Print Preview | ✅ | ✅ | Modeless dialog with page navigation, zoom/fit, page-format/scale controls, cursor-page open, background pagination, direct print and PDF export (2026-12-30) |
 | Print whole score / selected staves | ✅ | ❌ | |
-| Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing/preview separate gaps |
+| Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog plus Print Preview page-format/scale controls; settings applied to print/PDF |
 | Staff labels in editor | ✅ | ✅ | |
 | Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, playback highlight color, and Notes toolbar item-color selector for selection edits and entry default (2026-12-30) |
 | Active staff boundary lines | ✅ | ✅ | Active background, outline, and left accent bar; focused staff follows cursor/focus |
@@ -280,15 +280,15 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Page-based layout (systems, margins) | ✅ | 🟡 | Paged layout engine and Print Preview implemented (2026-12-30); editor remains horizontal; direct print/PDF output pending phases 5-6 |
+| Page-based layout (systems, margins) | ✅ | ✅ | Separate paged print/PDF projection with Print Preview, direct print and vector PDF; editor remains horizontal by design |
 | System breaks | ✅ | ✅ | Forced breaks from `Bar.sysBreak`; `Boundary` objects deferred |
-| Page margins | ✅ | ❌ | Model has `Margins` but not used for layout |
-| Justify printed systems vertically | ✅ | ❌ | |
-| Right-align last system | ✅ | ❌ | |
-| Print 1 staff of a song | ✅ | ❌ | |
+| Page margins | ✅ | ✅ | `PageSetup.margins` applied to paged layout, print/PDF and mirroring; editable in Page Setup |
+| Justify printed systems vertically | ✅ | ✅ | Applied to non-final pages with ≥2 systems; final page stays top-packed |
+| Right-align last system | ✅ | ✅ | `PageSetup.extendLastSystem` stretches/justifies the final system to the right margin |
+| Print 1 staff of a song | ✅ | ✅ | Print scope is the visible staves; hide other staves in Page Setup Contents to print one staff |
 | Fit more on printed page | ✅ | ✅ | Print Preview print-time scale presets/custom percentage; changes paginated layout/rendering without mutating `PageSetup.StaffSize` or editor zoom |
 | Change print staff size | ✅ | ✅ | Page Setup `StaffSize` plus Print Preview print-time scale percentage/presets |
-| Print to PDF | ✅ | ❌ | |
+| Print to PDF | ✅ | ✅ | File → Export PDF and Print Preview Export PDF produce vector PDFs via PDFBox |
 
 ---
 
@@ -324,7 +324,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
 | Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
 | Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 100% |
-| Staff & System Features | 17 | 12 | 1 | 4 | 0 | 71% |
+| Staff & System Features | 17 | 13 | 1 | 3 | 0 | 76% |
 | Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 50% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
@@ -333,7 +333,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Display | 13 | 12 | 0 | 1 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
-| Page & Score Layout | 9 | 3 | 0 | 6 | 0 | 33% |
+| Page & Score Layout | 9 | 9 | 0 | 0 | 0 | 100% |
 | Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
 
 ---

@@ -112,7 +112,7 @@ public class RestItem extends AbstractPositionedMusicalItem {
 				+ (extraGlyphs == null ? 0
 						: itemDuration.getDotted()
 								* (EditorUtils.getWidth(extraGlyphs, musicFont, zoom) + zoom / 10))
-				+ EditorUtils.getDurationWidth(duration, zoom);
+				+ EditorUtils.getDurationWidth(duration, zoom, isDurationPadding());
 	}
 
 	@Override

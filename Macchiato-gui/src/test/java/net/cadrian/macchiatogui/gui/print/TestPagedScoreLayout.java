@@ -226,6 +226,26 @@ public class TestPagedScoreLayout {
 		}
 	}
 
+	@Test
+	public void durationPaddingChangesPrintedSpacingAndDefaultsTrue() {
+		final Score score = simpleScore(1, 2, false);
+		assertTrue(score.getProperties().getPageSetup().isDurationPadding());
+		score.getProperties().getPageSetup().setDurationPadding(true);
+		final PrintView paddedView = buildPrintView(score);
+		final MeasureIndex paddedIndex = MeasureIndex.build(paddedView);
+		final PagedScoreLayout.Result padded = PagedScoreLayout.layout(paddedView, paddedIndex,
+				settings(score, 100000.0));
+		final double paddedWidth = padded.systems().get(0).width();
+
+		score.getProperties().getPageSetup().setDurationPadding(false);
+		final PrintView unpaddedView = buildPrintView(score);
+		final MeasureIndex unpaddedIndex = MeasureIndex.build(unpaddedView);
+		final PagedScoreLayout.Result unpadded = PagedScoreLayout.layout(unpaddedView, unpaddedIndex,
+				settings(score, 100000.0));
+		final double unpaddedWidth = unpadded.systems().get(0).width();
+		assertTrue("padded=" + paddedWidth + " unpadded=" + unpaddedWidth, paddedWidth > unpaddedWidth);
+	}
+
 	private static boolean containsAtTick(final List<TimeSlice> slices, final long tick,
 			final Class<?> eventType) {
 		for (final TimeSlice slice : slices) {

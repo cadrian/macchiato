@@ -21,6 +21,7 @@ import java.awt.font.GlyphVector;
 
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
+import net.cadrian.macchiatogui.gui.editor.ScoreViewContext;
 import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -34,6 +35,16 @@ abstract class AbstractPositionedMusicalItem implements PositionedMusicalItem {
 	protected final float itemPosition;
 
 	protected double position;
+
+	ScoreViewContext viewContext;
+
+	void setViewContext(final ScoreViewContext viewContext) {
+		this.viewContext = viewContext;
+	}
+
+	protected boolean isDurationPadding() {
+		return viewContext == null || viewContext.getPageSetup() == null || viewContext.getPageSetup().isDurationPadding();
+	}
 
 	protected AbstractPositionedMusicalItem(final MusicFont musicFont, final float itemPosition,
 			final Duration itemDuration) {

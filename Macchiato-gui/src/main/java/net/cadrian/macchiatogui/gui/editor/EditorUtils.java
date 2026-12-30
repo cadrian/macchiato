@@ -81,6 +81,13 @@ public final class EditorUtils {
 	}
 
 	public static double getDurationWidth(final long duration, final double zoom) {
+		return getDurationWidth(duration, zoom, true);
+	}
+
+	public static double getDurationWidth(final long duration, final double zoom, final boolean durationPadding) {
+		if (!durationPadding) {
+			return 0.0;
+		}
 		final double dur = Math.sqrt(duration);
 		return Math.max(zoom / 10, dur * zoom / 100);
 	}

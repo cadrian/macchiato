@@ -245,7 +245,7 @@ public final class MgzScoreCodec {
 		pageSetup.setJustifyVertically(dto.justifyVertically());
 		pageSetup.setPrintSystemSeparatorMark(dto.printSystemSeparatorMark());
 		pageSetup.setExtendLastSystem(dto.extendLastSystem());
-		pageSetup.setDurationPadding(dto.durationPadding());
+		pageSetup.setDurationPadding(dto.durationPadding() == null || dto.durationPadding());
 		pageSetup.setPageNumbers(dto.pageNumbers());
 		pageSetup.setStaffLabels(StaffLabels.valueOf(dto.staffLabels()));
 		pageSetup.setBarNumbers(BarNumbers.valueOf(dto.barNumbers()));

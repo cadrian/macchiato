@@ -125,6 +125,13 @@ public class TestTextAndPageSetupParsing {
 		assertEquals("Linux Libertine O", FontStyle.STAFF_ITALIC.getDefaultTypeface());
 		assertEquals("EB Garamond", FontStyle.PAGE_TITLE_TEXT.getDefaultTypeface());
 		assertEquals(MarginUnits.CENTIMETERS, setup.getMarginUnits());
+		assertTrue(setup.isDurationPadding());
+	}
+
+	@Test
+	public void durationPaddingCanBeDisabledFromNwctxt() throws Exception {
+		final Score score = parse("|PgSetup|DurationPadding:N\n|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n");
+		assertFalse(score.getProperties().getPageSetup().isDurationPadding());
 	}
 
 	private static Score parse(final String body) throws Exception {

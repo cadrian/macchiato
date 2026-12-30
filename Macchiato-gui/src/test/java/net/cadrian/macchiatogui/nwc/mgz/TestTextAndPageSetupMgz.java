@@ -59,6 +59,7 @@ public class TestTextAndPageSetupMgz {
 		setup.setMarginUnits(MarginUnits.INCHES);
 		setup.setStaffSize(18f);
 		setup.setZoom(6);
+		setup.setDurationPadding(false);
 		setup.setPageFormatMode(PageFormatMode.NWC_COMPAT);
 		setup.setPaperFormat(PaperFormat.letter(PageOrientation.LANDSCAPE, 150));
 		setup.getFonts().getFont(FontStyle.USER1).setTypeface("EB Garamond");
@@ -89,6 +90,7 @@ public class TestTextAndPageSetupMgz {
 			assertEquals(MarginUnits.INCHES, readSetup.getMarginUnits());
 			assertEquals(18f, readSetup.getStaffSize(), 0.001f);
 			assertEquals(6, readSetup.getZoom());
+			assertFalse(readSetup.isDurationPadding());
 			assertEquals(PageFormatMode.NWC_COMPAT, readSetup.getPageFormatMode());
 			assertEquals(PaperFormat.letter(PageOrientation.LANDSCAPE, 150), readSetup.getPaperFormat());
 			assertEquals("EB Garamond", readSetup.getFonts().getFont(FontStyle.USER1).getTypeface());
@@ -119,6 +121,7 @@ public class TestTextAndPageSetupMgz {
 			.getAsJsonObject("pageSetup");
 		pageSetup.remove("pageFormatMode");
 		pageSetup.remove("paperFormat");
+		pageSetup.remove("durationPadding");
 
 		final Path path = Files.createTempFile("macchiato-old-mgz", ".mgz");
 		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(path))) {
@@ -130,6 +133,7 @@ public class TestTextAndPageSetupMgz {
 			final PageSetup readSetup = new MgzScoreReader().read(path).score().getProperties().getPageSetup();
 			assertEquals(PageFormatMode.EXPLICIT, readSetup.getPageFormatMode());
 			assertEquals(PaperFormat.defaultFormat(), readSetup.getPaperFormat());
+			assertTrue(readSetup.isDurationPadding());
 		} finally {
 			Files.deleteIfExists(path);
 		}

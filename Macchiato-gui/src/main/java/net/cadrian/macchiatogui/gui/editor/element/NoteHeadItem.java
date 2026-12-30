@@ -50,7 +50,6 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 	private final boolean grace;
 	private final String noteheadColor;
 	private boolean applyNoteheadColor = true;
-	private ScoreViewContext viewContext;
 
 	private double accidentalOffset;
 
@@ -220,10 +219,6 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 		this.applyNoteheadColor = applyNoteheadColor;
 	}
 
-	void setViewContext(final ScoreViewContext viewContext) {
-		this.viewContext = viewContext;
-	}
-
 	@Override
 	public double getWidth(final double zoom) {
 		final double glyphZoom = glyphZoom(zoom);
@@ -231,7 +226,7 @@ public class NoteHeadItem extends AbstractPositionedMusicalItem {
 				+ (extraGlyphs == null ? 0
 						: itemDuration.getDotted()
 								* (EditorUtils.getWidth(extraGlyphs, musicFont, glyphZoom) + glyphZoom / 10))
-				+ EditorUtils.getDurationWidth(duration, glyphZoom);
+				+ EditorUtils.getDurationWidth(duration, glyphZoom, isDurationPadding());
 	}
 
 	@Override

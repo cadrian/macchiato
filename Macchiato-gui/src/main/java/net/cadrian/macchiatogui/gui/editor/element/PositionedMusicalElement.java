@@ -226,26 +226,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	public void setStaff(final StaffEditor staff) {
 		super.setStaff(staff);
 		for (final PositionedMusicalItem item : items) {
-			if (item instanceof final NoteHeadItem noteHead) {
-				noteHead.setViewContext(staff == null ? null : staff.getViewContext());
-			}
+			setItemViewContext(item);
+		}
+	}
+
+	private void setItemViewContext(final PositionedMusicalItem item) {
+		if (item instanceof final AbstractPositionedMusicalItem positionedItem) {
+			positionedItem.setViewContext(getStaff() == null ? null : getStaff().getViewContext());
 		}
 	}
 
 	public void addItem(final PositionedMusicalItem item) {
 		items.add(item);
-		if (item instanceof final NoteHeadItem noteHead && getStaff() != null) {
-			noteHead.setViewContext(getStaff().getViewContext());
-		}
+		setItemViewContext(item);
 		recomputeStem();
 		refresh();
 	}
 
 	public void insertItem(final int index, final PositionedMusicalItem item) {
 		items.add(index, item);
-		if (item instanceof final NoteHeadItem noteHead && getStaff() != null) {
-			noteHead.setViewContext(getStaff().getViewContext());
-		}
+		setItemViewContext(item);
 		recomputeStem();
 		refresh();
 	}
@@ -447,11 +447,17 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public double getCursorRightEdge(final double zoom) {
 		refreshLayout(zoom);
+		final boolean durationPadding = getStaff() == null || getStaff().getViewContext() == null
+				|| getStaff().getViewContext().getPageSetup() == null
+				|| getStaff().getViewContext().getPageSetup().isDurationPadding();
 		double right = 0;
 		for (final PositionedMusicalItem item : items) {
 			final double itemZoom = item instanceof final NoteHeadItem note && note.isGrace()
 					? zoom * NoteHeadItem.GRACE_SCALE : zoom;
-			right = Math.max(right, item.getWidth(zoom) - EditorUtils.getDurationWidth(item.getDuration(), itemZoom));
+			final double padding = durationPadding
+					? EditorUtils.getDurationWidth(item.getDuration(), itemZoom)
+					: 0.0;
+			right = Math.max(right, item.getWidth(zoom) - padding);
 		}
 		return getPosition() + solverExtraNoteSpace + right;
 	}
