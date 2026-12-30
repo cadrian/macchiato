@@ -20,7 +20,8 @@ The architecture pages go from general to detailed:
 5. `architecture/playback-pipeline.md`: MIDI playback, automation, play highlight.
 6. `architecture/action-system.md`: actions, menus, keyboard, toolbar.
 7. `architecture/selection-model.md`: selection state and cross-staff preservation.
-8. `architecture/package-map.md`: package reference and key-class inventory last.
+8. `architecture/printing-and-page-layout.md`: paged print/PDF projection, Print Preview, direct printing and PDF export.
+9. `architecture/package-map.md`: package reference and key-class inventory last.
 
 # System context
 
@@ -35,6 +36,7 @@ flowchart LR
     GUI -->|import only| NWC[".nwctxt files"]
     GUI -->|open and save| MGZ[".mgz native files"]
     GUI -->|MIDI playback| DEVICES[MIDI output devices]
+    GUI -->|print / PDF| OUTPUT[Printer and PDF files]
     GUI -->|bundled fonts and glyph metadata| FONTS[SMuFL and text fonts]
     GUI -->|parser primitives| CORE[Macchiato core]
 ```

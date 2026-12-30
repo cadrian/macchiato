@@ -232,7 +232,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
 | Print Preview | ✅ | ✅ | Modeless dialog with page navigation, zoom/fit, page-format/scale controls, cursor-page open, background pagination, direct print and PDF export (2026-12-30) |
-| Print whole score / selected staves | ✅ | ❌ | |
+| Print whole score / selected staves | ✅ | 🟡 | Prints all visible staves; ad-hoc selected-staves printing intentionally omitted (use Page Setup Contents visibility to print one/some staffs) |
 | Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog plus Print Preview page-format/scale controls; settings applied to print/PDF |
 | Staff labels in editor | ✅ | ✅ | |
 | Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, playback highlight color, and Notes toolbar item-color selector for selection edits and entry default (2026-12-30) |
@@ -266,6 +266,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Save *.nwctxt | ✅ | ❌ | |
 | Save native (*.mgz) | ❌ | ✅ | Macchiato-specific score format; NWC does not support it |
 | Export *.mid | ✅ | ❌ | |
+| Export PDF | ✅ | ✅ | Vector PDF via File → Export PDF… and Print Preview Export PDF (PDFBox 2 + Graphics2D; embedded TTF subsets / vector outlines) |
 | Import *.mid | ✅ | ❌ | |
 | Clipboard nwctxt | ✅ | ❌ | |
 | Automatic save/recovery | ✅ | ❌ | |
@@ -330,9 +331,9 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
 | Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 62% |
-| Display | 13 | 12 | 0 | 1 | 0 | 92% |
+| Display | 13 | 12 | 1 | 0 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
-| File Management | 14 | 4 | 0 | 10 | 0 | 29% |
+| File Management | 15 | 5 | 0 | 10 | 0 | 33% |
 | Page & Score Layout | 9 | 9 | 0 | 0 | 0 | 100% |
 | Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
 
@@ -353,7 +354,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. `|MPC|` parses, round-trips, edits, and drives staircase/absolute MIDI controller, tempo, and pitch-bend automation. Pause delay metadata is stored; actual pause playback delay and `Rinforzando`/`Sforzando` MIDI ramps remain follow-ups.
 - **Text expressions**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties. Lyrics are handled by the dedicated lyrics system.
 - **Special endings**: `|Ending|` parses and round-trips in `.mgz`; `EndingElement` renders a first-measure bracket and number with NWC label conventions (`1.2.3.4.`), closed-bracket right hook, optional non-NWC text override, and muted/hidden `D` for D.S./D.C. Insert/edit works (`S` / Properties); playback iteration filtering remains unimplemented.
-- **Score layout/formatting gap**: Staves remain infinitely horizontal; page margins, system/formatting breaks (`Boundary`), vertical justification, and printing are not implemented. Page Setup persists print fields for future work.
+- **Printing and page layout**: The editor remains an infinite horizontal canvas by design; Print Preview, direct printing and vector PDF export use a separate deterministic paged projection (`gui.print`, see `knowledge/architecture/printing-and-page-layout.md`). `Boundary` formatting objects remain deferred.
 
 ## Playback, MIDI Options, and Ports
 
@@ -366,11 +367,11 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 
 ## Page Setup, Bundled Fonts, and Text Details
 
-- **Page Setup**: `File > Page Setup…` (`PageSetupAction`) edits a working copy with Contents, Fonts, Options, and Margins tabs; OK commits via undoable `EditPageSetup`, Cancel/Escape discards. No printing or Preview tab.
+- **Page Setup**: `File > Page Setup…` (`PageSetupAction`) edits a working copy with Contents, Fonts, Options, and Margins tabs; OK commits via undoable `EditPageSetup`, Cancel/Escape discards. Print Preview exposes page-format, paper/orientation/DPI, margin-aware layout and print-scale controls; page-format changes from preview commit as undoable edits on close.
 - **Model/persistence**: `PageSetup` includes `allowLayering`, `notationTypeface`, `marginUnits`; all 12 font styles have bundled defaults; nwctxt parses `AllowLayering` and `Zoom`; `.mgz` round-trips all fields including `Text` and score zoom level.
 - **Bundled fonts**: Linux Libertine O (Regular/Italic/Bold/Bold Italic) and EB Garamond (Regular/Italic/Bold), OFL, under `src/main/resources/fonts/text/`. `ScoreFonts` resolves bundled faces first, falls back to system families, then Linux Libertine O / serif.
 - **Element typography**: text-bearing elements use Page Setup styles (StaffItalic for dynamic text, StaffBold for tempo/ending/header text); `StaffSize` drives notation base size; `TextElement` uses configured style, scale, justify, placement, visibility, color and preserve-width/anchor behavior.
-- **Contents behavior**: hidden staff properties are persisted and excluded from painting/labels; `AllowLayering` gates staff layering. Print-only fields are persisted for future printing.
+- **Contents behavior**: hidden staff properties are persisted, excluded from editor painting/labels and omitted from the printed staff subset; `AllowLayering` gates staff layering. Printing/PDF use the printed visible staves only.
 
 ---
 # What Macchiato-gui Does Better Than NWC
@@ -389,10 +390,9 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 
 These are large features that need dedicated design and implementation cycles. Nothing here is technically impossible — it's just work.
 
-- **Page-based score layout** (systems, margins, print justification, vertical justification) — requires rearchitecting the infinite horizontal model
 - **Save / write back to nwctxt** — needs edit→model serialization, file I/O wiring
 - **MIDI import/export** — SMF parsing and generation, track mapping
-- **Full print pipeline** — Java2D print API, page geometry, print preview
+- **Boundary objects** — page/system formatting boundaries (NWC `|Boundary|` change/collapse/gap), deferred to a later plan
 - **Recording from MIDI keyboard** — real-time MIDI input handling, quantization
 - **NWC binary (*.nwc) read support** — reverse-engineering or using a converter
 

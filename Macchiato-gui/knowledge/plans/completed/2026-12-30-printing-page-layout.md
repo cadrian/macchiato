@@ -6,7 +6,7 @@ description: "Plan for an NWC-compatible paged layout and print pipeline, direct
 
 # Status
 
-**PROPOSED** (2026-12-30) - design only, no code changes yet. Updated with user decisions; awaiting final go-ahead.
+**COMPLETED** (2026-12-30, user-approved) — all phases 1–8 implemented, verified, documented, and logged.
 
 Commit messages are listed per step. Each commit message is repeated in the completion report for that step so it can be copied directly.
 

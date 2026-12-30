@@ -218,6 +218,19 @@ expression pointer and expression/object anchor sizes, while viewer mode omits
 anchors. Song metadata (`SongInfo`) is edited through the Ctrl-I File Info
 dialog and is not painted into the score canvas.
 
+# Printing and page rendering
+
+Printing/PDF use a detached reader-mode view built through the same element
+renderers but a fixed `ScoreViewContext` (`PrintViewContext`): print zoom,
+fixed `PrintColorPalette`, printed-staff visibility/index, no editor state.
+`PageRenderer.paintPage(Graphics2D, PrintPage, PrintSettings)` paints complete
+paper pages (white page, staff lines/groupings/barlines, solved events,
+hairpins/lyrics, bar/page numbers, title block, separators, cross-system
+stubs); `PrintPreviewDialog`, `PrintDocumentPrintable` and `PdfExporter`
+consume this single page renderer. See
+`architecture/printing-and-page-layout.md` for the full pipeline, layout
+records, coordinate model and output adapters.
+
 # Repaint and scrolling performance
 
 - Only dirty rectangles are repainted for selection, playback, cursor, and

@@ -31,6 +31,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `architecture/parsing-pipeline.md` — nwctxt import, mgz load/save, model source of truth, editor build, edit sync
 - `architecture/layout-engine.md` — Time slices, constraint relaxation, staff geometry, solver guards
 - `architecture/rendering-pipeline.md` — Paint path, element drawing, headers, overlays, dirty repaint
+- `architecture/printing-and-page-layout.md` — Paged print/PDF projection, Print Preview, direct printing and PDF export
 - `architecture/playback-pipeline.md` — MIDI messages, automation planners, sequencers, play highlight
 - `architecture/action-system.md` — Registry actions, menus, keyboard bindings, dialogs, toolbar state
 - `architecture/selection-model.md` — Per-staff range state, boundary semantics, painting, cross-staff preservation

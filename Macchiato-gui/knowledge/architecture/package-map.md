@@ -17,6 +17,7 @@ flowchart TB
     ROOT --> OPTIONS["gui.options: options dialog and panels"]
     ROOT --> ACTION["gui.action: action IDs, registry, base/editor actions, concrete commands"]
     ROOT --> DIALOG["gui.dialog: element and property dialogs"]
+    ROOT --> PRINT["gui.print: paged layout, preview/print/PDF"]
     ROOT --> EDITOR["gui.editor: ScoreEditor, StaffEditor, cursor, edits, headers"]
 
     EDITOR --> ELEMENT["gui.editor.element: musical element view classes"]
@@ -41,6 +42,9 @@ flowchart TB
     MENU --> ACTION
     ACTION --> EDITOR
     ACTION --> DIALOG
+    PRINT --> EDITOR
+    PRINT --> NWC
+    DIALOG --> PRINT
     DIALOG --> EDITOR
     ACTION --> CONTEXT
     EDITOR --> MODEL
@@ -58,9 +62,10 @@ flowchart TB
 | `context` | Application-wide services: options, file history, music font, action registry, MIDI driver/ports/note preview, current directory, instrument library. | `gui.action`, `gui.menu`, `midi`, `nwc.instrument` |
 | `gui.main` | Main frame, tabs, menus/toolbar assembly, file open/save/history wiring, playback button, toolbar selectors/icons, and theme colors. | `context`, `gui.action`, `gui.menu`, `gui.editor`, `gui.options`, `nwc.mgz`, `nwc.parser`, `midi.player` |
 | `gui.menu` | Declarative menus using registered actions, menu bar, toolbar-state contract and default implementation. | `context`, `gui.action` |
-| `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion, notes, staff, zoom, playback, and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
-| `gui.dialog` | Element edit/insertion dialogs, staff/page setup/options-style forms, placement/visibility panels. | `context`, `gui.editor`, `nwc.model` |
+| `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion, notes, staff, zoom, playback, print/export and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
+| `gui.dialog` | Element edit/insertion dialogs, staff/page setup/options-style forms, placement/visibility panels, Print Preview dialog/settings panel. | `context`, `gui.editor`, `gui.print`, `nwc.model` |
 | `gui.options` | Options dialog with color, editor, file, folders, import, MIDI, and record panels. | `context` |
+| `gui.print` | Detached reader-mode print view, measure index, system breaker, paged layout, page composer/renderer, direct printing, vector PDF export and preview model/runner helpers. | `context`, `gui.editor`, `gui.editor.layout`, `gui.editor.element`, `nwc.model`, PDFBox/Graphics2D |
 | `gui.editor` | Score view and editing controller: `ScoreEditor`, `StaffEditor`, cursor, selection, headers, selection-aware edits (`Edit*`), playback highlight, lyric planning, staff grouping, fonts/font styles. | `context`, `gui.editor.element`, `gui.editor.layout`, `gui.editor.constraint`, `nwc.model` |
 | `gui.editor.element` | Renderable musical elements and positioned items: notes/chords/rests, bars, clefs, signatures, dynamics, tempo, lyrics/slurs/ties, groups, multi-bar rests, MPC, text, endings, pedals. Positioned note/rest and timeless notation/expression elements take `MusicFont` directly; `MultiBarRestStartElement` still takes `ApplicationContext` for viewer-mode toolbar state and nested element construction. | `context`, `gui.editor`, `nwc.model` |
 | `gui.editor.layout` | `ScoreLayout` orchestration, time slicing, staff heights and placement, header sizing. | `gui.editor`, `gui.editor.constraint`, `gui.editor.element` |
@@ -147,7 +152,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `EnterNoteAction` / `EnterChordAction` / `RemoveLeftElementAction` / `RemoveChordNoteAction` / `NoteAttributeAction` / `NoteDotAction` / `StemDirectionAction` / `HairPinAction` / `SlurTieAction` / `NoteheadPaletteAction` / `LyricsEditorAction` / `PropertiesAction` | Score editing and note-attribute commands. |
 | `Insert*Action` | Insertion commands for bars, rests, clefs, signatures, tempo/dynamics, text, endings, pedals, instruments, MPC. |
 | `StaffEditAction` / `Toggle*Action` | Staff add/remove/move and mode toggles. |
-| `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` | File/frame commands. |
+| `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` / `PrintPreviewAction` / `PrintAction` / `ExportPdfAction` | File/frame and print/export commands. |
 | `ActionMetadata` / `ToggleBinding` / `IntBinding` | Named action registration metadata and typed state toggle/update bindings used by stateful editor actions. |
 | `BeamAction` / `TupletAction` / `PlayPauseScoreAction` / `StopScoreAction` | Beam/triplet selection edits and playback control commands. |
 
@@ -197,6 +202,21 @@ This reference comes last; see the subsystem pages for behavior.
 | `MgzScoreReader` / `MgzScoreWriter` / `MgzScoreCodec` / `MgzElementCodec` / `MgzFormatException` | Native `.mgz` load/save, validation, score/element JSON mapping. |
 | `MgzFile` / `MgzScore` / `MgzStaff` / `MgzUiState` / `MgzCaret` / `MgzSelection` and related DTO records | JSON DTO shapes for native format. |
 | `InstrumentDefinition` / `NwcitreeParser` / `InstrumentLibrary` | `.nwcitree` parsing and active instrument library. |
+
+## Printing and page layout
+
+| Class | Responsibility |
+|---|---|
+| `PrintSettings` / `PageBox` / `PaperFormat` / `PageOrientation` / `PageFormatMode` | Immutable page geometry snapshot (paper, orientation, DPI, margins/mirroring, visible staves, print scale) and coordinate conversions. |
+| `PrintView` / `PrintViewContext` / `PrintViewBuilder` / `PrintColorPalette` / `ScoreViewContext` | Detached reader-mode print tree, fixed print zoom/palette/visibility, and render-context contract shared with the live editor. |
+| `MeasureIndex` / `Measure` / `MultiRestGroup` / `MeasureCounter` | Printed measure intervals, shared measure numbering (skips `excludeFromBarCount`), forced system break flags and multi-rest groups. |
+| `SystemBreaker` / `SystemBreak` / `SystemStartState` / `StaffStartState` / `SystemStartElements` / `CrossSystemArc` / `HorizontalJustifier` | Width/forced system breaking, start-of-system running clef/key/time state, synthetic start events, cross-system arc records and horizontal spacing distribution. |
+| `PagedScoreLayout` / `PagedSystem` | Per-system `ScoreTimeSolver` solve (including synthetic start events and left-barline gap) and horizontal justification. |
+| `PageComposer` / `PrintPage` / `PrintSystem` / `PrintStaffLayout` / `PrintDocument` / `PrintTextBlock` / `PrintTextRole` / `TextAnchor` | Page stacking, title block, staff labels, page/bar numbers, separators, vertical justification, cursor-tick page lookup. |
+| `PageRenderer` | Paints a composed page in reader mode (staff lines/groupings/bars, events, hairpins/lyrics, stubs, text blocks/separators). |
+| `PrintDocumentPaginator` / `PrintPreviewModel` / `PrintPreviewDialog` / `PrintPreviewSettingsPanel` | Cancellable pagination and preview dialog state: navigation, zoom/fit, page format/scale controls, cursor-page open. |
+| `PrintablePageFormat` / `PrintDocumentPrintable` / `PrintJobRunner` | Java printing PageFormat/imageable-area transform, `Printable` adapter, EDT printer dialog + background print worker and job naming. |
+| `PdfExporter` / `PdfExportRunner` | Vector PDF rendering through PDFBox/PDFBox-Graphics2D (embedded TTF subsets + vector outlines), metadata, atomic temp-file move, save dialog/background export. |
 
 ## MIDI playback and automation
 
