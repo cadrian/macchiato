@@ -70,7 +70,7 @@ class EditAccidentals extends AbstractUndoableEdit {
 		}
 	}
 
-	private record ViewTarget(Target target, PositionedMusicalElement view, NoteHeadItem head) {
+	record ViewTarget(Target target, PositionedMusicalElement view, NoteHeadItem head) {
 	}
 
 	private final StaffEditor staff;
@@ -111,7 +111,7 @@ class EditAccidentals extends AbstractUndoableEdit {
 		}
 	}
 
-	private static List<ViewTarget> resolveViewTargets(final StaffEditor staff, final List<Target> targets) {
+	static List<ViewTarget> resolveViewTargets(final StaffEditor staff, final List<Target> targets) {
 		final List<ViewTarget> result = new ArrayList<>();
 		for (final Target target : targets) {
 			final MusicalElement view = staff.findViewElement(target.element());

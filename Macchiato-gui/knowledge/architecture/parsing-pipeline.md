@@ -59,7 +59,11 @@ lines into `NwcTextElement` values, and expects the `!footer` banner.
 type (`AddStaff`, `Staff`, `Note`, `Chord`, `Rest`, `Bar`, `Clef`, `Key`,
 `TimeSig`, `Tempo`, `Dynamic`, `HairPin`, `Text`, `Ending`, `SustainPedal`,
 `Instrument`, `MPC`, and user elements) into `Score` and `Staff` model
-objects. Parsed files are tagged as nwctxt imports in `MainFrame` so Save
+objects. Position tokens accept `n`/`b`/`#`/`x`/`v` accidentals (including
+double sharp/flat), `^` ties, and `)` courtesy-accidental markers. Tied
+continuations normally omit the accidental from the file; their pitch is
+resolved at playback time by the tie, not by a stored hidden-accidental flag.
+Parsed files are tagged as nwctxt imports in `MainFrame` so Save
 always routes to Save As.
 
 ## Native mgz save details
@@ -181,7 +185,9 @@ Three edit shapes currently share the same model-first rule:
   - `EditAccidentals` updates the existing selected notehead items in place
     (`NoteHeadItem.updateAccidental`), invalidates their
     `PositionedMusicalElement` layout, and calls `StaffEditor.refresh`; it does
-    not rebuild the staff view tree.
+    not rebuild the staff view tree. `EditCourtesyAccidentals` follows the same
+    targeted-update path to toggle courtesy parentheses (adding a courtesy
+    natural when no accidental exists).
 - **Model-mutate-then-rebuild edits** extend the shared package-private
   `AbstractRebuildEdit` base. That base owns the `ScoreEditor` reference,
   optionally captures and restores the source staff selection across the

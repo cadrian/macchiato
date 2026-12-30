@@ -31,7 +31,7 @@ This file catalogs NWC features by category, derived from the official version h
 - Sharp, flat, natural
 - Double sharps and double flats
 - Courtesy accidentals (v2.75a)
-- Hidden accidentals for tied notes across bar lines
+- Hidden accidentals for tied notes across bar lines (implicit pitch on tied continuations; explicit accidentals are still allowed and displayed)
 
 ## Articulations & Expressions
 - Staccato, accent, tenuto, marcato, staccatissimo

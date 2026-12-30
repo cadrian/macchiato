@@ -148,6 +148,14 @@ finalize/break tie chains at the muted boundary, and emit UI-only triggers at
 start/end so playback highlight advances. Muted grace notes produce no sound and
 contribute no grace delay; hidden items remain audible (visibility is not mute).
 
+Tied notes use shared `TiePitchTracker` pitch resolution in both
+`StaffPlaybackTimeline` and `ScorePlayerVisitor`: when a notehead is tied from
+the previous same-position notehead and has no explicit accidental, its
+effective alteration carries across the barline/key change and the tie chain
+continues correctly. An explicit accidental on a tied continuation still wins
+and updates the bar accidental state normally. The carried tied alteration does
+not leak into later untied notes in the new bar.
+
 `PlayerSequencerMessageVisitor` writes messages into per-device sequences at
 their timestamps and deduplicates UI trigger meta events (`META_UI_TRIGGER` =
 `0x7F`, payload is the tick timestamp) on the master sequence. Tempo changes

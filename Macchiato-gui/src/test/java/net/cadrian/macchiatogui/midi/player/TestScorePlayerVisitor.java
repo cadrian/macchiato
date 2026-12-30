@@ -26,6 +26,7 @@ import javax.sound.midi.ShortMessage;
 
 import org.junit.Test;
 
+import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Chord;
@@ -118,6 +119,24 @@ public class TestScorePlayerVisitor {
 		final List<String> messages = play(tied, quarter(0));
 		// one note-on at 0, one note-off at the merged end (2 quarters)
 		assertEquals(List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + 2 * Q), messages);
+	}
+
+	@Test
+	public void testTiedAccidentalCarriesAcrossBarWithoutBeingWritten() {
+		final Note source = quarter(0);
+		source.setAccidental(0, Accidental.SHARP);
+		source.setTie(0, true);
+		final Bar bar = new Bar();
+		final Note continuation = quarter(0);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitNote(source);
+		visitor.visitBar(bar);
+		visitor.visitNote(continuation);
+		visitor.finalizeTies();
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		assertEquals(List.of(ShortMessage.NOTE_ON + ":72@0", ShortMessage.NOTE_OFF + ":72@" + 2 * Q), result);
 	}
 
 	@Test

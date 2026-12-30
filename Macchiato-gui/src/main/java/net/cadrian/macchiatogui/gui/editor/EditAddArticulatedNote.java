@@ -45,6 +45,7 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 	private final double position;
 	private final NoteDuration duration;
 	private final Accidental accidental;
+	private final boolean courtesy;
 	private final boolean slur;
 	private final boolean tie;
 	private final StemDirection stemDirection;
@@ -58,9 +59,9 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 	private int modelIndex;
 
 	EditAddArticulatedNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor,
-			final NoteDuration duration, final Accidental accidental, final boolean slur, final boolean tie,
-			final StemDirection stemDirection, final int dots, final List<Articulation> articulations,
-			final HairPin hairPin) {
+			final NoteDuration duration, final Accidental accidental, final boolean courtesy, final boolean slur,
+			final boolean tie, final StemDirection stemDirection, final int dots,
+			final List<Articulation> articulations, final HairPin hairPin) {
 		super(editor);
 		this.staff = staff;
 		this.cursor = cursor;
@@ -68,6 +69,7 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 		position = cursor.getPosition();
 		this.duration = duration;
 		this.accidental = accidental;
+		this.courtesy = courtesy;
 		this.slur = slur;
 		this.tie = tie;
 		this.stemDirection = stemDirection;
@@ -107,6 +109,9 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 		modelDuration.setDotted(dots);
 		modelNote.setDuration(modelDuration);
 		modelNote.setAccidental(0, accidental);
+		if (courtesy) {
+			modelNote.setCourtesyAccidental(0, true);
+		}
 		modelNote.setSlur(slur);
 		modelNote.setTie(tie);
 		modelNote.setStemDirection(stemDirection);

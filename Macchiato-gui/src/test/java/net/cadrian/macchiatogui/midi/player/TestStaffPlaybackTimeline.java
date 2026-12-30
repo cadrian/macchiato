@@ -118,6 +118,23 @@ public class TestStaffPlaybackTimeline {
 		assertEquals(3 * Q, timeline.totalTicks());
 	}
 
+	@Test
+	public void tiedAccidentalDoesNotLeakIntoNextBarState() {
+		final Clef clef = new Clef();
+		final KeySignature key = new KeySignature();
+		final Note source = note(NoteDuration.QUARTER, 0, Accidental.SHARP);
+		source.setTie(0, true);
+		final Bar bar = new Bar();
+		final Note continuation = note(NoteDuration.QUARTER, 0, null);
+		final Note following = note(NoteDuration.QUARTER, 0, null);
+		final Staff staff = new Staff();
+		for (final VisibleElement element : new VisibleElement[] { clef, key, source, bar, continuation, following }) {
+			staff.addElement(element);
+		}
+		final StaffPlaybackTimeline timeline = StaffPlaybackTimeline.of(staff);
+		assertEquals(key.toString(), timeline.entry(5).context().barKeySignature().toString());
+	}
+
 	private static Note note(final NoteDuration noteDuration, final float position, final Accidental accidental) {
 		final Note result = new Note();
 		final Duration duration = new Duration();

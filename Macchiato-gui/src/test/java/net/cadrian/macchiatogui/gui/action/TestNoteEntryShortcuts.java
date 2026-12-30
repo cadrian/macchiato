@@ -67,6 +67,11 @@ public class TestNoteEntryShortcuts {
 		assertKey(registry, ActionId.VIEW_ZOOM_IN, KeyEvent.VK_EQUALS, InputEvent.CTRL_DOWN_MASK);
 		assertKey(registry, ActionId.VIEW_ZOOM_OUT, KeyEvent.VK_MINUS, InputEvent.CTRL_DOWN_MASK);
 
+		assertKey(registry, ActionId.NOTE_ACCIDENTAL_COURTESY, KeyEvent.VK_LEFT_PARENTHESIS, 0);
+		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT) instanceof SelectAccidentalAction);
+		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_DOUBLE_SHARP) instanceof SelectAccidentalAction);
+		assertTrue(registry.get(ActionId.NOTE_ACCIDENTAL_COURTESY) instanceof SelectCourtesyAction);
+
 		// 64th is a real duration action without a numeric accelerator.
 		final Action sixtyFourth = registry.get(ActionId.NOTE_DURATION_SIXTYFOURTH);
 		assertTrue(sixtyFourth instanceof SelectNoteDurationAction);

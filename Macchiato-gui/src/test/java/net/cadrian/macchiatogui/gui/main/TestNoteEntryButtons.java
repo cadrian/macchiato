@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.action.ActionId;
 import net.cadrian.macchiatogui.gui.action.DurationStepAction;
 import net.cadrian.macchiatogui.gui.action.SelectAccidentalAction;
+import net.cadrian.macchiatogui.gui.action.SelectCourtesyAction;
 import net.cadrian.macchiatogui.gui.action.SelectNoteDurationAction;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
@@ -138,6 +139,41 @@ public class TestNoteEntryButtons {
 			editor.getStaves().get(0).clearSelection();
 			editor.refreshNoteEntryButtonState();
 			assertFalse(anyAccidentalSelected(accidentalButtons));
+		});
+	}
+
+	@Test
+	public void courtesyAccidentalTogglesSelectionAndInsertionState() throws Exception {
+		final Note first = note(NoteDuration.QUARTER);
+		final Note second = note(NoteDuration.QUARTER);
+		final NoteAccidentalButtons accidentalButtons = new NoteAccidentalButtons(new ApplicationContext());
+		final NoteDurationButtons durationButtons = new NoteDurationButtons(new ApplicationContext());
+		final ScoreEditor editor = build(staff(first, second), durationButtons, accidentalButtons);
+		SwingUtilities.invokeAndWait(() -> {
+			final SelectCourtesyAction courtesy = new SelectCourtesyAction(ActionId.NOTE_ACCIDENTAL_COURTESY,
+					"Courtesy Accidental");
+			courtesy.setEditor(editor);
+			courtesy.actionPerformed(null);
+			assertTrue(accidentalButtons.isCourtesySelected());
+
+			editor.getStaves().get(0).restoreSelection(2, 3);
+			editor.refreshNoteEntryButtonState();
+			courtesy.actionPerformed(null);
+			assertEquals(Accidental.NATURAL, first.getAccidental(0));
+			assertTrue(first.isCourtesyAccidental(0));
+			assertEquals(Accidental.NATURAL, second.getAccidental(0));
+			assertTrue(second.isCourtesyAccidental(0));
+
+			courtesy.actionPerformed(null);
+			assertEquals(Accidental.NATURAL, first.getAccidental(0));
+			assertFalse(first.isCourtesyAccidental(0));
+			assertEquals(Accidental.NATURAL, second.getAccidental(0));
+			assertFalse(second.isCourtesyAccidental(0));
+
+			// Insertion state remains independent from the selection edit.
+			editor.getStaves().get(0).clearSelection();
+			editor.refreshNoteEntryButtonState();
+			assertTrue(accidentalButtons.isCourtesySelected());
 		});
 	}
 

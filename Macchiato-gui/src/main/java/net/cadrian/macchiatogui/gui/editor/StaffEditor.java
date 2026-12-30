@@ -996,18 +996,28 @@ public class StaffEditor {
 
 	UndoableEdit enterNote(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
 			final double zoom) {
+		return enterNote(cursor, duration, accidental, false, zoom);
+	}
+
+	UndoableEdit enterNote(final Cursor cursor, final NoteDuration duration, final Accidental accidental,
+			final boolean courtesy, final double zoom) {
 		clearSelection();
-		final EditAddNote result = new EditAddNote(this, cursor, duration, accidental, zoom);
+		final EditAddNote result = new EditAddNote(this, cursor, duration, accidental, courtesy, zoom);
 		result.execute(); // calls insertNewNote() below
 		return result;
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom) {
-		return enterChord(cursor, accidental, zoom, false, false);
+		return enterChord(cursor, accidental, false, zoom, false, false);
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final double zoom, final boolean slur,
 			final boolean tie) {
+		return enterChord(cursor, accidental, false, zoom, slur, tie);
+	}
+
+	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom, final boolean slur, final boolean tie) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
@@ -1024,7 +1034,8 @@ public class StaffEditor {
 				return null;
 			}
 			final EditAddArticulatedChordNote result = new EditAddArticulatedChordNote(scoreEditor, this, cursor, zoom,
-					modelStaff, modelIndex, modelElement, cursor.getPos(), accidental, slur, tie, ctx.successor);
+					modelStaff, modelIndex, modelElement, cursor.getPos(), accidental, courtesy, slur, tie,
+					ctx.successor);
 			result.execute();
 			return result;
 		}
@@ -1033,10 +1044,11 @@ public class StaffEditor {
 				NoteHeadSpec.builder()
 					.position(cursor.getPos())
 					.duration(copyDuration(ctx.chord))
-					.accidental(AccidentalMark.of(accidental, false))
+					.accidental(AccidentalMark.of(accidental, courtesy))
 					.stemDirection(existing.getStemDirection())
 					.build());
-		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead);
+		final EditAddChordNote result = new EditAddChordNote(this, cursor, zoom, ctx.chord, ctx.successor, noteHead,
+				courtesy);
 		result.execute();
 		return result;
 	}
@@ -1106,6 +1118,11 @@ public class StaffEditor {
 
 	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,
 			final Accidental accidental) {
+		return insertNewNote(pos, position, noteDuration, accidental, false);
+	}
+
+	PositionedMusicalElement insertNewNote(final float pos, final double position, final NoteDuration noteDuration,
+			final Accidental accidental, final boolean courtesy) {
 		clearSelection();
 		// 1. move all next elements to new positions
 		final int insertIndex = findInsertionIndex(position);
@@ -1127,7 +1144,7 @@ public class StaffEditor {
 				NoteHeadSpec.builder()
 					.position(pos)
 					.duration(duration)
-					.accidental(AccidentalMark.of(accidental, false))
+					.accidental(AccidentalMark.of(accidental, courtesy))
 					.build());
 		newNote.addItem(noteHeadItem);
 		elements.add(insertIndex, newNote);

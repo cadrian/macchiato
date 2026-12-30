@@ -36,6 +36,7 @@ class EditAddNote extends AbstractUndoableEdit {
 	private final double position;
 	private final NoteDuration duration;
 	private final Accidental accidental;
+	private final boolean courtesy;
 	private final double zoom;
 
 	private volatile PositionedMusicalElement newNote;
@@ -44,13 +45,14 @@ class EditAddNote extends AbstractUndoableEdit {
 	private Staff modelStaff;
 
 	EditAddNote(final StaffEditor staff, final Cursor cursor, final NoteDuration duration, final Accidental accidental,
-			final double zoom) {
+			final boolean courtesy, final double zoom) {
 		this.staff = staff;
 		this.cursor = cursor;
 		pos = cursor.getPos();
 		position = cursor.getPosition();
 		this.duration = duration;
 		this.accidental = accidental;
+		this.courtesy = courtesy;
 		this.zoom = zoom;
 	}
 
@@ -78,13 +80,16 @@ class EditAddNote extends AbstractUndoableEdit {
 			final int viewIndex = staff.findInsertionIndex(position);
 			modelIndex = Math.max(0, Math.min(viewIndex - 1, modelStaff.getElementsCount()));
 		}
-		newNote = staff.insertNewNote(pos, position, duration, accidental);
+		newNote = staff.insertNewNote(pos, position, duration, accidental, courtesy);
 		modelNote = new Note();
 		modelNote.setPosition(0, pos);
 		final Duration modelDuration = new Duration();
 		modelDuration.setDuration(duration);
 		modelNote.setDuration(modelDuration);
 		modelNote.setAccidental(0, accidental);
+		if (courtesy) {
+			modelNote.setCourtesyAccidental(0, true);
+		}
 		if (modelStaff != null) {
 			modelStaff.insertElement(modelIndex, modelNote);
 		}

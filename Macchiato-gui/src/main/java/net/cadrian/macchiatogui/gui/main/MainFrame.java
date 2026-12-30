@@ -896,6 +896,12 @@ public class MainFrame extends JFrame {
 				editor.selectAccidental(accidental);
 			}
 		});
+		noteAccidentalButtons.setCourtesyHandler(() -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor != null) {
+				editor.selectCourtesy();
+			}
+		});
 		noteDurationButtons.setSelectionHandler(duration -> {
 			final ScoreEditor editor = currentEditor();
 			if (editor != null) {
@@ -1087,6 +1093,7 @@ public class MainFrame extends JFrame {
 		} else {
 			noteDurationButtons.showSelection(noteDurationButtons.getSelectedDuration());
 			noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
+			noteAccidentalButtons.showCourtesy(noteAccidentalButtons.isCourtesySelected());
 		}
 	}
 

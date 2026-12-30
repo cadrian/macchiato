@@ -50,6 +50,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 	private final VisibleElement originalModelElement;
 	private final int pos;
 	private final Accidental accidental;
+	private final boolean courtesy;
 	private final boolean slur;
 	private final boolean tie;
 	private final int staffIndex;
@@ -60,7 +61,8 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 
 	EditAddArticulatedChordNote(final ScoreEditor editor, final StaffEditor staff, final Cursor cursor, final double zoom,
 			final Staff modelStaff, final int modelIndex, final VisibleElement modelElement, final int pos,
-			final Accidental accidental, final boolean slur, final boolean tie, final MusicalElement successor) {
+			final Accidental accidental, final boolean courtesy, final boolean slur, final boolean tie,
+			final MusicalElement successor) {
 		super(editor);
 		this.cursor = cursor;
 		this.zoom = zoom;
@@ -68,6 +70,7 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		this.modelIndex = modelIndex;
 		this.pos = pos;
 		this.accidental = accidental;
+		this.courtesy = courtesy;
 		this.slur = slur;
 		this.tie = tie;
 		staffIndex = editor.getStaves().indexOf(staff);
@@ -111,6 +114,9 @@ class EditAddArticulatedChordNote extends AbstractRebuildEdit {
 		oldSlur = modelChord.isSlur();
 		modelNoteIndex = modelChord.getPositionCount();
 		modelChord.addFirstNote((float) pos, accidental);
+		if (courtesy) {
+			modelChord.replaceCourtesyAccidental(modelNoteIndex, true);
+		}
 		modelChord.replaceTie(modelNoteIndex, tie);
 		if (slur) {
 			modelChord.setSlur(true);

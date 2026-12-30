@@ -63,6 +63,7 @@ public class NoteAccidentalButtons {
 
 	private final Map<Accidental, Button> buttonsMap = new EnumMap<>(Accidental.class);
 	private final Button[] buttons = new Button[5];
+	private final JToggleButton courtesyButton;
 
 	// Custom ButtonGroup allowing toggle-off behavior for the currently active
 	// button
@@ -85,6 +86,7 @@ public class NoteAccidentalButtons {
 
 	private final ClearableButtonGroup buttonGroup = new ClearableButtonGroup();
 	private Accidental insertAccidental;
+	private boolean insertCourtesy;
 
 	NoteAccidentalButtons(final ApplicationContext context) {
 		final Accidental[] accidentals = Accidental.values();
@@ -93,23 +95,37 @@ public class NoteAccidentalButtons {
 			buttonGroup.add(buttons[i]);
 			buttonsMap.put(accidentals[i], buttons[i]);
 		}
+		final String parens = context.getMusicFont().getGlyph("accidentalParensLeft").getCharacter() + " "
+				+ context.getMusicFont().getGlyph("accidentalParensRight").getCharacter();
+		courtesyButton = new JToggleButton();
+		courtesyButton.setIcon(new SmuflIcon(parens, context.getMusicFont().getFont(20.0), 20, 28, 15));
+		courtesyButton.setToolTipText("Courtesy Accidental");
+		courtesyButton.putClientProperty("JButton.buttonType", "toolBarButton");
+		courtesyButton.setMargin(new Insets(2, 4, 2, 4));
+		courtesyButton.setFocusable(false);
+		courtesyButton.setPreferredSize(new Dimension(26, 32));
 		select(null);
 	}
 
 	List<JToggleButton> getButtons() {
-		return List.of(buttons);
+		return List.of(buttons[0], buttons[1], buttons[2], buttons[3], buttons[4], courtesyButton);
 	}
 
 	public void setEnabled(final boolean enabled) {
 		for (final JToggleButton button : buttons) {
 			button.setEnabled(enabled);
 		}
+		courtesyButton.setEnabled(enabled);
 	}
 
 	void setSelectionHandler(final Consumer<Accidental> handler) {
 		for (final Button button : buttons) {
 			button.addActionListener(e -> handler.accept(button.getAccidental()));
 		}
+	}
+
+	void setCourtesyHandler(final Runnable handler) {
+		courtesyButton.addActionListener(e -> handler.run());
 	}
 
 	/**
@@ -136,5 +152,18 @@ public class NoteAccidentalButtons {
 
 	public Accidental getSelectedAccidental() {
 		return insertAccidental;
+	}
+
+	public void toggleCourtesy() {
+		insertCourtesy = !insertCourtesy;
+		showCourtesy(insertCourtesy);
+	}
+
+	public void showCourtesy(final boolean courtesy) {
+		courtesyButton.setSelected(courtesy);
+	}
+
+	public boolean isCourtesySelected() {
+		return insertCourtesy;
 	}
 }

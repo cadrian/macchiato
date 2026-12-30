@@ -64,8 +64,13 @@ Duration/accidental toolbar buttons and numeric actions share
 the independent next-entry defaults; with a uniform selection they invoke
 `EditDuration`/`EditAccidentals` (`0`/`3` Quarter, `1` Whole, `2` Half, `4`
 Eighth, `5` Sixteenth, `6` Thirty-second; `7` Natural, `8` Flat, `9` Sharp;
-64th toolbar-only). Mixed selections are neutral/no-op and do not overwrite the
-insertion defaults. `DurationStepAction` binds `+` (`Shift+=`/keypad add) and
+double-flat/double-sharp buttons and menu actions are selection-aware without
+default keys; 64th toolbar-only). Mixed selections are neutral/no-op and do not
+overwrite the insertion defaults. The courtesy button (`()` icon, or `(`)
+toggles `ScoreEditor.selectCourtesy`: without a selection it toggles the
+next-entry courtesy state (parenthesized natural when no accidental is chosen),
+and with a selection `EditCourtesyAccidentals` adds/removes parentheses per
+notehead while keeping any existing accidental. `DurationStepAction` binds `+` (`Shift+=`/keypad add) and
 `-` (minus/keypad subtract) to `ScoreEditor.stepSelectedDuration`, stepping
 selected durations (or the insertion default without a selection) with clamps
 at whole/64th.

@@ -76,10 +76,12 @@ public final class ActionInitializer {
 		reg.register(new DurationStepAction(DurationStepAction.Type.DIMINISH));
 		reg.register(new StubAction(ActionId.NOTE_DURATION_GRACE, "Grace").withMnemonic(KeyEvent.VK_G)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, 0)));
-		reg.register(new StubAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT, "Double Flat").withMnemonic(KeyEvent.VK_L));
-		reg.register(new StubAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_SHARP, "Double Sharp").withMnemonic(KeyEvent.VK_H));
-		reg.register(new StubAction(ActionId.NOTE_ACCIDENTAL_COURTESY, "Courtesy Accidental").withMnemonic(KeyEvent.VK_C)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT_PARENTHESIS, 0)));
+		reg.register(new SelectAccidentalAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_FLAT, "Double Flat",
+				Accidental.DOUBLE_FLAT).withMnemonic(KeyEvent.VK_L));
+		reg.register(new SelectAccidentalAction(ActionId.NOTE_ACCIDENTAL_DOUBLE_SHARP, "Double Sharp",
+				Accidental.DOUBLE_SHARP).withMnemonic(KeyEvent.VK_H));
+		reg.register(new SelectCourtesyAction(ActionId.NOTE_ACCIDENTAL_COURTESY, "Courtesy Accidental")
+				.withMnemonic(KeyEvent.VK_C));
 		reg.register(new StubAction(ActionId.NOTE_DYNAMICS_CRESCENDO, "Crescendo").withMnemonic(KeyEvent.VK_R)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_LESS, 0)));
 		reg.register(new StubAction(ActionId.NOTE_DYNAMICS_DIMINUENDO, "Diminuendo").withMnemonic(KeyEvent.VK_I)

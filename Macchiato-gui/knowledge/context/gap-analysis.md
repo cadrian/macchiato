@@ -85,9 +85,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Sharp, flat, natural | ✅ | ✅ | |
-| Double sharps / double flats | ✅ | ❌ | Not parsed / not rendered |
-| Courtesy accidentals | ✅ | ❌ | NWC v2.75a feature; not implemented |
-| Hidden accidentals for tied notes | ✅ | ❌ | |
+| Double sharps / double flats | ✅ | ✅ | Parsed (`x`/`v`), rendered, toolbar/menu actions, selection edits, `.mgz` round-trip (2026-12-30) |
+| Courtesy accidentals | ✅ | ✅ | Parsed (`)`), rendered in parentheses, toolbar button + `(` hotkey, selection toggle and next-entry state (2026-12-30) |
+| Tied notes across barlines / implicit accidental carryover | ✅ | ✅ | Tied continuation omits the repeated accidental from display/file; tie-aware playback carries the source pitch across bar/key changes, and an explicit continuation accidental still displays/overrides (2026-12-30) |
 | Key-change cancel naturals | ✅ | ✅ | Fixed 2026-08-29; natural only if previous had accidental and current doesn't |
 | Accidental collision avoidance | ✅ | ✅ | `ChordLayout` handles this |
 
@@ -322,7 +322,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 🚫 Out of scope | Full % |
 |---|---:|---:|---:|---:|---:|---:|
 | Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
-| Accidentals | 6 | 3 | 0 | 3 | 0 | 50% |
+| Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
 | Articulations & Expressions | 17 | 9 | 7 | 1 | 0 | 53% |
 | Staff & System Features | 17 | 10 | 1 | 6 | 0 | 59% |
 | Bar Lines & Repeats | 8 | 2 | 3 | 3 | 0 | 25% |

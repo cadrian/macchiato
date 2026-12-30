@@ -49,8 +49,12 @@ public class Clef extends VisibleElement {
 		this.octaveShift = octaveShift;
 	}
 
-	public int calculateMidiNoteAndUpdateKeySignature(final float position, final KeySignature barKeySignature,
-			final Accidental accidental) {
+	public char getNoteName(final float position) {
+		final int diatonicDegree = type.getPositionZero() + octaveShift.getShift() + (int) position;
+		return DIATONIC_NOTE_NAME[Math.floorMod(diatonicDegree, 7)];
+	}
+
+	public int calculateMidiNote(final float position, final int alteration) {
 		// 1. Global diatonic degree (C0 = 0, D0 = 1, ..., C4 = 28, B4 = 41)
 		final int diatonicDegree = type.getPositionZero() + octaveShift.getShift() + (int) position;
 
@@ -62,17 +66,22 @@ public class Clef extends VisibleElement {
 		// 3. Base height in semi-tones (C = 0, C# = 1, D = 2...)
 		final int baseSemitone = (octave + 1) * 12 + DIATONIC_TO_SEMITONE[pitchClass];
 
-		// 4. Apply alteration and update key signature
+		return baseSemitone + alteration;
+	}
+
+	public int calculateMidiNoteAndUpdateKeySignature(final float position, final KeySignature barKeySignature,
+			final Accidental accidental) {
+		final char noteName = getNoteName(position);
 		final int alteration;
 		if (accidental == null) {
-			final Accidental keyAccidental = barKeySignature.get(DIATONIC_NOTE_NAME[pitchClass]);
+			final Accidental keyAccidental = barKeySignature.get(noteName);
 			alteration = keyAccidental.getAlteration();
 		} else {
 			alteration = accidental.getAlteration();
-			barKeySignature.set(DIATONIC_NOTE_NAME[pitchClass], accidental);
+			barKeySignature.set(noteName, accidental);
 		}
 
-		return baseSemitone + alteration;
+		return calculateMidiNote(position, alteration);
 	}
 
 	@Override

@@ -466,7 +466,7 @@ public class TestMgzScore {
 		chord.setTie(1, false);
 		chord.setAccidental(1, Accidental.SHARP);
 		chord.setTie(2, true);
-		chord.setAccidental(2, Accidental.FLAT);
+		chord.setAccidental(2, Accidental.DOUBLE_FLAT);
 		chord.setDuration2(duration(NoteDuration.HALF, 0));
 		chord.setPosition2(0, 0);
 		chord.setPosition2(1, 2);
@@ -475,7 +475,7 @@ public class TestMgzScore {
 		chord.setTie2(1, false);
 		chord.setTie2(2, true);
 		chord.setAccidental2(0, Accidental.NATURAL);
-		chord.setAccidental2(1, Accidental.SHARP);
+		chord.setAccidental2(1, Accidental.DOUBLE_SHARP);
 		chord.setAccidental2(2, Accidental.FLAT);
 		staff.addElement(chord);
 

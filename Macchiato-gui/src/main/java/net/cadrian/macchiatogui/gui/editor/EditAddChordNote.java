@@ -37,18 +37,20 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	private final PositionedMusicalElement chord;
 	private final MusicalElement successor;
 	private final NoteHeadItem noteHead;
+	private final boolean courtesy;
 	private Staff modelStaff;
 	private Chord modelChord;
 	private int modelNoteIndex;
 
 	EditAddChordNote(final StaffEditor staff, final Cursor cursor, final double zoom, final PositionedMusicalElement chord,
-			final MusicalElement successor, final NoteHeadItem noteHead) {
+			final MusicalElement successor, final NoteHeadItem noteHead, final boolean courtesy) {
 		this.staff = staff;
 		this.cursor = cursor;
 		this.zoom = zoom;
 		this.chord = chord;
 		this.successor = successor;
 		this.noteHead = noteHead;
+		this.courtesy = courtesy;
 	}
 
 	@Override
@@ -77,6 +79,9 @@ class EditAddChordNote extends AbstractUndoableEdit {
 				modelChord = chordModel;
 				modelNoteIndex = modelChord.getPositionCount();
 				modelChord.addFirstNote((float) noteHead.getPositionY(), noteHead.getAccidental());
+				if (courtesy) {
+					modelChord.replaceCourtesyAccidental(modelNoteIndex, true);
+				}
 			}
 		}
 		chord.addItem(noteHead);

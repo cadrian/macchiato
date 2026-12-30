@@ -680,6 +680,40 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return edit;
 	}
 
+	public UndoableEdit selectCourtesy() {
+		final UndoableEdit edit;
+		if (hasSelection()) {
+			edit = toggleCourtesyOnSelection();
+		} else {
+			if (noteAccidentalButtons != null) {
+				noteAccidentalButtons.toggleCourtesy();
+			}
+			edit = null;
+		}
+		refreshNoteEntryButtonState();
+		return edit;
+	}
+
+	public UndoableEdit toggleCourtesyOnSelection() {
+		if (!hasSelection()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		if (targets.isEmpty()) {
+			return null;
+		}
+		final EditCourtesyAccidentals edit = new EditCourtesyAccidentals(staff, targets);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	/**
 	 * Synchronizes toolbar entry buttons with the active selection state, falling
 	 * back to the independent insertion defaults when there is no selection.
@@ -695,10 +729,29 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (noteAccidentalButtons != null) {
 			if (hasSelection()) {
 				noteAccidentalButtons.showSelection(selectedUniformAccidentalOrNull());
+				noteAccidentalButtons.showCourtesy(selectedUniformCourtesy());
 			} else {
 				noteAccidentalButtons.showSelection(noteAccidentalButtons.getSelectedAccidental());
+				noteAccidentalButtons.showCourtesy(noteAccidentalButtons.isCourtesySelected());
 			}
 		}
+	}
+
+	private boolean selectedUniformCourtesy() {
+		if (!hasSelection()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final List<EditAccidentals.Target> targets = EditAccidentals.targets(selectedSoundingElements(staff, model));
+		if (targets.isEmpty()) {
+			return false;
+		}
+		final boolean first = targets.get(0).courtesy();
+		return targets.stream().allMatch(target -> target.courtesy() == first) && first;
 	}
 
 	private NoteDuration selectedUniformDurationOrNull() {
@@ -1123,8 +1176,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final StaffEditor staff = staves.get(focusedStaff);
 		final NoteDuration duration = noteDurationButtons != null ? noteDurationButtons.getSelectedDuration()
 				: NoteDuration.QUARTER;
-		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
+		final boolean courtesy = noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected();
+		Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
 				: Accidental.NATURAL;
+		if (courtesy && accidental == null) {
+			accidental = Accidental.NATURAL;
+		}
 		final boolean slur = context.getToolBarActions().isSlur();
 		final boolean tie = context.getToolBarActions().isTie();
 		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
@@ -1135,11 +1192,11 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		if (slur || tie || stemDirection != StemDirection.AUTO || dots != 0 || !articulations.isEmpty()
 				|| hairPin != null) {
 			final EditAddArticulatedNote result = new EditAddArticulatedNote(this, staff, cursor, duration, accidental,
-					slur, tie, stemDirection, dots, articulations, hairPin);
+					courtesy, slur, tie, stemDirection, dots, articulations, hairPin);
 			result.execute();
 			edit = result;
 		} else {
-			edit = staff.enterNote(cursor, duration, accidental, zoom);
+			edit = staff.enterNote(cursor, duration, accidental, courtesy, zoom);
 		}
 		if (edit != null) {
 			addUndo(edit);
@@ -1152,11 +1209,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 	public UndoableEdit enterChord() {
 		LOGGER.debug("ENTER CHORD NOTE");
 		final StaffEditor staff = staves.get(focusedStaff);
-		final Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
+		final boolean courtesy = noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected();
+		Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
 				: Accidental.NATURAL;
+		if (courtesy && accidental == null) {
+			accidental = Accidental.NATURAL;
+		}
 		final boolean slur = context.getToolBarActions().isSlur();
 		final boolean tie = context.getToolBarActions().isTie();
-		final UndoableEdit edit = staff.enterChord(cursor, accidental, zoom, slur, tie);
+		final UndoableEdit edit = staff.enterChord(cursor, accidental, courtesy, zoom, slur, tie);
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
@@ -1245,6 +1306,9 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 		final VisibleElement element = dialog.getElement();
 		if (element instanceof final SoundingElement sounding) {
+			if (noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected()) {
+				applyCourtesy(sounding);
+			}
 			if (context.getToolBarActions().isSlur()) {
 				sounding.setSlur(true);
 			}
@@ -1268,6 +1332,23 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 		}
 		return insertElement(element);
+	}
+
+	private static void applyCourtesy(final SoundingElement sounding) {
+		for (int i = 0; i < sounding.getPositionCount(); i++) {
+			if (sounding.getAccidental(i) == null) {
+				sounding.replaceAccidental(i, Accidental.NATURAL);
+			}
+			sounding.replaceCourtesyAccidental(i, true);
+		}
+		if (sounding instanceof final Chord chord) {
+			for (int i = 0; i < chord.getPosition2Count(); i++) {
+				if (chord.getAccidental2(i) == null) {
+					chord.replaceAccidental2(i, Accidental.NATURAL);
+				}
+				chord.replaceCourtesyAccidental2(i, true);
+			}
+		}
 	}
 
 	public UndoableEdit enterRest() {

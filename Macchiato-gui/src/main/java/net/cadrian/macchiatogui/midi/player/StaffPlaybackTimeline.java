@@ -58,6 +58,7 @@ final class StaffPlaybackTimeline {
 		KeySignature barKeySignature = new KeySignature();
 		long barLength = 4 * PlaybackTiming.getDuration(NoteDuration.QUARTER, 4, 4);
 		long tick = 0;
+		final TiePitchTracker tiePitch = new TiePitchTracker();
 		final int count = staff.getElementsCount();
 		for (int i = 0; i < count; i++) {
 			final VisibleElement element = staff.getElement(i);
@@ -79,9 +80,9 @@ final class StaffPlaybackTimeline {
 				barLength = timeSignature.getBeats()
 						* PlaybackTiming.getDuration(timeSignature.getBeatValue(), 1, 1);
 			} else if (element instanceof final Note note) {
-				updateBarKeySignature(clef, barKeySignature, note);
+				updateBarKeySignature(clef, barKeySignature, tiePitch, note);
 			} else if (element instanceof final Chord chord) {
-				updateBarKeySignature(clef, barKeySignature, chord);
+				updateBarKeySignature(clef, barKeySignature, tiePitch, chord);
 			}
 			tick = end;
 		}
@@ -89,22 +90,25 @@ final class StaffPlaybackTimeline {
 	}
 
 	private static void updateBarKeySignature(final Clef clef, final KeySignature barKeySignature,
-			final SoundingElement sounding) {
+			final TiePitchTracker tiePitch, final SoundingElement sounding) {
 		if (sounding.isMuted()) {
+			tiePitch.breakTies();
 			return;
 		}
+		tiePitch.beginElement();
 		final int primaryCount = sounding.getPositionCount();
 		for (int i = 0; i < primaryCount; i++) {
-			clef.calculateMidiNoteAndUpdateKeySignature(sounding.getPosition(i), barKeySignature,
-					sounding.getAccidental(i));
+			tiePitch.resolve(clef, barKeySignature, sounding.getPosition(i), sounding.getAccidental(i), false,
+					sounding.isTie() || sounding.isTie(i));
 		}
 		if (sounding instanceof final Chord chord && (chord.isGrace() || chord.getDuration2() != null)) {
 			final int secondaryCount = chord.getPosition2Count();
 			for (int i = 0; i < secondaryCount; i++) {
-				clef.calculateMidiNoteAndUpdateKeySignature(chord.getPosition2(i), barKeySignature,
-						chord.getAccidental2(i));
+				tiePitch.resolve(clef, barKeySignature, chord.getPosition2(i), chord.getAccidental2(i), true,
+						chord.isTie() || chord.isTie2(i));
 			}
 		}
+		tiePitch.endElement();
 	}
 
 	private static Clef copyClef(final Clef source) {
