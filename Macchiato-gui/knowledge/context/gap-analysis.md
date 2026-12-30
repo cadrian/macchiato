@@ -261,10 +261,10 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Open *.nwc | ✅ | ❌ | Only *.nwctxt |
 | Open *.nwctxt | ✅ | ✅ | |
-| Open native (*.mgz) | ✅ | ✅ | Native Macchiato score format with properties/settings |
+| Open native (*.mgz) | ❌ | ✅ | Macchiato-specific score format; NWC does not support it |
 | Save *.nwc | ✅ | ❌ | |
 | Save *.nwctxt | ✅ | ❌ | |
-| Save native (*.mgz) | ✅ | ✅ | Native Macchiato score format with properties/settings |
+| Save native (*.mgz) | ❌ | ✅ | Macchiato-specific score format; NWC does not support it |
 | Export *.mid | ✅ | ❌ | |
 | Import *.mid | ✅ | ❌ | |
 | Clipboard nwctxt | ✅ | ❌ | |
