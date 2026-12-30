@@ -43,6 +43,7 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -53,6 +54,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
 import javax.swing.MenuElement;
 import javax.swing.MenuSelectionManager;
@@ -99,6 +101,7 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
+import net.cadrian.macchiatogui.gui.print.PdfExportRunner;
 import net.cadrian.macchiatogui.gui.print.PrintDocument;
 import net.cadrian.macchiatogui.gui.print.PrintDocumentPaginator;
 import net.cadrian.macchiatogui.gui.print.PrintJobRunner;
@@ -160,6 +163,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 	private static final long serialVersionUID = 4176582520170180662L;
 
 	private final Score score;
+	private Path sourcePath;
 
 	private final List<StaffEditor> staves = new ArrayList<>();
 	private volatile int focusedStaff;
@@ -1785,6 +1789,48 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 		final int focus = Math.max(0, Math.min(focusedStaff, staves.size() - 1));
 		return Math.max(0, staves.get(focus).getInsertionStartTime(cursor.getPosition()));
+	}
+
+	public Path getSourcePath() {
+		return sourcePath;
+	}
+
+	public void setSourcePath(final Path sourcePath) {
+		this.sourcePath = sourcePath;
+	}
+
+	/**
+	 * Default PDF export destination: sibling of the current source file, or in
+	 * the current directory for unsaved scores, named after the source/score title.
+	 */
+	public Path defaultPdfExportPath() {
+		if (sourcePath != null && sourcePath.getFileName() != null) {
+			return sourcePath.toAbsolutePath().resolveSibling(
+					PrintJobRunner.pdfFileNameFor(sourcePath.getFileName().toString()));
+		}
+		return context.getCurrentDirectory().toPath().resolve(PrintJobRunner.pdfFileNameFor(getName()));
+	}
+
+	public void exportPdf() {
+		final Component parent = SwingUtilities.getWindowAncestor(this) == null ? this
+				: SwingUtilities.getWindowAncestor(this);
+		final Path target = PdfExportRunner.chooseTarget(parent, defaultPdfExportPath(),
+				context.getCurrentDirectory());
+		if (target == null) {
+			return;
+		}
+		final PrintPreviewModel model = new PrintPreviewModel(score, context, getCursorTick());
+		final PrintSettings settings = model.getSettings();
+		final PrintView view;
+		try {
+			view = model.buildView();
+		} catch (final RuntimeException ex) {
+			LOGGER.error("Could not build print view", ex);
+			JOptionPane.showMessageDialog(parent, ex.getMessage() == null ? "Could not build print view" : ex.getMessage(),
+					"Export PDF", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
+		PdfExportRunner.exportViewAsync(parent, view, settings, target);
 	}
 
 	public void showPrintPreview() {

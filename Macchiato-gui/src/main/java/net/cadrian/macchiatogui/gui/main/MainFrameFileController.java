@@ -190,6 +190,7 @@ final class MainFrameFileController {
 		final MainMenuBar menubar = (MainMenuBar) frame.getJMenuBar();
 		final ScoreEditor result = new ScoreEditor(title, score, context, menubar, noteDurationButtons,
 				noteAccidentalButtons);
+		result.setSourcePath(path);
 		result.addSelectionListener(() -> frame.refreshEditorControls(result));
 
 		result.lockCompute();
@@ -278,6 +279,7 @@ final class MainFrameFileController {
 			editorPaths.put(editor, path);
 			nwctxtImports.remove(editor);
 			editor.setName(path.getFileName().toString());
+			editor.setSourcePath(path);
 			updateTabTitle(editor);
 		} catch (final IOException | RuntimeException e) {
 			LOGGER.debug("could not save file as", e);

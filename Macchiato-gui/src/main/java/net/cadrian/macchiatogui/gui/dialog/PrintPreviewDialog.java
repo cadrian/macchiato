@@ -25,6 +25,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
@@ -49,6 +50,8 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.print.PageRenderer;
+import net.cadrian.macchiatogui.gui.print.PdfExportRunner;
+import net.cadrian.macchiatogui.gui.print.PrintablePageFormat;
 import net.cadrian.macchiatogui.gui.print.PrintDocument;
 import net.cadrian.macchiatogui.gui.print.PrintDocumentPaginator;
 import net.cadrian.macchiatogui.gui.print.PrintJobRunner;
@@ -56,6 +59,7 @@ import net.cadrian.macchiatogui.gui.print.PrintPage;
 import net.cadrian.macchiatogui.gui.print.PrintPreviewModel;
 import net.cadrian.macchiatogui.gui.print.PrintSettings;
 import net.cadrian.macchiatogui.gui.print.PrintView;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 
 /**
  * Modeless print preview dialog with page navigation, zoom/fit, page-format
@@ -114,10 +118,13 @@ public class PrintPreviewDialog extends JDialog {
 		});
 		exportButton = new JButton("Export PDF");
 		exportButton.setToolTipText("Export PDF");
-		exportButton.setEnabled(onExportPdf != null);
-		if (onExportPdf != null) {
-			exportButton.addActionListener(e -> onExportPdf.run());
-		}
+		exportButton.addActionListener(e -> {
+			if (onExportPdf != null) {
+				onExportPdf.run();
+			} else {
+				exportCurrentPdf();
+			}
+		});
 		pageSetupButton = new JButton("Page Setup");
 		pageSetupButton.addActionListener(e -> openPageSetup());
 		previousButton = new JButton("Previous");
@@ -272,7 +279,9 @@ public class PrintPreviewDialog extends JDialog {
 		}
 		previousButton.setEnabled(selected > 0);
 		nextButton.setEnabled(selected >= 0 && selected < count - 1);
-		printButton.setEnabled(model.getDocument() != null && count > 0);
+		final boolean ready = model.getDocument() != null && count > 0;
+		printButton.setEnabled(ready);
+		exportButton.setEnabled(ready);
 	}
 
 	private void updateZoomLabel() {
@@ -317,8 +326,14 @@ public class PrintPreviewDialog extends JDialog {
 			image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 			final Graphics2D g2 = image.createGraphics();
 			try {
-				g2.scale(zoom, zoom);
-				PageRenderer.paintPage(g2, page, model.getSettings());
+				g2.setColor(Color.WHITE);
+				g2.fillRect(0, 0, width, height);
+				final PrintSettings settings = model.getSettings();
+				final PrintablePageFormat.PageTransform transform = PrintablePageFormat.computePdfPageTransform(settings);
+				final double screenScale = zoom * settings.getPrintDpi() / 72.0;
+				g2.translate(transform.offsetX() * screenScale, transform.offsetY() * screenScale);
+				g2.scale(zoom * transform.scale(), zoom * transform.scale());
+				PageRenderer.paintPage(g2, page, settings);
 			} finally {
 				g2.dispose();
 			}
@@ -335,6 +350,22 @@ public class PrintPreviewDialog extends JDialog {
 			return;
 		}
 		PrintJobRunner.printInteractive(this, document, model.getSettings(), editor.getName());
+	}
+
+	private void exportCurrentPdf() {
+		final PrintDocument document = model.getDocument();
+		if (document == null || document.getPageCount() == 0) {
+			JOptionPane.showMessageDialog(this, "The preview is not ready yet.", "Export PDF",
+					JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		final Path target = PdfExportRunner.chooseTarget(this, editor.defaultPdfExportPath(),
+				context.getCurrentDirectory());
+		if (target == null) {
+			return;
+		}
+		final SongInfo info = editor.getScore().getProperties().getSongInfo().copy();
+		PdfExportRunner.exportDocumentAsync(this, document, model.getSettings(), info, target);
 	}
 
 	private void openPageSetup() {

@@ -84,8 +84,23 @@ public final class PrintablePageFormat {
 	 * exceeds the imageable area it is scaled down and centered. If it fits, its
 	 * existing page position is kept unless it needs shifting to stay inside.
 	 */
+	/** Default PDF print-safe margin (1 inch) when page-setup margins are smaller. */
+	public static final double PDF_SAFE_MARGIN_POINTS = 72.0;
+
+	/**
+	 * Transform used by PDF export and print preview: like printing output, map
+	 * the page content boxes into a print-safe area so small configured margins do
+	 * not produce edge-to-edge PDFs. Content is never scaled up; margins already
+	 * larger than the safe margin are preserved.
+	 */
+	public static PageTransform computePdfPageTransform(final PrintSettings settings) {
+		final double width = settings.getPageWidthPoints();
+		final double height = settings.getPageHeightPoints();
+		final double margin = Math.min(PDF_SAFE_MARGIN_POINTS, 0.15 * Math.min(width, height));
+		return computePageTransform(settings, margin, margin, width - margin, height - margin);
+	}
+
 	public static PageTransform computePageTransform(final PrintSettings settings, final PageFormat pageFormat) {
-		final double dpiScale = 72.0 / settings.getPrintDpi();
 		double imageLeft = pageFormat.getImageableX();
 		double imageTop = pageFormat.getImageableY();
 		double imageRight = imageLeft + pageFormat.getImageableWidth();
@@ -99,6 +114,17 @@ public final class PrintablePageFormat {
 			imageRight -= inset;
 			imageBottom -= inset;
 		}
+		return computePageTransform(settings, imageLeft, imageTop, imageRight, imageBottom);
+	}
+
+	/**
+	 * Compute a transform from logical page pixels to points that maps content
+	 * into the given imageable rectangle (all coordinates in points). Content is
+	 * never scaled up; if it exceeds the rectangle it is scaled down and centered.
+	 */
+	public static PageTransform computePageTransform(final PrintSettings settings, final double imageLeft,
+			final double imageTop, final double imageRight, final double imageBottom) {
+		final double dpiScale = 72.0 / settings.getPrintDpi();
 		double minX = Double.POSITIVE_INFINITY;
 		double minY = Double.POSITIVE_INFINITY;
 		double maxX = Double.NEGATIVE_INFINITY;

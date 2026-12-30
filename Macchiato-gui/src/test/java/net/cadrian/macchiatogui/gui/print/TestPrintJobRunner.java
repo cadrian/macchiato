@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.gui.print;
 
 import static org.junit.Assert.assertEquals;
 
+import java.nio.file.Path;
+
 import org.junit.Test;
 
 public class TestPrintJobRunner {
@@ -29,6 +31,13 @@ public class TestPrintJobRunner {
 		assertEquals("Unsaved 1", PrintJobRunner.jobNameFor("Unsaved 1"));
 		assertEquals("Macchiato", PrintJobRunner.jobNameFor(" "));
 		assertEquals("Macchiato", PrintJobRunner.jobNameFor(null));
+	}
+
+	@Test
+	public void normalizedPdfPathAppendsPdfOnlyWhenMissing() {
+		assertEquals(Path.of("/tmp/score.pdf"), PdfExportRunner.normalizedPdfPath(Path.of("/tmp/score")));
+		assertEquals(Path.of("/tmp/score.pdf"), PdfExportRunner.normalizedPdfPath(Path.of("/tmp/score.pdf")));
+		assertEquals(Path.of("/tmp/my.score.pdf"), PdfExportRunner.normalizedPdfPath(Path.of("/tmp/my.score")));
 	}
 
 	@Test

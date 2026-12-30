@@ -31,7 +31,7 @@ public class ExportPdfAction extends EditorAction {
 
 	@Override
 	protected void actionPerformed(final ActionEvent e, final ScoreEditor editor) {
-		editor.showPrintPreview();
+		editor.exportPdf();
 	}
 
 }
