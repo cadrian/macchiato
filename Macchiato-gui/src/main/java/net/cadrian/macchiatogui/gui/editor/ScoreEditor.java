@@ -16,6 +16,8 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import java.awt.BasicStroke;
+import java.awt.Composite;
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -2424,10 +2426,15 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final double pps = EditorUtils.getPixelsPerStaffSpace(staff.getMusicFont(), zoom);
 		final int halfW = (int) Math.ceil(pps * 0.65);
 		final int cx = (int) Math.max(halfW,
-				Math.round(staff.getX() + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5));
+				Math.round(visibleMarginStart(staff) + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5));
 		final int cy = (int) Math.round(staff.getStaffPositionY(pos));
 		final int halfH = (int) Math.ceil(pps * 1.5);
 		return new Rectangle(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+	}
+
+	private double visibleMarginStart(final StaffEditor staff) {
+		final Rectangle visible = getVisibleRect();
+		return visible == null ? staff.getX() : Math.max(staff.getX(), visible.x);
 	}
 
 	private void drawPositionIndicator(final Graphics2D g2) {
@@ -2443,10 +2450,12 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final MusicFont musicFont = staff.getMusicFont();
 		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 		final double cx = Math.max(pps * 0.65,
-				staff.getX() + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5);
+				visibleMarginStart(staff) + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5);
 		final double cy = staff.getStaffPositionY(pos);
 		final Color previous = g2.getColor();
-		g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
+		final Composite previousComposite = g2.getComposite();
+		g2.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+		g2.setColor(ThemeColor.CURSOR_GUIDE.getColor());
 		final float thickness = (float) Math.max(1.0, pps * 0.12);
 		g2.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
 		final double ledgerHalf = pps * 0.85;
@@ -2468,6 +2477,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final double glyphWidth = metrics.stringWidth(glyph);
 		final double glyphY = cy + (metrics.getAscent() - metrics.getDescent()) / 2.0;
 		g2.drawString(glyph, (float) (cx - glyphWidth / 2.0), (float) glyphY);
+		g2.setComposite(previousComposite);
 		g2.setColor(previous);
 	}
 
@@ -2483,11 +2493,13 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		final int x = bounds.x + bounds.width / 2;
 		final int y = bounds.y + bounds.height / 2;
 		final Color previous = g2.getColor();
-		final Color base = ThemeColor.SELECTION.getColor();
-		g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), 140));
-		g2.setStroke(new BasicStroke(1f));
+		final Stroke previousStroke = g2.getStroke();
+		final Color base = ThemeColor.CURSOR_GUIDE.getColor();
+		g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(), 150));
+		g2.setStroke(new BasicStroke(1.6f));
 		g2.drawLine(x, 0, x, getHeight());
 		g2.drawLine(0, y, getWidth(), y);
+		g2.setStroke(previousStroke);
 		g2.setColor(previous);
 	}
 
@@ -2724,7 +2736,6 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		// TODO if clip...
-		drawPositionIndicator(g2);
 		drawCrosshair(g2);
 		cursor.draw(g2, zoom);
 
@@ -2756,6 +2767,8 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			}
 			layered = staff.isLayeredWithNext();
 		}
+		drawPositionIndicator(g2);
+		drawCrosshair(g2);
 	}
 
 	// -- Staff groupings (brace, bracket, connected bars) --

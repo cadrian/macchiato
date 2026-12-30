@@ -51,7 +51,8 @@ public enum ThemeColor {
 	HIGHLIGHT_6("Highlight 6", "highlight6", Defaults.DARK_MUTED_RED, Defaults.LIGHT_MUTED_RED),
 	HIGHLIGHT_7("Highlight 7", "highlight7", Defaults.DARK_GREY, Defaults.LIGHT_GREY),
 	SELECTION("Selection", "selection", Defaults.DARK_SELECTION, Defaults.LIGHT_SELECTION),
-	DIRTY_TAB("Dirty Tab", "dirtyTab", Defaults.DARK_DIRTY_TAB, Defaults.LIGHT_DIRTY_TAB);
+	DIRTY_TAB("Dirty Tab", "dirtyTab", Defaults.DARK_DIRTY_TAB, Defaults.LIGHT_DIRTY_TAB),
+	CURSOR_GUIDE("Cursor Guide", "cursorGuide", Defaults.DARK_CURSOR_GUIDE, Defaults.LIGHT_CURSOR_GUIDE);
 
 	private static class Defaults {
 		// --- LIGHT THEME VARIANTS ---
@@ -77,6 +78,8 @@ public enum ThemeColor {
 		static final Color DARK_GREY = new Color(0xBDBDBD);
 		static final Color DARK_SELECTION = new Color(144, 202, 249, 80); // Light blue, ~31% alpha
 		static final Color DARK_DIRTY_TAB = new Color(0xEF5350); // bright red readable on dark tabs
+		static final Color LIGHT_CURSOR_GUIDE = new Color(0x007C91);
+		static final Color DARK_CURSOR_GUIDE = new Color(0x26C6DA);
 
 		static final UIDefaults darkDefaults = new UIDefaults();
 		static final UIDefaults lightDefaults = new UIDefaults();
