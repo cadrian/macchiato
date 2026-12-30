@@ -213,6 +213,10 @@ class Cursor {
 
 		// 2. Combine bounds safely ignoring empty initial rectangles
 		Rectangle repaintBounds = combineBounds(oldPaintBounds, paintBounds(newBounds, highlighted));
+		if (!viewerMode.get() && staff != null) {
+			final Rectangle indicator = scoreEditor.positionIndicatorBounds(staff, pos, zoom);
+			repaintBounds = repaintBounds.isEmpty() ? indicator : repaintBounds.union(indicator);
+		}
 		if (context.getOptions().isShowCrosshair() && !viewerMode.get() && staff != null) {
 			final Rectangle crosshair = new Rectangle(0, 0, Math.max(1, scoreEditor.getWidth()),
 					Math.max(1, scoreEditor.getHeight()));

@@ -20,6 +20,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -2418,6 +2420,57 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 	}
 
+	Rectangle positionIndicatorBounds(final StaffEditor staff, final int pos, final double zoom) {
+		final double pps = EditorUtils.getPixelsPerStaffSpace(staff.getMusicFont(), zoom);
+		final int halfW = (int) Math.ceil(pps * 0.65);
+		final int cx = (int) Math.max(halfW,
+				Math.round(staff.getX() + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5));
+		final int cy = (int) Math.round(staff.getStaffPositionY(pos));
+		final int halfH = (int) Math.ceil(pps * 1.5);
+		return new Rectangle(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+	}
+
+	private void drawPositionIndicator(final Graphics2D g2) {
+		if (viewerMode.get()) {
+			return;
+		}
+		final StaffEditor staff = cursor.getStaff();
+		if (staff == null) {
+			return;
+		}
+		final int pos = cursor.getPos();
+		final double zoom = this.zoom;
+		final MusicFont musicFont = staff.getMusicFont();
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double cx = Math.max(pps * 0.65,
+				staff.getX() + StaffEditor.LEFT_MARGIN_FACTOR * zoom * 0.5);
+		final double cy = staff.getStaffPositionY(pos);
+		final Color previous = g2.getColor();
+		g2.setColor(ThemeColor.ACTIVE_STAFF.getColor());
+		final float thickness = (float) Math.max(1.0, pps * 0.12);
+		g2.setStroke(new BasicStroke(thickness, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+		final double ledgerHalf = pps * 0.85;
+		if (pos < -4) {
+			for (int p = -6; p >= pos; p -= 2) {
+				final double ly = staff.getStaffPositionY(p);
+				g2.draw(new Line2D.Double(cx - ledgerHalf, ly, cx + ledgerHalf, ly));
+			}
+		} else if (pos > 4) {
+			for (int p = 6; p <= pos; p += 2) {
+				final double ly = staff.getStaffPositionY(p);
+				g2.draw(new Line2D.Double(cx - ledgerHalf, ly, cx + ledgerHalf, ly));
+			}
+		}
+		final String glyph = Character.toString(musicFont.getGlyph("noteheadHalfFilled").getCharacter());
+		final Font font = musicFont.getFont(zoom);
+		g2.setFont(font);
+		final FontMetrics metrics = g2.getFontMetrics(font);
+		final double glyphWidth = metrics.stringWidth(glyph);
+		final double glyphY = cy + (metrics.getAscent() - metrics.getDescent()) / 2.0;
+		g2.drawString(glyph, (float) (cx - glyphWidth / 2.0), (float) glyphY);
+		g2.setColor(previous);
+	}
+
 	private void drawCrosshair(final Graphics2D g2) {
 		if (viewerMode.get() || !context.getOptions().isShowCrosshair()) {
 			return;
@@ -2671,6 +2724,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		}
 
 		// TODO if clip...
+		drawPositionIndicator(g2);
 		drawCrosshair(g2);
 		cursor.draw(g2, zoom);
 
