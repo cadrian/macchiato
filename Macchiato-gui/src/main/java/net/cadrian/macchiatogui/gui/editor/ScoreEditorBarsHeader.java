@@ -52,6 +52,7 @@ import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarNumbers;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 
@@ -60,6 +61,7 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 	private static final long serialVersionUID = 4414357164913940682L;
 
 	List<Double> barPositions = new ArrayList<>();
+	List<Integer> barNumbers = new ArrayList<>();
 
 	private final MusicFont musicFont;
 	private final String glyphs;
@@ -78,6 +80,7 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 	public void setTimeSlices(final List<TimeSlice> timeSlices) {
 		final AtomicInteger bar = new AtomicInteger();
 		barPositions = new ArrayList<>();
+		final List<Bar> barModels = new ArrayList<>();
 		final double[] lastPosition = { 0.0 };
 		final MusicalEventVisitor v = new MusicalEventVisitor() {
 
@@ -148,8 +151,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 					final int barPosition = bar.incrementAndGet();
 					while (barPositions.size() <= barPosition) {
 						barPositions.add(0.0);
+						barModels.add(null);
 					}
 					barPositions.set(barPosition, position);
+					barModels.set(barPosition, barElement.getModelElement());
 					lastPosition[0] = position;
 				}
 			}
@@ -165,6 +170,16 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 					}
 				}
 			}
+		}
+		barNumbers = new ArrayList<>(barPositions.size());
+		for (int i = 0; i < barPositions.size(); i++) {
+			barNumbers.add(MeasureCounter.NUMBER_NONE);
+		}
+		final MeasureCounter counter = new MeasureCounter(scoreEditor.getPageSetup().getStartingBar());
+		for (int barnum = 1; barnum < barPositions.size() - 1; barnum++) {
+			final Bar endingBar = barnum + 1 < barModels.size() ? barModels.get(barnum + 1) : null;
+			final boolean excluded = endingBar != null && endingBar.isExcludeFromBarCount();
+			barNumbers.set(barnum, counter.allocate(excluded));
 		}
 	}
 
@@ -220,7 +235,6 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 		final Font barnumFont = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_BOLD, 1.0, zoom);
 		g2.setFont(barnumFont);
 		final FontRenderContext frc = g2.getFontRenderContext();
-		final int numberOffset = Math.max(0, scoreEditor.getPageSetup().getStartingBar() - 1);
 		for (int barnum = 1; barnum < size - 1; barnum++) {
 			final double position = barPositions.get(barnum);
 			if (position > 0) {
@@ -231,7 +245,11 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 				if (clip != null && (nextPosition < clip.x || position > clipRight)) {
 					continue;
 				}
-				final String text = Integer.toString(barnum + numberOffset);
+				final int number = barnum < barNumbers.size() ? barNumbers.get(barnum) : MeasureCounter.NUMBER_NONE;
+				if (number == MeasureCounter.NUMBER_NONE) {
+					continue;
+				}
+				final String text = Integer.toString(number);
 				final TextLayout layout = new TextLayout(text, barnumFont, frc);
 				final Rectangle2D bounds = layout.getBounds();
 				final double textWidth = bounds.getWidth();
@@ -263,6 +281,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 			return 0.0;
 		}
 		return barPositions.get(index);
+	}
+
+	List<Integer> getBarNumbers() {
+		return barNumbers == null ? List.of() : List.copyOf(barNumbers);
 	}
 
 }

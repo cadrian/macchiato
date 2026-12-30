@@ -186,6 +186,7 @@ All past and future design investigations live here as individually loadable fil
 # Printing & Page Layout
 - `2026-12-30-printing-phase-1-render-context.md`
 - `2026-12-30-printing-phase-2a-page-geometry.md`
+- `2026-12-30-printing-phase-2b-measure-index.md`
 
 # Build & Tooling
 - `2026-07-03-build-note-not-a-code-bug-font-failed-to-load-via-bare-execjava.md`

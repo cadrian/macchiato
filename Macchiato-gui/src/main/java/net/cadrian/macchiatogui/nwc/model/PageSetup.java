@@ -29,7 +29,7 @@ public class PageSetup {
 	private int pageNumbers;
 	private StaffLabels staffLabels = StaffLabels.NONE;
 	private BarNumbers barNumbers = BarNumbers.NONE;
-	private int startingBar;
+	private int startingBar = 1;
 	private final Margins margins = new Margins();
 	private final Fonts fonts = new Fonts();
 	private boolean allowLayering = true;
