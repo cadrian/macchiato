@@ -41,6 +41,8 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
+import net.cadrian.macchiatogui.nwc.model.TempoVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
@@ -186,6 +188,23 @@ public class TestScorePlayerVisitor {
 		assertEquals(
 				List.of(ShortMessage.NOTE_ON + ":71@0", ShortMessage.NOTE_OFF + ":71@" + Q, "UI@" + Q, "UI@" + 2 * Q),
 				result);
+	}
+
+	@Test
+	public void testTempoVariancePauseDelaysFollowingNotes() {
+		final TempoVariance fermata = new TempoVariance();
+		fermata.setStyle(TempoVarianceStyle.FERMATA);
+		fermata.setPause(2);
+		final MidiMessages messages = new MidiMessages();
+		final ScorePlayerVisitor visitor = new ScorePlayerVisitor(messages);
+		visitor.visitTempoVariance(fermata);
+		visitor.visitNote(quarter(0));
+		visitor.finalizeTies();
+		final List<String> result = new ArrayList<>();
+		collect(messages, result);
+		final long pause = 2 * NoteDuration.Tick.SIXTEENTH;
+		assertEquals(List.of("UI@0", "UI@" + pause, ShortMessage.NOTE_ON + ":71@" + pause,
+				ShortMessage.NOTE_OFF + ":71@" + (pause + Q * 3 / 4)), result);
 	}
 
 	@Test

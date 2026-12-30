@@ -21,6 +21,7 @@ import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 final class PlaybackTiming {
@@ -44,6 +45,14 @@ final class PlaybackTiming {
 		default -> throw new IllegalStateException("unexpected duration");
 		};
 		return duration;
+	}
+
+	static long pauseDuration(final VisibleElement element) {
+		if (element instanceof final TempoVariance variance && variance.getStyle().isPauseStyle()
+				&& variance.getPause() > 0) {
+			return getDuration(NoteDuration.SIXTEENTH, 1, 1) * variance.getPause();
+		}
+		return 0;
 	}
 
 	static long writtenDuration(final VisibleElement element) {

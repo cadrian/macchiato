@@ -63,7 +63,7 @@ final class StaffPlaybackTimeline {
 		for (int i = 0; i < count; i++) {
 			final VisibleElement element = staff.getElement(i);
 			final long start = tick;
-			final long end = start + PlaybackTiming.writtenDuration(element);
+			final long end = start + PlaybackTiming.writtenDuration(element) + PlaybackTiming.pauseDuration(element);
 			entries.add(new Entry(i, element, start, end,
 					new Context(copyClef(clef), new KeySignature(keySignature), new KeySignature(barKeySignature),
 							barLength)));

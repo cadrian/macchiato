@@ -562,6 +562,12 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitTempoVariance(final TempoVariance tempoVariance) {
+		final long pause = PlaybackTiming.pauseDuration(tempoVariance);
+		if (pause > 0) {
+			messages.addUiMessage(timestamp);
+			timestamp += pause;
+			messages.addUiMessage(timestamp);
+		}
 		// tempo curves are precomputed by TempoAutomationPlanner
 	}
 

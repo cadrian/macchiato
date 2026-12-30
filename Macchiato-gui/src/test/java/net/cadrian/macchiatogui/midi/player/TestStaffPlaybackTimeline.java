@@ -34,6 +34,8 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.TempoVariance;
+import net.cadrian.macchiatogui.nwc.model.TempoVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class TestStaffPlaybackTimeline {
@@ -116,6 +118,25 @@ public class TestStaffPlaybackTimeline {
 		assertEquals(key.toString(), timeline.entry(6).context().barKeySignature().toString());
 		assertEquals(3 * Q, timeline.entry(6).context().barLength());
 		assertEquals(3 * Q, timeline.totalTicks());
+	}
+
+	@Test
+	public void pauseStylesShiftFollowingTimelineEntries() {
+		final Note before = note(NoteDuration.QUARTER, 0, null);
+		final TempoVariance fermata = new TempoVariance();
+		fermata.setStyle(TempoVarianceStyle.FERMATA);
+		fermata.setPause(2);
+		final Note after = note(NoteDuration.QUARTER, 0, null);
+		final Staff staff = new Staff();
+		for (final VisibleElement element : new VisibleElement[] { before, fermata, after }) {
+			staff.addElement(element);
+		}
+		final StaffPlaybackTimeline timeline = StaffPlaybackTimeline.of(staff);
+		final long sixteenth = NoteDuration.Tick.SIXTEENTH;
+		assertEquals(Q, timeline.entry(1).startTick());
+		assertEquals(Q + 2 * sixteenth, timeline.entry(1).endTick());
+		assertEquals(Q + 2 * sixteenth, timeline.entry(2).startTick());
+		assertEquals(2 * Q + 2 * sixteenth, timeline.totalTicks());
 	}
 
 	@Test
