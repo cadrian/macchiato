@@ -116,6 +116,7 @@ public final class CharacterShortcutDispatcher implements KeyEventDispatcher {
 		case KeyEvent.VK_UNDERSCORE -> '_';
 		case KeyEvent.VK_CIRCUMFLEX -> '^';
 		case KeyEvent.VK_LEFT_PARENTHESIS -> '(';
+		case KeyEvent.VK_TAB -> '\t';
 		default -> null;
 		};
 	}

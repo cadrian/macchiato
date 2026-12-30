@@ -24,3 +24,7 @@ description: "Fixed stale tie toolbar state after `/` selection edits and linked
 
 - Added `CharacterShortcutDispatcher` in `gui.action` to match unmodified single-character actions by `KeyEvent.getKeyChar()` (case-insensitive) instead of physical key code + modifiers, skipping modified shortcuts and text-entry focus.
 - Installed it from `MainFrame.setupKeyBindings()`; this covers AZERTY and any other layout where punctuation/digits require Shift or AltGr, while preserving physical bindings as fallback.
+
+## Follow-up: Tab bar insertion
+
+- Added `VK_TAB` to the character shortcut dispatcher so Tab inserts a bar when the score editor has focus instead of being consumed by Swing focus traversal.
