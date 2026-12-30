@@ -30,6 +30,7 @@ import net.cadrian.macchiatogui.nwc.mgz.dto.MgzInstrument;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzLyrics;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzMargins;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzPageSetup;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzPaperFormat;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzScore;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzScoreProperties;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzSongInfo;
@@ -49,7 +50,10 @@ import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.MarginUnits;
 import net.cadrian.macchiatogui.nwc.model.Margins;
+import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
+import net.cadrian.macchiatogui.nwc.model.PageOrientation;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.ScoreProperties;
 import net.cadrian.macchiatogui.nwc.model.SongInfo;
@@ -112,7 +116,13 @@ public final class MgzScoreCodec {
 				pageSetup.getStaffLabels().name(), pageSetup.getBarNumbers().name(), pageSetup.getStartingBar(),
 				toMargins(pageSetup.getMargins()), fonts, pageSetup.isAllowLayering(),
 				pageSetup.getNotationTypeface(), pageSetup.getMarginUnits().name(),
-				pageSetup.isProportionallyScaleStaffFonts());
+				pageSetup.isProportionallyScaleStaffFonts(), pageSetup.getPageFormatMode().name(),
+				toPaperFormat(pageSetup.getPaperFormat()));
+	}
+
+	private static MgzPaperFormat toPaperFormat(final PaperFormat paperFormat) {
+		return new MgzPaperFormat(paperFormat.getName(), paperFormat.getPortraitWidthPoints(),
+				paperFormat.getPortraitHeightPoints(), paperFormat.getOrientation().name(), paperFormat.getPrintDpi());
 	}
 
 	private static MgzFont toFont(final Font font) {
@@ -250,6 +260,12 @@ public final class MgzScoreCodec {
 		if (dto.proportionallyScaleStaffFonts() != null) {
 			pageSetup.setProportionallyScaleStaffFonts(dto.proportionallyScaleStaffFonts());
 		}
+		if (dto.pageFormatMode() != null) {
+			pageSetup.setPageFormatMode(PageFormatMode.valueOf(dto.pageFormatMode()));
+		}
+		if (dto.paperFormat() != null) {
+			pageSetup.setPaperFormat(fromPaperFormat(dto.paperFormat()));
+		}
 		fillMargins(pageSetup.getMargins(), dto.margins());
 		for (final Map.Entry<String, MgzFont> entry : dto.fonts().entrySet()) {
 			final Font font = pageSetup.getFonts().getFont(entry.getKey());
@@ -260,6 +276,16 @@ public final class MgzScoreCodec {
 			font.setItalic(value.italic());
 			font.setCharSet(value.charSet());
 		}
+	}
+
+	private static PaperFormat fromPaperFormat(final MgzPaperFormat dto) {
+		if (dto.widthPoints() <= 0 || dto.heightPoints() <= 0) {
+			return PaperFormat.defaultFormat();
+		}
+		final PageOrientation orientation = dto.orientation() == null ? PageOrientation.PORTRAIT
+				: PageOrientation.valueOf(dto.orientation());
+		final String name = dto.name() == null ? PaperFormat.CUSTOM_NAME : dto.name();
+		return new PaperFormat(name, dto.widthPoints(), dto.heightPoints(), orientation, dto.printDpi());
 	}
 
 	private static void fillMargins(final Margins margins, final MgzMargins dto) {

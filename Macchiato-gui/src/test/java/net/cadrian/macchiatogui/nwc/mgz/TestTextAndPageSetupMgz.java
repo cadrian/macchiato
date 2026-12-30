@@ -19,17 +19,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.Test;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzCaret;
+import net.cadrian.macchiatogui.nwc.mgz.dto.MgzFile;
 import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.MarginUnits;
+import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
+import net.cadrian.macchiatogui.nwc.model.PageOrientation;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.Text;
@@ -48,6 +59,8 @@ public class TestTextAndPageSetupMgz {
 		setup.setMarginUnits(MarginUnits.INCHES);
 		setup.setStaffSize(18f);
 		setup.setZoom(6);
+		setup.setPageFormatMode(PageFormatMode.NWC_COMPAT);
+		setup.setPaperFormat(PaperFormat.letter(PageOrientation.LANDSCAPE, 150));
 		setup.getFonts().getFont(FontStyle.USER1).setTypeface("EB Garamond");
 		setup.getFonts().getFont(FontStyle.USER1).setSize(17f);
 		setup.getFonts().getFont(FontStyle.USER1).setItalic(true);
@@ -76,6 +89,8 @@ public class TestTextAndPageSetupMgz {
 			assertEquals(MarginUnits.INCHES, readSetup.getMarginUnits());
 			assertEquals(18f, readSetup.getStaffSize(), 0.001f);
 			assertEquals(6, readSetup.getZoom());
+			assertEquals(PageFormatMode.NWC_COMPAT, readSetup.getPageFormatMode());
+			assertEquals(PaperFormat.letter(PageOrientation.LANDSCAPE, 150), readSetup.getPaperFormat());
 			assertEquals("EB Garamond", readSetup.getFonts().getFont(FontStyle.USER1).getTypeface());
 			assertEquals(17f, readSetup.getFonts().getFont(FontStyle.USER1).getSize(), 0.001f);
 			assertTrue(readSetup.getFonts().getFont(FontStyle.USER1).isItalic());
@@ -88,6 +103,33 @@ public class TestTextAndPageSetupMgz {
 			assertEquals(TextPlacement.AS_STAFF_SIGNATURE, readText.getPlacement());
 			assertTrue(readText.isWide());
 			assertEquals(4.5f, readText.getPosition(0), 0.001f);
+		} finally {
+			Files.deleteIfExists(path);
+		}
+	}
+
+	@Test
+	public void oldMgzWithoutPageFormatDefaultsToExplicitA4Portrait300Dpi() throws Exception {
+		final Score score = new Score("test");
+		final MgzUiState uiState = new MgzUiState(false, new MgzCaret(0, 0, 0, null), List.of());
+		final MgzFile file = MgzScoreCodec.toFile(score, uiState);
+		final Gson gson = new Gson();
+		final JsonObject root = JsonParser.parseString(gson.toJson(file)).getAsJsonObject();
+		final JsonObject pageSetup = root.getAsJsonObject("score").getAsJsonObject("properties")
+			.getAsJsonObject("pageSetup");
+		pageSetup.remove("pageFormatMode");
+		pageSetup.remove("paperFormat");
+
+		final Path path = Files.createTempFile("macchiato-old-mgz", ".mgz");
+		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(path))) {
+			zip.putNextEntry(new ZipEntry(MgzScoreWriter.ENTRY_NAME));
+			zip.write(gson.toJson(root).getBytes(StandardCharsets.UTF_8));
+			zip.closeEntry();
+		}
+		try {
+			final PageSetup readSetup = new MgzScoreReader().read(path).score().getProperties().getPageSetup();
+			assertEquals(PageFormatMode.EXPLICIT, readSetup.getPageFormatMode());
+			assertEquals(PaperFormat.defaultFormat(), readSetup.getPaperFormat());
 		} finally {
 			Files.deleteIfExists(path);
 		}

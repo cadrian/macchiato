@@ -28,7 +28,9 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.MarginUnits;
+import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TextJustify;
@@ -48,6 +50,8 @@ public class TestTextAndPageSetupParsing {
 				+ "|Text|Text:\"Hello\"|Font:User2|Scale:80|Pos:3|Justify:Right|Placement:AtNextNote|"
 				+ "Wide:Y|Visibility:Never|Color:3\n");
 		final PageSetup setup = score.getProperties().getPageSetup();
+		assertEquals(PageFormatMode.NWC_COMPAT, setup.getPageFormatMode());
+		assertEquals(PaperFormat.defaultFormat(), setup.getPaperFormat());
 		assertEquals(18f, setup.getStaffSize(), 0.001f);
 		assertEquals(4, setup.getZoom());
 		assertTrue(setup.isTitlePage());

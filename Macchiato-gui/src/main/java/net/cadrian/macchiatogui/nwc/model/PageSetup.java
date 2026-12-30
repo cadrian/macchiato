@@ -36,6 +36,8 @@ public class PageSetup {
 	private String notationTypeface = DEFAULT_NOTATION_TYPEFACE;
 	private MarginUnits marginUnits = MarginUnits.CENTIMETERS;
 	private boolean proportionallyScaleStaffFonts = true;
+	private PageFormatMode pageFormatMode = PageFormatMode.EXPLICIT;
+	private PaperFormat paperFormat = PaperFormat.defaultFormat();
 
 	PageSetup() {
 		// package only
@@ -57,6 +59,8 @@ public class PageSetup {
 		notationTypeface = source.notationTypeface;
 		marginUnits = source.marginUnits;
 		proportionallyScaleStaffFonts = source.proportionallyScaleStaffFonts;
+		pageFormatMode = source.pageFormatMode;
+		paperFormat = source.paperFormat;
 		margins.copyFrom(source.margins);
 		fonts.copyFrom(source.fonts);
 	}
@@ -194,5 +198,21 @@ public class PageSetup {
 
 	public void setProportionallyScaleStaffFonts(final boolean proportionallyScaleStaffFonts) {
 		this.proportionallyScaleStaffFonts = proportionallyScaleStaffFonts;
+	}
+
+	public PageFormatMode getPageFormatMode() {
+		return pageFormatMode;
+	}
+
+	public void setPageFormatMode(final PageFormatMode pageFormatMode) {
+		this.pageFormatMode = pageFormatMode == null ? PageFormatMode.EXPLICIT : pageFormatMode;
+	}
+
+	public PaperFormat getPaperFormat() {
+		return paperFormat;
+	}
+
+	public void setPaperFormat(final PaperFormat paperFormat) {
+		this.paperFormat = paperFormat == null ? PaperFormat.defaultFormat() : paperFormat;
 	}
 }

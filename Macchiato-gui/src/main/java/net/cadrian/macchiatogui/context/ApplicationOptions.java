@@ -29,6 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
+import net.cadrian.macchiatogui.nwc.model.PageOrientation;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
+
 public class ApplicationOptions {
 
 	public static ApplicationOptions load() throws IOException {
@@ -50,6 +53,11 @@ public class ApplicationOptions {
 	public static final String EXPRESSION_ANCHOR_SIZE = "ExpressionAnchorSize";
 	public static final String OBJECT_ANCHOR_SIZE = "ObjectAnchorSize";
 	public static final String SHOW_CROSSHAIR = "ShowCrosshair";
+	public static final String PRINT_PAPER_NAME = "PrintPaperName";
+	public static final String PRINT_PAPER_WIDTH_POINTS = "PrintPaperWidthPoints";
+	public static final String PRINT_PAPER_HEIGHT_POINTS = "PrintPaperHeightPoints";
+	public static final String PRINT_PAPER_ORIENTATION = "PrintPaperOrientation";
+	public static final String PRINT_PAPER_DPI = "PrintPaperDpi";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
 	public static final boolean DEFAULT_PLAY_SHOW_COUNTDOWN = true;
@@ -198,6 +206,41 @@ public class ApplicationOptions {
 
 	public void setShowCrosshair(final boolean show) {
 		set(SHOW_CROSSHAIR, Boolean.toString(show));
+	}
+
+	public PaperFormat getPrintPaperFormat() {
+		final PaperFormat fallback = PaperFormat.defaultFormat();
+		final String name = get(PRINT_PAPER_NAME);
+		final String width = get(PRINT_PAPER_WIDTH_POINTS);
+		final String height = get(PRINT_PAPER_HEIGHT_POINTS);
+		final String orientation = get(PRINT_PAPER_ORIENTATION);
+		final String dpi = get(PRINT_PAPER_DPI);
+		if (width == null || height == null) {
+			return fallback;
+		}
+		try {
+			final double widthPoints = Double.parseDouble(width);
+			final double heightPoints = Double.parseDouble(height);
+			if (!Double.isFinite(widthPoints) || widthPoints <= 0 || !Double.isFinite(heightPoints)
+					|| heightPoints <= 0) {
+				return fallback;
+			}
+			final PageOrientation pageOrientation = orientation == null ? PageOrientation.PORTRAIT
+					: PageOrientation.valueOf(orientation);
+			final int printDpi = dpi == null ? PaperFormat.DEFAULT_DPI : Integer.parseInt(dpi);
+			return new PaperFormat(name, widthPoints, heightPoints, pageOrientation, printDpi);
+		} catch (final IllegalArgumentException e) {
+			return fallback;
+		}
+	}
+
+	public void setPrintPaperFormat(final PaperFormat paperFormat) {
+		final PaperFormat value = paperFormat == null ? PaperFormat.defaultFormat() : paperFormat;
+		set(PRINT_PAPER_NAME, value.getName());
+		set(PRINT_PAPER_WIDTH_POINTS, Double.toString(value.getPortraitWidthPoints()));
+		set(PRINT_PAPER_HEIGHT_POINTS, Double.toString(value.getPortraitHeightPoints()));
+		set(PRINT_PAPER_ORIENTATION, value.getOrientation().name());
+		set(PRINT_PAPER_DPI, Integer.toString(value.getPrintDpi()));
 	}
 
 	public boolean isCustomExpressionAnchor() {

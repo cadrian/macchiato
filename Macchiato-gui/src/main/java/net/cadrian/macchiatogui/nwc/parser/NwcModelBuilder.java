@@ -60,6 +60,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
+import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -147,6 +148,7 @@ public class NwcModelBuilder {
 						element.getStartPosition().error("Unexpected element: " + element.getElementType()));
 			}
 		}
+		result.getProperties().getPageSetup().setPageFormatMode(PageFormatMode.NWC_COMPAT);
 		return result;
 	}
 

@@ -23,6 +23,9 @@ import java.util.Properties;
 
 import org.junit.Test;
 
+import net.cadrian.macchiatogui.nwc.model.PageOrientation;
+import net.cadrian.macchiatogui.nwc.model.PaperFormat;
+
 public class TestApplicationOptions {
 
 	@Test
@@ -86,6 +89,37 @@ public class TestApplicationOptions {
 		assertFalse(options.isShowCrosshair());
 		options.setShowCrosshair(true);
 		assertTrue(options.isShowCrosshair());
+	}
+
+	@Test
+	public void printPaperFormatDefaultsAndRoundTrips() {
+		final ApplicationOptions options = new ApplicationOptions(new Properties());
+		assertEquals(PaperFormat.defaultFormat(), options.getPrintPaperFormat());
+		final PaperFormat custom = PaperFormat.letter(PageOrientation.LANDSCAPE, 150);
+		options.setPrintPaperFormat(custom);
+		assertEquals(custom, options.getPrintPaperFormat());
+		final Properties saved = new Properties();
+		saved.setProperty(ApplicationOptions.PRINT_PAPER_NAME, custom.getName());
+		saved.setProperty(ApplicationOptions.PRINT_PAPER_WIDTH_POINTS,
+				Double.toString(custom.getPortraitWidthPoints()));
+		saved.setProperty(ApplicationOptions.PRINT_PAPER_HEIGHT_POINTS,
+				Double.toString(custom.getPortraitHeightPoints()));
+		saved.setProperty(ApplicationOptions.PRINT_PAPER_ORIENTATION, custom.getOrientation().name());
+		saved.setProperty(ApplicationOptions.PRINT_PAPER_DPI, Integer.toString(custom.getPrintDpi()));
+		assertEquals(custom, new ApplicationOptions(saved).getPrintPaperFormat());
+	}
+
+	@Test
+	public void invalidPrintPaperFormatFallsBackToDefault() {
+		final Properties properties = new Properties();
+		properties.setProperty(ApplicationOptions.PRINT_PAPER_WIDTH_POINTS, "not-a-number");
+		properties.setProperty(ApplicationOptions.PRINT_PAPER_HEIGHT_POINTS, "792");
+		assertEquals(PaperFormat.defaultFormat(), new ApplicationOptions(properties).getPrintPaperFormat());
+		properties.setProperty(ApplicationOptions.PRINT_PAPER_WIDTH_POINTS, "-1");
+		assertEquals(PaperFormat.defaultFormat(), new ApplicationOptions(properties).getPrintPaperFormat());
+		properties.setProperty(ApplicationOptions.PRINT_PAPER_WIDTH_POINTS, "612");
+		properties.setProperty(ApplicationOptions.PRINT_PAPER_ORIENTATION, "UNKNOWN");
+		assertEquals(PaperFormat.defaultFormat(), new ApplicationOptions(properties).getPrintPaperFormat());
 	}
 
 	@Test
