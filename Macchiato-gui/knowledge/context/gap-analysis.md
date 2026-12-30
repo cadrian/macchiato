@@ -71,7 +71,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
 | Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
 | Split-stem chords | ✅ | ❌ | Not implemented |
-| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-member per-notehead ties, 2026-11-23). Partial chord ties handled; undo snapshots per-notehead state. |
+| Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + editing and full rule coverage (2026-12-30): canonical per-notehead ties, legacy `Opts:Tie` compatibility, selection/armed/chord-member edits, matched-pitch arc linking, broken ties, explicit accidental overrides, layout-independent `/` shortcut, and undo snapshots. Mismatched-pitch toggles are no-ops. |
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
 | Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
 | Tuplets | ✅ | ✅ | Parsed/rendered/editable (`Ctrl+T`, 2026-12-29): NWC triplet `3-on-2` and non-NWC 2-on-3 duplet (2 selected -> duplet, 3 -> triplet), rest-safe grouping/brackets, chord duration2 consistency, explicit `.mgz` ratio persistence with legacy fallback. |

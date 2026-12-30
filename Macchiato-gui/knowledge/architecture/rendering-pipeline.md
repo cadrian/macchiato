@@ -175,7 +175,13 @@ music font is needed. The positioned note/rest family
 `DynamicElement`, `TempoVarianceElement`, `DynamicVarianceElement`,
 `MpcElement`, `SustainPedalElement`, `TextElement`, `EndingElement`,
 `InstrumentChangeElement`, `MultiBarRestEndElement`) take a `MusicFont`
-directly. `NoteEditorBuider` and `StaffEditor` remain the composition points
+directly. Ties are linked by `SlurTieLinker` only when source and target have matching
+staff positions; all-position legacy ties still require matching anchors, and
+clefs between source and target produce broken tie stubs. Tie direction and
+per-pitch pairing live in `PositionedMusicalElement.drawSlurTies` /
+`SlurTieArc`, with tests covering same-pitch, mismatched, and broken cases.
+
+`NoteEditorBuider` and `StaffEditor` remain the composition points
 and pass their `MusicFont`; text fonts and theme colors are still resolved
 through the staff/theme collaborators. `MultiBarRestStartElement` still takes
 `ApplicationContext` because it consults viewer-mode toolbar state and builds

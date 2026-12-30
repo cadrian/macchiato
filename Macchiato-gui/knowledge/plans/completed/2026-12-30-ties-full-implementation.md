@@ -6,7 +6,7 @@ description: "Plan for making `/` tie editing work end-to-end from the current p
 
 # Status
 
-**ACTIVE** — planning; awaiting confirmation of tie interaction rules from the user where noted below.
+**COMPLETED** (2026-12-30) — all steps implemented, documented, and verified.
 
 # Goal
 
@@ -132,3 +132,14 @@ These are the rule questions that are not fully derivable from the current code:
   - rendered tie pixels and direction;
   - playback tie chain merge/broken/muted/explicit-accidental behavior.
 - Run `mvn -q -pl Macchiato-gui test`; update the dated log and re-export docs with `bin/export_doc.sh`.
+
+
+# Outcome
+
+- Step 0: reproduction tests identified legacy tie clearing and mismatched-pitch silent flags; tie rendering action was verified.
+- Step 1: canonical per-notehead tie state with legacy whole-element compatibility in model queries, snapshots, and undo.
+- Step 2: matching-target tie editing, single-selection next-element targeting, no-op unmatched toggles.
+- Step 3: armed entry and chord-member/dialog insertion use canonical per-notehead flags.
+- Step 4: tie arcs require matched target positions in linking/rendering; playback covers mismatched ties and explicit accidental overrides.
+- Step 5: architecture docs, gap analysis, log entries, and docs export updated.
+- Additional fixes: selection tie edits now refresh UI/toolbar state, `EditAddNote` links model/view immediately, and single-character shortcuts are dispatched layout-independently (including `/`, `.`, and Tab bar insertion).

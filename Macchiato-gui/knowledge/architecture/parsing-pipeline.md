@@ -179,7 +179,11 @@ Three edit shapes currently share the same model-first rule:
     `HairpinPlanner.plan` pass also used by the editor builder.
   - `EditSlurTie` and `EditTieSelection` call
     `StaffEditor.rebuildSlurTies()`, which runs the shared
-    `SlurTieLinker.relink` pass also used by the editor builder.
+    `SlurTieLinker.relink` pass also used by the editor builder. Tie edits use
+    canonical per-notehead flags (`SoundingElement.setAllTies`/`replaceTie`,
+    `Chord.replaceTie2`); the legacy whole-element `tie` flag is treated as an
+    all-position shorthand and cleared by edits, while single selections tie
+    only noteheads matching the next tieable sounding element.
   - `EditLyrics` calls `StaffEditor.rebuildLyrics()`, which redistributes the
     view lyrics through `LyricPlanner.plan` and `setLyrics`.
   - `EditAccidentals` updates the existing selected notehead items in place

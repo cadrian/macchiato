@@ -148,6 +148,11 @@ finalize/break tie chains at the muted boundary, and emit UI-only triggers at
 start/end so playback highlight advances. Muted grace notes produce no sound and
 contribute no grace delay; hidden items remain audible (visibility is not mute).
 
+Tie chains merge by MIDI pitch; a tie flag whose next sounding element has no
+matching pitch is treated as broken/orphan and finalized at the source end
+rather than extending into an unrelated note. An explicit accidental on a tied
+continuation still wins over the carried pitch.
+
 Tied notes use shared `TiePitchTracker` pitch resolution in both
 `StaffPlaybackTimeline` and `ScorePlayerVisitor`: when a notehead is tied from
 the previous same-position notehead and has no explicit accidental, its

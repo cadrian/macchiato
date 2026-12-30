@@ -43,6 +43,17 @@ articulations, grace, hairpins). These stateful actions are constructed from
 `ActionMetadata` (ID, label, mnemonic, accelerator) plus typed `ToggleBinding`
 and `IntBinding` records instead of long positional callback lists. Shortcuts,
 menus, and action availability are the same effective map as before.
+`CharacterShortcutDispatcher` additionally dispatches unmodified
+single-character shortcuts by produced key character, making punctuation/digit
+shortcuts layout-independent (including `/` and `.` on AZERTY) and routing Tab
+to bar insertion when the score editor has focus.
+
+Tie/slur commands use one `SlurTieAction` path for `;`/`/`, toolbar toggles,
+and next-entry arming. With a selection, `/` toggles matching per-notehead ties
+(canonical flags; single selection targets the next matching sounding element,
+multi-selection matches selected pairs, unmatched toggles are no-ops); without a
+selection it arms the next entered note/chord member. Selection edits notify
+selection listeners and sync action/toolbar state.
 
 `InsertRestAction` (`Space`) calls `ScoreEditor.enterRest()` directly,
 using the current duration/dot entry defaults and moving the cursor after the
