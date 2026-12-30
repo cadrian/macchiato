@@ -138,6 +138,10 @@ public class Chord extends SoundingElement {
 		return index < ties2.size() ? ties2.get(index) : false;
 	}
 
+	public boolean isTie2Effective(final int index) {
+		return isTie() || isTie2(index);
+	}
+
 	public void setTie2(final int index, final boolean tie) {
 		ties2.add(index, tie);
 	}

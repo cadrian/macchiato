@@ -45,7 +45,7 @@ class EditTieSelection extends AbstractUndoableEdit {
 	record Target(boolean[] primary, boolean[] secondary) {
 	}
 
-	private record State(boolean[] primary, boolean[] secondary) {
+	private record State(boolean legacyTie, boolean[] primary, boolean[] secondary) {
 	}
 
 	private final StaffEditor staff;
@@ -109,10 +109,11 @@ class EditTieSelection extends AbstractUndoableEdit {
 		} else {
 			secondary = null;
 		}
-		return new State(primary, secondary);
+		return new State(element.isTie(), primary, secondary);
 	}
 
 	private void restore(final SoundingElement element, final State state) {
+		element.setTie(state.legacyTie());
 		for (int i = 0; i < state.primary().length; i++) {
 			element.replaceTie(i, state.primary()[i]);
 		}
@@ -124,6 +125,7 @@ class EditTieSelection extends AbstractUndoableEdit {
 	}
 
 	private void apply(final SoundingElement element, final Target target) {
+		element.setTie(false);
 		for (int i = 0; i < target.primary().length; i++) {
 			element.replaceTie(i, target.primary()[i]);
 		}

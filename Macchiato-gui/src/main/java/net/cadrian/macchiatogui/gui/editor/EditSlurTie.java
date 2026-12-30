@@ -37,7 +37,7 @@ class EditSlurTie extends AbstractUndoableEdit {
 
 	private static final long serialVersionUID = -8738867426929425189L;
 
-	private record State(boolean slur, boolean[] primaryTies, boolean[] secondaryTies) {
+	private record State(boolean slur, boolean legacyTie, boolean[] primaryTies, boolean[] secondaryTies) {
 	}
 
 	private final StaffEditor staff;
@@ -97,11 +97,12 @@ class EditSlurTie extends AbstractUndoableEdit {
 		} else {
 			secondaryTies = null;
 		}
-		return new State(element.isSlur(), primaryTies, secondaryTies);
+		return new State(element.isSlur(), element.isTie(), primaryTies, secondaryTies);
 	}
 
 	private void restore(final SoundingElement element, final State state) {
 		element.setSlur(state.slur());
+		element.setTie(state.legacyTie());
 		for (int i = 0; i < state.primaryTies().length; i++) {
 			element.replaceTie(i, state.primaryTies()[i]);
 		}

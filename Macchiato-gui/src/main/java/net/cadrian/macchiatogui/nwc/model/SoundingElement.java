@@ -98,7 +98,14 @@ public abstract class SoundingElement extends VisibleElement {
 		ties.set(index, tie);
 	}
 
+	public boolean isTieEffective(final int index) {
+		return tie || isTie(index);
+	}
+
 	public boolean hasAnyTie() {
+		if (tie) {
+			return true;
+		}
 		final int n = ties.size();
 		for (int i = 0; i < n; i++) {
 			if (ties.get(i)) {
@@ -121,6 +128,9 @@ public abstract class SoundingElement extends VisibleElement {
 		if (n == 0) {
 			return false;
 		}
+		if (tie) {
+			return true;
+		}
 		for (int i = 0; i < n; i++) {
 			if (!isTie(i)) {
 				return false;
@@ -138,6 +148,7 @@ public abstract class SoundingElement extends VisibleElement {
 	}
 
 	public void setAllTies(final boolean tie) {
+		this.tie = false;
 		final int n = getPositionCount();
 		for (int i = 0; i < n; i++) {
 			replaceTie(i, tie);
