@@ -2913,6 +2913,10 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return zoom;
 	}
 
+	public ApplicationOptions getOptions() {
+		return context.getOptions();
+	}
+
 	public void lockCompute() {
 		layoutScheduler.lockCompute();
 	}

@@ -70,6 +70,22 @@ public class TestApplicationOptions {
 	}
 
 	@Test
+	public void anchorOptionsUseDefaultsAndRoundTrip() {
+		final ApplicationOptions options = new ApplicationOptions(new Properties());
+		assertFalse(options.isCustomExpressionAnchor());
+		assertEquals(1.0, options.getExpressionAnchorSize(), 0.001);
+		assertEquals(1.0, options.getObjectAnchorSize(), 0.001);
+		options.setCustomExpressionAnchor(true);
+		options.setExpressionAnchorSize(1.5);
+		options.setObjectAnchorSize(2.0);
+		assertTrue(options.isCustomExpressionAnchor());
+		assertEquals(1.5, options.getExpressionAnchorSize(), 0.001);
+		assertEquals(2.0, options.getObjectAnchorSize(), 0.001);
+		options.setExpressionAnchorSize(-1.0);
+		assertEquals(0.25, options.getExpressionAnchorSize(), 0.001);
+	}
+
+	@Test
 	public void playFromLabelsMatchNwc() {
 		assertEquals("from beginning", PlayFrom.BEGINNING.getLabel());
 		assertEquals("from insertion point", PlayFrom.INSERTION_POINT.getLabel());

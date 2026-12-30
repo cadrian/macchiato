@@ -46,12 +46,18 @@ public class ApplicationOptions {
 	public static final String MIDI_PORT_USAGE = "MidiPortUsage";
 	public static final String INSTRUMENT_TREE_FOLDER = "InstrumentTreeFolder";
 	public static final String INSTRUMENT_TREE_FILE = "InstrumentTreeFile";
+	public static final String CUSTOM_EXPRESSION_ANCHOR = "CustomExpressionAnchor";
+	public static final String EXPRESSION_ANCHOR_SIZE = "ExpressionAnchorSize";
+	public static final String OBJECT_ANCHOR_SIZE = "ObjectAnchorSize";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
 	public static final boolean DEFAULT_PLAY_SHOW_COUNTDOWN = true;
 	public static final boolean DEFAULT_PLAY_NOTES_ON_ENTRY = true;
 	public static final PlayFrom DEFAULT_PLAY_FROM = PlayFrom.INSERTION_POINT;
 	public static final MidiPortUsage DEFAULT_MIDI_PORT_USAGE = MidiPortUsage.ALWAYS;
+	public static final boolean DEFAULT_CUSTOM_EXPRESSION_ANCHOR = false;
+	public static final double DEFAULT_EXPRESSION_ANCHOR_SIZE = 1.0;
+	public static final double DEFAULT_OBJECT_ANCHOR_SIZE = 1.0;
 
 	static {
 		final Path configRootDirectory;
@@ -181,6 +187,50 @@ public class ApplicationOptions {
 
 	public void setPlayNotesOnEntry(final boolean playNotesOnEntry) {
 		set(PLAY_NOTES_ON_ENTRY, Boolean.toString(playNotesOnEntry));
+	}
+
+	public boolean isCustomExpressionAnchor() {
+		final String value = get(CUSTOM_EXPRESSION_ANCHOR);
+		return value == null ? DEFAULT_CUSTOM_EXPRESSION_ANCHOR : Boolean.parseBoolean(value);
+	}
+
+	public void setCustomExpressionAnchor(final boolean custom) {
+		set(CUSTOM_EXPRESSION_ANCHOR, Boolean.toString(custom));
+	}
+
+	public double getExpressionAnchorSize() {
+		return getAnchorSize(EXPRESSION_ANCHOR_SIZE, DEFAULT_EXPRESSION_ANCHOR_SIZE);
+	}
+
+	public void setExpressionAnchorSize(final double size) {
+		set(EXPRESSION_ANCHOR_SIZE, Double.toString(clampAnchorSize(size)));
+	}
+
+	public double getObjectAnchorSize() {
+		return getAnchorSize(OBJECT_ANCHOR_SIZE, DEFAULT_OBJECT_ANCHOR_SIZE);
+	}
+
+	public void setObjectAnchorSize(final double size) {
+		set(OBJECT_ANCHOR_SIZE, Double.toString(clampAnchorSize(size)));
+	}
+
+	private double getAnchorSize(final String key, final double defaultValue) {
+		final String value = get(key);
+		if (value == null) {
+			return defaultValue;
+		}
+		try {
+			return clampAnchorSize(Double.parseDouble(value));
+		} catch (final NumberFormatException e) {
+			return defaultValue;
+		}
+	}
+
+	private static double clampAnchorSize(final double size) {
+		if (Double.isNaN(size)) {
+			return 1.0;
+		}
+		return Math.max(0.25, Math.min(4.0, size));
 	}
 
 	public PlayFrom getPlayFrom() {

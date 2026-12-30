@@ -15,6 +15,16 @@
  */
 package net.cadrian.macchiatogui.gui.options;
 
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+
+import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.ApplicationOptions;
 
@@ -22,14 +32,48 @@ class EditorOptionsPanel extends AbstractOptionsPanel {
 
 	private static final long serialVersionUID = 884404289002538221L;
 
+	private final JCheckBox customExpressionAnchor = new JCheckBox("My Expression Anchor");
+	private final JSpinner expressionAnchorSize = new JSpinner(new SpinnerNumberModel(1.0, 0.25, 4.0, 0.05));
+	private final JSpinner objectAnchorSize = new JSpinner(new SpinnerNumberModel(1.0, 0.25, 4.0, 0.05));
+
 	EditorOptionsPanel(final ApplicationContext context) {
 		super(context);
+		setLayout(new GridBagLayout());
+		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		final GridBagConstraints gbc = new GridBagConstraints();
+		gbc.anchor = GridBagConstraints.WEST;
+		gbc.insets = new Insets(4, 4, 4, 8);
+		gbc.gridx = 0;
+		gbc.gridy = 0;
+		gbc.gridwidth = 2;
+		add(customExpressionAnchor, gbc);
+		gbc.gridwidth = 1;
+		gbc.gridy = 1;
+		add(new JLabel("Size:"), gbc);
+		gbc.gridx = 1;
+		add(expressionAnchorSize, gbc);
+		gbc.gridx = 0;
+		gbc.gridy = 2;
+		add(new JLabel("Object Anchor Size:"), gbc);
+		gbc.gridx = 1;
+		add(objectAnchorSize, gbc);
+		gbc.gridx = 0;
+		gbc.gridy = 3;
+		gbc.gridwidth = 2;
+		gbc.weighty = 1.0;
+		add(new JLabel(), gbc);
 	}
 
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
-		// TODO Auto-generated method stub
-
+		customExpressionAnchor.setSelected(options.isCustomExpressionAnchor());
+		expressionAnchorSize.setValue(options.getExpressionAnchorSize());
+		objectAnchorSize.setValue(options.getObjectAnchorSize());
+		addOptionSaver(target -> {
+			target.setCustomExpressionAnchor(customExpressionAnchor.isSelected());
+			target.setExpressionAnchorSize(((Number) expressionAnchorSize.getValue()).doubleValue());
+			target.setObjectAnchorSize(((Number) objectAnchorSize.getValue()).doubleValue());
+		});
 	}
 
 }

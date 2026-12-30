@@ -23,6 +23,7 @@ import java.awt.Graphics2D;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.VisibilityResolver;
@@ -100,10 +101,26 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	 * Width reserved for a non-preserve-width mark in edit mode: the cursor width
 	 * plus a 2px margin, so the anchor is a little wider than the cursor.
 	 */
-	protected static double getAnchorWidth(final double zoom) {
+	protected double getAnchorWidth(final double zoom) {
 		final int cursorHeight = Math.max(1, (int) Math.round(zoom / 4.0));
 		final int cursorWidth = Math.max(2, (int) Math.round(cursorHeight / 3.0));
-		return cursorWidth + 2.0;
+		return Math.max(2.0, (cursorWidth + 2.0) * anchorSize());
+	}
+
+	protected boolean usesExpressionAnchor() {
+		return false;
+	}
+
+	private double anchorSize() {
+		if (staff == null) {
+			return 1.0;
+		}
+		final ApplicationOptions options = staff.getScoreEditor().getOptions();
+		return usesExpressionAnchor() ? options.getExpressionAnchorSize() : options.getObjectAnchorSize();
+	}
+
+	private boolean customExpressionAnchor() {
+		return usesExpressionAnchor() && staff != null && staff.getScoreEditor().getOptions().isCustomExpressionAnchor();
 	}
 
 	/**
@@ -112,11 +129,12 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	 * reserved width, so the selection band covers the anchor and the mark is
 	 * drawn to its right.
 	 */
-	protected static void drawAnchor(final Graphics2D g2, final int posx, final int posy, final double zoom) {
+	protected void drawAnchor(final Graphics2D g2, final int posx, final int posy, final double zoom) {
 		final double reservedWidth = getAnchorWidth(zoom);
-		final Font anchorFont = new Font(Font.DIALOG, Font.PLAIN, (int) Math.max(8.0, zoom / 2.0));
+		final Font anchorFont = new Font(Font.DIALOG, Font.PLAIN,
+				(int) Math.max(8.0, zoom / 2.0 * anchorSize()));
 		final FontMetrics metrics = g2.getFontMetrics(anchorFont);
-		final String anchor = "\u2693";
+		final String anchor = customExpressionAnchor() ? "\u2192" : "\u2693";
 		final int glyphWidth = metrics.stringWidth(anchor);
 		final int x = posx + (int) ((reservedWidth - glyphWidth) / 2.0);
 		final int y = posy + metrics.getAscent() / 2;

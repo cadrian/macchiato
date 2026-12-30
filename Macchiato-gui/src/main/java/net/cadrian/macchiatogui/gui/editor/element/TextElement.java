@@ -105,4 +105,9 @@ public class TextElement extends AbstractTimelessMusicalElement {
 		return "TextElement [value=" + value + ", font=" + fontKey + ", " + super.toString() + "]";
 	}
 
+	@Override
+	protected boolean usesExpressionAnchor() {
+		return true;
+	}
+
 }
