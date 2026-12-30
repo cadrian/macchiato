@@ -93,7 +93,8 @@ public class TestPagedScoreLayout {
 
 		final PrintView narrowView = buildPrintView(score);
 		final MeasureIndex narrowIndex = MeasureIndex.build(narrowView);
-		final double contentPixels = targetAvailable + wide.breakResult().indent();
+		final double startGap = SystemStartElements.startGap(settings(score, 100000.0).getStaffZoom());
+		final double contentPixels = targetAvailable + wide.breakResult().indent() + startGap;
 		final PagedScoreLayout.Result narrow = PagedScoreLayout.layout(narrowView, narrowIndex,
 				settings(score, contentPixels));
 		assertEquals(2, narrow.systems().size());
@@ -163,7 +164,7 @@ public class TestPagedScoreLayout {
 		assertTrue(first.openRepeatDeferredAtEnd());
 		assertEquals(BarStyle.MASTER_REPEAT_OPEN, second.openRepeatAtStart());
 		assertTrue(containsAtTick(first.timeSlices(), first.breakInfo().endTick(), BarElement.class));
-		assertFalse(containsAtTick(second.timeSlices(), second.breakInfo().startTick(), BarElement.class));
+		assertTrue(containsAtTick(second.timeSlices(), second.breakInfo().startTick(), BarElement.class));
 	}
 
 	@Test

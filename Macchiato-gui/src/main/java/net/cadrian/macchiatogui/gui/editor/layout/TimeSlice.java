@@ -60,6 +60,21 @@ public class TimeSlice {
 		simultaneousEvents.add(event);
 	}
 
+	/**
+	 * Insert events before the existing events of this slice, preserving their
+	 * relative order. Used by print layout to add synthetic system-start
+	 * clef/key/time/bars before the first measure events.
+	 */
+	public void addEventsFirst(final List<MusicalEvent> events) {
+		for (int i = events.size() - 1; i >= 0; i--) {
+			final MusicalEvent event = events.get(i);
+			event.setPosition(position);
+			simultaneousEvents.add(0, event);
+		}
+		cachedMaxWidth = -1;
+		cachedMinWidth = -1;
+	}
+
 	public double getPosition() {
 		return position;
 	}

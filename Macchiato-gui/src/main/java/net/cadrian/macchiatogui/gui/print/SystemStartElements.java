@@ -36,12 +36,19 @@ import net.cadrian.macchiatogui.nwc.model.BarStyle;
  */
 public final class SystemStartElements {
 
+	/** Gap between the bare left system barline and the system-start clef. */
+	private static final double START_GAP_FACTOR = 0.25;
+
 	public record Starts(Map<Integer, List<MusicalElement>> elementsByStaff, Map<Integer, Double> widthByStaff,
 			double maxWidth) {
 	}
 
 	private SystemStartElements() {
 		// utility class
+	}
+
+	public static double startGap(final double zoom) {
+		return zoom * START_GAP_FACTOR;
 	}
 
 	public static Starts build(final List<StaffEditor> staves, final SystemStartState startState,
@@ -53,9 +60,10 @@ public final class SystemStartElements {
 			final long startTick, final double zoom, final BarStyle openRepeatAtStart) {
 		final Map<Integer, List<MusicalElement>> elementsByStaff = new HashMap<>();
 		final Map<Integer, Double> widthByStaff = new HashMap<>();
-		double maxWidth = 0.0;
+		final double leftGap = startGap(zoom);
+		double maxWidth = leftGap;
 		if (startState == null) {
-			return new Starts(elementsByStaff, widthByStaff, 0.0);
+			return new Starts(elementsByStaff, widthByStaff, leftGap);
 		}
 		for (final StaffEditor staff : staves) {
 			final int index = staff.getIndex();
@@ -65,7 +73,7 @@ public final class SystemStartElements {
 			final StaffStartState state = startState.staves().get(index);
 			final MusicFont musicFont = staff.getMusicFont();
 			final List<MusicalElement> elements = new ArrayList<>();
-			double width = 0.0;
+			double width = leftGap;
 			final ClefElement clefElement = new ClefElement(startTick, musicFont, state.clef(), false);
 			clefElement.setStaff(staff);
 			if (state.clefSeen() && !state.clefAuthoredAtStart()) {
@@ -103,9 +111,9 @@ public final class SystemStartElements {
 			}
 			if (!elements.isEmpty()) {
 				elementsByStaff.put(index, elements);
-				widthByStaff.put(index, width);
-				maxWidth = Math.max(maxWidth, width);
 			}
+			widthByStaff.put(index, width);
+			maxWidth = Math.max(maxWidth, width);
 		}
 		return new Starts(elementsByStaff, widthByStaff, maxWidth);
 	}

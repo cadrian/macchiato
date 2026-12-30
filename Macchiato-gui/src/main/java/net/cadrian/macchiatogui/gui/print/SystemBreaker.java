@@ -88,9 +88,11 @@ public final class SystemBreaker {
 		final double labelIndent = computeLabelIndent(view, settings, zoom);
 		final double indent = StaffEditor.LEFT_MARGIN_FACTOR * zoom + groupIndent + labelIndent;
 		final double availableWidth = Math.max(0.0, settings.getContentBox(1).width() - indent);
+		final double startGap = SystemStartElements.startGap(zoom);
+		final double breakableWidth = Math.max(0.0, availableWidth - startGap);
 
 		final Set<Long> forbiddenBreakTicks = beamForbiddenBreakTicks(view.getStaves(), measures);
-		final List<int[]> ranges = breakRanges(measures, naturalWidths, availableWidth, forbiddenBreakTicks);
+		final List<int[]> ranges = breakRanges(measures, naturalWidths, breakableWidth, forbiddenBreakTicks);
 
 		final List<SystemBreak> systems = new ArrayList<>(ranges.size());
 		for (int s = 0; s < ranges.size(); s++) {
@@ -100,11 +102,12 @@ public final class SystemBreaker {
 			final boolean stretch = !isLast || settings.getPageSetup().isExtendLastSystem();
 			final List<Measure> systemMeasures = measures.subList(first, last + 1);
 			final List<Double> natural = new ArrayList<>(systemMeasures.size());
-			double naturalWidth = 0.0;
+			double naturalMeasureWidth = 0.0;
 			for (int i = first; i <= last; i++) {
 				natural.add(naturalWidths[i]);
-				naturalWidth += naturalWidths[i];
+				naturalMeasureWidth += naturalWidths[i];
 			}
+			final double naturalWidth = naturalMeasureWidth + startGap;
 			final List<Double> finalWidths = new ArrayList<>(systemMeasures.size());
 			double finalWidth = naturalWidth;
 			if (stretch && naturalWidth < availableWidth) {

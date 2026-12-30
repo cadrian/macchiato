@@ -65,7 +65,8 @@ public class TestSystemBreaker {
 	public void breaksByWidthAndJustifiesNonLastSystemsOnly() {
 		final Score score = scoreWithMeasures(3, false);
 		final double[] natural = measureWidths(score, 100000.0);
-		final double targetAvailable = natural[0] + natural[1] + 1.0;
+		final double startGap = SystemStartElements.startGap(settings(score, 100000.0, false).getStaffZoom());
+		final double targetAvailable = natural[0] + natural[1] + 1.0 + startGap;
 		final SystemBreaker.Result result = breakSystems(score, targetAvailable, false);
 		assertEquals(2, result.systems().size());
 		final SystemBreak first = result.systems().get(0);
@@ -74,7 +75,7 @@ public class TestSystemBreaker {
 		assertEquals(1, first.lastMeasureIndex());
 		assertFalse(first.ragged());
 		assertEquals(result.availableWidth(), first.width(), 0.0001);
-		assertEquals(first.width(),
+		assertEquals(first.width() - startGap,
 				first.measureWidths().stream().mapToDouble(Double::doubleValue).sum(), 0.0001);
 		for (int i = 0; i < first.measureWidths().size(); i++) {
 			assertTrue(first.measureWidths().get(i) >= first.naturalMeasureWidths().get(i));

@@ -200,6 +200,21 @@ public final class ScoreTimeSolver {
 		}
 	}
 
+	/**
+	 * Add start-of-system events to a time map before solving. They are prepended
+	 * to the slice at {@code time} so the normal intra-slice constraints account
+	 * for their width and for the first measure events' left overhang (accidentals,
+	 * lyrics, etc.).
+	 */
+	public static void addStartEvents(final Map<Long, TimeSlice> timeMap, final long time,
+			final boolean viewerMode, final double zoom, final List<MusicalEvent> events) {
+		if (events.isEmpty()) {
+			return;
+		}
+		final TimeSlice slice = timeMap.computeIfAbsent(time, t -> new TimeSlice(t, viewerMode, zoom));
+		slice.addEventsFirst(events);
+	}
+
 	private static Map<Long, TimeSlice> buildTimeMap(final List<StaffEditor> staves, final boolean viewerMode,
 			final double zoom) {
 		return buildTimeMap(staves, viewerMode, zoom, event -> true);

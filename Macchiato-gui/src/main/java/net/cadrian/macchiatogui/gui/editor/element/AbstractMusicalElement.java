@@ -187,13 +187,17 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	}
 
 	protected Color visibleColor() {
-		if (color == null) {
-			return null;
+		if (color != null) {
+			final Color resolved = staff != null ? staff.getViewContext().resolveElementColor(color)
+					: ThemeColor.highlight(color).getColor();
+			if (resolved != null) {
+				return resolved;
+			}
 		}
 		if (staff != null) {
-			return staff.getViewContext().resolveElementColor(color);
+			return staff.getColor();
 		}
-		return ThemeColor.highlight(color).getColor();
+		return Color.BLACK;
 	}
 
 	protected Color invisibleColor() {

@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 
 import com.google.gson.JsonArray;
@@ -51,7 +52,7 @@ public class MusicFont {
 	private final Set<String> systemFamilies = new HashSet<>();
 	private Font activeFont;
 	private String typeface = DEFAULT_TYPEFACE;
-	private final Map<Double, Font> fontCache = new HashMap<>();
+	private final Map<Double, Font> fontCache = new ConcurrentHashMap<>();
 	private final Map<String, GlyphImpl> glyphMap = new HashMap<>();
 	private final Map<String, Double> engravingDefaults = new HashMap<>();
 
