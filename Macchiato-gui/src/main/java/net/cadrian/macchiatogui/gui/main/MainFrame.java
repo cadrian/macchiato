@@ -150,7 +150,7 @@ public class MainFrame extends JFrame {
 		reg.register(new SaveFileAction(fileController::saveEditor));
 		reg.register(new SaveFileAsAction(fileController::saveEditorAs));
 		reg.register(new SaveAllFilesAction(fileController::saveAllEditors));
-		reg.register(new ShowFileInfoAction(editor -> LOGGER.debug("show file info: {}", editor.getName())));
+		reg.register(new ShowFileInfoAction(ScoreEditor::editFileInfo));
 		reg.register(new ShowFileHistoryAction(fileController::showFileHistory));
 		reg.register(new QuitAction(this::closeApplication));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));

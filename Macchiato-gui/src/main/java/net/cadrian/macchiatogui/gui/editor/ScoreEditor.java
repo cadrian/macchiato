@@ -62,6 +62,7 @@ import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.PlayFrom;
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.dialog.FileInfoDialog;
 import net.cadrian.macchiatogui.gui.dialog.BarDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
@@ -119,6 +120,7 @@ import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffSettings;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
@@ -1567,6 +1569,26 @@ public class ScoreEditor extends JComponent implements Scrollable {
 		return insertElement(text);
 	}
 
+	public UndoableEdit editFileInfo() {
+		final FileInfoDialog dialog = new FileInfoDialog(SwingUtilities.getWindowAncestor(this),
+				score.getProperties().getSongInfo());
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return editFileInfo(dialog.getSongInfo());
+	}
+
+	public UndoableEdit editFileInfo(final SongInfo updated) {
+		if (updated == null) {
+			return null;
+		}
+		final EditSongInfo edit = new EditSongInfo(score, score.getProperties().getSongInfo(), updated);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit editPageSetup() {
 		final PageSetupDialog dialog = new PageSetupDialog(SwingUtilities.getWindowAncestor(this), score);
 		if (!dialog.showDialog()) {
@@ -2562,6 +2584,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			EditorUtils.fillBackground(g2, 0, 0, getWidth(), getHeight());
 		}
 
+
 		boolean layered = false;
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();
@@ -2609,6 +2632,7 @@ public class ScoreEditor extends JComponent implements Scrollable {
 			return;
 		}
 		final Rectangle clip = g2.getClipBounds();
+
 		boolean layered = false;
 		for (final StaffEditor staff : staves) {
 			final double sY = staff.getY();

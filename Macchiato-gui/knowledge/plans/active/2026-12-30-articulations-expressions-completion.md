@@ -60,13 +60,13 @@ description: "Plan for completing staccatissimo/marcato editing, pause playback 
 
 **Commit message:** `Add expression anchor display options`
 
-## Step 5 — Title-page / lyricist rendering
+## Step 5 — File Info dialog for lyricist/title metadata
 
-- Add score title-page/header rendering for `SongInfo` fields (`title`, `author`, `lyricist`, copyrights) using page-setup fonts and placement conventions; ensure viewer mode and layout width/height include the header without disrupting staff layout.
-- At minimum render the lyricist when present; keep edit dialogs/model untouched unless editing UI is requested.
-- Tests: title-page rendering with title/author/lyricist, absent fields, viewer/editor layout height, and `.mgz`/nwctxt round-trip preservation.
+- Do **not** render title-page metadata in the score editor; NWC keeps these fields in the File Info dialog (`Ctrl-I`) rather than the staff canvas.
+- Replace the current `ShowFileInfoAction` stub callback with a real File Info dialog editing `SongInfo` fields (`title`, `author`, `lyricist`, copyrights) with undoable score-model updates and `.mgz` persistence.
+- Tests: dialog load/save/cancel and model update/undo, `.mgz` round-trip preservation; verify no title-page header is drawn in the editor.
 
-**Commit message:** `Render score title page including lyricist`
+**Commit message:** `Add File Info dialog for score metadata`
 
 ## Step 6 — Architecture, gap-analysis, tests, and docs
 

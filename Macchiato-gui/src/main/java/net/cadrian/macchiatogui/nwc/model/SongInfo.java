@@ -23,8 +23,22 @@ public class SongInfo {
 	private String copyright1;
 	private String copyright2;
 
-	SongInfo() {
-		// package only
+	public SongInfo() {
+		// explicit for dialog/undo use
+	}
+
+	public SongInfo copy() {
+		final SongInfo result = new SongInfo();
+		result.copyFrom(this);
+		return result;
+	}
+
+	public void copyFrom(final SongInfo source) {
+		title = source.title;
+		author = source.author;
+		lyricist = source.lyricist;
+		copyright1 = source.copyright1;
+		copyright2 = source.copyright2;
 	}
 
 	public String getTitle() {
