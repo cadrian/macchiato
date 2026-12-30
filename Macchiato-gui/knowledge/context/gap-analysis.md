@@ -32,7 +32,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | NWCTXT Object Tag | Parser Status (`NwcModelBuilder`) | Model Representation | GUI Builder (`NoteEditorBuider`) | Drawing/Layout Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `|Note|` | ✅ | `Note` | ✅ | Renders noteheads, accidentals, stems, flags, dots, beams, tuplets, articulations, and grace notes. Direct `Enter` entry; dots/articulation/grace toolbar+shortcuts; stem direction; Properties dialog. |
+| `|Note|` | ✅ | `Note` | ✅ | Renders noteheads (all shapes), accidentals, stems, flags, dots, beams, tuplets, articulations, and grace notes. Direct `Enter` entry; dots/articulation/grace toolbar+shortcuts; notehead shape selector; stem direction; Properties dialog. |
 | `|Rest|` | ✅ | `Rest` | ✅ | Renders rest glyphs, including dotted/double-dotted rests. `Space` directly enters a rest with the current duration/dots and advances the cursor; Properties editing supported. |
 | `|Bar|` | ✅ | `Bar` | ✅ | Renders standard, double, section close, repeat, and ending bar styles. `Tab` inserts a standard bar, decorated bar dialog inserts others, Properties edits, and `Ctrl+Shift+Up/Down` cycles bar styles. |
 | `|Ending|` | ✅ | `Ending` | ✅ | Renders bracket + number over the first measure; `D` (D.S./D.C.) label muted in editor / hidden in viewer. `S` inserts and Properties edits endings. |
@@ -69,7 +69,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Dotted notes (single, double) | ✅ | ✅ | Parsed/rendered; `.` cycles, toolbar buttons and selection edits toggle dots (double-dot rendering fixed 2026-12-28) |
 | Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
-| Notehead shapes (X, diamond, blank) | ✅ | ❌ | Only standard noteheads rendered |
+| Notehead shapes (standard, X, harmonic, blank, non-pitched, diamond, shapes 1-7) | ✅ | ✅ | Parsed (`Opts:Notehead`), `.mgz` round-trip, `NoteDialog` combo, toolbar button + `Q` three-section menu with mnemonics; `NoteHeadItem` renders standard/X/harmonic/non-pitched/diamond/Aikin shape 1-7 SMuFL glyphs and suppresses blank glyphs while keeping layout footprint; targeted `EditNotehead` selection/undo/redo and entry default (2026-12-30) |
 | Split-stem chords | ✅ | ❌ | Not implemented |
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + editing and full rule coverage (2026-12-30): canonical per-notehead ties, legacy `Opts:Tie` compatibility, selection/armed/chord-member edits, matched-pitch arc linking, broken ties, explicit accidental overrides, layout-independent `/` shortcut, and undo snapshots. Mismatched-pitch toggles are no-ops. |
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
@@ -235,7 +235,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Print whole score / selected staves | ✅ | ❌ | |
 | Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing/preview separate gaps |
 | Staff labels in editor | ✅ | ✅ | |
-| Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, and playback highlight color |
+| Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, playback highlight color, and Notes toolbar item-color selector for selection edits and entry default (2026-12-30) |
 | Active staff boundary lines | ✅ | ✅ | Active background, outline, and left accent bar; focused staff follows cursor/focus |
 | Cross hair / insertion point | ✅ | ✅ | View > Show Crosshair toggle (`C`) draws a cursor-position crosshair across the pane using the Cursor Guide color (2026-12-30) |
 | Viewer Mode | ✅ | ✅ | Toggle hides cursor/anchors and applies print visibility; display mode only, input/editing is not blocked (2026-12-30) |
@@ -249,7 +249,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Customizable toolbars | ✅ | ❌ | Fixed toolbar layout |
-| Notes toolbar (accidentals + durations) | ✅ | 🟡 | All accidental/duration/dot/articulation/grace/slur/tie/stem/hairpin controls implemented (including courtesy, staccatissimo, marcato); item color selector and notehead-glyph selector remain missing (2026-12-30) |
+| Notes toolbar (accidentals, durations, selectors) | ✅ | ✅ | All accidental/duration/dot/articulation/grace/slur/tie/stem/hairpin controls implemented (including courtesy, staccatissimo, marcato); item-color popup selector and NWC-style notehead selector (toolbar button + `Q`) for selection/entry defaults (2026-12-30) |
 | Fast insert toolbar | ✅ | ❌ | |
 | On-screen piano | ✅ | ❌ | |
 

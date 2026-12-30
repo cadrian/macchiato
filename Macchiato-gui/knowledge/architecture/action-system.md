@@ -91,6 +91,18 @@ notehead while keeping any existing accidental. `DurationStepAction` binds `+` (
 selected durations (or the insertion default without a selection) with clamps
 at whole/64th.
 
+Notes toolbar selectors share the same selection/entry-default split.
+`ItemColorButton` opens a Default + Highlight 1-7 popup; selecting a color
+applies `EditColor` to selected visible elements or updates the entry default
+via `ToolBarActions.setItemColor`. `NoteheadButton` (and `Q`, whose
+`NoteheadPaletteAction` is overridden in `MainFrame`) opens the shared
+three-section `NoteheadMenu`; selecting a shape applies `EditNotehead` to
+selected sounding elements or updates the entry default via
+`ToolBarActions.setNoteheadShape`. The popup keyboard dispatcher handles
+Up/Down/Enter/Space/Escape and shape mnemonics while skipping separators;
+FlatLaf `Component.hideMnemonics=false` keeps accelerator underlines visible at
+all times.
+
 Menus are declarative lists of `reg.get(ActionId.…)` calls; each menu class
 extends `JMenu` and receives the context/registry. `ActionId` centralizes
 string command IDs for compatibility with tests and existing identifiers.
@@ -121,7 +133,7 @@ flowchart TB
     ROOT --> NAV["Navigation: cursor moves, bar/home/end, staff previous/next"]
     ROOT --> SEL["Selection: extend left/right/bar/home/end, move selection"]
     ROOT --> EDIT["Edit: undo/redo, remove left, remove chord note, insert dialogs"]
-    ROOT --> NOTE["Note entry: enter note/chord, duration, accidental, stem, dots, articulations, slur/tie, hairpin, grace"]
+    ROOT --> NOTE["Note entry: enter note/chord, duration, accidental, item color, notehead shape, stem, dots, articulations, slur/tie, hairpin, grace"]
     ROOT --> INSERT["Insert: rest, bar/decorated bar, multi-rest, clef, key/time signature, tempo/tempo variance, dynamic/dynamic variance, text, ending, sustain pedal, instrument change, MPC"]
     ROOT --> STAFF["Staff: add, remove, move up/down, properties, mute, edit mode toggles"]
     ROOT --> VIEW["View/zoom: zoom in/out/reset/dialog, viewer mode, layering mode"]

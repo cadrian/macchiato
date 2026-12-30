@@ -35,10 +35,19 @@ remain listed so future toolbar work preserves this ordering.
 
 ## Group 3 — Selectors
 
+The notehead selector opens a three-section menu:
+
+1. Standard (`S`), X (`X`), Harmonic (Open Diamond) (`H`), Blank Space (`B`)
+2. Non-pitched (`N`), Diamond (`D`)
+3. Shape 1 do (`1`) through Shape 7 ti (`7`), with Shape 4 fa (alt) (`l`) between Shape 4 and Shape 5
+
+The accelerator letters are always underlined. Up/Down/Enter/Space/Escape and
+mnemonic selection work in the popup; separators are skipped during navigation.
+
 | # | Button | Icon | Macchiato-gui status |
 |---:|---|---|---|
-| 13 | Notehead glyph selector | quarter note with red notehead + dropdown arrow | Not implemented; only standard noteheads rendered |
-| 14 | Item Color (notehead/item color) | dashed box + dropdown arrow | Not implemented as toolbar control; model has item color |
+| 13 | Notehead glyph selector | quarter note with red notehead + dropdown arrow | Toolbar button and `Q` open the three-section notehead menu; selection/entry-default editing, shape icons, and always-underlined mnemonics |
+| 14 | Item Color (notehead/item color) | dashed box + dropdown arrow | Compact dashed-button popup (Default + Highlight 1–7); selection/entry-default editing |
 
 ## Group 4 — Note attributes
 

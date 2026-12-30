@@ -106,7 +106,10 @@ with preceding rests, text, or chords. `NoteHeadItem` renders all five
 `Accidental` glyphs plus parenthesized courtesy accidentals; a tied
 continuation with no stored accidental has no accidental to draw, while an
 explicit accidental on a tied note is drawn normally (there is no hidden
-accidental display mode). Drawing then proceeds through:
+accidental display mode). It also maps `NoteheadShape` to SMuFL glyph variants:
+standard duration heads, X, open-diamond harmonic, slash non-pitched, diamond,
+and Aikin 7-shape noteheads 1-7; `BLANK` suppresses the glyph draw while keeping
+its layout width/stem. Drawing then proceeds through:
 
 1. Ledger lines for the chord.
 2. Noteheads/rests on each side at their solver offsets.
@@ -202,6 +205,13 @@ construction, `PositionedMusicalElement.LayoutSpec` groups stem/layout extras,
 `NoteHeadSpec` (via its builder) replaces the long notehead constructors,
 `AccidentalMark` encodes none/normal/courtesy display, `GraceKind` replaces
 normal/grace booleans, and `ArcPlacement` names forced slur/tie direction.
+
+Toolbar note icons share `NoteGlyph` geometry: 26x32 icon, 18pt
+`noteQuarterUp` on the same 20x26/baseline-20 grid as the duration, slur/tie,
+and stem-direction icons; notehead center `y+22`, stem top `y+7.5`, and a
+`0.75f` notehead stem. `NoteheadIcon` renders each `NoteheadShape` (including
+double-notehead Non-pitched/Diamond, dashed Blank contour, and stem-down alt
+fa) and is shared by `NoteheadButton` and `NoteheadMenu`.
 Non-preserve-width elements additionally draw edit-mode anchors using the
 hidden-notation color; `Editor` options control the custom right-arrow
 expression pointer and expression/object anchor sizes, while viewer mode omits

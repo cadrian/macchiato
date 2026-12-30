@@ -6,7 +6,7 @@ description: "Plan for adding the two remaining NWC-style Notes toolbar controls
 
 # Status
 
-**ACTIVE** — planning; awaiting confirmation before implementation.
+**COMPLETED** (2026-12-30) — all three steps implemented, documented, and verified.
 
 # Current state
 

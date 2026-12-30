@@ -56,7 +56,7 @@ flowchart TB
 |---|---|---|
 | `net.cadrian.macchiatogui` | Application entry point (`MacchiatoGui`). | `context`, `gui.main` |
 | `context` | Application-wide services: options, file history, music font, action registry, MIDI driver/ports/note preview, current directory, instrument library. | `gui.action`, `gui.menu`, `midi`, `nwc.instrument` |
-| `gui.main` | Main frame, tabs, menus/toolbar assembly, file open/save/history wiring, playback button, toolbar icons and theme colors. | `context`, `gui.action`, `gui.menu`, `gui.editor`, `gui.options`, `nwc.mgz`, `nwc.parser`, `midi.player` |
+| `gui.main` | Main frame, tabs, menus/toolbar assembly, file open/save/history wiring, playback button, toolbar selectors/icons, and theme colors. | `context`, `gui.action`, `gui.menu`, `gui.editor`, `gui.options`, `nwc.mgz`, `nwc.parser`, `midi.player` |
 | `gui.menu` | Declarative menus using registered actions, menu bar, toolbar-state contract and default implementation. | `context`, `gui.action` |
 | `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion, notes, staff, zoom, playback, and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
 | `gui.dialog` | Element edit/insertion dialogs, staff/page setup/options-style forms, placement/visibility panels. | `context`, `gui.editor`, `nwc.model` |
@@ -110,7 +110,7 @@ This reference comes last; see the subsystem pages for behavior.
 
 | Class | Responsibility |
 |---|---|
-| `MacchiatoGui` | Installs FlatLaf, creates `ApplicationContext`, warms music font, shows `MainFrame`. |
+| `MacchiatoGui` | Installs FlatLaf with always-visible mnemonics, creates `ApplicationContext`, warms music font, shows `MainFrame`. |
 | `ApplicationContext` | Owns options, fonts, action registry, MIDI driver/ports/note preview, current directory, toolbar state, instrument library. |
 | `ApplicationOptions` | Loads/saves persisted preferences (including unbounded countdown ticks and show-countdown toggle) and MIDI port policy. |
 | `FileHistory` | Persists recent file paths. |
@@ -127,9 +127,9 @@ This reference comes last; see the subsystem pages for behavior.
 | `MainFrameFileController` | Package-private file and tab lifecycle controller: new/open/import/save/save-as/save-all, file history persistence, per-editor paths/import flags, tab panel creation/closing/titles, active editor selection, and close prompts. |
 | `ButtonTabComponent` | Closeable tab header. |
 | `PlayPauseButton` | Play/pause/stop state machine and player lifecycle; delegates tempo-based countdown timing/overlay to `CountdownController` and starts playback at the deadline. |
-| `NoteDurationButtons` / `NoteAccidentalButtons` | Toolbar entry-state controls. |
+| `NoteDurationButtons` / `NoteAccidentalButtons` / `NoteheadButton` / `ItemColorButton` | Toolbar entry-state controls and popup selectors. |
 | `CountdownController` / `CountdownOverlay` / `CountdownPresenter` / `CountdownSnapshot` / `CountdownQuality` | Package-private countdown scheduler/controller (monotonic deadlines, coalesced EDT snapshots, adaptive quality), non-interactive glass-pane overlay with cached glyph sprite, presenter contract, immutable snapshot, and quality enum. |
-| `ThemeColor` / `HairpinIcon` / `NoteAttributeIcon` / `SlurTieIcon` / `SmuflIcon` / `StemDirectionIcon` | Theme colors and toolbar icons. |
+| `ThemeColor` / `HairpinIcon` / `NoteAttributeIcon` / `SlurTieIcon` / `SmuflIcon` / `StemDirectionIcon` / `NoteheadIcon` / `NoteGlyph` / `NoteheadMenu` | Theme colors, toolbar icons, shared note glyph geometry, and the notehead selector menu builder. |
 | `MainMenuBar` / `*Menu` | Declarative menus: file, edit, view, staff, insert, notes, tools, window, help. |
 | `ToolBarActions` / `DefaultToolBarActions` | Toolbar mode query contract and default implementation. |
 | `OptionsDialog` and `*OptionsPanel` / `AbstractOptionsPanel` | Options UI panels. |
@@ -144,7 +144,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `BaseAction` / `EditorAction` / `StubAction` | Action base classes with fluent metadata, editor-scoped dispatch, disabled placeholders. |
 | `CursorMoveAction` / `StaffNavigateAction` / zoom actions | Navigation and zoom commands. |
 | `Select*Action` / `MoveSelectionAction` | Selection and horizontal movement commands. |
-| `EnterNoteAction` / `EnterChordAction` / `RemoveLeftElementAction` / `RemoveChordNoteAction` / `NoteAttributeAction` / `NoteDotAction` / `StemDirectionAction` / `HairPinAction` / `SlurTieAction` / `LyricsEditorAction` / `PropertiesAction` | Score editing and note-attribute commands. |
+| `EnterNoteAction` / `EnterChordAction` / `RemoveLeftElementAction` / `RemoveChordNoteAction` / `NoteAttributeAction` / `NoteDotAction` / `StemDirectionAction` / `HairPinAction` / `SlurTieAction` / `NoteheadPaletteAction` / `LyricsEditorAction` / `PropertiesAction` | Score editing and note-attribute commands. |
 | `Insert*Action` | Insertion commands for bars, rests, clefs, signatures, tempo/dynamics, text, endings, pedals, instruments, MPC. |
 | `StaffEditAction` / `Toggle*Action` | Staff add/remove/move and mode toggles. |
 | `NewFileAction` / `OpenFileAction` / `Save*Action` / `ShowFileHistoryAction` / `QuitAction` / `PageSetupAction` | File/frame commands. |
