@@ -233,16 +233,16 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Zoom in/out | ✅ | ✅ | NWC 1–25 levels (33–833%), Ctrl+wheel, View menu Zoom In/Out/Zoom…/Reset Zoom, Editor Zoom dialog (2026-12-28) |
 | Print Preview | ✅ | ❌ | |
 | Print whole score / selected staves | ✅ | ❌ | |
-| Page setup (margins, fonts, etc.) | ✅ | 🟡 | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing and Preview out of scope (2026-12-28) |
+| Page setup (margins, fonts, etc.) | ✅ | ✅ | Contents/Fonts/Options/Margins dialog implemented with bundled fonts; printing/preview separate gaps |
 | Staff labels in editor | ✅ | ✅ | |
-| Color highlighting | ✅ | 🟡 | Playback highlight colors exist; no general color support |
-| Active staff boundary lines | ✅ | 🟡 | Cursor exists; active staff indication basic |
-| Cross hair / insertion point | ✅ | 🟡 | Edit cursor done (2026-10/11); no crosshair on mouse |
-| Viewer Mode | ✅ | 🟡 | Toggle exists; full in-place editing not complete |
+| Color highlighting | ✅ | ✅ | Element/staff colors via dialogs, theme highlight palette, and playback highlight color |
+| Active staff boundary lines | ✅ | ✅ | Active background, outline, and left accent bar; focused staff follows cursor/focus |
+| Cross hair / insertion point | ✅ | 🟡 | Edit cursor and click positioning implemented; no crosshair on mouse |
+| Viewer Mode | ✅ | 🟡 | Toggle hides cursor/anchors and applies print visibility; keyboard edits are not fully blocked/read-only |
 | Bar Number Panel | ✅ | ✅ | Top header with measure numbers, sticky |
 | Position indicator with leger lines | ✅ | ❌ | |
 | Multiple document tabs | ✅ | ✅ | Swing JTabbedPane |
-| File changed indicator | ✅ | ❌ | |
+| File changed indicator | ✅ | ✅ | Tab title gets `*` and dirty color via `ButtonTabComponent` dirty-change listener |
 
 ## Toolbars
 
@@ -330,7 +330,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
 | User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
 | Navigation & Editing | 13 | 8 | 2 | 3 | 0 | 62% |
-| Display | 13 | 4 | 5 | 4 | 0 | 31% |
+| Display | 13 | 8 | 2 | 3 | 0 | 62% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
 | File Management | 14 | 4 | 0 | 10 | 0 | 29% |
 | Page & Score Layout | 9 | 0 | 0 | 9 | 0 | 0% |
