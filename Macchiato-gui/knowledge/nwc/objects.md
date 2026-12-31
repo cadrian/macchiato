@@ -185,8 +185,11 @@ This file documents the object types that appear in NWC scores. It is derived fr
 - **Status in Macchiato**: Partial. Parser/model/`.mgz` preserve object type,
   `Class`, ordered custom properties, and common fields; the lossless nwctxt
   line DOM/writer is implemented and the editor builds a placeholder element.
-  Lua plugin rendering/editing/playback, Manage Objects, and user tools remain
-  planned in `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+  The sandboxed Lua 5.2 runtime, configurable User-object timeout,
+  Windows/Wine plugin discovery, API compatibility audit, and Tools > Manage
+  Objects (`Enabled`, `NWC 2.75a compatible`) are implemented. Lua plugin event
+  bindings/rendering/editing/playback and user tools remain planned in
+  `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ## `Hidden` flag
 - Available on notes, rests, various items

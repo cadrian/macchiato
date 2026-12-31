@@ -70,6 +70,7 @@ import net.cadrian.macchiatogui.gui.action.SaveFileAsAction;
 import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
+import net.cadrian.macchiatogui.gui.action.ShowManageObjectsAction;
 import net.cadrian.macchiatogui.gui.action.HairPinAction;
 import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
 import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
@@ -83,6 +84,7 @@ import net.cadrian.macchiatogui.gui.action.ToggleViewerModeAction;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
+import net.cadrian.macchiatogui.gui.dialog.ManageObjectsDialog;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
@@ -167,6 +169,9 @@ public class MainFrame extends JFrame {
 		reg.register(new ExportPdfAction());
 		reg.register(new ShowFileHistoryAction(fileController::showFileHistory));
 		reg.register(new QuitAction(this::closeApplication));
+		reg.register(new ShowManageObjectsAction(() -> new ManageObjectsDialog(MainFrame.this, context,
+				context.getPluginCatalog(), currentEditor() == null ? null : currentEditor().getScore())
+				.setVisible(true)));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
 		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
 

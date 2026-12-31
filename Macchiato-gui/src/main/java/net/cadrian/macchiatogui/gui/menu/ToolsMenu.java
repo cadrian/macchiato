@@ -19,6 +19,7 @@ public class ToolsMenu extends JMenu {
 		final ActionRegistry reg = context.getActionRegistry();
 		add(reg.get(ActionId.TOOLS_MUTE_LIST));
 		add(reg.get(ActionId.TOOLS_TRANSPOSE_STAFF));
+		add(reg.get(ActionId.TOOLS_MANAGE_OBJECTS));
 		addSeparator();
 		add(reg.get(ActionId.TOOLS_OPTIONS));
 	}

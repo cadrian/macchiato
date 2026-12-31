@@ -18,6 +18,10 @@ package net.cadrian.macchiatogui.gui.options;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -34,6 +38,7 @@ class FoldersOptionsPanel extends AbstractOptionsPanel {
 	private static final long serialVersionUID = 3481291494365059200L;
 
 	private final JTextField instrumentTreeFolder = new JTextField(32);
+	private final JTextField pluginsFolder = new JTextField(32);
 
 	FoldersOptionsPanel(final ApplicationContext context) {
 		super(context);
@@ -56,9 +61,25 @@ class FoldersOptionsPanel extends AbstractOptionsPanel {
 		gbc.weightx = 0.0;
 		add(browse, gbc);
 
-		final JPanel filler = new JPanel();
 		gbc.gridx = 0;
 		gbc.gridy = 1;
+		gbc.gridwidth = 1;
+		add(new JLabel("Plugins Folder:"), gbc);
+		gbc.gridx = 1;
+		gbc.fill = GridBagConstraints.HORIZONTAL;
+		gbc.weightx = 1.0;
+		add(pluginsFolder, gbc);
+		final JButton browsePlugins = new JButton("Browse…");
+		browsePlugins.addActionListener(e -> chooseFolder(pluginsFolder, context.getOptions().getPluginFolders().isEmpty()
+				? context.getOptions().getInstrumentTreeFolder()
+				: context.getOptions().getPluginFolders().get(0)));
+		gbc.gridx = 2;
+		gbc.weightx = 0.0;
+		add(browsePlugins, gbc);
+
+		final JPanel filler = new JPanel();
+		gbc.gridx = 0;
+		gbc.gridy = 2;
 		gbc.gridwidth = 3;
 		gbc.weighty = 1.0;
 		gbc.fill = GridBagConstraints.BOTH;
@@ -66,18 +87,36 @@ class FoldersOptionsPanel extends AbstractOptionsPanel {
 	}
 
 	private void chooseFolder() {
+		chooseFolder(instrumentTreeFolder, context.getOptions().getInstrumentTreeFolder());
+	}
+
+	private void chooseFolder(final JTextField targetField, final Path initial) {
 		final JFileChooser chooser = new JFileChooser();
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		chooser.setSelectedFile(context.getOptions().getInstrumentTreeFolder().toFile());
+		chooser.setSelectedFile(initial.toFile());
 		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-			instrumentTreeFolder.setText(chooser.getSelectedFile().getAbsolutePath());
+			targetField.setText(chooser.getSelectedFile().getAbsolutePath());
 		}
 	}
 
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
 		instrumentTreeFolder.setText(options.getInstrumentTreeFolder().toString());
-		addOptionSaver(target -> target.setInstrumentTreeFolder(instrumentTreeFolder.getText()));
+		final List<Path> pluginFolders = options.getPluginFolders();
+		pluginsFolder.setText(pluginFolders.isEmpty() ? "" : pluginFolders.get(0).toString());
+		addOptionSaver(target -> {
+			target.setInstrumentTreeFolder(instrumentTreeFolder.getText());
+			final String pluginText = pluginsFolder.getText().trim();
+			if (pluginText.isEmpty()) {
+				target.setPluginFolders(List.of());
+			} else {
+				try {
+					target.setPluginFolders(List.of(Path.of(pluginText)));
+				} catch (final InvalidPathException e) {
+					// keep previous folder on invalid path
+				}
+			}
+		});
 	}
 
 }

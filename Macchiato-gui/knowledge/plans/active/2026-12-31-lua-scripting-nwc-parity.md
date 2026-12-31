@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-1 done; Phases 2-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-2 done; Phases 3-7 pending implementation.
 
 # Goal
 
@@ -587,7 +587,7 @@ Each phase is independently verifiable and carries the commit message shown.
 unchanged; no User elements disappear on import; mutable line-DOM serialization
 matches the installed-script patterns.
 
-## Phase 2: Lua runtime, plugin catalog, Manage Objects — TODO
+## Phase 2: Lua runtime, plugin catalog, Manage Objects — DONE (2026-12-31)
 
 **Commit message:** `Embed sandboxed Lua 5.2 runtime and Manage Objects catalog`
 

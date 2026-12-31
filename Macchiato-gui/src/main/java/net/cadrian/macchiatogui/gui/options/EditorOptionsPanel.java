@@ -35,6 +35,8 @@ class EditorOptionsPanel extends AbstractOptionsPanel {
 	private final JCheckBox customExpressionAnchor = new JCheckBox("My Expression Anchor");
 	private final JSpinner expressionAnchorSize = new JSpinner(new SpinnerNumberModel(1.0, 0.25, 4.0, 0.05));
 	private final JSpinner objectAnchorSize = new JSpinner(new SpinnerNumberModel(1.0, 0.25, 4.0, 0.05));
+	private final JSpinner pluginTimeout = new JSpinner(new SpinnerNumberModel(
+			ApplicationOptions.DEFAULT_PLUGIN_TIMEOUT_MS, 1, 600000, 100));
 
 	EditorOptionsPanel(final ApplicationContext context) {
 		super(context);
@@ -59,6 +61,11 @@ class EditorOptionsPanel extends AbstractOptionsPanel {
 		add(objectAnchorSize, gbc);
 		gbc.gridx = 0;
 		gbc.gridy = 3;
+		add(new JLabel("User Object Timeout (ms):"), gbc);
+		gbc.gridx = 1;
+		add(pluginTimeout, gbc);
+		gbc.gridx = 0;
+		gbc.gridy = 4;
 		gbc.gridwidth = 2;
 		gbc.weighty = 1.0;
 		add(new JLabel(), gbc);
@@ -69,10 +76,12 @@ class EditorOptionsPanel extends AbstractOptionsPanel {
 		customExpressionAnchor.setSelected(options.isCustomExpressionAnchor());
 		expressionAnchorSize.setValue(options.getExpressionAnchorSize());
 		objectAnchorSize.setValue(options.getObjectAnchorSize());
+		pluginTimeout.setValue(options.getPluginTimeoutMs());
 		addOptionSaver(target -> {
 			target.setCustomExpressionAnchor(customExpressionAnchor.isSelected());
 			target.setExpressionAnchorSize(((Number) expressionAnchorSize.getValue()).doubleValue());
 			target.setObjectAnchorSize(((Number) objectAnchorSize.getValue()).doubleValue());
+			target.setPluginTimeoutMs(((Number) pluginTimeout.getValue()).intValue());
 		});
 	}
 

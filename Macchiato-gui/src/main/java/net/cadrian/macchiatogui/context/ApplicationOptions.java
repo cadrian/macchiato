@@ -22,8 +22,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -58,6 +60,9 @@ public class ApplicationOptions {
 	public static final String PRINT_PAPER_HEIGHT_POINTS = "PrintPaperHeightPoints";
 	public static final String PRINT_PAPER_ORIENTATION = "PrintPaperOrientation";
 	public static final String PRINT_PAPER_DPI = "PrintPaperDpi";
+	public static final String PLUGIN_TIMEOUT_MS = "PluginTimeoutMs";
+	public static final String PLUGIN_FOLDERS = "PluginFolders";
+	private static final String PLUGIN_FLAG_PREFIX = "PluginFlag.";
 
 	public static final int DEFAULT_PLAY_START_COUNTDOWN = 1;
 	public static final boolean DEFAULT_PLAY_SHOW_COUNTDOWN = true;
@@ -68,6 +73,7 @@ public class ApplicationOptions {
 	public static final double DEFAULT_EXPRESSION_ANCHOR_SIZE = 1.0;
 	public static final double DEFAULT_OBJECT_ANCHOR_SIZE = 1.0;
 	public static final boolean DEFAULT_SHOW_CROSSHAIR = false;
+	public static final int DEFAULT_PLUGIN_TIMEOUT_MS = 1000;
 
 	static {
 		final Path configRootDirectory;
@@ -333,6 +339,87 @@ public class ApplicationOptions {
 
 	public void setInstrumentTreeFolder(final String folder) {
 		set(INSTRUMENT_TREE_FOLDER, folder == null || folder.isBlank() ? null : folder);
+	}
+
+	public int getPluginTimeoutMs() {
+		final String value = get(PLUGIN_TIMEOUT_MS);
+		if (value == null) {
+			return DEFAULT_PLUGIN_TIMEOUT_MS;
+		}
+		try {
+			final int parsed = Integer.parseInt(value);
+			return parsed > 0 ? parsed : DEFAULT_PLUGIN_TIMEOUT_MS;
+		} catch (final NumberFormatException e) {
+			return DEFAULT_PLUGIN_TIMEOUT_MS;
+		}
+	}
+
+	public void setPluginTimeoutMs(final int timeoutMs) {
+		set(PLUGIN_TIMEOUT_MS, Integer.toString(Math.max(1, timeoutMs)));
+	}
+
+	public List<Path> getPluginFolders() {
+		final List<Path> result = new ArrayList<>();
+		final String[] entries = getCollection(PLUGIN_FOLDERS);
+		if (entries != null) {
+			for (final String entry : entries) {
+				if (entry == null || entry.isBlank()) {
+					continue;
+				}
+				try {
+					result.add(Paths.get(entry));
+				} catch (final InvalidPathException e) {
+					// ignore invalid persisted path
+				}
+			}
+		}
+		return result;
+	}
+
+	public void setPluginFolders(final List<Path> folders) {
+		final List<String> values = new ArrayList<>();
+		if (folders != null) {
+			for (final Path folder : folders) {
+				if (folder != null && !folder.toString().isBlank()) {
+					values.add(folder.toString());
+				}
+			}
+		}
+		setCollection(PLUGIN_FOLDERS, values);
+	}
+
+	private static String pluginFlagKey(final String objectType, final String flag) {
+		return PLUGIN_FLAG_PREFIX + objectType + '.' + flag;
+	}
+
+	public Boolean getPluginEnabled(final String objectType) {
+		return getBooleanValue(pluginFlagKey(objectType, "Enabled"));
+	}
+
+	public void setPluginEnabled(final String objectType, final boolean enabled) {
+		set(pluginFlagKey(objectType, "Enabled"), Boolean.toString(enabled));
+	}
+
+	public Boolean getPluginNwc275Compatible(final String objectType) {
+		return getBooleanValue(pluginFlagKey(objectType, "Nwc275Compatible"));
+	}
+
+	public void setPluginNwc275Compatible(final String objectType, final boolean compatible) {
+		set(pluginFlagKey(objectType, "Nwc275Compatible"), Boolean.toString(compatible));
+	}
+
+	private Boolean getBooleanValue(final String key) {
+		final String value = get(key);
+		if (value == null) {
+			return null;
+		}
+		if ("true".equalsIgnoreCase(value)) {
+			return Boolean.TRUE;
+		}
+		if ("false".equalsIgnoreCase(value)) {
+			return Boolean.FALSE;
+		}
+		return null;
 	}
 
 	public Path getInstrumentTreeFile() {

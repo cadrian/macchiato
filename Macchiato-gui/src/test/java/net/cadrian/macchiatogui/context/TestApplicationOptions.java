@@ -17,8 +17,11 @@ package net.cadrian.macchiatogui.context;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Properties;
 
 import org.junit.Test;
@@ -130,6 +133,37 @@ public class TestApplicationOptions {
 		assertEquals("from 1 measure back", PlayFrom.ONE_MEASURE_BACK.getLabel());
 		assertEquals("from 2 measures back", PlayFrom.TWO_MEASURES_BACK.getLabel());
 		assertEquals("from 3 measures back", PlayFrom.THREE_MEASURES_BACK.getLabel());
+	}
+
+	@Test
+	public void pluginOptionsRoundTripAndClamp() {
+		final ApplicationOptions options = new ApplicationOptions(new Properties());
+		assertEquals(ApplicationOptions.DEFAULT_PLUGIN_TIMEOUT_MS, options.getPluginTimeoutMs());
+		options.setPluginTimeoutMs(250);
+		assertEquals(250, options.getPluginTimeoutMs());
+		options.setPluginTimeoutMs(0);
+		assertEquals(1, options.getPluginTimeoutMs());
+		options.setPluginTimeoutMs(-10);
+		assertEquals(1, options.getPluginTimeoutMs());
+		options.setPluginTimeoutMs(350);
+		final java.util.Properties saved = new java.util.Properties();
+		saved.setProperty(ApplicationOptions.PLUGIN_TIMEOUT_MS, "350");
+		assertEquals(350, new ApplicationOptions(saved).getPluginTimeoutMs());
+		saved.setProperty(ApplicationOptions.PLUGIN_TIMEOUT_MS, "invalid");
+		assertEquals(ApplicationOptions.DEFAULT_PLUGIN_TIMEOUT_MS, new ApplicationOptions(saved).getPluginTimeoutMs());
+
+		final ApplicationOptions folders = new ApplicationOptions(new Properties());
+		assertTrue(folders.getPluginFolders().isEmpty());
+		folders.setPluginFolders(List.of(Path.of("/tmp/a"), Path.of("/tmp/b")));
+		assertEquals(List.of(Path.of("/tmp/a"), Path.of("/tmp/b")),
+				folders.getPluginFolders());
+
+		assertNull(options.getPluginEnabled("X"));
+		assertNull(options.getPluginNwc275Compatible("X"));
+		options.setPluginEnabled("X", false);
+		options.setPluginNwc275Compatible("X", true);
+		assertEquals(Boolean.FALSE, options.getPluginEnabled("X"));
+		assertEquals(Boolean.TRUE, options.getPluginNwc275Compatible("X"));
 	}
 
 	@Test
