@@ -20,6 +20,8 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.FlowElement;
+import net.cadrian.macchiatogui.gui.print.PrintView;
+import net.cadrian.macchiatogui.gui.print.PrintViewBuilder;
 import net.cadrian.macchiatogui.nwc.model.Flow;
 import net.cadrian.macchiatogui.nwc.model.FlowStyle;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -41,6 +43,22 @@ public class TestFlowElement {
 			assertTrue(paintInk(flow, false) > 0);
 			assertTrue(paintInk(flow, true) > 0);
 		});
+	}
+
+	@Test
+	public void flowElementIsIncludedInPrintView() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Flow|Style:Coda|Pos:4\n|Note|Dur:4th|Pos:0\n");
+		final PrintView view = new PrintViewBuilder().build(new ApplicationContext(), editor.getScore(), 30.0);
+		FlowElement found = null;
+		for (int i = 0; i < view.getStaves().get(0).getElementsCount(); i++) {
+			if (view.getStaves().get(0).getElement(i) instanceof final FlowElement flow) {
+				found = flow;
+			}
+		}
+		assertNotNull(found);
+		assertTrue(found.isVisible(true));
+		assertEquals(FlowStyle.CODA, ((Flow) found.getModelElement()).getStyle());
 	}
 
 	private static int paintInk(final FlowElement flow, final boolean viewerMode) {
