@@ -166,8 +166,7 @@ public final class ActionInitializer {
 		reg.register(new InsertClefAction());
 		reg.register(new InsertDynamicAction());
 		reg.register(new InsertDynamicVarianceAction());
-		reg.register(new StubAction(ActionId.INSERT_FLOW_DIRECTION, "Flow Direction…").withMnemonic(KeyEvent.VK_F)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W, 0)));
+		reg.register(new InsertFlowDirectionAction());
 		reg.register(new InsertKeySignatureAction());
 		reg.register(new StubAction(ActionId.INSERT_PERFORMANCE_STYLE, "Performance Style…")
 				.withMnemonic(KeyEvent.VK_P).withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0)));

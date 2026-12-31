@@ -41,7 +41,10 @@ import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.Flow;
+import net.cadrian.macchiatogui.nwc.model.FlowStyle;
 import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
+import net.cadrian.macchiatogui.nwc.model.TextJustify;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
@@ -221,6 +224,34 @@ public class TestDialogPanels {
 			Assert.assertTrue(inserted.isTarget(MarkerTarget.ARTICULATION));
 			Assert.assertEquals(0f, inserted.getPosition(), 0.001f);
 			Assert.assertEquals(Visibility.DEFAULT, inserted.getVisibility());
+		} finally {
+			insertDialog.dispose();
+		}
+	}
+
+	@Test
+	public void flowDialogPreservesAndDefaultsFields() {
+		final Flow existing = new Flow();
+		existing.setStyle(FlowStyle.DS_AL_FINE);
+		existing.setJustify(TextJustify.RIGHT);
+		existing.setPosition(4.5f);
+		existing.setVisibility(Visibility.NEVER);
+		final FlowDialog editDialog = new FlowDialog(null, existing);
+		try {
+			final Flow edited = editDialog.getElement();
+			Assert.assertEquals(FlowStyle.DS_AL_FINE, edited.getStyle());
+			Assert.assertEquals(TextJustify.RIGHT, edited.getJustify());
+			Assert.assertEquals(4.5f, edited.getPosition(), 0.001f);
+			Assert.assertEquals(Visibility.NEVER, edited.getVisibility());
+		} finally {
+			editDialog.dispose();
+		}
+		final FlowDialog insertDialog = new FlowDialog(null, null);
+		try {
+			final Flow inserted = insertDialog.getElement();
+			Assert.assertEquals(FlowStyle.SEGNO, inserted.getStyle());
+			Assert.assertEquals(TextJustify.LEFT, inserted.getJustify());
+			Assert.assertEquals(0f, inserted.getPosition(), 0.001f);
 		} finally {
 			insertDialog.dispose();
 		}

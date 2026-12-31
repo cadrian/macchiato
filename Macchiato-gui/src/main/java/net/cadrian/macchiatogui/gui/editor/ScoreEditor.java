@@ -80,6 +80,7 @@ import net.cadrian.macchiatogui.gui.dialog.BoundaryDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
+import net.cadrian.macchiatogui.gui.dialog.FlowDialog;
 import net.cadrian.macchiatogui.gui.dialog.MpcDialog;
 import net.cadrian.macchiatogui.gui.dialog.EditorZoomDialog;
 import net.cadrian.macchiatogui.gui.dialog.ElementDialog;
@@ -134,6 +135,7 @@ import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.Flow;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
@@ -1718,6 +1720,17 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertFlowDirection() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final FlowDialog dialog = new FlowDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertMarker() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -2222,6 +2235,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 		if (modelElement instanceof final Marker marker) {
 			return new MarkerDialog(parent, marker);
+		}
+		if (modelElement instanceof final Flow flow) {
+			return new FlowDialog(parent, flow);
 		}
 		return null;
 	}

@@ -35,6 +35,7 @@ import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.ElementStyle;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
+import net.cadrian.macchiatogui.gui.editor.element.FlowElement;
 import net.cadrian.macchiatogui.gui.editor.element.GraceKind;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
@@ -546,7 +547,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitFlow(final Flow flow) {
 		LOGGER.debug("    Flow: {}", flow);
-		// Phase 1: parsed/modeled only; editor rendering lands in Phase 2.
+		staffEditor.addElement(new FlowElement(time, musicFont, flow));
 	}
 
 	@Override
