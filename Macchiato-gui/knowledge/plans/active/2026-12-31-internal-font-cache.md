@@ -84,7 +84,7 @@ flowchart TD
 - Verify glyph metrics/encoding match the original OTF rendering (SMuFL
   codepoints and text metrics).
 
-## Phase 3: Unify print and export settings
+## Phase 3: Unify print and export settings — DONE (2026-12-31)
 
 **Commit message:** `Share compact vector PDF output between print and export`
 

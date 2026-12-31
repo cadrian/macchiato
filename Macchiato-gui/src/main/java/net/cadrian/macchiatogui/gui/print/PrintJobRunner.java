@@ -22,9 +22,14 @@ import java.awt.print.Book;
 import java.awt.print.PageFormat;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.print.PrintService;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -103,6 +108,14 @@ public final class PrintJobRunner {
 		final SwingWorker<PrinterException, Void> worker = new SwingWorker<>() {
 			@Override
 			protected PrinterException doInBackground() {
+				if (canPrintViaLp()) {
+					try {
+						printViaLp(document, settings, jobName, job.getPrintService());
+						return null;
+					} catch (final IOException | RuntimeException ex) {
+						LOGGER.warn("CUPS lp printing failed, falling back to Java printing", ex);
+					}
+				}
 				try {
 					job.print();
 					return null;
@@ -131,6 +144,35 @@ public final class PrintJobRunner {
 			}
 		};
 		worker.execute();
+	}
+
+	private static boolean canPrintViaLp() {
+		return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
+	}
+
+	private static void printViaLp(final PrintDocument document, final PrintSettings settings, final String jobName,
+			final PrintService service) throws IOException {
+		if (service == null || service.getName() == null || service.getName().isBlank()) {
+			throw new IOException("No CUPS printer selected");
+		}
+		final Path pdf = Files.createTempFile("macchiato-print-", ".pdf");
+		try {
+			PdfExporter.export(document, settings, null, pdf);
+			final Process process = new ProcessBuilder("lp", "-d", service.getName(), "-t", jobName, pdf.toString())
+					.redirectErrorStream(true).start();
+			final int code;
+			try {
+				code = process.waitFor();
+			} catch (final InterruptedException ex) {
+				Thread.currentThread().interrupt();
+				throw new IOException("lp interrupted", ex);
+			}
+			if (code != 0) {
+				throw new IOException("lp exited with code " + code);
+			}
+		} finally {
+			Files.deleteIfExists(pdf);
+		}
 	}
 
 	private static JDialog createProgress(final Window parent, final AtomicBoolean cancelled) {
