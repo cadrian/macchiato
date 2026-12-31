@@ -105,8 +105,14 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ## `Marker`
 - **Purpose**: Greater control over articulation, slur, and triplet rendering (v2.75)
-- **Behavior**: Placement mark that affects adjacent notation
-- **Status in Macsthato**: Stubbed in parser, not rendered
+- **Properties**: `Target` (comma-separated `Articulation`, `Slur`, `Triplet`;
+  defaults to all three), `Pos`, common visibility/color
+- **Behavior**: Placement mark that affects the following note/chord: positions,
+  colorizes, or hides articulation groups, slurs, and triplets; slur marker
+  positions can extend the curve farther but never nearer
+- **Status in Macchiato**: Supported — parsed/modeled/`.mgz` round-trip,
+  edit-only editor marker with insert/edit dialog, and rendering effects applied
+  to articulations, slurs, and triplets
 
 ---
 

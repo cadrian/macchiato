@@ -50,7 +50,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|Text|` | ✅ | `Text` | ✅ | Renders free text expressions with Page Setup fonts, scale, justify, placement, visibility/color, and preserve-width/anchor modes; insert (`X`) and Properties edit. |
 | `|SustainPedal|` | ✅ | `SustainPedal` | ✅ | Renders pedal down/up glyphs; MIDI CC64; insert/edit (`U`/`SustainPedalDialog`). |
 | `|PerformanceStyle|` | ❌ | None | ❌ | Ignored. Performance/style annotations are not displayed. |
-| `|Marker|` | ❌ | None | ❌ | Ignored. Placement marks affecting adjacent notation (articulation/slur/triplet) are not displayed. |
+| `|Marker|` | ✅ | `Marker` | ✅ | Parses comma-separated targets (`Articulation`, `Slur`, `Triplet`), position and visibility/color; `.mgz` round-trip; edit-only marker dialog; controls articulation placement/visibility/color, slur visibility/color/curve distance, and triplet visibility/color. |
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
@@ -201,7 +201,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Lua user tool scripting | ✅ | 🚫 | No plans; Macchiato has its own DSL (`Macchiato/` module) |
 | Built-in tools (Retrograde, etc.) | ✅ | 🚫 | |
 | Object Plugin API | ✅ | 🚫 | |
-| Marker object | ✅ | ❌ | Stubbed in parser |
+| Marker object | ✅ | ✅ | Parsed, editable, saved, and applied to follow-element rendering (2026-12-31) |
 | PCRE Find/Filter | ✅ | ❌ | |
 | Clipboard text (nwctxt) | ✅ | 🟡 | Parser reads nwctxt; clipboard integration not implemented |
 
