@@ -15,6 +15,7 @@
  */
 package net.cadrian.macchiatogui.gui.editor.element;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.Graphics2D;
@@ -29,6 +30,8 @@ import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 
@@ -97,6 +100,36 @@ public class TestSlurTieDraw {
 		final int forbiddenHigh = (int) (middleCy + pixelsPerStaffSpace);
 		final int intruders = countPixels(image, 590, 620, forbiddenLow, forbiddenHigh);
 		assertTrue("slur collides with the middle notehead/accidental zone: " + intruders + " pixels", intruders == 0);
+	}
+
+	@Test
+	public void hiddenSlurMarkerSuppressesSlurDraw() {
+		final ApplicationContext context = new ApplicationContext();
+		final PositionedMusicalElement source = new PositionedMusicalElement(0, context.getMusicFont(), ElementStyle.DEFAULT,
+				PositionedMusicalElement.LayoutSpec.DEFAULT);
+		source.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.QUARTER))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
+		source.setPosition(100);
+		final Marker marker = new Marker();
+		marker.setVisibility(Visibility.NEVER);
+		source.setSlurMarker(marker);
+		final PositionedMusicalElement target = new PositionedMusicalElement(5040, context.getMusicFont(),
+				ElementStyle.DEFAULT, PositionedMusicalElement.LayoutSpec.DEFAULT);
+		target.addItem(new NoteHeadItem(context.getMusicFont(),
+				NoteHeadSpec.builder().position(3).duration(duration(NoteDuration.QUARTER))
+						.stemPosition(StemPosition.LEFT).stemDirection(StemDirection.DOWN).build()));
+		target.setPosition(900);
+		final SlurTieArc arc = new SlurTieArc(SlurTieArc.Type.SLUR, null, Boolean.FALSE, 3, null, source,
+				List.of(source, target));
+		source.addOutgoingSlurTie(arc);
+		target.addIncomingSlurTie(arc);
+		final BufferedImage image = new BufferedImage(2000, 300, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g2 = image.createGraphics();
+		g2.setClip(0, 0, 2000, 300);
+		target.draw(g2, 1000, 150, true, 35.0, new ScoreDrawContext());
+		g2.dispose();
+		assertEquals(0, countPixels(image, 210, 990, 20, 140));
 	}
 
 	@Test

@@ -40,6 +40,7 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.VisibilityResolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Config;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.SideSinks;
@@ -587,7 +588,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					viewerMode, sdc, new StemFlags(StemSide.DOWN, this.stemLength == null, flagCount));
 		}
 
-		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, StemPresence.of(hasStemUp, hasStemDown));
+		drawArticulations(g2, x + solverExtraNoteSpace, y, zoom, StemPresence.of(hasStemUp, hasStemDown), viewerMode);
 
 		if (DEBUG_POSITION) {
 			final Font defaultFont = Font.decode(null);
@@ -602,7 +603,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					(int) (y + .5 - EditorUtils.getPosition(firstItem.getPositionY() - 4, musicFont, zoom)));
 		}
 
-		drawSlurTies(g2, x, y, zoom, sdc);
+		drawSlurTies(g2, x, y, zoom, sdc, viewerMode);
 		if (tupletGroup != null) {
 			drawTuplet(g2, x, y, zoom, viewerMode, sdc, hasStemUp, maxYup, hasStemDown, minYdown);
 		}
@@ -694,8 +695,8 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	 * collision avoidance yet (slurs, dots, ledger lines).
 	 */
 	private void drawArticulations(final Graphics2D g2, final double x, final double y, final double zoom,
-			final StemPresence stems) {
-		if (articulations.isEmpty()) {
+			final StemPresence stems, final boolean viewerMode) {
+		if (articulations.isEmpty() || !isMarkerVisible(articulationMarker, viewerMode)) {
 			return;
 		}
 
@@ -708,12 +709,16 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final boolean above = ArticulationItem.isAbove(stems, (int) maxPosition);
 
 		final double anchor;
-		if (above) {
+		if (articulationMarker != null) {
+			anchor = articulationMarker.getPosition();
+		} else if (above) {
 			anchor = maxPosition + 3;
 		} else {
 			anchor = minPosition - 3;
 		}
 		final double xCenter = x + extremeNoteheadCenterX(above, zoom);
+		final Color previousColor = g2.getColor();
+		applyMarkerColor(g2, articulationMarker);
 
 		g2.setFont(musicFont.getFont(zoom));
 		double position = anchor;
@@ -727,6 +732,29 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 					(float) (y - EditorUtils.getPosition((int) (position + 4), musicFont, zoom)));
 			g2.fill(shape);
 			position += above ? 1 : -1;
+		}
+		g2.setColor(previousColor);
+	}
+
+	private boolean isMarkerVisible(final Marker marker, final boolean viewerMode) {
+		if (marker == null) {
+			return true;
+		}
+		if (getStaff() == null) {
+			return VisibilityResolver.isVisible(marker.getVisibility(),
+					new VisibilityResolver.Context(viewerMode, 0, 1));
+		}
+		return VisibilityResolver.isVisible(marker.getVisibility(), new VisibilityResolver.Context(viewerMode,
+				getStaff().getIndex(), getStaff().getViewContext().getStaffCount()));
+	}
+
+	private void applyMarkerColor(final Graphics2D g2, final Marker marker) {
+		if (marker == null || marker.getColor() == null || getStaff() == null) {
+			return;
+		}
+		final Color color = getStaff().getViewContext().resolveElementColor(marker.getColor());
+		if (color != null) {
+			g2.setColor(color);
 		}
 	}
 
@@ -962,10 +990,17 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		final TupletBounds bounds = existing == null ? member : existing.union(member);
 		sdc.set(tupletGroup, bounds);
 		if (isLastVisibleTupletMember(viewerMode)) {
+			final PositionedMusicalElement first = tupletGroup.getNote(0);
+			if (!isMarkerVisible(first.getTripletMarker(), viewerMode)) {
+				return;
+			}
 			final boolean beamMatched = beamGroup != null && beamGroup.sameRange(tupletGroup);
 			final String glyphs = tupletGroup.getGlyphs();
 			if (!beamMatched && glyphs != null) {
+				final Color previousColor = g2.getColor();
+				applyMarkerColor(g2, first.getTripletMarker());
 				drawBracketTuplet(g2, bounds, zoom, glyphs);
+				g2.setColor(previousColor);
 			}
 		}
 	}
@@ -1246,7 +1281,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void drawSlurTies(final Graphics2D g2, final double x, final double y, final double zoom,
-			final ScoreDrawContext sdc) {
+			final ScoreDrawContext sdc, final boolean viewerMode) {
 		if (incomingSlurTies.isEmpty()) {
 			return;
 		}
@@ -1259,6 +1294,13 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				continue;
 			}
 			final PositionedMusicalElement source = arc.getSource();
+			if (arc.getType() == SlurTieArc.Type.SLUR && !isMarkerVisible(source.getSlurMarker(), viewerMode)) {
+				continue;
+			}
+			final Color previousColor = g2.getColor();
+			if (arc.getType() == SlurTieArc.Type.SLUR) {
+				applyMarkerColor(g2, source.getSlurMarker());
+			}
 			source.refreshLayout(zoom);
 			final double sourceX = originX + source.getPosition();
 			final List<SlurTieArc.Anchor> sourceAnchors = source.computeSlurTieAnchors(arc, sourceX, y, zoom);
@@ -1278,6 +1320,7 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
 				drawArc(g2, new ArcDrawRequest(outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above),
 						placement, SlurTieArc.Type.SLUR, zoom, arc.getScale(), constraints));
+				g2.setColor(previousColor);
 			} else if (arc.getTieBreakClef() != null) {
 				drawBrokenTies(g2, arc, sourceAnchors, targetAnchors, originX, zoom);
 			} else if (arc.isAllPositions() && samePositions(sourceAnchors, targetAnchors)) {
