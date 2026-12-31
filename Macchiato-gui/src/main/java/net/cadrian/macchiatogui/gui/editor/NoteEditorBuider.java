@@ -165,6 +165,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		hairpinPlanner = new HairpinPlanner(musicFont);
 		slurTieLinker = new SlurTieLinker();
 		final Staff staff = score.getStaff(staffIndex);
+		context.getPluginRuntime().auditStaff(staff);
 		staffEditor = target;
 		staffEditor.setModelStaff(staff);
 		staffEditor.setName(staff.getName());
@@ -704,7 +705,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitUserObject(final UserObject userObject) {
 		LOGGER.debug("    UserObject: {}", userObject);
-		staffEditor.addElement(new UserObjectElement(time, musicFont, userObject));
+		staffEditor.addElement(new UserObjectElement(time, context, userObject));
 		bar = false;
 	}
 

@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-3 done; Phases 4-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-4 done; Phases 5-7 pending implementation.
 
 # Goal
 
@@ -633,7 +633,7 @@ returned table in init context; Manage Objects persists both checkboxes.
 editor, viewer, print preview, and PDF; existing dirty-rect/layout perf tests
 remain valid; no solver iteration cap changes.
 
-## Phase 4: Object plugin core end-to-end — TODO
+## Phase 4: Object plugin core end-to-end — DONE (2026-12-31)
 
 **Commit message:** `Render, edit, and play custom NWC User object plugins`
 

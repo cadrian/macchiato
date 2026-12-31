@@ -54,7 +54,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name (hidden by default; `Visibility:Never`), saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
-| `|User|` | 🟡 | `UserObject` | 🟡 | Parser/model/.mgz preserve object type, class, ordered custom properties, and common fields; lossless nwctxt line DOM/writer added; editor shows a placeholder. Sandboxed Lua 5.2 runtime, configurable timeout, Windows/Wine plugin discovery, and Tools > Manage Objects (`Enabled`, `NWC 2.75a compatible`) are implemented. Lua plugin event bindings/rendering/editing/playback and user tools remain planned. |
+| `|User|` | 🟡 | `UserObject` | 🟡 | Parser/model/.mgz preserve object type, class, ordered custom properties, and common fields; lossless nwctxt line DOM/writer added; editor shows a placeholder. Sandboxed Lua 5.2 runtime, configurable timeout, Windows/Wine plugin discovery, Tools > Manage Objects (`Enabled`, `NWC 2.75a compatible`), and core Lua object-plugin lifecycle (`create`/`audit`/`spin`/width/draw/play, nwcdraw drawing, ntnidx/drawpos navigation, nwcplay MIDI) are implemented. Full Object Plugin API edge hooks (nwcui/menu/onChar/transpose/StaffSig auto-insert/Span) and user tools remain planned. |
 | `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels (top staff only by default); flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---
@@ -200,7 +200,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Lua user tool scripting | ✅ | 📋 | Planned: Lua 5.2 runtime, timeout guard, plugin catalog and mutable line-level nwctxt DOM are implemented; `nwcut` APIs, embedded plugin actions, external console tools, and unknown-field plugin disabling remain planned |
 | Built-in tools (Retrograde, etc.) | ✅ | 🚫 | |
-| Object Plugin API | ✅ | 📋 | Planned: `*.nwcuser.lua` User objects; sandboxed Lua 5.2 runtime, per-plugin timeout, Windows/Wine discovery, API audit and Manage Objects (`Enabled`, `NWC 2.75a compatible`) implemented; event bindings and rendering/editing/playback parity remain planned |
+| Object Plugin API | ✅ | 📋 | Partial: `*.nwcuser.lua` User objects load and run create/audit/spin/width/draw/play through the Lua 5.2 runtime and Manage Objects catalog; core nwcdraw/ntnidx/drawpos/nwcplay APIs, Insert Object and spec-driven Properties dialog are implemented; advanced hooks and full API parity remain planned |
 | Marker object | ✅ | ✅ | Parsed, editable, saved, and applied to follow-element rendering (2026-12-31) |
 | PCRE Find/Filter | ✅ | ❌ | |
 | Clipboard text (nwctxt) | ✅ | 🟡 | Parser reads nwctxt; clipboard integration not implemented |

@@ -84,7 +84,7 @@ class PlayerSequencerImpl implements Player {
 			}
 
 			final MidiMessages messages = new MidiMessages();
-			final ScorePlayerVisitor player = new ScorePlayerVisitor(messages);
+			final ScorePlayerVisitor player = new ScorePlayerVisitor(messages, context.getPluginRuntime());
 			final List<FlowPlaybackPlanner.Segment> flowSegments = FlowPlaybackPlanner.plan(score);
 			final int staffCount = score.getStaffCount();
 			for (int staffIndex = 0; staffIndex < staffCount; staffIndex++) {
@@ -100,6 +100,7 @@ class PlayerSequencerImpl implements Player {
 				final MidiOutputDevice device = midiDevices.get(deviceIndex);
 				player.setDevice(device);
 				player.resetTimestamp();
+				player.setStaff(staff);
 				final ScoreAutomationPlanner.Plan plan = ScoreAutomationPlanner.plan(staff);
 				player.setAutomation(plan.timeline(), plan.sampleTicks());
 				sendProgramChange(messages, staff, staffProperties, device);

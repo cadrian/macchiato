@@ -22,6 +22,7 @@ import org.luaj.vm2.Varargs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.cadrian.macchiatogui.script.host.LuaHostBridge;
 import net.cadrian.macchiatogui.script.host.ScriptHosts;
 
 /**
@@ -38,12 +39,17 @@ public final class LuaSession {
 	private final Thread ownerThread;
 
 	LuaSession(final LuaRuntime runtime, final ScriptHosts hosts, final long timeoutMillis) {
+		this(runtime, hosts, timeoutMillis, null);
+	}
+
+	LuaSession(final LuaRuntime runtime, final ScriptHosts hosts, final long timeoutMillis,
+			final LuaHostBridge bridge) {
 		this.runtime = runtime;
 		this.hosts = hosts;
 		ownerThread = Thread.currentThread();
 		guard = new LuaTimeoutGuard(timeoutMillis);
 		final Logger logger = LoggerFactory.getLogger(LuaSession.class);
-		globals = LuaEnvironment.create(hosts, guard, logger);
+		globals = LuaEnvironment.create(hosts, guard, logger, bridge);
 	}
 
 	public LuaValue execute(final LuaScript script, final LuaValue... args) {

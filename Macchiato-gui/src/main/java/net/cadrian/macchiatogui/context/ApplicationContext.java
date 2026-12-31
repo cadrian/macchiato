@@ -44,6 +44,7 @@ import net.cadrian.macchiatogui.midi.MidiPortInfo;
 import net.cadrian.macchiatogui.midi.MidiPortManager;
 import net.cadrian.macchiatogui.nwc.instrument.InstrumentLibrary;
 import net.cadrian.macchiatogui.script.LuaRuntime;
+import net.cadrian.macchiatogui.script.plugin.PluginRuntime;
 import net.cadrian.macchiatogui.script.plugin.PluginCatalog;
 import net.cadrian.macchiatogui.script.plugin.PluginFolderLocator;
 
@@ -66,6 +67,7 @@ public class ApplicationContext {
 	private final MidiNotePreview midiNotePreview;
 	private final PluginCatalog pluginCatalog;
 	private final LuaRuntime luaRuntime;
+	private final PluginRuntime pluginRuntime;
 	private volatile InstrumentLibrary instrumentLibrary;
 
 	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
@@ -97,6 +99,7 @@ public class ApplicationContext {
 		instrumentLibrary = InstrumentLibrary.load(options.getInstrumentTreeFile());
 		pluginCatalog = new PluginCatalog(options, PluginFolderLocator.system());
 		luaRuntime = new LuaRuntime(() -> options.getPluginTimeoutMs());
+		pluginRuntime = new PluginRuntime(luaRuntime, pluginCatalog);
 
 		ActionInitializer.initialize(actionRegistry, this);
 	}
@@ -156,6 +159,10 @@ public class ApplicationContext {
 
 	public LuaRuntime getLuaRuntime() {
 		return luaRuntime;
+	}
+
+	public PluginRuntime getPluginRuntime() {
+		return pluginRuntime;
 	}
 
 	public InstrumentLibrary getInstrumentLibrary() {

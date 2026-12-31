@@ -29,6 +29,7 @@ import org.luaj.vm2.LuaError;
 import org.luaj.vm2.Prototype;
 import org.luaj.vm2.compiler.LuaC;
 
+import net.cadrian.macchiatogui.script.host.LuaHostBridge;
 import net.cadrian.macchiatogui.script.host.ScriptHosts;
 
 /**
@@ -51,7 +52,12 @@ public final class LuaRuntime {
 	}
 
 	public LuaSession newSession(final ScriptHosts hosts) {
-		return new LuaSession(this, hosts == null ? ScriptHosts.standard() : hosts, timeoutMillis.getAsLong());
+		return newSession(hosts, null);
+	}
+
+	public LuaSession newSession(final ScriptHosts hosts, final LuaHostBridge bridge) {
+		return new LuaSession(this, hosts == null ? ScriptHosts.standard() : hosts, timeoutMillis.getAsLong(),
+				bridge);
 	}
 
 	public LuaScript compileFile(final Path path) throws IOException {

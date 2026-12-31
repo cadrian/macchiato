@@ -20,6 +20,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
+
 /**
  * Bundle of environment-specific host services passed to a Lua session.
  */
@@ -41,12 +43,12 @@ public record ScriptHosts(DrawingHost drawing, NavigationHost navigation, Toolbo
 		}, new PlaybackHost() {
 			@Override
 			public double getPpq() {
-				return 480;
+				return NoteDuration.Tick.QUARTER;
 			}
 
 			@Override
 			public double getMaxSppOffset() {
-				return 480 * 30;
+				return NoteDuration.Tick.QUARTER * 30.0;
 			}
 		}, new UiHost() {
 		}, new ClipHost() {

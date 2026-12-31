@@ -33,6 +33,12 @@ public class UserObject extends VisibleElement {
 	public UserObject() {
 	}
 
+	public UserObject copy() {
+		final UserObject result = new UserObject();
+		result.copy(this);
+		return result;
+	}
+
 	@Override
 	public void accept(final VisitableElementVisitor visitor) {
 		visitor.visitUserObject(this);

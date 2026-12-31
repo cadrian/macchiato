@@ -20,6 +20,7 @@ import java.awt.Graphics2D;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 
+import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
@@ -28,33 +29,64 @@ import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
 
 /**
- * Phase 1 placeholder for an NWC custom User object. It preserves selection
- * and layout presence in the editor; rendering/playback through the Lua plugin
- * runtime arrives in the Object Plugin phases.
+ * NWC custom User object backed by an Object Plugin Lua script. Plugin width is
+ * computed on the building thread and cached; layout/getPreferredWidth never
+ * invokes Lua.
  */
 public class UserObjectElement extends AbstractTimelessMusicalElement {
 
+	private static final String NOTEHEAD_GLYPH = "noteheadHalfFilled";
+
+	private final ApplicationContext context;
 	private final UserObject modelElement;
 	private final MusicFont musicFont;
+	private boolean pluginAvailable;
+	private boolean widthComputed;
+	private double widthUnits;
 
-	public UserObjectElement(final long startTime, final MusicFont musicFont, final UserObject userObject) {
+	public UserObjectElement(final long startTime, final ApplicationContext context, final UserObject userObject) {
 		super(startTime, ElementStyle.of(userObject));
+		this.context = context;
 		modelElement = userObject;
-		this.musicFont = musicFont;
+		musicFont = context.getMusicFont();
+	}
+
+	@Override
+	public void setStaff(final StaffEditor staff) {
+		super.setStaff(staff);
+		if (staff != null && !widthComputed) {
+			final String target = staff.getViewContext().isPrintMode() ? "print"
+					: staff.getViewContext().isViewerMode() ? "view" : "edit";
+			final double computed = context.getPluginRuntime().computeWidth(modelElement, staff, target);
+			if (!Double.isNaN(computed)) {
+				pluginAvailable = true;
+				widthUnits = computed;
+			}
+			widthComputed = true;
+		}
 	}
 
 	private String label() {
 		return "[" + modelElement.getObjectType() + "]";
 	}
 
+	private double noteheadWidth(final double zoom) {
+		final String glyph = Character.toString(musicFont.getGlyph(NOTEHEAD_GLYPH).getCharacter());
+		return Math.max(1, EditorUtils.getWidth(glyph, musicFont, zoom));
+	}
+
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (viewerMode || !isVisible(viewerMode)) {
+		if (!isVisible(viewerMode)) {
 			return;
 		}
 		final StaffEditor staff = getStaff();
-		if (staff != null && staff.getViewContext().isPrintMode()) {
+		if (pluginAvailable && staff != null
+				&& context.getPluginRuntime().draw(modelElement, staff, this, g2, x, y, viewerMode, zoom, sdc)) {
+			return;
+		}
+		if (viewerMode || (staff != null && staff.getViewContext().isPrintMode())) {
 			return;
 		}
 		final boolean anchorMode = !isWide();
@@ -72,11 +104,14 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		if (viewerMode || !isVisible(viewerMode)) {
+		if (!isVisible(viewerMode)) {
 			return 0;
 		}
+		if (pluginAvailable && widthComputed) {
+			return widthUnits * noteheadWidth(zoom);
+		}
 		final StaffEditor staff = getStaff();
-		if (staff != null && staff.getViewContext().isPrintMode()) {
+		if (viewerMode || (staff != null && staff.getViewContext().isPrintMode())) {
 			return 0;
 		}
 		if (!isWide()) {
@@ -85,6 +120,18 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		final Font font = getConfiguredTextFont("StaffItalic", 1.0, zoom);
 		final FontRenderContext frc = new FontRenderContext(new AffineTransform(), true, true);
 		return font.getStringBounds(label(), frc).getWidth();
+	}
+
+	@Override
+	public double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		if (!isVisible(viewerMode)) {
+			return new double[] { 0, 0 };
+		}
+		final StaffEditor staff = getStaff();
+		final double center = staff == null ? 0
+				: -EditorUtils.getPosition(modelElement.getPosition(), staff.getMusicFont(), zoom);
+		final double pad = 8 * zoom;
+		return new double[] { center - pad, center + pad };
 	}
 
 	@Override
@@ -99,7 +146,8 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 
 	@Override
 	public String toString() {
-		return "UserObjectElement [objectType=" + modelElement.getObjectType() + ", " + super.toString() + "]";
+		return "UserObjectElement [objectType=" + modelElement.getObjectType() + ", pluginAvailable="
+				+ pluginAvailable + ", " + super.toString() + "]";
 	}
 
 	@Override

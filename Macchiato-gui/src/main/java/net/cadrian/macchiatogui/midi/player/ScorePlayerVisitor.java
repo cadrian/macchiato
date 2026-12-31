@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
@@ -56,6 +57,8 @@ import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
+import net.cadrian.macchiatogui.script.plugin.PluginPlaybackContext;
+import net.cadrian.macchiatogui.script.plugin.PluginRuntime;
 
 /**
  * Fill the messages with MIDI events
@@ -67,6 +70,9 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	public static final int CC_SUSTAIN_PEDAL = 64;
 
 	private final MidiMessages messages;
+	private final PluginRuntime pluginRuntime;
+	private Staff currentStaff;
+	private int currentModelIndex;
 
 	private int channel;
 	private MidiOutputDevice device;
@@ -106,7 +112,16 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	private long barLength = 4 * getDuration(NoteDuration.QUARTER, 4, 4);
 
 	ScorePlayerVisitor(final MidiMessages messages) {
+		this(messages, null);
+	}
+
+	ScorePlayerVisitor(final MidiMessages messages, final PluginRuntime pluginRuntime) {
 		this.messages = messages;
+		this.pluginRuntime = pluginRuntime;
+	}
+
+	void setStaff(final Staff staff) {
+		currentStaff = staff;
 	}
 
 	public void setChannel(final int channel) {
@@ -127,6 +142,7 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		tiePitch.breakTies();
 		long offset = 0;
 		for (final StaffPlaybackTimeline.Entry entry : timeline.entries()) {
+			currentModelIndex = entry.index();
 			timestamp = entry.startTick() + offset;
 			final StaffPlaybackTimeline.Context context = entry.context();
 			clef = context.clef();
@@ -657,7 +673,36 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitUserObject(final UserObject userObject) {
-		// Phase 1 placeholder: Lua play callback is added with the plugin runtime.
+		if (pluginRuntime == null || currentStaff == null) {
+			return;
+		}
+		final PluginPlaybackContext context = new PluginPlaybackContext(timestamp, clef, barKeySignature,
+				barLength, currentBaseVelocity(), NoteDuration.Tick.QUARTER, new PluginPlaybackContext.PlaybackSink() {
+					@Override
+					public void note(final long startTick, final long durationTicks, final int midiNote,
+							final int velocity) {
+						try {
+							messages.addShortMessage(device, startTick, ShortMessage.NOTE_ON, channel, midiNote,
+									Math.max(0, Math.min(127, velocity)));
+							messages.addShortMessage(device, startTick + Math.max(1, durationTicks),
+									ShortMessage.NOTE_OFF, channel, midiNote, 0);
+							messages.addUiMessage(startTick);
+						} catch (final InvalidMidiDataException e) {
+							LOGGER.warn("Could not play plugin note", e);
+						}
+					}
+
+					@Override
+					public void midi(final long startTick, final int command, final int data1,
+							final int data2) {
+						try {
+							messages.addShortMessage(device, startTick, command, channel, data1, data2);
+						} catch (final InvalidMidiDataException e) {
+							LOGGER.warn("Could not play plugin MIDI message", e);
+						}
+					}
+				});
+		pluginRuntime.play(userObject, currentStaff, currentModelIndex, context);
 	}
 
 }

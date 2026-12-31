@@ -36,6 +36,7 @@ import org.luaj.vm2.lib.jse.JseBaseLib;
 import org.luaj.vm2.lib.jse.JseMathLib;
 import org.slf4j.Logger;
 
+import net.cadrian.macchiatogui.script.host.LuaHostBridge;
 import net.cadrian.macchiatogui.script.host.ScriptHosts;
 
 /**
@@ -52,6 +53,11 @@ final class LuaEnvironment {
 	}
 
 	static Globals create(final ScriptHosts hosts, final LuaTimeoutGuard guard, final Logger logger) {
+		return create(hosts, guard, logger, null);
+	}
+
+	static Globals create(final ScriptHosts hosts, final LuaTimeoutGuard guard, final Logger logger,
+			final LuaHostBridge bridge) {
 		final Globals globals = new Globals();
 		globals.load(new JseBaseLib());
 		globals.load(new PackageLib());
@@ -73,27 +79,30 @@ final class LuaEnvironment {
 		}
 
 		StringBuilderLib.install(globals, globals);
-		installNwc(globals, hosts, logger);
-		installNwcDraw(globals);
-		installNwcUi(globals);
-		installNwcPlay(globals, hosts);
+		final ReferenceFactory references = new ReferenceFactory(bridge);
+		installNwc(globals, hosts, logger, bridge, references);
+		installNwcDraw(globals, bridge, references);
+		installNwcUi(globals, bridge);
+		installNwcPlay(globals, hosts, bridge, references);
 		return globals;
 	}
 
-	private static void installNwc(final Globals globals, final ScriptHosts hosts, final Logger logger) {
+	private static void installNwc(final Globals globals, final ScriptHosts hosts, final Logger logger,
+			final LuaHostBridge bridge, final ReferenceFactory references) {
 		final LuaTable nwc = new LuaTable();
 		nwc.set("VERSION", VERSION);
 		nwc.set("VERSIONDATE", VERSION_DATE);
 		nwc.set("VERSIONTEXT", VERSION_TEXT);
 		nwc.set("VERSIONKEY", VERSION_KEY);
 		nwc.set("txt", NwcTxtTables.create());
-		nwc.set("ntnidx", referenceTable("ntnidx"));
-		nwc.set("drawpos", referenceTable("drawpos"));
-		nwc.set("hasTypeface", fn(args -> LuaValue.valueOf(hasTypeface(hosts, args.arg1().optjstring("")))));
+		nwc.set("ntnidx", references.create("ntnidx"));
+		nwc.set("drawpos", references.create("drawpos"));
+		nwc.set("hasTypeface", fn(args -> bridge != null ? bridge.call("nwc.hasTypeface", args)
+				: LuaValue.valueOf(hasTypeface(hosts, args.arg1().optjstring("")))));
 		nwc.set("isset", fn(args -> LuaValue.valueOf(!args.arg1().get(args.arg(2)).isnil())));
 		nwc.set("rawget", fn(args -> args.arg1().rawget(args.arg(2))));
-		nwc.set("getRunContext", fn(args -> LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("init"),
-				LuaValue.NIL })));
+		nwc.set("getRunContext", fn(args -> bridge != null ? bridge.call("nwc.getRunContext", args)
+				: LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("init"), LuaValue.NIL })));
 		nwc.set("debug", fn(args -> {
 			final StringBuilder message = new StringBuilder();
 			for (int i = 1; i <= args.narg(); i++) {
@@ -111,11 +120,17 @@ final class LuaEnvironment {
 
 		final LuaTable toolbox = new LuaTable();
 		toolbox.set("genSigName", fn(args -> {
+			if (bridge != null) {
+				return bridge.call("nwc.toolbox.genSigName", args);
+			}
 			final String type = args.arg1().optjstring("");
 			return LuaValue.valueOf(hosts != null && hosts.toolbox() != null ? hosts.toolbox().genSigName(type)
 					: type);
 		}));
 		toolbox.set("drawStaffSigLabel", fn(args -> {
+			if (bridge != null) {
+				return bridge.call("nwc.toolbox.drawStaffSigLabel", args);
+			}
 			final String label = args.arg1().optjstring("");
 			return LuaValue.valueOf(
 					hosts != null && hosts.toolbox() != null ? hosts.toolbox().drawStaffSigLabel(label) : 0);
@@ -124,9 +139,10 @@ final class LuaEnvironment {
 		globals.set("nwc", nwc);
 	}
 
-	private static void installNwcDraw(final Globals globals) {
+	private static void installNwcDraw(final Globals globals, final LuaHostBridge bridge,
+			final ReferenceFactory references) {
 		final LuaTable draw = new LuaTable();
-		draw.set("user", referenceTable("drawpos"));
+		draw.set("user", references.create("drawpos"));
 		for (final String name : new String[] { "calcTextSize", "getAspectRatio", "getFontSize", "getFontStyle",
 				"getMicrons", "getPageCounter", "getPageMargin", "getPageSetup", "getSongInfo", "getStaffProp",
 				"getSystemCounter", "getTarget", "getTypeface", "intersectBeam", "isAutoInsert", "isDrawing",
@@ -134,41 +150,89 @@ final class LuaEnvironment {
 				"barSegment", "bezier", "curve", "ellipse", "hintline", "line", "lineBy", "moveBy", "moveTo",
 				"getPageRect", "opaqueMode", "rectangle", "roundRect", "setPen", "setWhiteout", "strokeText", "text",
 				"width", "xyPos", "beginPath", "closeFigure", "endPath" }) {
-			draw.set(name, unavailable("nwcdraw." + name));
+			draw.set(name, bridge != null ? bridged(bridge, "nwcdraw." + name) : unavailable("nwcdraw." + name));
 		}
 		globals.set("nwcdraw", draw);
 	}
 
-	private static void installNwcUi(final Globals globals) {
+	private static void installNwcUi(final Globals globals, final LuaHostBridge bridge) {
 		final LuaTable ui = new LuaTable();
 		for (final String name : new String[] { "askbox", "msgbox", "prompt", "fontdlg" }) {
-			ui.set(name, unavailable("nwcui." + name));
+			ui.set(name, bridge != null ? bridged(bridge, "nwcui." + name) : unavailable("nwcui." + name));
 		}
 		globals.set("nwcui", ui);
 	}
 
-	private static void installNwcPlay(final Globals globals, final ScriptHosts hosts) {
+	private static void installNwcPlay(final Globals globals, final ScriptHosts hosts, final LuaHostBridge bridge,
+			final ReferenceFactory references) {
 		final LuaTable play = new LuaTable();
 		final double ppq = hosts != null && hosts.playback() != null ? hosts.playback().getPpq() : 480;
 		final double max = hosts != null && hosts.playback() != null ? hosts.playback().getMaxSppOffset() : 480 * 30;
 		play.set("PPQ", LuaValue.valueOf(ppq));
 		play.set("MAXSPPOFFSET", LuaValue.valueOf(max));
-		play.set("user", referenceTable("ntnidx"));
+		play.set("user", references.create("ntnidx"));
 		for (final String name : new String[] { "calcDurLength", "getBarLength", "getChannel", "getClef",
 				"getNoteNumber", "getNoteVelocity", "getPerfStyle", "getPort", "getTimeSig", "getTransposition",
 				"midi", "note" }) {
-			play.set(name, unavailable("nwcplay." + name));
+			play.set(name,
+					bridge != null ? bridged(bridge, "nwcplay." + name) : unavailable("nwcplay." + name));
 		}
 		globals.set("nwcplay", play);
 	}
 
-	private static LuaValue referenceTable(final String name) {
-		final LuaTable reference = new LuaTable();
-		reference.set("new", fn(args -> referenceTable(name)));
-		final LuaTable metatable = new LuaTable();
-		metatable.set("__tostring", fn(args -> LuaValue.valueOf(name)));
-		reference.setmetatable(metatable);
-		return reference;
+	private static LuaValue bridged(final LuaHostBridge bridge, final String name) {
+		return fn(args -> bridge.call(name, args));
+	}
+
+	private static final class ReferenceFactory {
+
+		private static final String[] METHODS = { "find", "reset", "objType", "objProp", "propTable", "userType",
+				"userProp", "noteCount", "notePos", "notePitchPos", "durationBase", "noteDurBase", "isBeamed",
+				"isDotted", "isGrace", "isLyricPos", "isMelisma", "isMute", "isSlurIn", "isSlurOut", "isSplitVoice",
+				"isTieIn", "isTieOut", "isCresc", "isDecresc", "articulationCount", "isAccented", "isMarcato",
+				"isStaccatissimo", "isStaccato", "isTenuto", "isTriplet", "stemDir", "staffPos", "sppOffset",
+				"indexOffset", "xyAnchor", "xyTimeslot", "xyRight", "xyNoteHead", "xyNoteAccidental",
+				"xyStemAnchor", "xyStemTip", "xyAlignAnchor", "xyLyric", "lyricSyllable", "isAutoInsert",
+				"isHidden", "barCounter", "width" };
+
+		private final LuaHostBridge bridge;
+		private final LuaTable methods = new LuaTable();
+		private final LuaTable metatable = new LuaTable();
+
+		ReferenceFactory(final LuaHostBridge bridge) {
+			this.bridge = bridge;
+			for (final String method : METHODS) {
+				methods.set(method, fn(args -> bridge != null ? bridge.call("ref." + method, args)
+						: LuaValue.NIL));
+			}
+			methods.set("new", fn(args -> {
+				final LuaValue self = args.arg1();
+				final String kind = self.istable() ? self.get("_kind").optjstring("ntnidx") : "ntnidx";
+				return create(kind);
+			}));
+			metatable.set("__index", methods);
+			metatable.set("__tostring", fn(args -> LuaValue.valueOf(args.arg1().get("_kind").optjstring("ref"))));
+			metatable.set("__lt", fn(args -> bridge != null ? bridge.call("ref.lt", args)
+					: LuaValue.FALSE));
+			metatable.set("__le", fn(args -> bridge != null ? bridge.call("ref.le", args)
+					: LuaValue.FALSE));
+		}
+
+		LuaValue create(final String kind) {
+			final LuaTable reference = new LuaTable();
+			reference.set("_kind", kind);
+			reference.setmetatable(metatable);
+			final int id = nextId++;
+			reference.set("_id", id);
+			if (bridge != null) {
+				bridge.call("ref.create", LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(id),
+						LuaValue.valueOf(kind) }));
+			}
+			return reference;
+		}
+
+		private int nextId;
+
 	}
 
 	private static boolean hasTypeface(final ScriptHosts hosts, final String typeface) {

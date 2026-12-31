@@ -176,8 +176,7 @@ public final class ActionInitializer {
 		reg.register(new InsertTextAction());
 		reg.register(new InsertInstrumentChangeAction());
 		reg.register(new InsertMpcAction());
-		reg.register(new StubAction(ActionId.INSERT_OBJECT, "Object…").withMnemonic(KeyEvent.VK_J)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, 0)));
+		reg.register(new InsertObjectAction());
 
 		// Tools & Help stubs
 		reg.register(new StubAction(ActionId.TOOLS_MUTE_LIST, "Mute List").withMnemonic(KeyEvent.VK_M)

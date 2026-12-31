@@ -186,9 +186,11 @@ This file documents the object types that appear in NWC scores. It is derived fr
   `Class`, ordered custom properties, and common fields; the lossless nwctxt
   line DOM/writer is implemented and the editor builds a placeholder element.
   The sandboxed Lua 5.2 runtime, configurable User-object timeout,
-  Windows/Wine plugin discovery, API compatibility audit, and Tools > Manage
-  Objects (`Enabled`, `NWC 2.75a compatible`) are implemented. Lua plugin event
-  bindings/rendering/editing/playback and user tools remain planned in
+  Windows/Wine plugin discovery, API compatibility audit, Tools > Manage
+  Objects (`Enabled`, `NWC 2.75a compatible`), and core object-plugin lifecycle
+  (`create`/`audit`/`spin`/width/draw/play, nwcdraw/ntnidx/drawpos/nwcplay,
+  Insert Object, spec-driven Properties dialog) are implemented. Advanced
+  hooks and user tools remain planned in
   `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ## `Hidden` flag

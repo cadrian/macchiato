@@ -100,6 +100,8 @@ import net.cadrian.macchiatogui.gui.dialog.TempoDialog;
 import net.cadrian.macchiatogui.gui.dialog.TempoVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.TextDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
+import net.cadrian.macchiatogui.gui.dialog.UserObjectDialog;
+import net.cadrian.macchiatogui.gui.dialog.InsertObjectDialog;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
@@ -162,6 +164,8 @@ import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
+import net.cadrian.macchiatogui.script.plugin.PluginDescriptor;
 
 public class ScoreEditor extends JComponent implements Scrollable, ScoreViewContext {
 
@@ -612,13 +616,47 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return edit;
 	}
 
+	private UndoableEdit spinSelectedUserObject(final int direction) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		if (!staff.hasSelection()) {
+			return null;
+		}
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		if (from < 0 || from != to) {
+			return null;
+		}
+		final MusicalElement selected = staff.getElement(from);
+		if (!(selected.getModelElement() instanceof final UserObject user)) {
+			return null;
+		}
+		final Staff model = staff.getModelStaff();
+		final int modelIndex = model.indexOf(user);
+		if (modelIndex < 0) {
+			return null;
+		}
+		final UserObject previous = user.copy();
+		if (!context.getPluginRuntime().spin(user, model, modelIndex, direction)) {
+			return null;
+		}
+		final EditElement edit = new EditElement(staff, modelIndex, previous, user, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
 	public UndoableEdit stepSelectedDuration(final int direction) {
 		if (direction == 0) {
 			return null;
 		}
 		final UndoableEdit edit;
 		if (hasSelection()) {
-			edit = stepDurationOnSelection(direction);
+			final UndoableEdit spinEdit = spinSelectedUserObject(direction);
+			edit = spinEdit != null ? spinEdit : stepDurationOnSelection(direction);
 		} else {
 			if (noteDurationButtons != null) {
 				final NoteDuration current = noteDurationButtons.getSelectedDuration();
@@ -1812,6 +1850,37 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return null;
 	}
 
+	public UndoableEdit insertUserObject() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final List<PluginDescriptor> descriptors = new ArrayList<>();
+		for (final PluginDescriptor descriptor : context.getPluginCatalog().getDescriptors(score)) {
+			if (descriptor.isAvailable() && context.getPluginCatalog().isEnabled(descriptor.getObjectType())) {
+				descriptors.add(descriptor);
+			}
+		}
+		if (descriptors.isEmpty()) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this),
+					"No enabled custom object plugins found.\nUse Tools > Manage Objects and configure a Plugins Folder.",
+					"Insert Object", JOptionPane.INFORMATION_MESSAGE);
+			return null;
+		}
+		final InsertObjectDialog chooser = new InsertObjectDialog(SwingUtilities.getWindowAncestor(this), descriptors);
+		final String type = chooser.showDialog();
+		if (type == null) {
+			return null;
+		}
+		final UserObject object = new UserObject();
+		object.setObjectType(type);
+		context.getPluginRuntime().create(object);
+		final UserObjectDialog dialog = new UserObjectDialog(SwingUtilities.getWindowAncestor(this), context, object);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertText() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -2232,6 +2301,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final Window parent = SwingUtilities.getWindowAncestor(this);
 		if (modelElement instanceof final Text text) {
 			return new TextDialog(parent, text);
+		}
+		if (modelElement instanceof final UserObject userObject) {
+			return new UserObjectDialog(parent, context, userObject);
 		}
 		if (modelElement instanceof final Ending ending) {
 			return new SpecialEndingDialog(parent, ending);
