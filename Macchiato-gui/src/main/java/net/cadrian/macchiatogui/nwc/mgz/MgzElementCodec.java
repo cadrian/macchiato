@@ -28,6 +28,8 @@ import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
+import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
@@ -150,6 +152,18 @@ public final class MgzElementCodec {
 			result.addProperty("printOnce", multiRestBar.isPrintOnce());
 			result.addProperty("showBars", multiRestBar.isShowBars());
 			result.addProperty("showRests", multiRestBar.isShowRests());
+		}
+
+		@Override
+		public void visitBoundary(final Boundary boundary) {
+			result.addProperty("type", "boundary");
+			writeCommon(result, boundary);
+			result.addProperty("style", boundary.getStyle().name());
+			result.addProperty("width", boundary.getWidth());
+			result.addProperty("systemConnections", boundary.isSystemConnections());
+			result.addProperty("newPage", boundary.isNewPage());
+			result.addProperty("upper", boundary.getUpper());
+			result.addProperty("lower", boundary.getLower());
 		}
 
 		@Override
@@ -277,6 +291,7 @@ public final class MgzElementCodec {
 			case "rest" -> readRest(obj);
 			case "bar" -> readBar(obj);
 			case "multiRestBar" -> readMultiRestBar(obj);
+			case "boundary" -> readBoundary(obj);
 			case "clef" -> readClef(obj);
 			case "keySignature" -> readKeySignature(obj);
 			case "timeSignature" -> readTimeSignature(obj);
@@ -342,6 +357,18 @@ public final class MgzElementCodec {
 		result.setPrintOnce(obj.get("printOnce").getAsBoolean());
 		result.setShowBars(obj.get("showBars").getAsBoolean());
 		result.setShowRests(obj.get("showRests").getAsBoolean());
+		return result;
+	}
+
+	private static Boundary readBoundary(final JsonObject obj) {
+		final Boundary result = new Boundary();
+		readCommon(obj, result);
+		result.setStyle(BoundaryStyle.valueOf(obj.get("style").getAsString()));
+		result.setWidth(obj.get("width").getAsInt());
+		result.setSystemConnections(obj.get("systemConnections").getAsBoolean());
+		result.setNewPage(obj.get("newPage").getAsBoolean());
+		result.setUpper(obj.get("upper").getAsInt());
+		result.setLower(obj.get("lower").getAsInt());
 		return result;
 	}
 

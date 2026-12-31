@@ -32,6 +32,8 @@ public interface VisitableElementVisitor {
 
 	void visitMultiRestBar(MultiRestBar multiRestStartBar);
 
+	void visitBoundary(Boundary boundary);
+
 	void visitTimeSignature(TimeSignature timeSignature);
 
 	void visitChord(Chord chord);

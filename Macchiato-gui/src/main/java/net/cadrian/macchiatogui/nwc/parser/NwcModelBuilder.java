@@ -26,6 +26,8 @@ import net.cadrian.macchiato.common.parser.ParserException;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
+import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 import net.cadrian.macchiatogui.nwc.model.BarNumbers;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
@@ -672,8 +674,38 @@ public class NwcModelBuilder {
 	}
 
 	private void parseBoundary(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final Boundary boundary = new Boundary();
+		final NwcTextValue style = element.getValue("Style");
+		if (style == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final BoundaryStyle bs = BoundaryStyle.of(getSpecial(style));
+		if (bs == null) {
+			throw new ParserException(style.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		boundary.setStyle(bs);
+		final NwcTextValue width = element.getValue("Width");
+		if (width != null) {
+			boundary.setWidth(getInteger(width));
+		}
+		final NwcTextValue systemConnections = element.getValue("SystemConnections");
+		if (systemConnections != null) {
+			boundary.setSystemConnections(getBoolean(systemConnections));
+		}
+		final NwcTextValue newPage = element.getValue("NewPage");
+		if (newPage != null) {
+			boundary.setNewPage(getBoolean(newPage));
+		}
+		final NwcTextValue upper = element.getValue("Upper");
+		if (upper != null) {
+			boundary.setUpper(getInteger(upper));
+		}
+		final NwcTextValue lower = element.getValue("Lower");
+		if (lower != null) {
+			boundary.setLower(getInteger(lower));
+		}
+		parseVisibility(boundary, element, false);
+		staff.addElement(boundary);
 	}
 
 	private void parseChord(final Staff staff, final NwcTextElement element) {

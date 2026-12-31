@@ -1,0 +1,12 @@
+!NoteWorthyComposer(2.751)
+|AddStaff|Name:"S"
+|Boundary|Style:Collapse
+|Boundary|Style:Gap|Width:200|SystemConnections:N
+|Boundary|Style:NewSystem|NewPage:N
+|Boundary|Style:NewSystem|NewPage:Y
+|Boundary|Style:NewSize|Upper:22|Lower:20
+|Boundary|Style:Reset
+|Boundary|Style:EndCollapse
+|Boundary|Style:Gap|Width:320|SystemConnections:Y
+|Boundary|Style:Collapse|Visibility:Never
+!NoteWorthyComposer-End

@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 import net.cadrian.macchiatogui.midi.MidiOutputDevice;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
@@ -361,6 +362,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	public long getDuration(final NoteDuration noteDuration, final long num, final long den) {
 		return PlaybackTiming.getDuration(noteDuration, num, den);
+	}
+
+	@Override
+	public void visitBoundary(final Boundary boundary) {
+		// layout only, no musical effect
 	}
 
 	@Override

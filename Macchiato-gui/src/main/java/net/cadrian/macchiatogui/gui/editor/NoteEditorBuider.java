@@ -54,6 +54,7 @@ import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BeamPosition;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
@@ -526,6 +527,12 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 
 		time += newRest.getDuration();
 		bar = false;
+	}
+
+	@Override
+	public void visitBoundary(final Boundary boundary) {
+		LOGGER.debug("    Boundary: {}", boundary);
+		// Phase 1: parsed/modeled only; editor marker and print layout land later.
 	}
 
 	@Override
