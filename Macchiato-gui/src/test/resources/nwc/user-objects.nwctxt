@@ -1,0 +1,8 @@
+!NoteWorthyComposer(2.751)
+|AddStaff|Name:"S"
+|Clef|Type:Treble
+|User|xyAnalyzer.demo|Pos:8.5|Method:xyLyric|Parm1:2|Color:1
+|User|Custom.Type|Class:StaffSig|Pos:-2|Wide:Y|Visibility:Never|Color:Highlight 2|UnknownProp:"keep me"|Opts:Stem=Up,Nested=1
+|User|ChordPlay.nw|Pos:0|Name:"C7"|Span:2|Opts:Flag=Y
+|Bar
+!NoteWorthyComposer-End

@@ -182,10 +182,11 @@ This file documents the object types that appear in NWC scores. It is derived fr
   (events `create`, `audit`, `spin`, `onChar`, `transpose`, `play`, `span`,
   `width`, `draw`, plus `menu*`; host packages `nwc`, `nwc.ntnidx`,
   `nwc.drawpos`, `nwcdraw`, `nwcui`, `nwcplay`, and `nwc.toolbox`).
-- **Status in Macchiato**: Planned. Current importer drops `|User|`; the
-  approved parity plan covers lossless model/nwctxt preservation, rendering,
-  editing, playback, plugin management (`Enabled` and `NWC 2.75a compatible`),
-  configurable script timeouts, and User object scripting.
+- **Status in Macchiato**: Partial. Parser/model/`.mgz` preserve object type,
+  `Class`, ordered custom properties, and common fields; the lossless nwctxt
+  line DOM/writer is implemented and the editor builds a placeholder element.
+  Lua plugin rendering/editing/playback, Manage Objects, and user tools remain
+  planned in `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ## `Hidden` flag
 - Available on notes, rests, various items

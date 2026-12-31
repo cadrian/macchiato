@@ -54,6 +54,7 @@ import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -90,6 +91,10 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 
 			@Override
 			public void visitTimeSignatureElement(final TimeSignatureElement timeSignatureElement) {
+			}
+
+			@Override
+			public void visitUserObjectElement(final UserObjectElement userObjectElement) {
 			}
 
 			@Override

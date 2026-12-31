@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phase 0 done; Phases 1-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-1 done; Phases 2-7 pending implementation.
 
 # Goal
 
@@ -563,7 +563,7 @@ Each phase is independently verifiable and carries the commit message shown.
 - Decisions are resolved (see "Resolved decisions"); no open design questions.
 - No code changes yet.
 
-## Phase 1: Lossless nwctxt layer, User model, persistence — TODO
+## Phase 1: Lossless nwctxt layer, User model, persistence — DONE (2026-12-31)
 
 **Commit message:** `Add lossless nwctxt text layer and User object model`
 

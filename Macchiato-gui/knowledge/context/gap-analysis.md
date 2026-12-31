@@ -54,7 +54,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name (hidden by default; `Visibility:Never`), saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
-| `|User|` | 📋 | Planned `UserObject` | 📋 | Planned. Custom user objects are preserved by the planned lossless nwctxt/model layer and rendered/edited by the planned Lua Object Plugin runtime; currently ignored. |
+| `|User|` | 🟡 | `UserObject` | 🟡 | Parser/model/.mgz preserve object type, class, ordered custom properties, and common fields; lossless nwctxt line DOM/writer added; editor shows a placeholder. Lua plugin rendering/editing/playback, Manage Objects, and user tools remain planned. |
 | `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels (top staff only by default); flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---

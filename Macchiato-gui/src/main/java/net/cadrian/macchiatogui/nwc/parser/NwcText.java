@@ -22,9 +22,11 @@ public class NwcText {
 
 	private final List<NwcTextElement> elements = new ArrayList<>();
 	private final String header;
+	private final String footer;
 
-	NwcText(final String header) {
+	NwcText(final String header, final String footer) {
 		this.header = header;
+		this.footer = footer;
 	}
 
 	void addElement(final NwcTextElement element) {
@@ -43,9 +45,13 @@ public class NwcText {
 		return header;
 	}
 
+	public String getFooter() {
+		return footer;
+	}
+
 	@Override
 	public String toString() {
-		return "NwcText [elements=" + elements + ", header=" + header + "]";
+		return "NwcText [elements=" + elements + ", header=" + header + ", footer=" + footer + "]";
 	}
 
 }

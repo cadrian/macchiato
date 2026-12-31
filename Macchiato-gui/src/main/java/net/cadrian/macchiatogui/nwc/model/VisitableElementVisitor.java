@@ -62,4 +62,6 @@ public interface VisitableElementVisitor {
 
 	void visitMpc(Mpc mpc);
 
+	void visitUserObject(UserObject userObject);
+
 }

@@ -16,6 +16,9 @@
 package net.cadrian.macchiatogui.nwc.parser;
 
 import java.io.IOException;
+import java.io.PushbackReader;
+import java.io.Reader;
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,19 +40,40 @@ public class NwcTextParser {
 		buffer = ParserBuffer.getParserBuffer(path);
 	}
 
+	public NwcTextParser(final Reader reader) throws IOException {
+		buffer = ParserBuffer.getParserBuffer(stripBom(reader));
+	}
+
+	public static NwcText parseString(final String text) throws IOException {
+		return new NwcTextParser(new StringReader(text)).parse();
+	}
+
+	private static Reader stripBom(final Reader reader) throws IOException {
+		final PushbackReader result = new PushbackReader(reader, 1);
+		final int first = result.read();
+		if (first != -1 && first != '\uFEFF') {
+			result.unread(first);
+		}
+		return result;
+	}
+
 	public NwcText parse() {
 		final String header = parseBanner("header");
 
-		final NwcText nwcText = new NwcText(header);
+		final List<NwcTextElement> elements = new ArrayList<>();
 		while (!buffer.off() && buffer.current() == '|') {
-			nwcText.addElement(parseElement());
+			elements.add(parseElement());
 		}
 
-		parseBanner("footer");
+		final String footer = parseBanner("footer");
 		if (!buffer.off()) {
 			throw new ParserException(error("Unexpected data after footer", buffer.position()));
 		}
 
+		final NwcText nwcText = new NwcText(header, footer);
+		for (final NwcTextElement element : elements) {
+			nwcText.addElement(element);
+		}
 		return nwcText;
 	}
 

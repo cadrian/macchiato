@@ -25,6 +25,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
 import java.util.EnumSet;
+import java.util.Map;
 
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
@@ -78,6 +79,8 @@ import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.Tonic;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
+import net.cadrian.macchiatogui.nwc.model.UserObjectClass;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -315,6 +318,22 @@ public final class MgzElementCodec {
 			result.addProperty("placement", text.getPlacement().name());
 		}
 
+		@Override
+		public void visitUserObject(final UserObject userObject) {
+			result.addProperty("type", "userObject");
+			writeCommon(result, userObject);
+			result.addProperty("objectType", userObject.getObjectType());
+			result.addProperty("objectClass", userObject.getObjectClass().name());
+			final JsonArray properties = new JsonArray();
+			for (final Map.Entry<String, String> entry : userObject.getProperties().entrySet()) {
+				final JsonObject property = new JsonObject();
+				property.addProperty("key", entry.getKey());
+				property.addProperty("value", entry.getValue());
+				properties.add(property);
+			}
+			result.add("properties", properties);
+		}
+
 	}
 
 	public static VisibleElement fromJson(final JsonObject obj) {
@@ -341,6 +360,7 @@ public final class MgzElementCodec {
 			case "marker" -> readMarker(obj);
 			case "flow" -> readFlow(obj);
 			case "restChord" -> readRestChord(obj);
+			case "userObject" -> readUserObject(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -736,6 +756,26 @@ public final class MgzElementCodec {
 		}
 		if (obj.has("placement")) {
 			result.setPlacement(TextPlacement.valueOf(obj.get("placement").getAsString()));
+		}
+		return result;
+	}
+
+	private static UserObject readUserObject(final JsonObject obj) {
+		final UserObject result = new UserObject();
+		readCommon(obj, result);
+		if (obj.has("objectType") && !obj.get("objectType").isJsonNull()) {
+			result.setObjectType(obj.get("objectType").getAsString());
+		}
+		if (obj.has("objectClass") && !obj.get("objectClass").isJsonNull()) {
+			result.setObjectClass(UserObjectClass.valueOf(obj.get("objectClass").getAsString()));
+		}
+		final JsonArray properties = obj.getAsJsonArray("properties");
+		if (properties != null) {
+			for (final JsonElement element : properties) {
+				final JsonObject property = element.getAsJsonObject();
+				result.setProperty(property.get("key").getAsString(),
+						property.get("value").isJsonNull() ? null : property.get("value").getAsString());
+			}
 		}
 		return result;
 	}

@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -92,6 +93,8 @@ import net.cadrian.macchiatogui.nwc.model.TimeSig;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.Tonic;
 import net.cadrian.macchiatogui.nwc.model.TupletPosition;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
+import net.cadrian.macchiatogui.nwc.model.UserObjectClass;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.parser.NwcTextValue.Type;
@@ -1401,8 +1404,32 @@ public class NwcModelBuilder {
 	}
 
 	private void parseUser(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final String objectType = element.getTag();
+		if (objectType == null || objectType.isBlank()) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final UserObject user = new UserObject();
+		user.setObjectType(objectType);
+		for (final Map.Entry<String, NwcTextValue> entry : element.getValues().entrySet()) {
+			final String key = entry.getKey();
+			final NwcTextValue value = entry.getValue();
+			switch (key) {
+			case "Class" -> {
+				final String className = getText(value);
+				final UserObjectClass objectClass = UserObjectClass.of(className);
+				if (objectClass == null) {
+					throw new ParserException(value.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				user.setObjectClass(objectClass);
+			}
+			case "Pos", "Visibility", "Wide", "Color" -> {
+				// common VisibleElement fields are parsed below
+			}
+			default -> user.setProperty(key, NwctxtWriter.valueText(value));
+			}
+		}
+		parseVisibility(user, element);
+		staff.addElement(user);
 	}
 
 	private void parseEnding(final Staff staff, final NwcTextElement element) {

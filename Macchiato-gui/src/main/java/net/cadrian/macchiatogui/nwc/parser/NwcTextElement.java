@@ -15,7 +15,8 @@
  */
 package net.cadrian.macchiatogui.nwc.parser;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.cadrian.macchiato.common.parser.Position;
@@ -23,7 +24,7 @@ import net.cadrian.macchiato.common.parser.Position;
 public class NwcTextElement {
 
 	private final String elementType;
-	private final Map<String, NwcTextValue> values = new HashMap<>();
+	private final Map<String, NwcTextValue> values = new LinkedHashMap<>();
 	private final String tag;
 	private final Position startPosition;
 
@@ -51,6 +52,10 @@ public class NwcTextElement {
 
 	public NwcTextValue getValue(final String identifier) {
 		return values.get(identifier);
+	}
+
+	public Map<String, NwcTextValue> getValues() {
+		return Collections.unmodifiableMap(values);
 	}
 
 	void addValue(final String identifier, final NwcTextValue value) {

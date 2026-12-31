@@ -35,6 +35,7 @@ import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.TextElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
 
 /**
  * A simple (not acyclic) visitor for graphical score elements
@@ -80,5 +81,7 @@ public interface MusicalEventVisitor {
 	void visitInstrumentChangeElement(InstrumentChangeElement instrumentChangeElement);
 
 	void visitMpcElement(MpcElement mpcElement);
+
+	void visitUserObjectElement(UserObjectElement userObjectElement);
 
 }

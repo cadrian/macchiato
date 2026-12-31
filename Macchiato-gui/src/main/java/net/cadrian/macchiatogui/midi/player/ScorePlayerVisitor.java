@@ -54,6 +54,7 @@ import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.nwc.model.VisitableElementVisitor;
 
 /**
@@ -651,6 +652,12 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		} catch (final InvalidMidiDataException e) {
 			LOGGER.warn("Could not change instrument", e);
 		}
+	}
+
+
+	@Override
+	public void visitUserObject(final UserObject userObject) {
+		// Phase 1 placeholder: Lua play callback is added with the plugin runtime.
 	}
 
 }
