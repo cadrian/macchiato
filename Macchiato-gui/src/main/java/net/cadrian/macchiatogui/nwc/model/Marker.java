@@ -21,7 +21,7 @@ import java.util.Set;
 
 public class Marker extends VisibleElement {
 
-	private EnumSet<MarkerTarget> targets = EnumSet.of(MarkerTarget.ARTICULATION);
+	private EnumSet<MarkerTarget> targets = EnumSet.allOf(MarkerTarget.class);
 
 	public Marker() {
 	}
@@ -36,7 +36,7 @@ public class Marker extends VisibleElement {
 	}
 
 	public void setTargets(final Collection<MarkerTarget> targets) {
-		this.targets = targets == null || targets.isEmpty() ? EnumSet.of(MarkerTarget.ARTICULATION)
+		this.targets = targets == null || targets.isEmpty() ? EnumSet.allOf(MarkerTarget.class)
 				: EnumSet.copyOf(targets);
 	}
 

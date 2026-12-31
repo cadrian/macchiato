@@ -749,7 +749,19 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	private void applyMarkerColor(final Graphics2D g2, final Marker marker) {
-		if (marker == null || marker.getColor() == null || getStaff() == null) {
+		if (marker == null) {
+			return;
+		}
+		final boolean printVisible = getStaff() == null
+				? VisibilityResolver.isPrintVisible(marker.getVisibility(),
+						new VisibilityResolver.Context(false, 0, 1))
+				: VisibilityResolver.isPrintVisible(marker.getVisibility(), new VisibilityResolver.Context(false,
+						getStaff().getIndex(), getStaff().getViewContext().getStaffCount()));
+		if (!printVisible) {
+			g2.setColor(invisibleColor());
+			return;
+		}
+		if (marker.getColor() == null || getStaff() == null) {
 			return;
 		}
 		final Color color = getStaff().getViewContext().resolveElementColor(marker.getColor());
@@ -1318,8 +1330,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 				final ArcPlacement placement = arc.getPlacement();
 				final boolean above = placement.isAbove();
 				final List<double[]> constraints = computeChainConstraints(arc, originX, y, zoom, above);
-				drawArc(g2, new ArcDrawRequest(outerAnchor(sourceAnchors, above), outerAnchor(targetAnchors, above),
-						placement, SlurTieArc.Type.SLUR, zoom, arc.getScale(), constraints));
+				for (final PositionedMusicalElement member : arc.getChainElements()) {
+					final Marker slurMarker = member.getSlurMarker();
+					if (slurMarker != null && isMarkerVisible(slurMarker, viewerMode)) {
+						final double markerY = y - EditorUtils.getPosition(slurMarker.getPosition() + 4, musicFont, zoom);
+						constraints.add(new double[] { originX + member.getPosition(), markerY });
+					}
+				}
+				final SlurTieArc.Anchor sourceOuter = outerAnchor(sourceAnchors, above);
+				final SlurTieArc.Anchor targetOuter = outerAnchor(targetAnchors, above);
+				final Marker sourceMarker = source.getSlurMarker();
+				SlurTieArc.Anchor adjustedSource = sourceOuter;
+				if (sourceMarker != null && isMarkerVisible(sourceMarker, viewerMode)) {
+					final double markerY = y - EditorUtils.getPosition(sourceMarker.getPosition() + 4, musicFont, zoom);
+					if (above ? markerY < sourceOuter.cy : markerY > sourceOuter.cy) {
+						adjustedSource = new SlurTieArc.Anchor(sourceOuter.position, sourceOuter.cx, markerY,
+								sourceOuter.noteheadWidth);
+					}
+				}
+				drawArc(g2, new ArcDrawRequest(adjustedSource, targetOuter, placement, SlurTieArc.Type.SLUR, zoom,
+						arc.getScale(), constraints));
 				g2.setColor(previousColor);
 			} else if (arc.getTieBreakClef() != null) {
 				drawBrokenTies(g2, arc, sourceAnchors, targetAnchors, originX, zoom);

@@ -530,7 +530,6 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		newRest.setModelElement(rest);
 		newRest.setLyrics(lyricPlan.get(rest));
 		staffEditor.addElement(newRest);
-		bindPendingMarkers(newRest);
 
 		final RestItem restItem = new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);

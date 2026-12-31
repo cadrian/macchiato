@@ -57,6 +57,7 @@ final class SlurTieLinker {
 	}
 
 	void reset() {
+		flushSlurChainAtStaffEnd();
 		lastSounding = null;
 		lastElement = null;
 		lastStemUp = null;

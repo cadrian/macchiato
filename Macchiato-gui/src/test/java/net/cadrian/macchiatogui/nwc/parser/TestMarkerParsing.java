@@ -33,8 +33,10 @@ public class TestMarkerParsing {
 		final Marker hidden = (Marker) elements.get(1);
 		assertEquals(-2.5f, hidden.getPosition(), 0.001f);
 		assertEquals(Visibility.NEVER, hidden.getVisibility());
-		assertEquals(1, hidden.getTargets().size());
+		assertEquals(3, hidden.getTargets().size());
 		assertEquals(true, hidden.isTarget(MarkerTarget.ARTICULATION));
+		assertEquals(true, hidden.isTarget(MarkerTarget.SLUR));
+		assertEquals(true, hidden.isTarget(MarkerTarget.TRIPLET));
 		final Marker slur = (Marker) elements.get(2);
 		assertEquals(1, slur.getTargets().size());
 		assertEquals(true, slur.isTarget(MarkerTarget.SLUR));
