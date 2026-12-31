@@ -123,10 +123,15 @@ This file documents the object types that appear in NWC scores. It is derived fr
 # Page & System Layout
 
 ## `Boundary`
-- **Types**: Boundary Change, Boundary Collapse, Boundary Change Staff Gap
-- **Purpose**: Page/system breaks, staff spacing changes, hiding parts
-- **Force System Break**: On bar lines in top staff
-- **Status in Macchiato**: Stubbed, not rendered
+- **Types**: `Collapse`, `EndCollapse`, `Gap`, `NewSystem`, `NewSize`, `Reset`
+- **Purpose**: Page/system breaks, staff spacing changes, collapsible staff
+  sections, and Coda gaps
+- **Properties**: `Width`/`SystemConnections` (Gap), `NewPage` (NewSystem),
+  `Upper`/`Lower` (NewSize), common visibility/color
+- **Status in Macchiato**: Supported — all six styles parse/model/round-trip in
+  `.mgz`; edit-only editor markers with layout width; print layout honors forced
+  system/page breaks, shared-time gaps that preserve cross-staff alignment,
+  per-system staff boundary offsets, and collapsible printed staff subsets.
 
 ---
 

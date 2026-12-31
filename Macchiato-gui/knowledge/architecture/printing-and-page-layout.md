@@ -18,7 +18,7 @@ flowchart TD
     SCORE["Score model + PageSetup + SongInfo"] --> SETTINGS["PrintSettings snapshot\npaper, orientation, dpi, margins, scale, visible staves"]
     SETTINGS --> VIEW["PrintViewBuilder\nreader-mode PrintViewContext + StaffEditors"]
     VIEW --> INDEX["MeasureIndex\nmeasures, numbering, forced breaks, multi-rests"]
-    INDEX --> BREAKER["SystemBreaker\nwidth fit + Bar.sysBreak + beam guards"]
+    INDEX --> BREAKER["SystemBreaker\nwidth fit + Bar.sysBreak + Boundary breaks + beam guards"]
     BREAKER --> PAGED["PagedScoreLayout\nper-system solver + horizontal justification"]
     PAGED --> COMPOSER["PageComposer\npage breaks, title block, labels, page numbers,\nseparators, vertical justification"]
     COMPOSER --> DOC["PrintDocument\nimmutable pages + systems + placed staves"]
@@ -72,9 +72,14 @@ reindexed for print (`StaffEditor.getIndex()`), a copied `PageSetup`, and a
   groups consecutive multi-rest measures.
 - `SystemBreaker` solves natural widths at print zoom, subtracts page content
   margins, staff label/group indent and the system-start gap, breaks on forced
-  flags or width overflow (guarding beam groups across barlines), and stretches
-  non-final systems (and the final system when `extendLastSystem`) to the
-  available width.
+  flags (`Bar.sysBreak`, top-staff `Boundary` `NewSystem`) or width overflow
+  (guarding beam groups across barlines), and stretches non-final systems (and
+  the final system when `extendLastSystem`) to the available width.
+- `PrintBoundaries` projects visible Boundary instructions: `NewSystem` /
+  `NewPage` forced breaks, shared-time `Gap` widths, per-system `NewSize` /
+  `Reset` staff boundary offsets, and `Collapse` / `EndCollapse` per-system
+  staff subsets. A leading `Collapse` hides a staff from print until the first
+  `EndCollapse` (or forever when absent).
 - `PagedScoreLayout` solves each system with the shared `ScoreTimeSolver`:
   synthetic system-start clef/key/time/open-repeat elements are prepended to the
   start `TimeSlice` and solved with normal events (so accidental/lyric
@@ -101,7 +106,8 @@ layered staves and lyrics height), and builds immutable `PrintDocument`,
   leftover height across the top gap, inter-system gaps and bottom gap; the
   final page stays top-packed.
 - **System separator marks** between systems on the same page when
-  `printSystemSeparatorMark` is enabled.
+  `printSystemSeparatorMark` is enabled: the SMuFL `systemDivider` glyph at the
+  left edge of the staves.
 - **Page lookup**: `PrintDocument.findPageForTick` maps cursor ticks to pages
   (at system boundaries the following system wins; out-of-range ticks clamp).
 
@@ -116,7 +122,8 @@ in reader mode using the same element rendering classes as the editor:
   right closing barline;
 - solved events (synthetic + authored starts, notes/chords/rests, clef/key/time,
   dynamics, tempo, text, endings, instruments, pedals, multi-rests), hairpins,
-  lyrics;
+  lyrics; Boundary markers are edit-only and omitted from print;
+  per-system included staff subsets and staff gaps are respected;
 - bar numbers at measure starts/left edge, page small font, optional circles or
   boxes; cross-system slur/tie continuation stubs; separators; text blocks.
 
@@ -129,7 +136,9 @@ and applies page-format changes as undoable score edits on close.
 
 - **Direct printing**: `PrintDocumentPrintable` implements `Printable` with the
   immutable snapshot, white background, printer imageable-area transform and
-  cancellation; `PrintJobRunner` runs `PrinterJob.printDialog()` on the EDT
+  cancellation, rasterizing each page to an image before drawing to work around
+  the Java/CUPS PostScript multi-page issue; `PrintJobRunner` installs a `Book`
+  pageable with the full page count, runs `PrinterJob.printDialog()` on the EDT
   then `print()` on a `SwingWorker` with progress/cancel and sets the job name
   to the source file base name so PDF printers produce `<source>.pdf`.
 - **PDF export**: `PdfExporter` writes vector PDF via the Debian-packaged
@@ -155,6 +164,9 @@ and applies page-format changes as undoable score edits on close.
   Print Preview controls.
 - `Bar.sysBreak` / `Bar.excludeFromBarCount` (`SysBreak`/`XBarCnt`) are parsed,
   editable in `BarDialog`, saved in `.mgz`, and honored by print layout/numbering.
+- `Boundary` instructions (`Collapse`, `EndCollapse`, `Gap`, `NewSystem`,
+  `NewSize`, `Reset`) are parsed, modeled, `.mgz` round-tripped, editable via
+  `BoundaryDialog`, and honored by print layout.
 
 # Tests
 
