@@ -108,9 +108,12 @@ public final class PageComposer {
 		final double zoom = settings.getStaffZoom();
 		final double gap = zoom * SYSTEM_GAP_FACTOR;
 		final List<PagedSystem> pagedSystems = pagedLayout.systems();
+		final PrintBoundaries boundaries = PrintBoundaries.inspect(view, zoom);
+		final List<Map<Integer, PrintBoundaries.BoundaryOffsets>> offsetsBySystem = boundaries
+				.effectiveOffsets(pagedLayout.breakResult().systems(), view.getStaves());
 		final List<SystemBands> systemBands = new ArrayList<>(pagedSystems.size());
-		for (final PagedSystem pagedSystem : pagedSystems) {
-			systemBands.add(computeSystemBands(view.getStaves(), zoom));
+		for (int systemIndex = 0; systemIndex < pagedSystems.size(); systemIndex++) {
+			systemBands.add(computeSystemBands(view.getStaves(), zoom, offsetsBySystem.get(systemIndex)));
 		}
 
 		final List<PageBuilder> pages = new ArrayList<>();
@@ -146,13 +149,17 @@ public final class PageComposer {
 				final PlacedSystem placed = page.systems.get(position);
 				final SystemBreak breakInfo = placed.pagedSystem.breakInfo();
 				final List<PrintStaffLayout> staffLayouts = new ArrayList<>(placed.bands.entries().size());
+				final Map<Integer, PrintBoundaries.BoundaryOffsets> offsets = offsetsBySystem
+						.get(breakInfo.index());
 				for (final StaffBandEntry entry : placed.bands.entries()) {
 					final double absoluteY = placed.y + entry.yOffset();
+					final PrintBoundaries.BoundaryOffsets boundary = offsets.get(entry.staff().getIndex());
 					entry.staff().setY(absoluteY);
 					entry.staff().setHeight(entry.height());
+					entry.staff().setPrintBoundary(boundary.upper(), boundary.lower());
 					entry.staff().setGroupIndent(pagedLayout.breakResult().groupIndent());
 					staffLayouts.add(new PrintStaffLayout(entry.staff().getIndex(), entry.staff(), absoluteY,
-							entry.height()));
+							entry.height(), boundary.upper(), boundary.lower()));
 				}
 				final boolean showLabels = showStaffLabels(pageSetup.getStaffLabels(), breakInfo.index(), position);
 				if (showLabels) {
@@ -369,7 +376,8 @@ public final class PageComposer {
 		return view.getContext().getFontMetrics(view.getContext().getScoreFonts().getFont(style, 1.0, zoom));
 	}
 
-	private static SystemBands computeSystemBands(final List<StaffEditor> staves, final double zoom) {
+	private static SystemBands computeSystemBands(final List<StaffEditor> staves, final double zoom,
+			final Map<Integer, PrintBoundaries.BoundaryOffsets> offsets) {
 		final List<StaffBandEntry> entries = new ArrayList<>(staves.size());
 		double y = 0.0;
 		int i = 0;
@@ -381,24 +389,29 @@ public final class PageComposer {
 			final int end = i;
 			if (start == end) {
 				final StaffEditor staff = staves.get(start);
-				final int height = ScoreLayout.computeStaffHeight(staff, zoom);
+				final PrintBoundaries.BoundaryOffsets boundary = boundaryOffsets(offsets, staff);
+				final int height = ScoreLayout.computeStaffHeight(staff, zoom, boundary.upper(), boundary.lower());
 				entries.add(new StaffBandEntry(staff, y, height));
 				y += height;
 			} else {
 				int top = 0;
 				int prefHeight = 0;
 				final Map<StaffEditor, Integer> heights = new IdentityHashMap<>();
+				final Map<StaffEditor, PrintBoundaries.BoundaryOffsets> boundaries = new IdentityHashMap<>();
 				for (int k = start; k <= end; k++) {
 					final StaffEditor staff = staves.get(k);
-					final int boundaryTop = staff.getBoundaryTop();
+					final PrintBoundaries.BoundaryOffsets boundary = boundaryOffsets(offsets, staff);
+					boundaries.put(staff, boundary);
+					final int boundaryTop = boundary.upper();
 					top = Math.max(boundaryTop == 0 ? (int) (zoom + .5) : boundaryTop, top);
-					final int height = ScoreLayout.computeStaffHeight(staff, zoom);
+					final int height = ScoreLayout.computeStaffHeight(staff, zoom, boundary.upper(), boundary.lower());
 					heights.put(staff, height);
 					prefHeight = Math.max(height, prefHeight);
 				}
 				for (int k = start; k <= end; k++) {
 					final StaffEditor staff = staves.get(k);
-					final double declaredHeight = EditorUtils.getPosition(top - staff.getBoundaryTop(),
+					final PrintBoundaries.BoundaryOffsets boundary = boundaries.get(staff);
+					final double declaredHeight = EditorUtils.getPosition(top - boundary.upper(),
 							staff.getMusicFont(), zoom);
 					entries.add(new StaffBandEntry(staff, y + declaredHeight, heights.get(staff)));
 				}
@@ -407,6 +420,13 @@ public final class PageComposer {
 			i++;
 		}
 		return new SystemBands(entries, y);
+	}
+
+	private static PrintBoundaries.BoundaryOffsets boundaryOffsets(
+			final Map<Integer, PrintBoundaries.BoundaryOffsets> offsets, final StaffEditor staff) {
+		final PrintBoundaries.BoundaryOffsets result = offsets.get(staff.getIndex());
+		return result != null ? result
+				: new PrintBoundaries.BoundaryOffsets(staff.getBoundaryTop(), staff.getBoundaryBottom());
 	}
 
 }

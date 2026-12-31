@@ -37,9 +37,16 @@ final class PrintBoundaries {
 	record Gap(int printedStaffIndex, long tick, double width) {
 	}
 
+	record Size(int printedStaffIndex, long tick, BoundaryStyle style, int upper, int lower) {
+	}
+
+	record BoundaryOffsets(int upper, int lower) {
+	}
+
 	private final Set<Long> forcedSystemTicks = new HashSet<>();
 	private final Set<Long> forcedPageTicks = new HashSet<>();
 	private final List<Gap> gaps = new ArrayList<>();
+	private final List<Size> sizes = new ArrayList<>();
 	private final Map<Long, Double> maxGapWidths = new HashMap<>();
 
 	private PrintBoundaries() {
@@ -72,6 +79,10 @@ final class PrintBoundaries {
 					if (boundary.isNewPage()) {
 						result.forcedPageTicks.add(tick);
 					}
+				} else if (boundary.getStyle() == BoundaryStyle.NEW_SIZE
+						|| boundary.getStyle() == BoundaryStyle.RESET) {
+					result.sizes.add(new Size(staffIndex, tick, boundary.getStyle(), boundary.getUpper(),
+							boundary.getLower()));
 				}
 			}
 		}
@@ -92,6 +103,47 @@ final class PrintBoundaries {
 
 	Map<Long, Double> maxGapWidths() {
 		return maxGapWidths;
+	}
+
+	List<Map<Integer, BoundaryOffsets>> effectiveOffsets(final List<SystemBreak> systems,
+			final List<StaffEditor> staves) {
+		final List<Map<Integer, BoundaryOffsets>> result = new ArrayList<>(systems.size());
+		for (int i = 0; i < systems.size(); i++) {
+			result.add(new HashMap<>());
+		}
+		for (int staffIndex = 0; staffIndex < staves.size(); staffIndex++) {
+			final StaffEditor staff = staves.get(staffIndex);
+			final int defaultTop = staff.getBoundaryTop();
+			final int defaultBottom = staff.getBoundaryBottom();
+			int activeTop = defaultTop;
+			int activeBottom = defaultBottom;
+			for (int systemIndex = 0; systemIndex < systems.size(); systemIndex++) {
+				final SystemBreak system = systems.get(systemIndex);
+				int systemTop = activeTop;
+				int systemBottom = activeBottom;
+				for (final Size size : sizes) {
+					if (size.printedStaffIndex() != staffIndex || size.tick() < system.startTick()
+							|| size.tick() >= system.endTick()) {
+						continue;
+					}
+					if (size.style() == BoundaryStyle.RESET) {
+						activeTop = defaultTop;
+						activeBottom = defaultBottom;
+						if (size.tick() == system.startTick()) {
+							systemTop = defaultTop;
+							systemBottom = defaultBottom;
+						}
+					} else {
+						activeTop = Math.max(activeTop, size.upper());
+						activeBottom = Math.max(activeBottom, size.lower());
+						systemTop = Math.max(systemTop, activeTop);
+						systemBottom = Math.max(systemBottom, activeBottom);
+					}
+				}
+				result.get(systemIndex).put(staffIndex, new BoundaryOffsets(systemTop, systemBottom));
+			}
+		}
+		return result;
 	}
 
 	List<Gap> gapsAtTick(final long tick) {

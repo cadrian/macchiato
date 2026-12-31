@@ -105,6 +105,8 @@ public class StaffEditor {
 	private String labelAbbr;
 	private String group;
 	private StaffProperties properties;
+	private Integer printBoundaryTop;
+	private Integer printBoundaryBottom;
 	private Lyrics lyrics;
 	private Staff modelStaff;
 	private int index;
@@ -680,11 +682,18 @@ public class StaffEditor {
 	}
 
 	public int getBoundaryTop() {
-		return properties != null ? properties.getBoundaryTop() : 0;
+		return printBoundaryTop != null ? printBoundaryTop
+				: properties != null ? properties.getBoundaryTop() : 0;
 	}
 
 	public int getBoundaryBottom() {
-		return properties != null ? properties.getBoundaryBottom() : 0;
+		return printBoundaryBottom != null ? printBoundaryBottom
+				: properties != null ? properties.getBoundaryBottom() : 0;
+	}
+
+	public void setPrintBoundary(final int boundaryTop, final int boundaryBottom) {
+		printBoundaryTop = boundaryTop;
+		printBoundaryBottom = boundaryBottom;
 	}
 
 	public MusicFont getMusicFont() {

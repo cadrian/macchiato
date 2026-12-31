@@ -113,6 +113,51 @@ public class TestBoundaryPrint {
 		assertEquals(positions.get(0), positions.get(1), 0.001);
 	}
 
+	@Test
+	public void boundaryNewSizeExpandsBandAndResetRestoresDefault() throws Exception {
+		final String base = "|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|BoundaryTop:18|BoundaryBottom:18|Lines:5\n"
+				+ "|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n|Bar\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n";
+		final PrintDocument baseline = compose(parse(base));
+		final double baseHeight = baseline.getPages().get(0).systems().get(0).height();
+
+		final String changed = "|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|BoundaryTop:18|BoundaryBottom:18|Lines:5\n"
+				+ "|Clef|Type:Treble\n|Boundary|Style:NewSize|Upper:30|Lower:26\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar|SysBreak:Y\n"
+				+ "|Boundary|Style:Reset\n|Note|Dur:4th|Pos:0\n|Bar\n";
+		final PrintDocument document = compose(parse(changed));
+		final PrintPage page = document.getPages().get(0);
+		assertEquals(2, page.systems().size());
+		final PrintSystem first = page.systems().get(0);
+		final PrintSystem second = page.systems().get(1);
+		assertTrue("new boundary offset should expand the first system band", first.height() > baseHeight + 1.0);
+		assertEquals(baseHeight, second.height(), 0.5);
+	}
+
+	@Test
+	public void hiddenBoundaryNewSizeIsIgnoredInPrint() throws Exception {
+		final String base = "|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|BoundaryTop:18|BoundaryBottom:18|Lines:5\n"
+				+ "|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n|Bar\n";
+		final PrintDocument baseline = compose(parse(base));
+		final String hidden = "|AddStaff|Name:\"S\"\n"
+				+ "|StaffProperties|BoundaryTop:18|BoundaryBottom:18|Lines:5\n"
+				+ "|Clef|Type:Treble\n"
+				+ "|Boundary|Style:NewSize|Upper:40|Lower:40|Visibility:Never\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n";
+		final PrintDocument document = compose(parse(hidden));
+		assertEquals(baseline.getPages().get(0).systems().get(0).height(),
+				document.getPages().get(0).systems().get(0).height(), 0.01);
+	}
+
+	private static PrintDocument compose(final Score score) {
+		final PrintView view = buildView(score);
+		final MeasureIndex index = MeasureIndex.build(view);
+		return PageComposer.compose(view, index, settings(score, 100000.0));
+	}
+
 	private static PagedScoreLayout.Result layout(final Score score) {
 		final PrintView view = buildView(score);
 		final MeasureIndex index = MeasureIndex.build(view);

@@ -108,8 +108,11 @@ public class ScoreLayout {
 	 * space.
 	 */
 	public static int computeStaffHeight(final StaffEditor staff, final double zoom) {
-		final int boundaryTop = staff.getBoundaryTop();
-		final int boundaryBottom = staff.getBoundaryBottom();
+		return computeStaffHeight(staff, zoom, staff.getBoundaryTop(), staff.getBoundaryBottom());
+	}
+
+	public static int computeStaffHeight(final StaffEditor staff, final double zoom, final int boundaryTop,
+			final int boundaryBottom) {
 		final int fallback = (int) (2 * zoom + .5);
 		final double lyricsHeight = staff.getLyricsTopExtraHeight(zoom) + staff.getLyricsBottomExtraHeight(zoom);
 		if (boundaryTop == 0 && boundaryBottom == 0) {

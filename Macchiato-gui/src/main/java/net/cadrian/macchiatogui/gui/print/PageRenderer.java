@@ -128,6 +128,7 @@ public final class PageRenderer {
 			layout.staff().setX(0);
 			layout.staff().setY(layout.y());
 			layout.staff().setHeight((int) Math.round(layout.height()));
+			layout.staff().setPrintBoundary(layout.boundaryTop(), layout.boundaryBottom());
 		}
 
 		final double leftPad = SystemStartElements.startGap(zoom);
