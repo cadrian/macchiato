@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.print;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Window;
+import java.awt.print.Book;
 import java.awt.print.PageFormat;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
@@ -86,7 +87,9 @@ public final class PrintJobRunner {
 			LOGGER.warn("Print content extends outside the printer imageable area; scaling content to fit");
 		}
 		final AtomicBoolean cancelled = new AtomicBoolean();
-		job.setPrintable(new PrintDocumentPrintable(document, settings, cancelled::get), pageFormat);
+		final Book book = new Book();
+		book.append(new PrintDocumentPrintable(document, settings, cancelled::get), pageFormat, document.getPageCount());
+		job.setPageable(book);
 		final String jobName = jobNameFor(sourceName);
 		job.setJobName(jobName);
 		if (!job.printDialog()) {

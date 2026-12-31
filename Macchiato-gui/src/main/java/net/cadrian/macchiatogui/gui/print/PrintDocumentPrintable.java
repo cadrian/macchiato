@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.print;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.awt.print.PageFormat;
 import java.awt.print.Printable;
 import java.awt.print.PrinterException;
@@ -58,12 +59,24 @@ public final class PrintDocumentPrintable implements Printable {
 			g2.setColor(Color.WHITE);
 			g2.fillRect(0, 0, (int) Math.ceil(pageFormat.getWidth()),
 					(int) Math.ceil(pageFormat.getHeight()));
+			final int width = Math.max(1, (int) Math.ceil(page.width()));
+			final int height = Math.max(1, (int) Math.ceil(page.height()));
+			// CUPS/Java PostScript printing drops later pages when a vector
+			// Graphics2D from PageRenderer is reused across a print job; render
+			// each page to an image and print that instead.
+			final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+			final Graphics2D pageGraphics = image.createGraphics();
+			try {
+				PageRenderer.paintPage(pageGraphics, page, settings);
+			} finally {
+				pageGraphics.dispose();
+			}
 			final PrintablePageFormat.PageTransform transform = PrintablePageFormat.computePageTransform(settings,
 					pageFormat);
 			final double dpiScale = 72.0 / settings.getPrintDpi();
 			g2.translate(transform.offsetX(), transform.offsetY());
 			g2.scale(transform.scale() * dpiScale, transform.scale() * dpiScale);
-			PageRenderer.paintPage(g2, page, settings);
+			g2.drawImage(image, 0, 0, null);
 		} finally {
 			g2.dispose();
 		}
