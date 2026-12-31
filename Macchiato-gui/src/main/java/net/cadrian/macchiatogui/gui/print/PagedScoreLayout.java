@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
@@ -36,6 +37,7 @@ import net.cadrian.macchiatogui.gui.editor.layout.ScoreTimeSolver;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.print.SystemStartElements.Starts;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 
 /**
  * Solves each printed system independently with the existing time-slice
@@ -137,8 +139,8 @@ public final class PagedScoreLayout {
 			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes, final double zoom) {
 		final Map<Long, Double> widthsByTick = new TreeMap<>();
 		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
-			if (systemStaffIndexes.contains(gap.printedStaffIndex())
-					&& gap.tick() >= systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
+			if (systemStaffIndexes.contains(gap.printedStaffIndex()) && gap.tick() >= systemBreak.startTick()
+					&& gap.tick() < systemBreak.endTick()) {
 				widthsByTick.merge(gap.tick(), gap.width(), Math::max);
 			}
 		}
@@ -150,43 +152,27 @@ public final class PagedScoreLayout {
 				continue;
 			}
 			double gapStart = slice.getPosition();
-			final double shift = entry.getValue();
-			if (tick == systemBreak.startTick()) {
-				for (int i = 0; i < slice.getEventsCount(); i++) {
-					final MusicalEvent event = slice.getEvent(i);
-					if (isSystemStartSignature(event)) {
-						gapStart = Math.max(gapStart,
-								event.getPosition() + event.getPreferredWidth(true, zoom));
-					}
-				}
-				for (int i = 0; i < slice.getEventsCount(); i++) {
-					final MusicalEvent event = slice.getEvent(i);
-					if (!isSystemStartSignature(event)) {
-						event.setPosition(event.getPosition() + shift);
-					}
-				}
-				for (final TimeSlice candidate : timeSlices) {
-					if (candidate.getTime() > tick) {
-						candidate.setPosition(candidate.getPosition() + shift);
-					}
-				}
-			} else {
-				for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
-					if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
-						result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
-					}
-				}
-				for (final TimeSlice candidate : timeSlices) {
-					if (candidate.getTime() >= tick) {
-						candidate.setPosition(candidate.getPosition() + shift);
-					}
+			for (int i = 0; i < slice.getEventsCount(); i++) {
+				final MusicalEvent event = slice.getEvent(i);
+				if (isSystemStartSignature(event)) {
+					gapStart = Math.max(gapStart, event.getPosition() + event.getPreferredWidth(true, zoom));
 				}
 			}
-			if (tick == systemBreak.startTick()) {
-				for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
-					if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
-						result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
-					}
+			final double shift = entry.getValue();
+			for (int i = 0; i < slice.getEventsCount(); i++) {
+				final MusicalEvent event = slice.getEvent(i);
+				if (!isSystemStartSignature(event)) {
+					event.setPosition(event.getPosition() + shift);
+				}
+			}
+			for (final TimeSlice candidate : timeSlices) {
+				if (candidate.getTime() > tick) {
+					candidate.setPosition(candidate.getPosition() + shift);
+				}
+			}
+			for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
+				if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
+					result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
 				}
 			}
 		}

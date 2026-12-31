@@ -163,14 +163,14 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
-	public double getDrawMaxX(final boolean viewerMode, final double zoom) {
-		return getPosition() + getPreferredWidth(viewerMode, zoom);
-	}
-
-	@Override
 	public boolean isLayoutEvent() {
 		final StaffEditor staff = getStaff();
 		return staff == null || !staff.getViewContext().isPrintMode();
+	}
+
+	@Override
+	public double getDrawMaxX(final boolean viewerMode, final double zoom) {
+		return getPosition() + getPreferredWidth(viewerMode, zoom);
 	}
 
 	@Override
