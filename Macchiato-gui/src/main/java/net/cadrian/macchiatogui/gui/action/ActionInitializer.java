@@ -151,8 +151,7 @@ public final class ActionInitializer {
 		reg.register(new StubAction(ActionId.STAFF_BRACE_WITH_NEXT, "Brace with Next").withMnemonic(KeyEvent.VK_R));
 		reg.register(new StubAction(ActionId.STAFF_CONNECT_BARS, "Connect Bars").withMnemonic(KeyEvent.VK_C));
 		reg.register(new StubAction(ActionId.STAFF_LAYER_WITH_NEXT, "Layer with Next").withMnemonic(KeyEvent.VK_L));
-		reg.register(new StubAction(ActionId.STAFF_PROPERTIES, "Staff Properties…").withMnemonic(KeyEvent.VK_P)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0)));
+		reg.register(new StaffPropertiesAction());
 
 		// Insert
 		reg.register(new InsertRestAction());

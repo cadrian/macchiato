@@ -302,7 +302,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Arrow keys for navigation | ✅ | ✅ | Via `CursorMoveAction` |
 | Shift+←/→ / Ctrl+Shift+←/→ / Shift+Home/End selection | ✅ | ✅ | Via `Select*Action` (2026-11-21) |
 | Ctrl+Enter / Ctrl+Backspace | ✅ | ✅ | Chord add/remove |
-| F2 staff properties | ✅ | 🟡 | Ctrl+E/Alt+Enter with no selection opens Staff Properties; F2 menu stub not wired |
+| F2 staff properties | ✅ | ✅ | F2 opens active staff Properties; Ctrl+E/Alt+Enter with no selection also opens it |
 | F3 Find Next | ✅ | ❌ | |
 | F5 Play/Pause | ✅ | ✅ | |
 | F6 / Esc Stop | ✅ | ✅ | |
