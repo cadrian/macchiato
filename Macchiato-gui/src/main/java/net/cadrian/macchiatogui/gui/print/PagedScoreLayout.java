@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.gui.print;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -96,12 +97,7 @@ public final class PagedScoreLayout {
 			ScoreTimeSolver.addStartEvents(timeMap, systemBreak.startTick(), true, zoom, syntheticEvents);
 			final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 			ScoreTimeSolver.solveSlices(timeSlices, startGap, true, zoom);
-			final Set<Integer> systemStaffIndexes = new HashSet<>();
-			for (final StaffEditor staff : systemStaves) {
-				systemStaffIndexes.add(staff.getIndex());
-			}
-			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries, systemStaffIndexes,
-					zoom);
+			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries, systemStaves, zoom);
 			final double naturalWidth = contentWidth(timeSlices, zoom);
 			final double targetVisualWidth = systemBreak.ragged() ? naturalWidth
 					: Math.max(naturalWidth, systemBreak.width());
@@ -136,7 +132,11 @@ public final class PagedScoreLayout {
 	}
 
 	private static List<PrintStaffGap> applyGaps(final List<TimeSlice> timeSlices, final SystemBreak systemBreak,
-			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes, final double zoom) {
+			final PrintBoundaries boundaries, final List<StaffEditor> staves, final double zoom) {
+		final Set<Integer> systemStaffIndexes = new HashSet<>();
+		for (final StaffEditor staff : staves) {
+			systemStaffIndexes.add(staff.getIndex());
+		}
 		final Map<Long, Double> widthsByTick = new TreeMap<>();
 		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
 			if (systemStaffIndexes.contains(gap.printedStaffIndex()) && gap.tick() >= systemBreak.startTick()
@@ -151,18 +151,21 @@ public final class PagedScoreLayout {
 			if (slice == null) {
 				continue;
 			}
+			final Map<Integer, Integer> gapIndexes = gapElementIndexes(boundaries, tick, staves);
+			final boolean[] before = new boolean[slice.getEventsCount()];
 			double gapStart = slice.getPosition();
 			for (int i = 0; i < slice.getEventsCount(); i++) {
 				final MusicalEvent event = slice.getEvent(i);
-				if (isSystemStartSignature(event)) {
-					gapStart = Math.max(gapStart, event.getPosition() + event.getPreferredWidth(true, zoom));
+				before[i] = isBeforeGap(event, gapIndexes);
+				if (before[i]) {
+					gapStart = Math.max(gapStart,
+							event.getPosition() + event.getPreferredWidth(true, zoom));
 				}
 			}
 			final double shift = entry.getValue();
 			for (int i = 0; i < slice.getEventsCount(); i++) {
-				final MusicalEvent event = slice.getEvent(i);
-				if (!isSystemStartSignature(event)) {
-					event.setPosition(event.getPosition() + shift);
+				if (!before[i]) {
+					slice.getEvent(i).setPosition(slice.getEvent(i).getPosition() + shift);
 				}
 			}
 			for (final TimeSlice candidate : timeSlices) {
@@ -179,7 +182,52 @@ public final class PagedScoreLayout {
 		return result;
 	}
 
-	private static boolean isSystemStartSignature(final MusicalEvent event) {
+	private static Map<Integer, Integer> gapElementIndexes(final PrintBoundaries boundaries, final long tick,
+			final List<StaffEditor> staves) {
+		final Map<Integer, Integer> result = new HashMap<>();
+		final Set<Integer> requested = new HashSet<>();
+		for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
+			requested.add(gap.printedStaffIndex());
+		}
+		for (final StaffEditor staff : staves) {
+			if (!requested.contains(staff.getIndex())) {
+				continue;
+			}
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				if (staff.getElement(i) instanceof final BoundaryElement boundary
+						&& boundary.getModelElement() != null
+						&& boundary.getModelElement().getStyle() == BoundaryStyle.GAP
+						&& Math.max(0, boundary.getStartTime()) == tick) {
+					result.put(staff.getIndex(), i);
+					break;
+				}
+			}
+		}
+		return result;
+	}
+
+	private static boolean isBeforeGap(final MusicalEvent event, final Map<Integer, Integer> gapIndexes) {
+		final StaffEditor staff = event.getStaff();
+		if (staff != null) {
+			final Integer gapIndex = gapIndexes.get(staff.getIndex());
+			if (gapIndex != null) {
+				final int eventIndex = staffElementIndex(staff, event);
+				return eventIndex >= 0 ? eventIndex < gapIndex : isStructuralEvent(event);
+			}
+		}
+		return isStructuralEvent(event);
+	}
+
+	private static int staffElementIndex(final StaffEditor staff, final MusicalEvent event) {
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) == event) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static boolean isStructuralEvent(final MusicalEvent event) {
 		return event instanceof ClefElement || event instanceof KeySignatureElement
 				|| event instanceof TimeSignatureElement || event instanceof BarElement;
 	}
