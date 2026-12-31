@@ -44,6 +44,10 @@ public class TestMarkerElement {
 			assertEquals(4.5f, model.getPosition(), 0.001f);
 			assertTrue(model.isTarget(MarkerTarget.ARTICULATION));
 			assertTrue(model.isTarget(MarkerTarget.SLUR));
+			final int viewIndex = indexOf(staff, marker);
+			staff.restoreSelection(viewIndex, viewIndex);
+			assertNotNull(editor.moveSelectionUp());
+			assertEquals(5.5f, model.getPosition(), 0.001f);
 		});
 	}
 
@@ -66,6 +70,15 @@ public class TestMarkerElement {
 			}
 		}
 		return ink;
+	}
+
+	private static int indexOf(final StaffEditor staff, final MarkerElement marker) {
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) == marker) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	private static MarkerElement findMarker(final StaffEditor staff) {

@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.editor.element;
 import java.awt.Graphics2D;
 
 import net.cadrian.macchiatogui.context.MusicFont;
+import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
@@ -46,7 +47,8 @@ public class MarkerElement extends AbstractTimelessMusicalElement {
 		}
 		final double width = getPreferredWidth(false, zoom);
 		final double centerX = x + width / 2.0;
-		final double centerY = staff != null ? (staff.getStaffTopY() + staff.getStaffBottomY()) / 2.0 : y;
+		final double dy = EditorUtils.getPosition(modelElement.getPosition(), musicFont, zoom);
+		final double centerY = y - dy;
 		final int size = Math.max(2, (int) Math.round(zoom / 12.0));
 		g2.setColor(invisibleColor());
 		g2.fillOval((int) Math.round(centerX) - size, (int) Math.round(centerY) - size, size * 2, size * 2);
