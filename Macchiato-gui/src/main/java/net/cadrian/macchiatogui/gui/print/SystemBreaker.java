@@ -89,11 +89,17 @@ public final class SystemBreaker {
 		final double labelIndent = computeLabelIndent(view, settings, zoom);
 		final double indent = StaffEditor.LEFT_MARGIN_FACTOR * zoom + groupIndent + labelIndent;
 		final double availableWidth = Math.max(0.0, settings.getContentBox(1).width() - indent);
-		final double startGap = SystemStartElements.startGap(zoom);
-		final double breakableWidth = Math.max(0.0, availableWidth - startGap);
+		final double[] startReserves = computeStartReserves(view, measures, zoom);
+		final double[] breakReserves = new double[startReserves.length];
+		for (int i = 0; i < startReserves.length; i++) {
+			breakReserves[i] = startReserves[i] > SystemStartElements.startGap(zoom) + EPSILON
+					? startReserves[i] + zoom * 0.5
+					: startReserves[i];
+		}
 
 		final Set<Long> forbiddenBreakTicks = beamForbiddenBreakTicks(view.getStaves(), measures);
-		final List<int[]> ranges = breakRanges(measures, naturalWidths, breakableWidth, forbiddenBreakTicks);
+		final List<int[]> ranges = breakRanges(measures, naturalWidths, breakReserves, availableWidth,
+				forbiddenBreakTicks);
 
 		final List<SystemBreak> systems = new ArrayList<>(ranges.size());
 		for (int s = 0; s < ranges.size(); s++) {
@@ -108,7 +114,7 @@ public final class SystemBreaker {
 				natural.add(naturalWidths[i]);
 				naturalMeasureWidth += naturalWidths[i];
 			}
-			final double naturalWidth = naturalMeasureWidth + startGap;
+			final double naturalWidth = naturalMeasureWidth + startReserves[first];
 			final List<Double> finalWidths = new ArrayList<>(systemMeasures.size());
 			double finalWidth = naturalWidth;
 			if (stretch && naturalWidth < availableWidth) {
@@ -135,7 +141,7 @@ public final class SystemBreaker {
 	}
 
 	private static List<int[]> breakRanges(final List<Measure> measures, final double[] widths,
-			final double availableWidth, final Set<Long> forbiddenBreakTicks) {
+			final double[] startReserves, final double availableWidth, final Set<Long> forbiddenBreakTicks) {
 		final List<int[]> result = new ArrayList<>();
 		if (measures.isEmpty()) {
 			return result;
@@ -145,7 +151,7 @@ public final class SystemBreaker {
 		for (int i = 0; i < measures.size(); i++) {
 			if (i > start) {
 				final boolean forced = measures.get(i - 1).forcedSystemBreak();
-				final double widthIfAdded = currentWidth + widths[i];
+				final double widthIfAdded = startReserves[start] + currentWidth + widths[i];
 				final boolean overflow = widthIfAdded > availableWidth + EPSILON;
 				final boolean beamBlocked = forbiddenBreakTicks.contains(measures.get(i).startTick());
 				final boolean breakHere = forced || (overflow && !beamBlocked);
@@ -159,13 +165,24 @@ public final class SystemBreaker {
 					currentWidth = 0.0;
 				}
 			}
-			if (i == start && widths[i] > availableWidth + EPSILON) {
-				LOGGER.warn("Single printed measure {} exceeds available width: {} > {}", i, widths[i],
-						availableWidth);
+			if (i == start && startReserves[start] + widths[i] > availableWidth + EPSILON) {
+				LOGGER.warn("Single printed measure {} exceeds available width: {} > {}", i,
+						startReserves[start] + widths[i], availableWidth);
 			}
 			currentWidth += widths[i];
 		}
 		result.add(new int[] { start, measures.size() - 1 });
+		return result;
+	}
+
+	private static double[] computeStartReserves(final PrintView view, final List<Measure> measures,
+			final double zoom) {
+		final double[] result = new double[measures.size()];
+		for (int i = 0; i < measures.size(); i++) {
+			final SystemStartState state = computeStartState(view, measures.get(i).startTick(), i == 0);
+			result[i] = SystemStartElements.build(view.getStaves(), state, measures.get(i).startTick(), zoom, null)
+					.maxWidth();
+		}
 		return result;
 	}
 
