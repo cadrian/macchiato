@@ -53,7 +53,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|Marker|` | ✅ | `Marker` | ✅ | Parses comma-separated targets (`Articulation`, `Slur`, `Triplet`), position and visibility/color; `.mgz` round-trip; edit-only marker dialog; controls articulation placement/visibility/color, slur visibility/color/curve distance, and triplet visibility/color. |
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
-| `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
+| `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
 | `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
 | `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels; flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
@@ -77,7 +77,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
 | Tuplets | ✅ | ✅ | Parsed/rendered/editable (`Ctrl+T`, 2026-12-29): NWC triplet `3-on-2` and non-NWC 2-on-3 duplet (2 selected -> duplet, 3 -> triplet), rest-safe grouping/brackets, chord duration2 consistency, explicit `.mgz` ratio persistence with legacy fallback. |
 | Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
-| RestChords | ✅ | ❌ | Stubbed in parser |
+| RestChords | ✅ | ✅ | Supported (2026-12-31): rendering, playback, timing and stem orientation |
 | Muted notes | ✅ | ✅ | Parsed/saved/editable via `NoteDialog`; muted notes/chords are silent in playback while still advancing written time, clearing grace delay, breaking ties, and emitting UI triggers (2026-12-29). Visually identical to unmuted notes (NWC parity; no editor indicator). |
 | Hidden notes/items | ✅ | ✅ | Parsed/saved/editable via Visibility panel; `VisibilityResolver` implements DEFAULT/ALWAYS/NEVER/TOP_STAFF/SINGLE_STAFF_PRINTS/MULTI_STAFF_PRINTS (2026-12-29): editor shows hidden/conditional items in active/inactive hidden color and keeps them selectable, viewer omits them with zero width; hidden items remain audible. |
 

@@ -84,7 +84,7 @@ root `\=` defaults, branch inheritance, `Name=Patch` entries, and
 `instruments/general-midi.nwcitree`, and one active `.nwcitree` file can be
 selected globally through the `Change List…` file browser starting in the
 configured Instrument Tree folder.
-| `|RestChord|` | Stub |
+| `|RestChord|` | **Supported** (primary rest + secondary chord, timing/stem rules) |
 | `|User|` | Stub |
 
 # Find / Filtered Properties Text Representation

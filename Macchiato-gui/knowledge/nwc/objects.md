@@ -165,9 +165,14 @@ This file documents the object types that appear in NWC scores. It is derived fr
 # Special / Stubbed Objects
 
 ## `RestChord`
-- **Purpose**: Chords composed of rests
-- **Show/Hide Rest**: Option available
-- **Status in Macchiato**: Stubbed, not rendered
+- **Purpose**: Simultaneous primary rest plus secondary-voice chord
+- **Properties**: `Dur` (primary rest), `Dur2` (secondary chord), `Pos2`
+  (secondary chord positions), `Opts` (`Stem` applies to the rest group)
+- **Behavior**: Element layout/playback duration is `min(Dur, Dur2)`; the
+  secondary chord plays its own full duration; `Stem=Up` places the rest
+  above the chord and `Stem=Down` below
+- **Status in Macchiato**: Supported — parsed/modeled/`.mgz`, rendered and
+  editable, playback secondary voice, and cross-staff timing preserved
 
 ## `User`
 - **Purpose**: Custom user objects (plugin API)

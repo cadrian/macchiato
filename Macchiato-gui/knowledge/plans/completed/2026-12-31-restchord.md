@@ -6,7 +6,7 @@ description: "Plan for implementing NWC RestChord elements (simultaneous rest an
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phases 1–3 complete.
+**COMPLETED** (2026-12-31) — all phases implemented, verified, documented, and logged.
 
 # Goal
 
@@ -86,7 +86,7 @@ Each phase carries a one-line commit message.
 
 ## Phase 3: Playback and timing — DONE (2026-12-31)
 
-**Commit message:** `Play RestChord secondary voice and use max voice duration`
+**Commit message:** `Play RestChord secondary voice and use minimum voice duration`
 
 - Emit the secondary chord notes through `ScorePlayerVisitor`; remain silent
   for the primary rest.
@@ -96,7 +96,7 @@ Each phase carries a one-line commit message.
   `TiePitchTracker`/`SlurTieLinker` paths.
 - Add playback test with the Nocturne05 RestChord fixture/chord excerpt.
 
-## Phase 4: Tests and documentation
+## Phase 4: Tests and documentation — DONE (2026-12-31)
 
 **Commit message:** `Document and verify RestChord support`
 
