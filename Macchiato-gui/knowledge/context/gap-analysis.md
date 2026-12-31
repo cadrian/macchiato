@@ -42,7 +42,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|TimeSig|` | ✅ | `TimeSignature` | ✅ | Renders standard and common/cut-time signatures; insert/edit via `TimeSignatureDialog`. |
 | `|Chord|` | ✅ | `Chord` | ✅ | Renders all noteheads (primary and secondary) with proper voicing offsets and accidental collision avoidance via `ChordLayout`. |
 | `|Lyrics|`, `|Lyric1..8|` | ✅ | `Lyrics` | ✅ | Renders up to 8 lyric lines with Top/Bottom placement, offset, Standard/Start alignment, hyphen spacing, staff-height reservation, and `Ctrl+L` editor; attachment honors rest/grace/tie/slur and Never/Always rules. |
-| `|Boundary|` | ❌ | None | ❌ | Ignored. Visual page/system formatting boundaries are not displayed. |
+| `|Boundary|` | ✅ | `Boundary` | ❌ | All six NWC 2.75a styles (`Collapse`, `EndCollapse`, `Gap`, `NewSystem`, `NewSize`, `Reset`) parse and round-trip in `.mgz`; editor markers and print layout are not implemented yet (plan `plans/active/2026-12-31-boundary.md`). |
 | `|Dynamic|` | ✅ | `Dynamic` | ✅ | Renders static dynamics (ppp–fff) as SMuFL glyphs; custom velocity/channel-volume overrides; insert/edit via `DynamicDialog`. |
 | `|DynamicVariance|` | ✅ | `DynamicVariance` | ✅ | Renders text labels (`cresc.`, `decresc`, `dim.`, `rfz`, `sfz`); MIDI ramps between surrounding dynamics; insert/edit (`Y`/`DynamicVarianceDialog`). |
 | `|Tempo|` | ✅ | `Tempo` | ✅ | Renders tempo markings (note glyph + BPM / text) using Page Setup fonts; insert/edit via `TempoDialog`; MIDI playback. |
@@ -55,6 +55,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
 | `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
+| `|Flow|` | ❌ | None | ❌ | Ignored. Parser tolerates and drops the element (Flow directions are not displayed). |
 
 ---
 
@@ -72,7 +73,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Notehead shapes (standard, X, harmonic, blank, non-pitched, diamond, shapes 1-7) | ✅ | ✅ | Parsed (`Opts:Notehead`), `.mgz` round-trip, `NoteDialog` combo, toolbar button + `Q` three-section menu with mnemonics; `NoteHeadItem` renders standard/X/harmonic/non-pitched/diamond/Aikin shape 1-7 SMuFL glyphs and suppresses blank glyphs while keeping layout footprint; targeted `EditNotehead` selection/undo/redo and entry default (2026-12-30) |
 | Split-stem chords | ✅ | ❌ | Not implemented |
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + editing and full rule coverage (2026-12-30): canonical per-notehead ties, legacy `Opts:Tie` compatibility, selection/armed/chord-member edits, matched-pitch arc linking, broken ties, explicit accidental overrides, layout-independent `/` shortcut, and undo snapshots. Mismatched-pitch toggles are no-ops. |
-| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. |
+| Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. Rest `Dur:...,Slur` tokens are tolerated on import. |
 | Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
 | Tuplets | ✅ | ✅ | Parsed/rendered/editable (`Ctrl+T`, 2026-12-29): NWC triplet `3-on-2` and non-NWC 2-on-3 duplet (2 selected -> duplet, 3 -> triplet), rest-safe grouping/brackets, chord duration2 consistency, explicit `.mgz` ratio persistence with legacy fallback. |
 | Multi-measure rests | ✅ | ✅ | Parsed, rendered, insert (`M`/dialog) and Properties edit |
@@ -122,8 +123,8 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Staff name | ✅ | ✅ | Rendered and editable via Staff Properties (Ctrl+E/Alt+Enter with no selection) |
 | Staff abbreviated label | ✅ | ✅ | Rendered and editable via Staff Properties |
 | Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
-| Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary Change/Collapse/Gap objects**: not rendered. |
-| Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only); `Boundary` objects deferred |
+| Upper / lower boundaries | ✅ | 🟡 | Parsed; used for height calculation (2026-07-03). **Boundary objects**: parsed/modeled and `.mgz` round-trip (2026-12-31), but not yet rendered or applied to print layout. |
+| Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only); `Boundary` `NewSystem` parsed/modeled but not yet applied |
 | Staff line color | ✅ | ✅ | `StaffProperties.color` parsed/saved; resolved via editor theme highlights and the fixed print palette; raw NWC highlight tokens (`1`..`7`, `Highlight N`, `Default`) handled consistently |
 | Custom staff size / print size | ✅ | ✅ | Page Setup `StaffSize` plus Print Preview print-time scale percentage/presets |
 | Orchestral bracket | ✅ | ✅ | Rendering done 2026-09-04; editable via Staff Properties System Connections |
@@ -282,7 +283,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
 | Page-based layout (systems, margins) | ✅ | ✅ | Separate paged print/PDF projection with Print Preview, direct print and vector PDF; editor remains horizontal by design |
-| System breaks | ✅ | ✅ | Forced breaks from `Bar.sysBreak`; `Boundary` objects deferred |
+| System breaks | ✅ | ✅ | Forced breaks from `Bar.sysBreak`; `Boundary` break instructions parsed/modeled but not yet applied |
 | Page margins | ✅ | ✅ | `PageSetup.margins` applied to paged layout, print/PDF and mirroring; editable in Page Setup |
 | Justify printed systems vertically | ✅ | ✅ | Applied to non-final pages with ≥2 systems; final page stays top-packed |
 | Right-align last system | ✅ | ✅ | `PageSetup.extendLastSystem` stretches/justifies the final system to the right margin |
@@ -354,7 +355,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 - **Dynamics and tempo markings**: `|Dynamic|`, `|DynamicVariance|`, graphic hairpins, `|Tempo|`, and `|TempoVariance|` parse, render, save, edit, and drive existing MIDI automation paths. `DynamicVariance` and hairpins drive velocity/channel-volume ramps; `TempoVariance` non-pause styles drive linear tempo ramps between surrounding `Tempo` marks. `|MPC|` parses, round-trips, edits, and drives staircase/absolute MIDI controller, tempo, and pitch-bend automation. Pause delay metadata is stored; actual pause playback delay and `Rinforzando`/`Sforzando` MIDI ramps remain follow-ups.
 - **Text expressions**: `|Text|` parses (`Text`, `Font`, `Scale`, `Justify`, `Placement`, `Pos`, `Wide`, `Visibility`, `Color`), renders via `TextElement` with bundled/page fonts, saves in `.mgz`, inserts via `X`/`TextDialog`, and edits through Properties. Lyrics are handled by the dedicated lyrics system.
 - **Special endings**: `|Ending|` parses and round-trips in `.mgz`; `EndingElement` renders a first-measure bracket and number with NWC label conventions (`1.2.3.4.`), closed-bracket right hook, optional non-NWC text override, and muted/hidden `D` for D.S./D.C. Insert/edit works (`S` / Properties); playback iteration filtering remains unimplemented.
-- **Printing and page layout**: The editor remains an infinite horizontal canvas by design; Print Preview, direct printing and vector PDF export use a separate deterministic paged projection (`gui.print`, see `knowledge/architecture/printing-and-page-layout.md`). `Boundary` formatting objects remain deferred.
+- **Printing and page layout**: The editor remains an infinite horizontal canvas by design; Print Preview, direct printing and vector PDF export use a separate deterministic paged projection (`gui.print`, see `knowledge/architecture/printing-and-page-layout.md`). `Boundary` formatting objects are now parsed/modeled and round-trip in `.mgz`; editor markers and print layout application remain pending.
 
 ## Playback, MIDI Options, and Ports
 
@@ -392,7 +393,7 @@ These are large features that need dedicated design and implementation cycles. N
 
 - **Save / write back to nwctxt** — needs edit→model serialization, file I/O wiring
 - **MIDI import/export** — SMF parsing and generation, track mapping
-- **Boundary objects** — page/system formatting boundaries (NWC `|Boundary|` change/collapse/gap), deferred to a later plan
+- **Boundary objects** — Phase 1 model/parser/`.mgz` complete; editor markers and print layout behavior still pending (`plans/active/2026-12-31-boundary.md`)
 - **Recording from MIDI keyboard** — real-time MIDI input handling, quantization
 - **NWC binary (*.nwc) read support** — reverse-engineering or using a converter
 

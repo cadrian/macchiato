@@ -600,6 +600,9 @@ public class NwcModelBuilder {
 		case "Ending":
 			parseEnding(staff, element);
 			break;
+		case "Flow":
+			parseFlow(staff, element);
+			break;
 		case "Instrument":
 			parseInstrument(staff, element);
 			break;
@@ -901,6 +904,11 @@ public class NwcModelBuilder {
 	}
 
 	private void parseMarker(final Staff staff, final NwcTextElement element) {
+		// TODO Auto-generated method stub
+
+	}
+
+	private void parseFlow(final Staff staff, final NwcTextElement element) {
 		// TODO Auto-generated method stub
 
 	}
@@ -1404,6 +1412,11 @@ public class NwcModelBuilder {
 			final NwcTextSpecial<?> special = durationSpecials.get(i);
 			if (special instanceof final NwcTextString opt) {
 				switch (opt.getValue()) {
+				case "Slur":
+					if (soundingElement != null) {
+						soundingElement.setSlur(true);
+					}
+					break;
 				case "Dotted":
 					duration.setDotted(1);
 					break;
