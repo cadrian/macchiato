@@ -69,6 +69,8 @@ final class PluginInstance {
 		session = luaRuntime.newSession(hosts, bridge);
 		bridge.setInstance(this);
 		bridge.setSession(session);
+		session.setGlobal("userObjTypeName", LuaValue.valueOf(descriptor.getObjectType()));
+		session.setGlobal("userObjSigName", LuaValue.valueOf(PluginRuntime.signatureName(descriptor.getObjectType())));
 		LuaTable loaded = null;
 		List<PluginSpecField> loadedSpec = new ArrayList<>();
 		boolean loadFailed = false;
@@ -278,11 +280,22 @@ final class PluginInstance {
 			}
 			t.set(field.id(), coerce(field, null));
 		}
-		// Honor Macchiato's built-in "Preserve Width" (Wide:Y) for plugins that
-		// expose NWC's conventional boolean Width/Preserve Width property.
-		final PluginSpecField widthField = specById.get("Width");
-		if (widthField != null && "bool".equals(widthField.type()) && object.isWide()) {
-			t.set("Width", LuaValue.TRUE);
+		// Keep Macchiato's built-in Preserve Width (Wide) and every plugin boolean
+		// Preserve Width field in sync, whichever side supplied the value.
+		boolean preserveWidth = object.isWide();
+		for (final PluginSpecField field : spec) {
+			if (field.isPreserveWidth() && t.get(field.id()).optboolean(false)) {
+				preserveWidth = true;
+				break;
+			}
+		}
+		if (preserveWidth) {
+			t.set("Wide", LuaValue.TRUE);
+			for (final PluginSpecField field : spec) {
+				if (field.isPreserveWidth()) {
+					t.set(field.id(), LuaValue.TRUE);
+				}
+			}
 		}
 		return t;
 	}

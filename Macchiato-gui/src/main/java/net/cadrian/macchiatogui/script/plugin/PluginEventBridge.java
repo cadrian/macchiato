@@ -412,7 +412,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "nwc.getRunContext":
 			return runContext();
 		case "nwc.toolbox.genSigName":
-			return LuaValue.valueOf(args.arg1().optjstring(""));
+			return LuaValue.valueOf(PluginRuntime.signatureName(args.arg1().optjstring("")));
 		case "nwc.toolbox.drawStaffSigLabel":
 			return staffSigLabel(args.arg1().optjstring(""));
 		default:
@@ -446,16 +446,43 @@ final class PluginEventBridge implements LuaHostBridge {
 		}
 	}
 
-	private Varargs staffSigLabel(final String label) {
-		final Font font = viewContext != null
-				? viewContext.getScoreFonts().getFont("StaffBold", 1.0, zoom)
-				: new Font("SansSerif", Font.BOLD, 12);
+	private Varargs staffSigLabel(final String requestedLabel) {
+		String label = requestedLabel == null ? "" : requestedLabel;
+		if (label.isEmpty() && currentObject != null) {
+			label = PluginRuntime.signatureName(currentObject.getObjectType());
+		}
+		final float labelPixelSize = (float) Math.max(6.0, zoom * 0.28);
+		final Font font = new Font(Font.SANS_SERIF, Font.PLAIN, 1).deriveFont(labelPixelSize);
 		final FontMetrics fm = metrics(font);
-		final double widthUnits = fm.stringWidth(label) / noteheadWidthPx();
-		if (!drawing) {
+		final double padding = Math.max(1.5, zoom * 0.05);
+		final double boxWidth = fm.getAscent() + fm.getDescent() + 2 * padding;
+		final double boxHeight = Math.max(fm.stringWidth(label), fm.getAscent() + fm.getDescent()) + 2 * padding;
+		final double widthUnits = boxWidth / noteheadWidthPx();
+		if (!drawing || g2 == null || !"edit".equals(target)) {
 			return LuaValue.valueOf(widthUnits);
 		}
-		return LuaValue.valueOf(0);
+		final StaffEditor staff = viewStaff;
+		final double centerY = staff != null ? staff.getStaffCenterY() : toPx(0, 0)[1];
+		final double rightEdge = toPx(drawX, 0)[0];
+		final double left = rightEdge - boxWidth;
+		final double top = centerY - boxHeight / 2.0;
+		final float strokeWidth = (float) Math.max(1.0, zoom / 35.0);
+		final Graphics2D tg = (Graphics2D) g2.create();
+		try {
+			tg.setColor(viewElement == null ? g2.getColor() : viewElement.getColor());
+			tg.setStroke(new BasicStroke(strokeWidth));
+			tg.draw(new RoundRectangle2D.Double(left, top, boxWidth, boxHeight, boxWidth, boxWidth));
+			tg.setFont(font);
+			final double textWidth = fm.stringWidth(label);
+			final double ascent = fm.getAscent();
+			final double descent = fm.getDescent();
+			tg.translate(left + boxWidth / 2.0, centerY);
+			tg.rotate(-Math.PI / 2.0);
+			tg.drawString(label, (float) (-textWidth / 2.0), (float) ((ascent - descent) / 2.0));
+		} finally {
+			tg.dispose();
+		}
+		return LuaValue.valueOf(widthUnits);
 	}
 
 	private static boolean hasTypeface(final String typeface) {
@@ -922,7 +949,13 @@ final class PluginEventBridge implements LuaHostBridge {
 			return LuaValue.valueOf("Velocity=" + dynamic.getVelocity());
 		}
 		if ("Type".equals(prop) && elt instanceof final Clef clef) {
-			return LuaValue.valueOf(clef.getType().name());
+			return LuaValue.valueOf(clef.getType().getValue());
+		}
+		if ("OctaveShift".equals(prop) && elt instanceof final Clef clef) {
+			return LuaValue.valueOf(clef.getOctaveShift().getValue());
+		}
+		if ("Status".equals(prop) && elt instanceof final SustainPedal pedal) {
+			return LuaValue.valueOf(pedal.getStatus().name());
 		}
 		return LuaValue.NIL;
 	}
@@ -946,6 +979,9 @@ final class PluginEventBridge implements LuaHostBridge {
 		}
 		if (elt instanceof final Bar bar && bar.getStyle() != null) {
 			result.set("Style", LuaValue.valueOf(bar.getStyle().name()));
+		}
+		if (elt instanceof final SustainPedal pedal) {
+			result.set("Status", LuaValue.valueOf(pedal.getStatus().name()));
 		}
 		if (elt instanceof final UserObject user) {
 			result.set("Class", LuaValue.valueOf(user.getObjectClass().getLabel()));

@@ -385,11 +385,14 @@ public class TestNwcSymbolTranslation {
 		final Path plugin = dir.resolve("WideTest.nw.nwcuser.lua");
 		final Path scoreFile = Files.createTempFile("macchiato-wide-score", ".nwctxt");
 		try {
-			Files.writeString(plugin, "local spec = { { id='Width', label='Preserve Width', type='bool', default=false } }\n"
+			Files.writeString(plugin, "local spec = {\n"
+					+ "  { id='Width', label='Width', type='bool', default=false },\n"
+					+ "  { id='CustomWidth', label='Preserve Width', type='bool', default=false },\n"
+					+ "}\n"
 					+ "local function draw(t)\n"
 					+ "  nwcdraw.setFontClass('StaffSymbols')\n"
 					+ "  local w = nwcdraw.calcTextSize('\\uF075')\n"
-					+ "  if not nwcdraw.isDrawing() then return t.Width and w or 0 end\n"
+					+ "  if not nwcdraw.isDrawing() then return (t.Width and t.CustomWidth and t.Wide) and w or 0 end\n"
 					+ "  nwcdraw.alignText('bottom','left')\n"
 					+ "  nwcdraw.moveTo(-nwcdraw.width())\n"
 					+ "  nwcdraw.text('\\uF075')\n"
@@ -479,6 +482,84 @@ public class TestNwcSymbolTranslation {
 				render(element, editor, image, 100, 200, true);
 			});
 			assertTrue("objProp('Visibility') must not fail for unset visibility", ink(image) > 0);
+		} finally {
+			Files.deleteIfExists(plugin);
+			Files.deleteIfExists(scoreFile);
+			Files.deleteIfExists(dir);
+		}
+	}
+
+	@Test
+	public void staffSigPluginDrawsAnchorVerticalLabelAndPedalLine() throws Exception {
+		final Path dir = Files.createTempDirectory("macchiato-pedalline-plugin");
+		final Path plugin = dir.resolve("PedalLine.fso.nwcuser.lua");
+		final Path scoreFile = Files.createTempFile("macchiato-pedalline-score", ".nwctxt");
+		try {
+			Files.writeString(plugin, "local userObjTypeName = ...\n"
+					+ "local function width(t)\n"
+					+ "  local w = nwc.toolbox.drawStaffSigLabel(userObjSigName)\n"
+					+ "  if not nwcdraw.isDrawing() then return w end\n"
+					+ "end\n"
+					+ "local function draw(t)\n"
+					+ "  local w = nwc.toolbox.drawStaffSigLabel(userObjSigName)\n"
+					+ "  if not nwcdraw.isDrawing() then return w end\n"
+					+ "  local idx = nwc.ntnidx\n"
+					+ "  if idx:find('next','objType','SustainPedal') and idx:objProp('Status') == 'Down' then\n"
+					+ "    local x = idx:indexOffset()\n"
+					+ "    nwcdraw.line(x, 0, x + 2, 0)\n"
+					+ "  end\n"
+					+ "end\n"
+					+ "return { spec = {}, create = function(t) t.Class = 'StaffSig' end, width = width, draw = draw }\n",
+					StandardCharsets.UTF_8);
+			Files.writeString(scoreFile, "!NoteWorthyComposer(2.751)\n"
+					+ "|AddStaff|Name:\"S\"\n"
+					+ "|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:20|BoundaryBottom:40|Lines:5\n"
+					+ "|User|PedalLine.fso|Pos:-14|Class:StaffSig\n"
+					+ "|Clef|Type:Treble\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|SustainPedal|Pos:-10\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|SustainPedal|Status:Released|Pos:-10\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|Bar\n!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);
+			final Score score = new NwcModelBuilder(scoreFile.toString()).read();
+			final ApplicationContext context = new ApplicationContext();
+			context.getOptions().setPluginFolders(List.of(dir));
+			context.getPluginCatalog().refresh();
+			final ScoreEditor[] holder = new ScoreEditor[1];
+			SwingUtilities.invokeAndWait(
+					() -> holder[0] = new ScoreEditor("pedalline", score, context, null, null, null));
+			final ScoreEditor editor = holder[0];
+			editor.awaitLayout();
+			final BufferedImage image = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = editor.getStaves().get(0);
+				UserObjectElement element = null;
+				for (int i = 0; i < staff.getElementsCount(); i++) {
+					if (staff.getElement(i) instanceof final UserObjectElement candidate) {
+						element = candidate;
+						break;
+					}
+				}
+				assertNotNull(element);
+				final double widthPx = element.getPreferredWidth(false, editor.getZoom());
+				assertTrue("StaffSig label must reserve a non-trivial width", widthPx > 10.0);
+				final double drawX = 100;
+				final double drawY = staff.getElementOriginY();
+				render(element, editor, image, drawX, drawY, false);
+				final double anchorY = drawY - EditorUtils.getPosition(element.getModelElement().getPosition(),
+						staff.getMusicFont(), editor.getZoom());
+				final double centerY = staff.getStaffCenterY();
+				assertTrue("StaffSig must draw a vertical label above the anchor",
+						inkInRect(image, drawX + 1, centerY - 40, drawX + widthPx - 1, centerY + 40) > 0);
+				assertTrue("StaffSig must draw the dashed width anchor line",
+						inkInRect(image, drawX + 1, anchorY - 2.5, drawX + widthPx - 1, anchorY + 1.5) > 0);
+				assertTrue("StaffSig plugin must draw the pedal line",
+						inkInRect(image, drawX + widthPx + 8, anchorY - 3, drawX + widthPx + 180,
+								anchorY + 4) > 0);
+				assertTrue("StaffSig must draw its tear-drop anchor",
+						inkBelow(image, anchorY + 1.5, anchorY + 12) > 0);
+			});
 		} finally {
 			Files.deleteIfExists(plugin);
 			Files.deleteIfExists(scoreFile);

@@ -59,6 +59,15 @@ public final class PluginRuntime {
 		return catalog;
 	}
 
+	/** Human-readable staff-signature label for an object type: "PedalLine.fso" -> "PedalLine". */
+	public static String signatureName(final String objectType) {
+		if (objectType == null || objectType.isBlank()) {
+			return "";
+		}
+		final int dot = objectType.lastIndexOf('.');
+		return dot > 0 ? objectType.substring(0, dot) : objectType;
+	}
+
 	public boolean isNwcCompatible(final String objectType) {
 		return catalog.isNwc275Compatible(objectType);
 	}

@@ -41,6 +41,10 @@ public enum ClefOctaveShift {
 		this.value = value;
 	}
 
+	public String getValue() {
+		return value;
+	}
+
 	public int getShift() {
 		return shift;
 	}

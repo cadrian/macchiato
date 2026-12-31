@@ -33,7 +33,11 @@ public record ScriptHosts(DrawingHost drawing, NavigationHost navigation, Toolbo
 		}, new ToolboxHost() {
 			@Override
 			public String genSigName(final String objectType) {
-				return objectType;
+				if (objectType == null || objectType.isBlank()) {
+					return "";
+				}
+				final int dot = objectType.lastIndexOf('.');
+				return dot > 0 ? objectType.substring(0, dot) : objectType;
 			}
 
 			@Override

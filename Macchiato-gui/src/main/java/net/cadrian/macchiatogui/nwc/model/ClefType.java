@@ -41,6 +41,10 @@ public enum ClefType {
 		this.value = value;
 	}
 
+	public String getValue() {
+		return value;
+	}
+
 	public int getPositionZero() {
 		return positionZero;
 	}

@@ -111,6 +111,7 @@ import net.cadrian.macchiatogui.gui.dialog.UserToolPromptDialog;
 import net.cadrian.macchiatogui.gui.dialog.InsertObjectDialog;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
+import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.print.PdfExportRunner;
@@ -2638,7 +2639,14 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return new TextDialog(parent, text);
 		}
 		if (modelElement instanceof final UserObject userObject) {
-			return new UserObjectDialog(parent, context, userObject);
+			boolean preservesWidth = false;
+			if (focusedStaff >= 0 && focusedStaff < staves.size()) {
+				final MusicalElement view = staves.get(focusedStaff).findViewElement(userObject);
+				if (view instanceof final UserObjectElement element) {
+					preservesWidth = element.getReservedWidthUnits() > 0;
+				}
+			}
+			return new UserObjectDialog(parent, context, userObject, preservesWidth);
 		}
 		if (modelElement instanceof final Ending ending) {
 			return new SpecialEndingDialog(parent, ending);

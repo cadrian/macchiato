@@ -33,7 +33,6 @@ import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
-import net.cadrian.macchiatogui.nwc.model.UserObjectClass;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 import org.luaj.vm2.Varargs;
@@ -197,7 +196,7 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		final StaffEditor staff = getStaff();
 		if (pluginAvailable && staff != null
 				&& context.getPluginRuntime().draw(modelElement, staff, this, g2, x, y, viewerMode, zoom, sdc)) {
-			if (showStandardAnchor(staff, viewerMode)) {
+			if (showUserObjectAnchor(staff, viewerMode)) {
 				final double reservedPx = getReservedWidthUnits() * noteheadWidth(zoom);
 				final double anchorX;
 				final double anchorY = y - EditorUtils.getPosition(modelElement.getPosition(), musicFont, zoom);
@@ -223,7 +222,7 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		g2.setFont(font);
 		g2.drawString(label(), (float) (baseX + .5), posy);
 		if (anchorMode) {
-			if (showStandardAnchor(staff, viewerMode)) {
+			if (showUserObjectAnchor(staff, viewerMode)) {
 				drawTearDropAnchor(g2, x + getAnchorWidth(zoom) / 2.0, posy, zoom);
 			} else {
 				drawAnchor(g2, (int) (x + .5), posy, zoom);
@@ -231,9 +230,8 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		}
 	}
 
-	private boolean showStandardAnchor(final StaffEditor staff, final boolean viewerMode) {
-		return !viewerMode && staff != null && !staff.getViewContext().isPrintMode()
-				&& modelElement.getObjectClass() == UserObjectClass.STANDARD;
+	private boolean showUserObjectAnchor(final StaffEditor staff, final boolean viewerMode) {
+		return !viewerMode && staff != null && !staff.getViewContext().isPrintMode();
 	}
 
 	@Override
@@ -243,7 +241,8 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		}
 		if (pluginAvailable && widthComputed) {
 			final double pluginWidth = widthUnits * noteheadWidth(zoom);
-			if (pluginWidth <= 0 && !viewerMode && getStaff() != null && showStandardAnchor(getStaff(), viewerMode)) {
+			if (pluginWidth <= 0 && !viewerMode && getStaff() != null
+					&& showUserObjectAnchor(getStaff(), viewerMode)) {
 				return getAnchorWidth(zoom);
 			}
 			return pluginWidth;

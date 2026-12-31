@@ -51,6 +51,11 @@ public class UserObjectDialog extends ElementDialog {
 	private final VisibilityPanel visibilityPanel = new VisibilityPanel();
 
 	public UserObjectDialog(final Window parent, final ApplicationContext context, final UserObject existing) {
+		this(parent, context, existing, false);
+	}
+
+	public UserObjectDialog(final Window parent, final ApplicationContext context, final UserObject existing,
+			final boolean preservesWidth) {
 		super(parent, "Custom Object — " + existing.getObjectType());
 		this.context = context;
 		this.existing = existing;
@@ -65,7 +70,7 @@ public class UserObjectDialog extends ElementDialog {
 		form.addRow("Class", objectClass);
 		boolean pluginPreserveWidth = false;
 		for (final PluginSpecField field : context.getPluginRuntime().getSpec(existing)) {
-			if (isPreserveWidthField(field)) {
+			if (field.isPreserveWidth()) {
 				preserveWidthFields.add(field);
 				final String raw = existing.getProperty(field.id());
 				final String text = raw == null ? defaultText(field) : decode(raw);
@@ -79,7 +84,7 @@ public class UserObjectDialog extends ElementDialog {
 			}
 		}
 		addTab("Object", form);
-		placementPanel.load(existing.getPosition(0), existing.isWide() || pluginPreserveWidth);
+		placementPanel.load(existing.getPosition(0), existing.isWide() || pluginPreserveWidth || preservesWidth);
 		addTab("Placement", placementPanel);
 		visibilityPanel.load(existing);
 		addTab("Visibility", visibilityPanel);
@@ -172,16 +177,6 @@ public class UserObjectDialog extends ElementDialog {
 		return result;
 	}
 
-	private static boolean isPreserveWidthField(final PluginSpecField field) {
-		if (!"bool".equals(field.type())) {
-			return false;
-		}
-		if ("Width".equalsIgnoreCase(field.id()) || "PreserveWidth".equalsIgnoreCase(field.id())) {
-			return true;
-		}
-		final String label = field.label();
-		return label != null && label.replace("&", "").trim().equalsIgnoreCase("preserve width");
-	}
 
 	private static String encode(final PluginSpecField field, final JComponent component) {
 		if (component instanceof final JCheckBox box) {

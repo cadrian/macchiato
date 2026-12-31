@@ -211,6 +211,8 @@ All past and future design investigations live here as individually loadable fil
 
 - `2026-12-31-plugin-visibility-property-default.md`
 
+- `2026-12-31-pedalline-staffsig-label-status.md`
+
 # Printing & Page Layout
 - `2026-12-30-printing-phase-1-render-context.md`
 - `2026-12-30-printing-phase-2a-page-geometry.md`

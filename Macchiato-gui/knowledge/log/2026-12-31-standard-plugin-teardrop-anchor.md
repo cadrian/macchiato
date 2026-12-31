@@ -57,3 +57,26 @@ Verification: `mvn -pl Macchiato-gui test` — 707 tests, 0 failures/errors.
   on OK it writes both built-in `Wide` and the plugin's preserve-width boolean
   field (`Width`) consistently. Numeric `Width` fields (e.g. `Brace.ms`) remain
   on the Object tab unchanged.
+
+## Follow-up: centralized Preserve Width propagation
+
+- Added `PluginSpecField.isPreserveWidth()` (boolean field named `Width` /
+  `PreserveWidth` or labelled "Preserve Width"), used by both
+  `UserObjectDialog` and `PluginInstance`.
+- `PluginInstance.buildTable` now propagates Preserve Width bidirectionally:
+  built-in `Wide` sets every matching plugin preserve-width field and `t.Wide`,
+  and any true plugin preserve-width field sets `t.Wide` and all matching fields.
+  Previously only a bool field with exact id `Width` was fed from `Wide`.
+- Expanded the test plugin to use both `Width` and a differently named
+  preserve-width field and to require `t.Wide`; full suite remains 711 passing.
+
+## Follow-up: Preserve Width checkbox reflects actual reserved width
+
+- When opening a custom object's Properties dialog, `ScoreEditor` passes the
+  actual view element reserved-width state (`UserObjectElement.getReservedWidthUnits() > 0`)
+  to `UserObjectDialog`. The Placement tab Preserve Width checkbox is now
+  checked for objects displayed with the preserve-width convention (dashed line),
+  even if the model has no explicit `Wide:Y` / plugin `Width` property yet
+  (e.g. StaffSig plugins such as `PedalLine.fso` in `sol-score`).
+- Applying the dialog then persists `Wide:Y` and syncs matching plugin
+  preserve-width fields.

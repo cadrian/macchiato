@@ -67,7 +67,7 @@ public class TestLuaRuntime {
 					+ "assert(nwc.txt.TextExpressionFonts[1] == 'StaffSymbols')\r\n"
 					+ "assert(nwc.txt.NoteScale[1] == 'A')\r\n"
 					+ "assert(nwc.txt.DrawPenStyle[1] == 'solid')\r\n"
-					+ "assert(nwc.toolbox.genSigName(objType) == objType)\r\n"
+					+ "assert(nwc.toolbox.genSigName(objType) == 'Custom')\r\n"
 					+ "assert(nwc.isset({foo=1}, 'foo'))\r\n"
 					+ "assert(nwc.rawget({bar=2}, 'bar') == 2)\r\n"
 					+ "local ctx1, ctx2 = nwc.getRunContext()\r\n"

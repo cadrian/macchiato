@@ -27,4 +27,15 @@ public record PluginSpecField(String id, String type, LuaValue defaultValue, dou
 		label = label == null || label.isBlank() ? id : label;
 	}
 
+	/** Whether this boolean field represents NWC's Preserve Width property. */
+	public boolean isPreserveWidth() {
+		if (!"bool".equals(type)) {
+			return false;
+		}
+		if ("Width".equalsIgnoreCase(id) || "PreserveWidth".equalsIgnoreCase(id)) {
+			return true;
+		}
+		return label != null && label.replace("&", "").trim().equalsIgnoreCase("preserve width");
+	}
+
 }
