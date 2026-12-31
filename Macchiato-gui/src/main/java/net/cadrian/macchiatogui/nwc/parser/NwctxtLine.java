@@ -176,6 +176,10 @@ public final class NwctxtLine {
 		setValue(key, value == null ? null : NwctxtValue.ofQuoted(value));
 	}
 
+	public void setScalar(final String key, final String value) {
+		setValue(key, value == null ? null : NwctxtValue.ofScalar(value));
+	}
+
 	public String toNwctxt() {
 		return NwctxtWriter.write(this);
 	}

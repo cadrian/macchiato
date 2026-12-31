@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.nwc.parser;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -117,7 +118,13 @@ public class NwcModelBuilder {
 	public Score read() throws IOException {
 		final NwcTextParser parser = new NwcTextParser(filename);
 		final NwcText text = parser.parse();
-		return parseNwcText(text);
+		final Score result = parseNwcText(text);
+		try {
+			result.setSourceDocument(NwctxtDocument.parse(Path.of(filename)));
+		} catch (final RuntimeException e) {
+			// programmatic/diagnostic inputs need not be a full lose-less nwctxt document
+		}
+		return result;
 	}
 
 	private Score parseNwcText(final NwcText text) {

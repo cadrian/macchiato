@@ -47,6 +47,7 @@ import net.cadrian.macchiatogui.script.LuaRuntime;
 import net.cadrian.macchiatogui.script.plugin.PluginRuntime;
 import net.cadrian.macchiatogui.script.plugin.PluginCatalog;
 import net.cadrian.macchiatogui.script.plugin.PluginFolderLocator;
+import net.cadrian.macchiatogui.script.tool.UserToolRuntime;
 
 /**
  * Context class for Macchiato GUI. This class holds application-wide context
@@ -68,6 +69,7 @@ public class ApplicationContext {
 	private final PluginCatalog pluginCatalog;
 	private final LuaRuntime luaRuntime;
 	private final PluginRuntime pluginRuntime;
+	private final UserToolRuntime userToolRuntime;
 	private volatile InstrumentLibrary instrumentLibrary;
 
 	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
@@ -100,6 +102,7 @@ public class ApplicationContext {
 		pluginCatalog = new PluginCatalog(options, PluginFolderLocator.system());
 		luaRuntime = new LuaRuntime(() -> options.getPluginTimeoutMs());
 		pluginRuntime = new PluginRuntime(luaRuntime, pluginCatalog);
+		userToolRuntime = new UserToolRuntime(luaRuntime, pluginCatalog);
 
 		ActionInitializer.initialize(actionRegistry, this);
 	}
@@ -163,6 +166,10 @@ public class ApplicationContext {
 
 	public PluginRuntime getPluginRuntime() {
 		return pluginRuntime;
+	}
+
+	public UserToolRuntime getUserToolRuntime() {
+		return userToolRuntime;
 	}
 
 	public InstrumentLibrary getInstrumentLibrary() {

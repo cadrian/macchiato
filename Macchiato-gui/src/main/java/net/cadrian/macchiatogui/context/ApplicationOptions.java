@@ -37,6 +37,10 @@ import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 public class ApplicationOptions {
 
 	public static ApplicationOptions load() throws IOException {
+		if (Boolean.getBoolean("macchiato.test")) {
+			// Keep automated tests isolated from the developer's real user config.
+			return new ApplicationOptions(new Properties());
+		}
 		return new ApplicationOptions();
 	}
 
@@ -101,13 +105,21 @@ public class ApplicationOptions {
 	}
 
 	private final Properties properties = new Properties();
+	/** Null for in-memory/test options, which must never touch the user config file. */
+	private final Path savePath;
 
 	private ApplicationOptions() throws IOException {
+		savePath = configDirectory.resolve("application.properties");
 		reload();
 	}
 
 	public ApplicationOptions(final Properties source) {
+		this(source, null);
+	}
+
+	public ApplicationOptions(final Properties source, final Path savePath) {
 		properties.putAll(source);
+		this.savePath = savePath;
 	}
 
 	public void reload() throws IOException, FileNotFoundException {
@@ -115,8 +127,9 @@ public class ApplicationOptions {
 		try (InputStream is = ApplicationOptions.class.getResourceAsStream("/application.properties")) {
 			properties.load(is);
 		}
-		if (configDirectory.toFile().exists()) {
-			try (InputStream is = new FileInputStream(configDirectory.resolve("application.properties").toFile())) {
+		final Path configFile = configDirectory.resolve("application.properties");
+		if (Files.isRegularFile(configFile)) {
+			try (InputStream is = new FileInputStream(configFile.toFile())) {
 				properties.load(is);
 			}
 		}
@@ -432,10 +445,14 @@ public class ApplicationOptions {
 	}
 
 	public void save() throws IOException {
-		if (!Files.exists(configDirectory)) {
-			Files.createDirectories(configDirectory);
+		if (savePath == null) {
+			return;
 		}
-		try (OutputStream os = new FileOutputStream(configDirectory.resolve("application.properties").toFile())) {
+		final Path parent = savePath.getParent();
+		if (parent != null && !Files.exists(parent)) {
+			Files.createDirectories(parent);
+		}
+		try (OutputStream os = new FileOutputStream(savePath.toFile())) {
 			properties.store(os, "Macchiato Application Options");
 		}
 	}

@@ -82,7 +82,7 @@ public final class PluginApiAudit {
 				"getClef", "getNoteNumber", "getNoteVelocity", "getPerfStyle", "getPort", "getTimeSig",
 				"getTransposition", "midi", "note"));
 		result.put("nwcut", set("loadFile", "setlevel", "items", "getitem", "writeline", "write", "warn", "status",
-				"encodeText", "decodeText", "prompt", "msgbox", "askbox", "clock", "nwcversion", "objtyp",
+				"encodeText", "decodeText", "prompt", "msgbox", "askbox", "clock", "nwcversion", "objtyp", "getprop", "CaptureOptData",
 				"ClassifyLine", "ClassifyObjType", "ClassifyOptTag", "GetAccidentalOffset", "GetClefStdCenterTone",
 				"GetOffsetAccidental", "typeOf", "const"));
 		result.put("nwcItem", set("new"));

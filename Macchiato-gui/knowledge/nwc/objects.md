@@ -193,8 +193,9 @@ This file documents the object types that appear in NWC scores. It is derived fr
   `nwc.drawpos`, `nwcdraw`, `nwcplay`, `nwc.toolbox`, StaffSig/Span print
   auto-insertion, Insert Object, spec-driven Properties dialog, context menu
   and key hooks). All 33 installed plugin scripts load and render in
-  edit/print smoke tests. Lua user tools (`nwcut`) remain planned in
-  `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+  edit/print smoke tests. Lua user tools (`nwcut`), embedded and standalone
+  tools, external console tools, Tools > User Tool UI with undoable apply, and
+  unknown-field safety disabling are implemented as well (2026-12-31).
 
 ## `Hidden` flag
 - Available on notes, rests, various items

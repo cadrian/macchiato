@@ -20,6 +20,7 @@ public class ToolsMenu extends JMenu {
 		add(reg.get(ActionId.TOOLS_MUTE_LIST));
 		add(reg.get(ActionId.TOOLS_TRANSPOSE_STAFF));
 		add(reg.get(ActionId.TOOLS_MANAGE_OBJECTS));
+		add(reg.get(ActionId.TOOLS_USER_TOOL));
 		addSeparator();
 		add(reg.get(ActionId.TOOLS_OPTIONS));
 	}

@@ -110,6 +110,28 @@ final class StringBuilderLib {
 		if (value.isnil()) {
 			return LuaValue.valueOf("");
 		}
+		if (value.istable()) {
+			final LuaValue writeUsing = value.get("WriteUsing");
+			if (writeUsing.isfunction()) {
+				final LuaTable out = new LuaTable();
+				int[] next = { 1 };
+				final LuaValue writer = new VarArgFunction() {
+					@Override
+					public Varargs invoke(final Varargs a) {
+						for (int i = 1; i <= a.narg(); i++) {
+							out.set(next[0]++, a.arg(i).tojstring());
+						}
+						return NIL;
+					}
+				};
+				writeUsing.call(value, writer);
+				final StringBuilder sb = new StringBuilder();
+				for (int i = 1; i < next[0]; i++) {
+					sb.append(out.get(i).tojstring());
+				}
+				return LuaValue.valueOf(sb.toString());
+			}
+		}
 		final LuaValue tostring = globals.get("tostring");
 		if (!tostring.isnil()) {
 			return LuaValue.valueOf(tostring.call(value).tojstring());

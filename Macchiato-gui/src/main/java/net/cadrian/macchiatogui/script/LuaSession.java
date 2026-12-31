@@ -44,12 +44,18 @@ public final class LuaSession {
 
 	LuaSession(final LuaRuntime runtime, final ScriptHosts hosts, final long timeoutMillis,
 			final LuaHostBridge bridge) {
+		this(runtime, hosts, timeoutMillis, bridge, false);
+	}
+
+	LuaSession(final LuaRuntime runtime, final ScriptHosts hosts, final long timeoutMillis,
+			final LuaHostBridge bridge, final boolean toolMode) {
 		this.runtime = runtime;
 		this.hosts = hosts;
 		ownerThread = Thread.currentThread();
 		guard = new LuaTimeoutGuard(timeoutMillis);
 		final Logger logger = LoggerFactory.getLogger(LuaSession.class);
-		globals = LuaEnvironment.create(hosts, guard, logger, bridge);
+		globals = toolMode ? LuaEnvironment.createTool(hosts, guard, logger, bridge)
+				: LuaEnvironment.create(hosts, guard, logger, bridge);
 	}
 
 	public LuaValue execute(final LuaScript script, final LuaValue... args) {
@@ -83,6 +89,16 @@ public final class LuaSession {
 
 	public ScriptHosts getHosts() {
 		return hosts;
+	}
+
+	public LuaValue getGlobal(final String name) {
+		checkThread();
+		return globals.get(name);
+	}
+
+	public void setGlobal(final String name, final LuaValue value) {
+		checkThread();
+		globals.set(name, value);
 	}
 
 	public void suspendTimeout() {

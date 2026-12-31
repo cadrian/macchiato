@@ -71,6 +71,7 @@ import net.cadrian.macchiatogui.gui.action.ShowAboutAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileHistoryAction;
 import net.cadrian.macchiatogui.gui.action.ShowFileInfoAction;
 import net.cadrian.macchiatogui.gui.action.ShowManageObjectsAction;
+import net.cadrian.macchiatogui.gui.action.ShowUserToolAction;
 import net.cadrian.macchiatogui.gui.action.HairPinAction;
 import net.cadrian.macchiatogui.gui.action.ShowOptionsAction;
 import net.cadrian.macchiatogui.gui.action.StemDirectionAction;
@@ -85,6 +86,7 @@ import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.menu.MainMenuBar;
 import net.cadrian.macchiatogui.gui.menu.ToolBarActions;
 import net.cadrian.macchiatogui.gui.dialog.ManageObjectsDialog;
+import net.cadrian.macchiatogui.gui.dialog.UserToolDialog;
 import net.cadrian.macchiatogui.gui.options.OptionsDialog;
 import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
@@ -172,6 +174,18 @@ public class MainFrame extends JFrame {
 		reg.register(new ShowManageObjectsAction(() -> new ManageObjectsDialog(MainFrame.this, context,
 				context.getPluginCatalog(), currentEditor() == null ? null : currentEditor().getScore())
 				.setVisible(true)));
+		reg.register(new ShowUserToolAction(() -> {
+			final ScoreEditor editor = currentEditor();
+			if (editor == null) {
+				return;
+			}
+			final UserToolDialog dialog = new UserToolDialog(MainFrame.this, context);
+			dialog.showDialog();
+			final var descriptor = dialog.getSelectedDescriptor(); // retained for testability
+			if (descriptor != null) {
+				editor.runUserTool(descriptor);
+			}
+		}));
 		reg.register(new ShowOptionsAction(() -> new OptionsDialog(MainFrame.this, context).setVisible(true)));
 		reg.register(new ShowAboutAction(() -> LOGGER.debug("show about")));
 

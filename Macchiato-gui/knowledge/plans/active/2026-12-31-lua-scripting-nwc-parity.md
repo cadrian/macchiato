@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-5 done; Phases 6-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-6 done; Phase 7 pending implementation.
 
 # Goal
 
@@ -711,7 +711,7 @@ render/play/UI/print geometry behavior matches expected script output;
 unsupported calls return documented nil/false or a logged warning without
 crashing.
 
-## Phase 6: Lua user tools (`nwcut`) and external console tools — TODO
+## Phase 6: Lua user tools (`nwcut`) and external console tools — DONE (2026-12-31)
 
 **Commit message:** `Add NWC-compatible Lua and console user tool runtime`
 

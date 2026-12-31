@@ -87,6 +87,188 @@ final class LuaEnvironment {
 		return globals;
 	}
 
+	static Globals createTool(final ScriptHosts hosts, final LuaTimeoutGuard guard, final Logger logger,
+			final LuaHostBridge bridge) {
+		final Globals globals = new Globals();
+		globals.load(new JseBaseLib());
+		globals.load(new PackageLib());
+		globals.load(new Bit32Lib());
+		globals.load(new TableLib());
+		globals.load(new StringLib());
+		globals.load(new JseMathLib());
+		LoadState.install(globals);
+		LuaC.install(globals);
+		globals.load(guard);
+		final PrintStream stdout = new PrintStream(new ToolOutput(logger, bridge), true, StandardCharsets.UTF_8);
+		globals.STDOUT = stdout;
+		globals.STDERR = stdout;
+		for (final String forbidden : new String[] { "io", "os", "debug", "package", "require", "dofile", "loadfile",
+				"load", "loadstring", "collectgarbage" }) {
+			globals.set(forbidden, LuaValue.NIL);
+		}
+		StringBuilderLib.install(globals, globals);
+		installToolNwc(globals);
+		installToolApi(globals, bridge);
+		return globals;
+	}
+
+	private static void installToolNwc(final Globals globals) {
+		final LuaTable nwc = new LuaTable();
+		nwc.set("VERSION", VERSION);
+		nwc.set("VERSIONDATE", VERSION_DATE);
+		nwc.set("VERSIONTEXT", VERSION_TEXT);
+		nwc.set("VERSIONKEY", VERSION_KEY);
+		nwc.set("txt", NwcTxtTables.create());
+		nwc.set("isset", fn(args -> LuaValue.valueOf(!args.arg1().get(args.arg(2)).isnil())));
+		nwc.set("rawget", fn(args -> args.arg1().rawget(args.arg(2))));
+		nwc.set("debug", fn(args -> LuaValue.NIL));
+		nwc.set("memusage", fn(args -> LuaValue.valueOf(0)));
+		nwc.set("churnCount", fn(args -> LuaValue.valueOf(0)));
+		nwc.set("churnRate", fn(args -> LuaValue.valueOf(0)));
+		globals.set("nwc", nwc);
+	}
+
+	private static void installToolApi(final Globals globals, final LuaHostBridge bridge) {
+		if (bridge == null) {
+			return;
+		}
+		final LuaTable nwcut = new LuaTable();
+		nwcut.set("status", LuaValue.ZERO);
+		for (final String name : new String[] { "loadFile", "setlevel", "items", "getitem", "writeline", "write",
+				"warn", "encodeText", "decodeText", "prompt", "msgbox", "askbox", "clock", "nwcversion", "objtyp",
+				"ClassifyLine", "ClassifyObjType", "ClassifyOptTag", "GetAccidentalOffset", "GetClefStdCenterTone",
+				"GetOffsetAccidental", "typeOf", "getprop", "CaptureOptData" }) {
+			nwcut.set(name, bridged(bridge, "nwcut." + name));
+		}
+		final LuaTable constants = new LuaTable();
+		constants.set("ltyp_FormatHeader", 1);
+		constants.set("ltyp_Comment", 2);
+		constants.set("ltyp_Object", 3);
+		constants.set("ltyp_Error", 4);
+		constants.set("objtyp_FileProperty", 1);
+		constants.set("objtyp_StaffProperty", 2);
+		constants.set("objtyp_StaffLyric", 3);
+		constants.set("objtyp_StaffNotation", 4);
+		constants.set("objtyp_Error", 5);
+		constants.set("opt_Raw", "raw");
+		constants.set("opt_Num", "number");
+		constants.set("opt_Text", "text");
+		constants.set("opt_List", "list");
+		constants.set("opt_Associative", "assoc");
+		constants.set("opt_NotePos", "notepos");
+		constants.set("mode_ClipText", 1);
+		constants.set("mode_FileText", 2);
+		constants.set("rc_Success", 0);
+		constants.set("rc_Error", 1);
+		constants.set("rc_Report", 99);
+		nwcut.set("const", constants);
+		globals.set("nwcut", nwcut);
+
+		installToolClass(globals, bridge, "nwcFile", new String[] { "new" },
+				new String[] { "load", "forSelection", "getSelection", "setSelection", "save", "__tostring" });
+		installToolClass(globals, bridge, "nwcStaff", new String[] { "new" }, new String[] { "add", "save", "__tostring" });
+		installToolClass(globals, bridge, "nwcItem", new String[] { "new" },
+				new String[] { "AllNotePositions", "ContainsNotes", "Get", "GetNum", "GetUserType", "HasDuration", "Is",
+						"IsFake", "IsNoteRestChord", "NoteDots", "NoteDurBase", "Provide", "Set", "WriteUsing",
+						"__tostring" });
+		installToolClass(globals, bridge, "nwcNotePos", new String[] { "new" },
+				new String[] { "GetAccidentalPitchOffset", "GetNoteName", "WriteUsing", "__tostring" });
+		installToolClass(globals, bridge, "nwcNotePosList", new String[] { "new" },
+				new String[] { "WriteUsing", "__tostring" });
+		installToolClass(globals, bridge, "nwcOptGroup", new String[] { "new" },
+				new String[] { "WriteUsing", "__tostring" });
+		installToolClass(globals, bridge, "nwcOptList", new String[] { "new" },
+				new String[] { "Find", "WriteUsing", "__tostring" });
+		installToolClass(globals, bridge, "nwcPlayContext", new String[] { "new" },
+				new String[] { "put", "FindTieIndex", "GetBarNum", "GetNoteAccidental", "GetNoteMidiPitch",
+						"GetNoteName", "GetOctaveShift", "GetPlayPitchShift", "GetScientificPitchOctave",
+						"__tostring" });
+	}
+
+	private static void installToolClass(final Globals globals, final LuaHostBridge bridge, final String className,
+			final String[] staticMethods, final String[] methods) {
+		final LuaTable methodTable = new LuaTable();
+		for (final String method : methods) {
+			methodTable.set(method, bridged(bridge, "tool." + className + "." + method));
+		}
+		final LuaTable metatable = new LuaTable();
+		metatable.set("__index", fn(args -> {
+			final LuaValue self = args.arg1();
+			final LuaValue key = args.arg(2);
+			final LuaValue method = methodTable.get(key);
+			if (!method.isnil()) {
+				return method;
+			}
+			final LuaValue raw = self.rawget(key);
+			if (raw.isnil() && "ID".equals(key.tojstring())) {
+				return LuaValue.valueOf(className);
+			}
+			return raw;
+		}));
+		final LuaValue tostringMethod = methodTable.get("__tostring");
+		if (!tostringMethod.isnil()) {
+			metatable.set("__tostring", tostringMethod);
+		}
+		final LuaTable clazz = new LuaTable();
+		clazz.set("ID", className);
+		for (final String method : staticMethods) {
+			if ("new".equals(method)) {
+				clazz.set("new", bridged(bridge, "tool." + className + ".new"));
+			} else {
+				clazz.set(method, bridged(bridge, "tool." + className + "." + method));
+			}
+		}
+		globals.set(className, clazz);
+		bridge.call("tool.registerClass", LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(className), metatable }));
+	}
+
+	private static final class ToolOutput extends OutputStream {
+		private final Logger logger;
+		private final LuaHostBridge bridge;
+		private final StringBuilder line = new StringBuilder();
+
+		ToolOutput(final Logger logger, final LuaHostBridge bridge) {
+			this.logger = logger;
+			this.bridge = bridge;
+		}
+
+		@Override
+		public synchronized void write(final int b) {
+			if (b == '\n') {
+				flushLine();
+			} else if (b != '\r') {
+				line.append((char) b);
+			}
+		}
+
+		@Override
+		public synchronized void write(final byte[] b, final int off, final int len) {
+			for (int i = 0; i < len; i++) {
+				write(Byte.toUnsignedInt(b[off + i]));
+			}
+		}
+
+		@Override
+		public synchronized void flush() {
+			if (line.length() > 0) {
+				flushLine();
+			}
+		}
+
+		private void flushLine() {
+			if (line.length() == 0) {
+				return;
+			}
+			final String text = line.toString();
+			line.setLength(0);
+			if (bridge != null) {
+				bridge.call("nwcut.printline", LuaValue.valueOf(text));
+			} else {
+				logger.debug("{}", text);
+			}
+		}
+	}
+
 	private static void installNwc(final Globals globals, final ScriptHosts hosts, final Logger logger,
 			final LuaHostBridge bridge, final ReferenceFactory references) {
 		final LuaTable nwc = new LuaTable();

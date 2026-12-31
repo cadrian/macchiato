@@ -153,6 +153,7 @@ public final class ActionId {
 	public static final String TOOLS_MUTE_LIST = "tools.muteList";
 	public static final String TOOLS_TRANSPOSE_STAFF = "tools.transposeStaff";
 	public static final String TOOLS_MANAGE_OBJECTS = "tools.manageObjects";
+	public static final String TOOLS_USER_TOOL = "tools.userTool";
 	public static final String TOOLS_OPTIONS = "tools.options";
 
 	// Help

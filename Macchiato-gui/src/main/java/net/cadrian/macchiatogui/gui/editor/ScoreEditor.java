@@ -43,6 +43,9 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
 import java.awt.geom.Rectangle2D;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -104,6 +107,7 @@ import net.cadrian.macchiatogui.gui.dialog.TempoVarianceDialog;
 import net.cadrian.macchiatogui.gui.dialog.TextDialog;
 import net.cadrian.macchiatogui.gui.dialog.TimeSignatureDialog;
 import net.cadrian.macchiatogui.gui.dialog.UserObjectDialog;
+import net.cadrian.macchiatogui.gui.dialog.UserToolPromptDialog;
 import net.cadrian.macchiatogui.gui.dialog.InsertObjectDialog;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
@@ -168,8 +172,15 @@ import net.cadrian.macchiatogui.nwc.model.Text;
 import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
+import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
+import net.cadrian.macchiatogui.nwc.parser.NwctxtDocument;
+import net.cadrian.macchiatogui.nwc.parser.NwctxtModelWriter;
+import net.cadrian.macchiatogui.nwc.parser.NwctxtSelection;
 import net.cadrian.macchiatogui.script.plugin.PluginDescriptor;
 import net.cadrian.macchiatogui.script.plugin.PluginMenuItem;
+import net.cadrian.macchiatogui.script.tool.UserToolDescriptor;
+import net.cadrian.macchiatogui.script.tool.UserToolPromptHandler;
+import net.cadrian.macchiatogui.script.tool.UserToolResult;
 
 public class ScoreEditor extends JComponent implements Scrollable, ScoreViewContext {
 
@@ -785,6 +796,134 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
 		return true;
+	}
+
+	/**
+	 * Run a discovered NWC user tool against the current selection (Clip mode) or
+	 * the whole score (File mode), applying successful output as one undoable edit.
+	 */
+	public UserToolResult runUserTool(final UserToolDescriptor descriptor) {
+		return runUserTool(descriptor, new UserToolPromptDialog());
+	}
+
+	public UserToolResult runUserTool(final UserToolDescriptor descriptor, final UserToolPromptHandler promptHandler) {
+		if (descriptor == null) {
+			return null;
+		}
+		final boolean fileMode = descriptor.isFileMode();
+		final int activeStaff = Math.max(0, Math.min(focusedStaff, Math.max(0, staves.size() - 1)));
+		int modelStart = 0;
+		int modelEnd = -1;
+		if (!fileMode && activeStaff < staves.size()) {
+			final StaffEditor staffEditor = staves.get(activeStaff);
+			final int modelCount = staffEditor.getModelStaff() == null ? 0
+					: staffEditor.getModelStaff().getElementsCount();
+			if (staffEditor.hasSelection() && modelCount > 0) {
+				modelStart = Math.max(0, staffEditor.getSelectionFrom() - 1);
+				modelEnd = Math.min(modelCount - 1, staffEditor.getSelectionTo() - 1);
+			} else {
+				modelEnd = modelCount - 1;
+			}
+		}
+		final String inputText;
+		try {
+			final NwctxtDocument source = score.getSourceDocument() != null ? score.getSourceDocument().copy()
+					: NwctxtModelWriter.write(score);
+			if (fileMode) {
+				inputText = source.toNwctxt();
+			} else {
+				source.setSelection(new NwctxtSelection(activeStaff, modelStart, modelEnd));
+				inputText = source.extractSelection().toNwctxt();
+			}
+		} catch (final RuntimeException e) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this),
+					"Could not build user tool input: " + e.getMessage(), "User Tool", JOptionPane.ERROR_MESSAGE);
+			return new UserToolResult(UserToolResult.Status.ERROR, "", "", List.of(), e.getMessage(), "", descriptor);
+		}
+		final UserToolResult result = context.getUserToolRuntime().run(descriptor, inputText, fileMode, promptHandler);
+		if (result.getStatus() == UserToolResult.Status.SUCCESS && !result.getOutput().isBlank()) {
+			applyUserToolOutput(descriptor, result, fileMode, activeStaff, modelStart, modelEnd);
+		}
+		showUserToolResult(result);
+		return result;
+	}
+
+	private void applyUserToolOutput(final UserToolDescriptor descriptor, final UserToolResult result,
+			final boolean fileMode, final int activeStaff, final int modelStart, final int modelEnd) {
+		try {
+			final String oldText = NwctxtModelWriter.writeText(score);
+			if (fileMode) {
+				final EditUserTool edit = new EditUserTool(this, oldText, result.getOutput());
+				edit.execute();
+				addUndo(edit);
+				context.getActionRegistry().setActiveEditor(this);
+				return;
+			}
+			final Score clipScore = parseUserToolScore(result.getOutput());
+			if (clipScore.getStaffCount() == 0) {
+				return;
+			}
+			final Staff modelStaff = score.getStaff(activeStaff);
+			final List<VisibleElement> oldElements = new ArrayList<>(modelStaff.getElements());
+			final int start = Math.max(0, Math.min(modelStart, oldElements.size()));
+			final int end = Math.max(start - 1, Math.min(modelEnd, oldElements.size() - 1));
+			final List<VisibleElement> replacements = new ArrayList<>(clipScore.getStaff(0).getElements());
+			final List<VisibleElement> newElements = new ArrayList<>();
+			newElements.addAll(oldElements.subList(0, start));
+			newElements.addAll(replacements);
+			if (end + 1 < oldElements.size()) {
+				newElements.addAll(oldElements.subList(end + 1, oldElements.size()));
+			}
+			modelStaff.getElements().clear();
+			modelStaff.getElements().addAll(newElements);
+			final Staff clipStaff = clipScore.getStaff(0);
+			modelStaff.getProperties().copyFrom(clipStaff.getProperties());
+			modelStaff.getInstrument().copyFrom(clipStaff.getInstrument());
+			modelStaff.getLyrics().copyFrom(clipStaff.getLyrics());
+			final String newText = NwctxtModelWriter.writeText(score);
+			final EditUserTool edit = new EditUserTool(this, oldText, newText);
+			edit.execute();
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
+		} catch (final IOException | RuntimeException e) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this),
+					"Could not apply user tool output: " + e.getMessage(), "User Tool", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private static Score parseUserToolScore(final String text) throws IOException {
+		Path temp = null;
+		try {
+			temp = Files.createTempFile("macchiato-user-tool", ".nwctxt");
+			Files.writeString(temp, NwctxtModelWriter.stripUnsupportedLines(text), StandardCharsets.UTF_8);
+			return new NwcModelBuilder(temp.toString()).read();
+		} finally {
+			if (temp != null) {
+				Files.deleteIfExists(temp);
+			}
+		}
+	}
+
+	private void showUserToolResult(final UserToolResult result) {
+		if (result == null || java.awt.GraphicsEnvironment.isHeadless()) {
+			return;
+		}
+		if (result.getStatus() == UserToolResult.Status.ERROR
+				|| result.getStatus() == UserToolResult.Status.CANCELLED) {
+			final String message = result.getWarnings().isEmpty() ? result.getError()
+					: String.join("\n", result.getWarnings());
+			if (message != null && !message.isBlank()) {
+				JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this), message, "User Tool",
+						JOptionPane.WARNING_MESSAGE);
+			}
+		} else if (result.getStatus() == UserToolResult.Status.REPORT) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this),
+					result.getReport().isBlank() ? result.getOutput() : result.getReport(), "User Tool Report",
+					JOptionPane.INFORMATION_MESSAGE);
+		} else if (!result.getWarnings().isEmpty()) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this),
+					String.join("\n", result.getWarnings()), "User Tool", JOptionPane.INFORMATION_MESSAGE);
+		}
 	}
 
 	/**

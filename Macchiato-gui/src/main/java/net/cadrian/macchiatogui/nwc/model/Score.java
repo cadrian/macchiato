@@ -18,11 +18,14 @@ package net.cadrian.macchiatogui.nwc.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.cadrian.macchiatogui.nwc.parser.NwctxtDocument;
+
 public class Score {
 
 	private final String header;
 	private final ScoreProperties properties = new ScoreProperties();
 	private final List<Staff> staves = new ArrayList<>();
+	private NwctxtDocument sourceDocument;
 
 	public Score(final String header) {
 		this.header = header;
@@ -66,6 +69,32 @@ public class Score {
 
 	public Staff getStaff(final int index) {
 		return staves.get(index);
+	}
+
+	public NwctxtDocument getSourceDocument() {
+		return sourceDocument;
+	}
+
+	public void setSourceDocument(final NwctxtDocument sourceDocument) {
+		this.sourceDocument = sourceDocument;
+	}
+
+	/**
+	 * Replace this score's properties and staves with the contents of another
+	 * parsed score, keeping this instance referenced by open editors.
+	 */
+	public void replaceWith(final Score other) {
+		final var otherProps = other.getProperties();
+		getProperties().getSongInfo().copyFrom(otherProps.getSongInfo());
+		getProperties().getPageSetup().copyFrom(otherProps.getPageSetup());
+		getProperties().getEditor().setActiveStaff(otherProps.getEditor().getActiveStaff());
+		getProperties().getEditor().setCaretIndex(otherProps.getEditor().getCaretIndex());
+		getProperties().getEditor().setCaretPos(otherProps.getEditor().getCaretPos());
+		staves.clear();
+		for (int i = 0; i < other.getStaffCount(); i++) {
+			staves.add(other.getStaff(i));
+		}
+		sourceDocument = other.getSourceDocument();
 	}
 
 }

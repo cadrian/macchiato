@@ -195,6 +195,8 @@ All past and future design investigations live here as individually loadable fil
 
 - `2026-12-31-lua-parity-phase-5-complete-object-plugin-api.md`
 
+- `2026-12-31-lua-parity-phase-6-user-tools-console.md`
+
 # Printing & Page Layout
 - `2026-12-30-printing-phase-1-render-context.md`
 - `2026-12-30-printing-phase-2a-page-geometry.md`

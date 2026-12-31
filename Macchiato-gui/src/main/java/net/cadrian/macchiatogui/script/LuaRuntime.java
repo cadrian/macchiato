@@ -60,6 +60,11 @@ public final class LuaRuntime {
 				bridge);
 	}
 
+	public LuaSession newToolSession(final ScriptHosts hosts, final LuaHostBridge bridge) {
+		return new LuaSession(this, hosts == null ? ScriptHosts.standard() : hosts, timeoutMillis.getAsLong(),
+				bridge, true);
+	}
+
 	public LuaScript compileFile(final Path path) throws IOException {
 		final Path normalized = path.toAbsolutePath().normalize();
 		final long modified = Files.getLastModifiedTime(normalized).toMillis();

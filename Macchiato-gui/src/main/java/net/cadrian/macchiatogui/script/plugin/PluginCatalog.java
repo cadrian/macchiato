@@ -112,6 +112,10 @@ public final class PluginCatalog {
 		return new ArrayList<>(result.values());
 	}
 
+	public ApplicationOptions getOptions() {
+		return options;
+	}
+
 	public synchronized PluginDescriptor getDescriptor(final String objectType) {
 		ensureRefreshed();
 		return descriptors.get(objectType);
