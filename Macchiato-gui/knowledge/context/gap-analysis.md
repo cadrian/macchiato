@@ -52,10 +52,10 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|PerformanceStyle|` | ❌ | None | ❌ | Ignored. Performance/style annotations are not displayed. |
 | `|Marker|` | ✅ | `Marker` | ✅ | Parses comma-separated targets (`Articulation`, `Slur`, `Triplet`), position and visibility/color; `.mgz` round-trip; edit-only marker dialog; controls articulation placement/visibility/color, slur visibility/color/curve distance, and triplet visibility/color. |
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
-| `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
+| `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name (hidden by default; `Visibility:Never`), saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
 | `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
-| `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels; flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
+| `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels (top staff only by default); flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---
 
@@ -310,10 +310,11 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Alt+Enter edit | ✅ | ✅ | All currently rendered element types; Ctrl+E with no selection edits staff properties; multi-selection uses Filtered Properties (missing) |
 | Ctrl+F Find | ✅ | ❌ | |
 | Ctrl+L Lyrics | ✅ | ✅ | Opens LyricsDialog with Configuration + Lyric 1..8 tabs (2026-12-28) |
+| Ctrl+G Go to Bar | ✅ | ✅ | Prompts for measure number and moves cursor right of the target barline (2026-12-31) |
 | Space rest entry | ✅ | ✅ | Direct rest entry with current duration/dots (no dialog), cursor advances after insert (2026-12-29) |
 | Ctrl+B Beam | ✅ | ✅ | Selection beam toggle/split/merge with grace-skip, rest gaps, and malformed recovery (2026-12-29) |
 | Ctrl+T Tuplet | ✅ | ✅ | 2 selected -> 2-on-3 duplet; 3 selected -> 3-on-2 triplet; rest-safe edit/undo (2026-12-29) |
-| Most note entry via keyboard | ✅ | 🟡 | Numbers + accidentals (7-9), +/- duration steps, Enter note, Space rest done; not full NWC parity |
+| Most note entry via keyboard | ✅ | 🟡 | Numbers (0-6) + accidentals (7-9), +/- duration steps, dot, Enter note, Space rest, Ctrl+Enter chord member, Ctrl+Backspace remove, articulation/slur/tie/beam/tuplet shortcuts, Shift+Up/Down stems done. Missing: `h` chord-combination selector popup (not a current priority). |
 
 ---
 
