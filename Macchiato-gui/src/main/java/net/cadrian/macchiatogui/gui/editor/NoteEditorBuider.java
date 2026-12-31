@@ -66,6 +66,7 @@ import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
+import net.cadrian.macchiatogui.nwc.model.Marker;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -532,6 +533,12 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 
 		time += newRest.getDuration();
 		bar = false;
+	}
+
+	@Override
+	public void visitMarker(final Marker marker) {
+		LOGGER.debug("    Marker: {}", marker);
+		// Phase 1: parsed/modeled only; binding and rendering land later.
 	}
 
 	@Override

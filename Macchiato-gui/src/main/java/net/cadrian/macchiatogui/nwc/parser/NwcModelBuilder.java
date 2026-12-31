@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.nwc.parser;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,6 +55,8 @@ import net.cadrian.macchiatogui.nwc.model.LyricsAlignment;
 import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
 import net.cadrian.macchiatogui.nwc.model.LyricsPlacement;
 import net.cadrian.macchiatogui.nwc.model.Margins;
+import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MpcController;
 import net.cadrian.macchiatogui.nwc.model.MpcPoint;
@@ -904,8 +907,24 @@ public class NwcModelBuilder {
 	}
 
 	private void parseMarker(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final Marker marker = new Marker();
+		final NwcTextValue targetValue = element.getValue("Target");
+		if (targetValue != null) {
+			final EnumSet<MarkerTarget> targets = EnumSet.noneOf(MarkerTarget.class);
+			for (final NwcTextSpecial<?> special : getSpecials(targetValue)) {
+				if (!(special instanceof final NwcTextString string)) {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				final MarkerTarget target = MarkerTarget.of(string.getValue());
+				if (target == null) {
+					throw new ParserException(special.getStartPosition().error(ERROR_INVALID_VALUE));
+				}
+				targets.add(target);
+			}
+			marker.setTargets(targets);
+		}
+		parseVisibility(marker, element);
+		staff.addElement(marker);
 	}
 
 	private void parseFlow(final Staff staff, final NwcTextElement element) {

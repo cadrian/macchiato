@@ -34,6 +34,8 @@ public interface VisitableElementVisitor {
 
 	void visitBoundary(Boundary boundary);
 
+	void visitMarker(Marker marker);
+
 	void visitTimeSignature(TimeSignature timeSignature);
 
 	void visitChord(Chord chord);

@@ -24,6 +24,8 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
+import java.util.EnumSet;
+
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
@@ -46,6 +48,8 @@ import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.LyricSyllableMode;
+import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MpcController;
 import net.cadrian.macchiatogui.nwc.model.MpcPoint;
@@ -271,6 +275,17 @@ public final class MgzElementCodec {
 		}
 
 		@Override
+		public void visitMarker(final Marker marker) {
+			result.addProperty("type", "marker");
+			writeCommon(result, marker);
+			final JsonArray targets = new JsonArray();
+			for (final MarkerTarget target : marker.getTargets()) {
+				targets.add(target.name());
+			}
+			result.add("targets", targets);
+		}
+
+		@Override
 		public void visitText(final Text text) {
 			result.addProperty("type", "text");
 			writeCommon(result, text);
@@ -304,6 +319,7 @@ public final class MgzElementCodec {
 			case "tempoVariance" -> readTempoVariance(obj);
 			case "instrumentChange" -> readInstrumentChange(obj);
 			case "mpc" -> readMpc(obj);
+			case "marker" -> readMarker(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -652,6 +668,20 @@ public final class MgzElementCodec {
 				}
 			}
 		}
+	}
+
+	private static Marker readMarker(final JsonObject obj) {
+		final Marker result = new Marker();
+		readCommon(obj, result);
+		final JsonArray targets = obj.getAsJsonArray("targets");
+		if (targets != null) {
+			final EnumSet<MarkerTarget> set = EnumSet.noneOf(MarkerTarget.class);
+			for (int i = 0; i < targets.size(); i++) {
+				set.add(MarkerTarget.valueOf(targets.get(i).getAsString()));
+			}
+			result.setTargets(set);
+		}
+		return result;
 	}
 
 	private static Text readText(final JsonObject obj) {
