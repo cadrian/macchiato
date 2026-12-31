@@ -25,6 +25,24 @@ public final class DurationTiming {
 	private DurationTiming() {
 	}
 
+	/** A plain whole rest acts as a full-measure rest in any time signature. */
+	public static boolean isFullMeasureRest(final Duration itemDuration) {
+		return itemDuration.getDuration() == NoteDuration.WHOLE && itemDuration.getDotted() == 0
+				&& itemDuration.getTupletDivisor() <= 1;
+	}
+
+	public static long fullBarTicks(final TimeSignature timeSignature) {
+		return switch (timeSignature.getSig()) {
+		case COMMON_TIME -> 4 * NoteDuration.Tick.QUARTER;
+		case ALLA_BREVE -> 2 * NoteDuration.Tick.HALF;
+		case STANDARD -> timeSignature.getBeats() * timeSignature.getBeatValue().tick;
+		};
+	}
+
+	public static long ticks(final Duration itemDuration, final TimeSignature timeSignature) {
+		return isFullMeasureRest(itemDuration) ? fullBarTicks(timeSignature) : ticks(itemDuration);
+	}
+
 	public static long ticks(final Duration itemDuration) {
 		final long baseTicks = switch (itemDuration.getDuration()) {
 		case WHOLE -> NoteDuration.Tick.WHOLE;

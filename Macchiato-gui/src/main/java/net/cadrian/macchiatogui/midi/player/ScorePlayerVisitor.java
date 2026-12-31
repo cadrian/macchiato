@@ -33,6 +33,7 @@ import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
@@ -352,7 +353,8 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		// UI triggers at both ends: the rest itself has no MIDI message to
 		// piggyback on
 		messages.addUiMessage(timestamp);
-		timestamp += computeDuration(rest.getDuration());
+		timestamp += DurationTiming.isFullMeasureRest(rest.getDuration()) ? barLength
+				: computeDuration(rest.getDuration());
 		messages.addUiMessage(timestamp);
 	}
 

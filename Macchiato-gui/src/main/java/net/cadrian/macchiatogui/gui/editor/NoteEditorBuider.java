@@ -59,6 +59,7 @@ import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Duration;
+import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
@@ -524,6 +525,9 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 
 		final RestItem restItem = new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);
+		if (DurationTiming.isFullMeasureRest(rest.getDuration())) {
+			newRest.overrideDuration(DurationTiming.fullBarTicks(currentTimeSignature));
+		}
 		attachTuplet(rest.getDuration(), newRest, false);
 
 		time += newRest.getDuration();

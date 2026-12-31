@@ -1518,6 +1518,11 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		refresh();
 	}
 
+	/** Override the duration derived from items (e.g. full-measure rests). */
+	public void overrideDuration(final long duration) {
+		setDuration(duration);
+	}
+
 	private void refresh() {
 		final DurationGetter durationGetter = new DurationGetter();
 		for (final PositionedMusicalItem item : items) {
