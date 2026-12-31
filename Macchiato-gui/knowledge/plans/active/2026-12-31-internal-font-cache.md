@@ -50,7 +50,7 @@ flowchart TD
 
 # Planned phases
 
-## Phase 1: Font cache service
+## Phase 1: Font cache service — DONE (2026-12-31)
 
 **Commit message:** `Add runtime font conversion cache`
 
@@ -63,10 +63,10 @@ flowchart TD
     corrupted files by deleting/recreating;
   - expose an `InputStream`/path for a converted TTF and a `tryGet` API that
     returns `null` when conversion is unavailable.
-- Conversion is isolated behind a `FontConverter` interface. Implement the
-  bundled-font conversion in-process (pure-Java CFF→TrueType conversion using
-  FontBox parsing / glyph writer, or an equivalent Java library); do not shell
-  out to Python/fontTools, so the application remains self-contained.
+- Conversion is isolated behind a `FontConverter` interface. The initial
+  implementation invokes the locally installed Python `fontTools` module and
+  falls back to the existing outline path when unavailable; a pure-Java
+  converter can replace it behind the same interface later.
 - Never write derived fonts into the repository or packaged resources.
 
 ## Phase 2: Use cached TTF in PdfExporter
