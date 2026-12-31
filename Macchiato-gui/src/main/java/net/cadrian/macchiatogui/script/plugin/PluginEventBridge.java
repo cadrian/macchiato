@@ -856,7 +856,8 @@ final class PluginEventBridge implements LuaHostBridge {
 			return LuaValue.NIL;
 		}
 		if ("Visibility".equals(prop)) {
-			return LuaValue.valueOf(objVisibilityName(elt.getVisibility()));
+			final String visibility = objVisibilityName(elt.getVisibility());
+			return LuaValue.valueOf(visibility == null ? "Default" : visibility);
 		}
 		if ("Pos".equals(prop)) {
 			return LuaValue.valueOf(staffPosition(elt));

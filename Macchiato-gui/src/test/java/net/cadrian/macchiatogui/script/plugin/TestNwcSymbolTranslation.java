@@ -434,6 +434,58 @@ public class TestNwcSymbolTranslation {
 		}
 	}
 
+	@Test
+	public void pluginObjPropVisibilityReturnsDefaultForUnsetVisibility() throws Exception {
+		final Path dir = Files.createTempDirectory("macchiato-vis-plugin");
+		final Path plugin = dir.resolve("VisTest.nw.nwcuser.lua");
+		final Path scoreFile = Files.createTempFile("macchiato-vis-score", ".nwctxt");
+		try {
+			Files.writeString(plugin, "local function draw(t)\n"
+					+ "  if not nwcdraw.isDrawing() then return 1 end\n"
+					+ "  if nwc.ntnidx:objProp('Visibility') == 'Default' then\n"
+					+ "    nwcdraw.setPen('solid', 300)\n"
+					+ "    nwcdraw.line(0, 0, 1, 0)\n"
+					+ "  end\n"
+					+ "end\n"
+					+ "return { spec = {}, width = draw, draw = draw }\n", StandardCharsets.UTF_8);
+			Files.writeString(scoreFile, "!NoteWorthyComposer(2.751)\n"
+					+ "|AddStaff|Name:\"S\"\n"
+					+ "|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:20|BoundaryBottom:40|Lines:5\n"
+					+ "|Clef|Type:Treble\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|User|VisTest.nw|Pos:-8\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|Bar\n!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);
+			final Score score = new NwcModelBuilder(scoreFile.toString()).read();
+			final ApplicationContext context = new ApplicationContext();
+			context.getOptions().setPluginFolders(List.of(dir));
+			context.getPluginCatalog().refresh();
+			final ScoreEditor[] holder = new ScoreEditor[1];
+			SwingUtilities.invokeAndWait(
+					() -> holder[0] = new ScoreEditor("vis", score, context, null, null, null));
+			final ScoreEditor editor = holder[0];
+			editor.awaitLayout();
+			final BufferedImage image = new BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB);
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = editor.getStaves().get(0);
+				UserObjectElement element = null;
+				for (int i = 0; i < staff.getElementsCount(); i++) {
+					if (staff.getElement(i) instanceof final UserObjectElement candidate) {
+						element = candidate;
+						break;
+					}
+				}
+				assertNotNull(element);
+				render(element, editor, image, 100, 200, true);
+			});
+			assertTrue("objProp('Visibility') must not fail for unset visibility", ink(image) > 0);
+		} finally {
+			Files.deleteIfExists(plugin);
+			Files.deleteIfExists(scoreFile);
+			Files.deleteIfExists(dir);
+		}
+	}
+
 	private static void render(final UserObjectElement element, final ScoreEditor editor,
 			final BufferedImage image, final double x, final double y) {
 		render(element, editor, image, x, y, true);
