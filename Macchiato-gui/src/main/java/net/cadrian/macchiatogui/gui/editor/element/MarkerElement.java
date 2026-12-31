@@ -47,8 +47,8 @@ public class MarkerElement extends AbstractTimelessMusicalElement {
 		}
 		final double width = getPreferredWidth(false, zoom);
 		final double centerX = x + width / 2.0;
-		final double dy = EditorUtils.getPosition(modelElement.getPosition(), musicFont, zoom);
-		final double centerY = y - dy;
+		final double centerY = staff != null ? staff.getStaffPositionY(modelElement.getPosition())
+				: y - EditorUtils.getPosition(modelElement.getPosition(), musicFont, zoom);
 		final int size = Math.max(2, (int) Math.round(zoom / 12.0));
 		g2.setColor(invisibleColor());
 		g2.fillOval((int) Math.round(centerX) - size, (int) Math.round(centerY) - size, size * 2, size * 2);
