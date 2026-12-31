@@ -22,6 +22,7 @@ import java.awt.FontMetrics;
 import net.cadrian.macchiatogui.context.ApplicationOptions;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 
 /**
  * Render-time view of a score: what a staff/element needs for measuring,
@@ -34,6 +35,13 @@ public interface ScoreViewContext {
 	ScoreFonts getScoreFonts();
 
 	PageSetup getPageSetup();
+
+	/**
+	 * File > Info metadata, used by page-level custom objects.
+	 */
+	default SongInfo getSongInfo() {
+		return null;
+	}
 
 	ApplicationOptions getOptions();
 

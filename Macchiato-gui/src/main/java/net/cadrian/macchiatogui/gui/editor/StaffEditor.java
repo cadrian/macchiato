@@ -375,6 +375,10 @@ public class StaffEditor {
 		return viewContext;
 	}
 
+	public ApplicationContext getApplicationContext() {
+		return context;
+	}
+
 	public boolean isViewerMode() {
 		return viewContext.isViewerMode();
 	}

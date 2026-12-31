@@ -20,6 +20,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.luaj.vm2.LuaValue;
+import org.luaj.vm2.Varargs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -109,6 +111,33 @@ public final class PluginRuntime {
 	public boolean spin(final UserObject object, final Staff staff, final int index, final int direction) {
 		final PluginInstance instance = getInstance(object.getObjectType());
 		return instance != null && instance.spin(object, staff, index, direction);
+	}
+
+	public List<PluginMenuItem> getMenuItems(final UserObject object, final Staff staff, final int index) {
+		final PluginInstance instance = getInstance(object.getObjectType());
+		return instance == null ? List.of() : instance.menuItems(object, staff, index);
+	}
+
+	public boolean menuClick(final UserObject object, final Staff staff, final int index, final int menuIndex,
+			final int choice) {
+		final PluginInstance instance = getInstance(object.getObjectType());
+		return instance != null && instance.menuClick(object, staff, index, menuIndex, choice);
+	}
+
+	public boolean onChar(final UserObject object, final Staff staff, final int index, final int charCode) {
+		final PluginInstance instance = getInstance(object.getObjectType());
+		return instance != null && instance.onChar(object, staff, index, charCode);
+	}
+
+	public boolean transpose(final UserObject object, final Staff staff, final int index, final int semitones,
+			final float notepos, final boolean updpatch) {
+		final PluginInstance instance = getInstance(object.getObjectType());
+		return instance != null && instance.transpose(object, staff, index, semitones, notepos, updpatch);
+	}
+
+	public Varargs span(final UserObject object, final Staff staff, final int index) {
+		final PluginInstance instance = getInstance(object.getObjectType());
+		return instance == null ? LuaValue.NIL : instance.span(object, staff, index);
 	}
 
 	/**

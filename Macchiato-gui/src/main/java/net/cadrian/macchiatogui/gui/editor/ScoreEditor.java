@@ -54,6 +54,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JComponent;
+import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
 import javax.swing.MenuElement;
@@ -166,6 +169,7 @@ import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.script.plugin.PluginDescriptor;
+import net.cadrian.macchiatogui.script.plugin.PluginMenuItem;
 
 public class ScoreEditor extends JComponent implements Scrollable, ScoreViewContext {
 
@@ -643,6 +647,174 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return null;
 		}
 		final EditElement edit = new EditElement(staff, modelIndex, previous, user, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return edit;
+	}
+
+	private UserObject selectedSingleUserObject(final StaffEditor staff) {
+		if (staff == null || !staff.hasSelection()) {
+			return null;
+		}
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		if (from < 0 || from != to || from >= staff.getElementsCount()) {
+			return null;
+		}
+		return staff.getElement(from).getModelElement() instanceof final UserObject user ? user : null;
+	}
+
+	private void showPluginPopup(final MouseEvent e) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		UserObject target = null;
+		final double modelX = e.getX() - staff.getX();
+		for (int i = staff.getElementsCount() - 1; i >= 1; i--) {
+			final MusicalElement element = staff.getElement(i);
+			if (element.getModelElement() instanceof final UserObject user
+					&& modelX >= element.getPosition() - zoom * 0.2
+					&& modelX <= element.getPosition() + Math.max(zoom * 0.5,
+							element.getDrawMaxX(false, zoom) - element.getPosition())) {
+				target = user;
+				break;
+			}
+		}
+		if (target == null) {
+			target = selectedSingleUserObject(staff);
+		}
+		if (target == null) {
+			return;
+		}
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return;
+		}
+		final int modelIndex = model.indexOf(target);
+		if (modelIndex < 0) {
+			return;
+		}
+		final List<PluginMenuItem> items = context.getPluginRuntime().getMenuItems(target, model, modelIndex);
+		if (items.isEmpty()) {
+			return;
+		}
+		final JPopupMenu popup = new JPopupMenu();
+		final UserObject menuTarget = target;
+		for (final PluginMenuItem item : items) {
+			if (item.separator() && popup.getComponentCount() > 0) {
+				popup.addSeparator();
+			}
+			if (item.isChoice()) {
+				final JMenu menu = new JMenu(item.name());
+				menu.setEnabled(!item.disable());
+				for (int i = 0; i < item.list().size(); i++) {
+					final int choice = i + 1;
+					final String label = item.list().get(i);
+					final boolean selected = item.checkmark() && label.equals(item.defaultValue());
+					final JMenuItem entry = new JMenuItem(selected ? "\u2713 " + label : label);
+					entry.addActionListener(ev -> applyUserObjectMenuClick(
+							menuTarget, modelIndex, item.index(), choice));
+					menu.add(entry);
+				}
+				popup.add(menu);
+			} else {
+				final JMenuItem entry = item.checkmark()
+					? new JCheckBoxMenuItem(item.name(), true)
+					: new JMenuItem(item.name());
+				entry.setEnabled(!item.disable());
+				entry.addActionListener(ev -> applyUserObjectMenuClick(
+						menuTarget, modelIndex, item.index(), 0));
+				popup.add(entry);
+			}
+		}
+		popup.show(this, e.getX(), e.getY());
+	}
+
+	private void applyUserObjectMenuClick(final UserObject target, final int modelIndex, final int menuIndex,
+			final int choice) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		if (model == null || modelIndex < 0 || modelIndex >= model.getElementsCount()) {
+			return;
+		}
+		final UserObject live = model.getElement(modelIndex) instanceof final UserObject u ? u : target;
+		final UserObject previous = live.copy();
+		if (!context.getPluginRuntime().menuClick(live, model, modelIndex, menuIndex, choice)) {
+			return;
+		}
+		final UserObject updated = live.copy();
+		final EditElement edit = new EditElement(staff, modelIndex, previous, updated, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+	}
+
+	/**
+	 * Dispatch a character key to the plugin {@code onChar} hook when a single
+	 * User object is selected. Returns true when the plugin consumed the key.
+	 */
+	public boolean handlePluginKeyChar(final int charCode) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return false;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UserObject user = selectedSingleUserObject(staff);
+		if (user == null) {
+			return false;
+		}
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return false;
+		}
+		final int modelIndex = model.indexOf(user);
+		if (modelIndex < 0) {
+			return false;
+		}
+		final UserObject previous = user.copy();
+		if (!context.getPluginRuntime().onChar(user, model, modelIndex, charCode)) {
+			return false;
+		}
+		final UserObject updated = user.copy();
+		final EditElement edit = new EditElement(staff, modelIndex, previous, updated, false);
+		edit.execute();
+		addUndo(edit);
+		context.getActionRegistry().setActiveEditor(this);
+		return true;
+	}
+
+	/**
+	 * Invoke the plugin {@code transpose} hook for a single selected User object.
+	 * This is independent from the separate Tools > Transpose Staff feature.
+	 */
+	public UndoableEdit transposeSelectedUserObject(final int semitones, final float notepos,
+			final boolean updpatch) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final UserObject user = selectedSingleUserObject(staff);
+		if (user == null) {
+			return null;
+		}
+		final Staff model = staff.getModelStaff();
+		if (model == null) {
+			return null;
+		}
+		final int modelIndex = model.indexOf(user);
+		if (modelIndex < 0) {
+			return null;
+		}
+		final UserObject previous = user.copy();
+		if (!context.getPluginRuntime().transpose(user, model, modelIndex, semitones, notepos, updpatch)) {
+			return null;
+		}
+		final UserObject updated = user.copy();
+		final EditElement edit = new EditElement(staff, modelIndex, previous, updated, false);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -2568,6 +2740,10 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			@Override
 			public void mousePressed(final MouseEvent e) {
 				requestFocusInWindow();
+				if (e.isPopupTrigger()) {
+					showPluginPopup(e);
+					return;
+				}
 				final int modifiers = InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK
 						| InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK;
 				if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiersEx() & modifiers) == 0) {
@@ -2596,6 +2772,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			public void mouseReleased(final MouseEvent e) {
 				dragSelectStaff = null;
 				dragSelectMoved = false;
+				if (e.isPopupTrigger()) {
+					showPluginPopup(e);
+				}
 			}
 		});
 		addMouseMotionListener(new MouseAdapter() {
@@ -2664,6 +2843,11 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 
 	public PageSetup getPageSetup() {
 		return score.getProperties().getPageSetup();
+	}
+
+	@Override
+	public SongInfo getSongInfo() {
+		return score.getProperties().getSongInfo();
 	}
 
 	/**

@@ -192,7 +192,7 @@ final class LuaEnvironment {
 				"isTieIn", "isTieOut", "isCresc", "isDecresc", "articulationCount", "isAccented", "isMarcato",
 				"isStaccatissimo", "isStaccato", "isTenuto", "isTriplet", "stemDir", "staffPos", "sppOffset",
 				"indexOffset", "xyAnchor", "xyTimeslot", "xyRight", "xyNoteHead", "xyNoteAccidental",
-				"xyStemAnchor", "xyStemTip", "xyAlignAnchor", "xyLyric", "lyricSyllable", "isAutoInsert",
+				"xyStemAnchor", "xyStemTip", "xyAlignAnchor", "xyLyric", "lyricSyllable", "syllableCounter", "isAutoInsert",
 				"isHidden", "barCounter", "width" };
 
 		private final LuaHostBridge bridge;
@@ -219,7 +219,7 @@ final class LuaEnvironment {
 		}
 
 		LuaValue create(final String kind) {
-			final LuaTable reference = new LuaTable();
+			final LuaTable reference = new RefTable(bridge);
 			reference.set("_kind", kind);
 			reference.setmetatable(metatable);
 			final int id = nextId++;
@@ -232,6 +232,70 @@ final class LuaEnvironment {
 		}
 
 		private int nextId;
+
+	}
+
+	/**
+	 * LuaJ 3.0.1 compares a table against a number by calling the table's
+	 * numeric lt_b/gt_b overloads, which the stock LuaTable does not route
+	 * through the __lt/__le metamethods. NWC scripts commonly write
+	 * {@code idx > 0}; handle those mixed comparisons through the bridge index.
+	 */
+	private static final class RefTable extends LuaTable {
+
+		private static final long serialVersionUID = 1L;
+		private final LuaHostBridge bridge;
+
+		RefTable(final LuaHostBridge bridge) {
+			this.bridge = bridge;
+		}
+
+		private int index() {
+			if (bridge == null) {
+				return 0;
+			}
+			return bridge.call("ref.index", this).arg1().optint(0);
+		}
+
+		@Override
+		public boolean lt_b(final int rhs) {
+			return index() < rhs;
+		}
+
+		@Override
+		public boolean lt_b(final double rhs) {
+			return index() < rhs;
+		}
+
+		@Override
+		public boolean gt_b(final int rhs) {
+			return index() > rhs;
+		}
+
+		@Override
+		public boolean gt_b(final double rhs) {
+			return index() > rhs;
+		}
+
+		@Override
+		public boolean lteq_b(final int rhs) {
+			return index() <= rhs;
+		}
+
+		@Override
+		public boolean lteq_b(final double rhs) {
+			return index() <= rhs;
+		}
+
+		@Override
+		public boolean gteq_b(final int rhs) {
+			return index() >= rhs;
+		}
+
+		@Override
+		public boolean gteq_b(final double rhs) {
+			return index() >= rhs;
+		}
 
 	}
 

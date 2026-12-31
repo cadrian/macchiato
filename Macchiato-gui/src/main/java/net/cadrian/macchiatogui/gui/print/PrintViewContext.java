@@ -27,6 +27,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.ScoreFonts;
 import net.cadrian.macchiatogui.gui.editor.ScoreViewContext;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 
 /**
  * Reader-mode context for a detached print view: fixed print zoom, print
@@ -36,16 +37,18 @@ public final class PrintViewContext implements ScoreViewContext {
 
 	private final MusicFont musicFont;
 	private final PageSetup pageSetup;
+	private final SongInfo songInfo;
 	private final ScoreFonts scoreFonts;
 	private final ApplicationOptions options;
 	private final double zoom;
 	private final int staffCount;
 	private final Graphics2D metricsGraphics;
 
-	PrintViewContext(final ApplicationContext applicationContext, final PageSetup pageSetup, final double zoom,
-			final int staffCount) {
+	PrintViewContext(final ApplicationContext applicationContext, final PageSetup pageSetup, final SongInfo songInfo,
+			final double zoom, final int staffCount) {
 		musicFont = applicationContext.getMusicFont();
 		this.pageSetup = pageSetup;
+		this.songInfo = songInfo;
 		scoreFonts = new ScoreFonts(pageSetup);
 		options = applicationContext.getOptions();
 		this.zoom = zoom;
@@ -66,6 +69,11 @@ public final class PrintViewContext implements ScoreViewContext {
 	@Override
 	public PageSetup getPageSetup() {
 		return pageSetup;
+	}
+
+	@Override
+	public SongInfo getSongInfo() {
+		return songInfo;
 	}
 
 	@Override

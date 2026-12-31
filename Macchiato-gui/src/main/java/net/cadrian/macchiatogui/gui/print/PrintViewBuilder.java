@@ -23,6 +23,7 @@ import net.cadrian.macchiatogui.gui.editor.NoteEditorBuider;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 
 /**
@@ -39,7 +40,8 @@ public final class PrintViewBuilder {
 				visibleStaffIndices.add(i);
 			}
 		}
-		final PrintViewContext context = new PrintViewContext(applicationContext, pageSetup, zoom,
+		final SongInfo songInfo = score.getProperties().getSongInfo().copy();
+		final PrintViewContext context = new PrintViewContext(applicationContext, pageSetup, songInfo, zoom,
 				visibleStaffIndices.size());
 		final String previousTypeface = applicationContext.getMusicFont().getTypeface();
 		applicationContext.getMusicFont().setTypeface(pageSetup.getNotationTypeface());

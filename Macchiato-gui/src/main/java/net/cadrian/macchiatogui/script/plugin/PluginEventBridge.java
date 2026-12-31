@@ -17,6 +17,8 @@ package net.cadrian.macchiatogui.script.plugin;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.GridLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -29,11 +31,25 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import javax.sound.midi.ShortMessage;
+import javax.swing.DefaultListModel;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingUtilities;
 
 import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaTable;
@@ -46,6 +62,7 @@ import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreViewContext;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
@@ -76,6 +93,8 @@ import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.SlurDirection;
+import net.cadrian.macchiatogui.nwc.model.SongInfo;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Tempo;
 import net.cadrian.macchiatogui.nwc.model.TempoVariance;
@@ -86,6 +105,7 @@ import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
 import net.cadrian.macchiatogui.nwc.parser.NwctxtValue;
+import net.cadrian.macchiatogui.script.LuaSession;
 import net.cadrian.macchiatogui.script.host.LuaHostBridge;
 
 /**
@@ -109,6 +129,8 @@ final class PluginEventBridge implements LuaHostBridge {
 
 	private final PluginRuntime runtime;
 	private PluginInstance instance;
+	private LuaSession session;
+	private boolean cancelled;
 
 	private Staff modelStaff;
 	private int currentIndex = -1;
@@ -160,6 +182,14 @@ final class PluginEventBridge implements LuaHostBridge {
 		this.instance = instance;
 	}
 
+	void setSession(final LuaSession session) {
+		this.session = session;
+	}
+
+	boolean isCancelled() {
+		return cancelled;
+	}
+
 	void beginModel(final PluginInstance instance, final UserObject object, final Staff staff, final int index,
 			final String event) {
 		this.instance = instance;
@@ -172,7 +202,9 @@ final class PluginEventBridge implements LuaHostBridge {
 		drawContext = null;
 		g2 = null;
 		drawing = false;
+		playback = null;
 		eventContext = event;
+		cancelled = false;
 		initFont();
 		resetRefs();
 	}
@@ -189,11 +221,13 @@ final class PluginEventBridge implements LuaHostBridge {
 		drawContext = null;
 		g2 = null;
 		drawing = false;
+		playback = null;
 		viewerMode = "view".equals(target);
 		printMode = "print".equals(target);
 		this.target = target;
 		zoom = PluginRuntime.WIDTH_ZOOM;
 		eventContext = "width";
+		cancelled = false;
 		initFont();
 		resetRefs();
 	}
@@ -212,9 +246,11 @@ final class PluginEventBridge implements LuaHostBridge {
 		this.g2 = g2;
 		this.zoom = zoom;
 		this.viewerMode = viewerMode;
+		playback = null;
 		printMode = viewContext.isPrintMode();
 		target = printMode ? "print" : viewerMode ? "view" : "edit";
 		eventContext = "draw";
+		cancelled = false;
 		anchorX = x;
 		final double pos = object.getPosition();
 		anchorY = y - EditorUtils.getPosition(pos, viewContext.getMusicFont(), zoom);
@@ -240,6 +276,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		g2 = null;
 		drawing = false;
 		eventContext = "play";
+		cancelled = false;
 		resetRefs();
 	}
 
@@ -352,7 +389,7 @@ final class PluginEventBridge implements LuaHostBridge {
 			return playCall(name.substring("nwcplay.".length()), args);
 		}
 		if (name.startsWith("nwcui.")) {
-			return LuaValue.NIL;
+			return uiCall(name.substring("nwcui.".length()), args);
 		}
 		if (name.startsWith("ref.")) {
 			return refCall(name.substring("ref.".length()), args);
@@ -365,14 +402,39 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "nwc.hasTypeface":
 			return LuaValue.valueOf(hasTypeface(args.arg1().optjstring("")));
 		case "nwc.getRunContext":
-			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"),
-					LuaValue.valueOf(eventContext) });
+			return runContext();
 		case "nwc.toolbox.genSigName":
 			return LuaValue.valueOf(args.arg1().optjstring(""));
 		case "nwc.toolbox.drawStaffSigLabel":
 			return staffSigLabel(args.arg1().optjstring(""));
 		default:
 			return LuaValue.NIL;
+		}
+	}
+
+	private Varargs runContext() {
+		switch (eventContext) {
+		case "init":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("init"), LuaValue.NIL });
+		case "audit":
+		case "create":
+		case "spin":
+		case "onChar":
+		case "menuClick":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("edit") });
+		case "menuInit":
+		case "span":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("fetch") });
+		case "width":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("predraw") });
+		case "draw":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("draw") });
+		case "transpose":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("vplay") });
+		case "play":
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf("play") });
+		default:
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf("obj"), LuaValue.valueOf(eventContext) });
 		}
 	}
 
@@ -407,6 +469,12 @@ final class PluginEventBridge implements LuaHostBridge {
 			refs.put(id, new Ref(id, kind, currentIndex));
 			return LuaValue.valueOf(id);
 		}
+		if ("index".equals(method)) {
+			final LuaValue value = args.arg1();
+			final int id = value.istable() ? value.get("_id").toint() : value.toint();
+			final Ref target = refs.get(id);
+			return LuaValue.valueOf(target == null ? currentIndex : target.index);
+		}
 		if ("lt".equals(method) || "le".equals(method)) {
 			final Ref a = refFor(args.arg1());
 			final Ref b = refFor(args.arg(2));
@@ -440,7 +508,9 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "objProp":
 			return objProp(ref, args.arg(2).optjstring(""));
 		case "propTable":
-			return new LuaTable();
+			return propTable(ref);
+		case "syllableCounter":
+			return LuaValue.valueOf(syllableCounter(ref.index));
 		case "noteCount": {
 			final VisibleElement elt = modelAt(ref.index);
 			if (elt instanceof final SoundingElement sounding) {
@@ -472,11 +542,11 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "isSlurOut":
 			return booleanOrNil(ref, e -> e instanceof SoundingElement s ? s.isSlur() : null);
 		case "isSlurIn":
-			return LuaValue.FALSE;
+			return booleanOrNil(ref, e -> e instanceof SoundingElement s ? isSlurIn(e) : null);
 		case "isTieOut":
-			return booleanOrNil(ref, e -> e instanceof SoundingElement s ? s.isTie() : null);
+			return booleanOrNil(ref, e -> e instanceof SoundingElement s ? s.isTie() || s.hasAnyTie() : null);
 		case "isTieIn":
-			return LuaValue.FALSE;
+			return booleanOrNil(ref, e -> e instanceof SoundingElement s ? isTieIn(ref.index) : null);
 		case "isTriplet":
 			return isTriplet(ref, args.arg(2).optint(1));
 		case "isSplitVoice":
@@ -485,11 +555,12 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "isHidden":
 			return LuaValue.valueOf(isHidden(modelAt(ref.index)));
 		case "isAutoInsert":
-			return LuaValue.FALSE;
+			return LuaValue.valueOf(ref.index == currentIndex && viewElement != null && viewElement.isAutoInsert());
 		case "isLyricPos":
-			return booleanOrNil(ref, e -> e instanceof Note || e instanceof Chord || e instanceof Rest);
+			return booleanOrNil(ref, e -> e instanceof Note || e instanceof Chord || e instanceof Rest
+					|| e instanceof RestChord ? Boolean.TRUE : hasLyric(e));
 		case "isMelisma":
-			return LuaValue.FALSE;
+			return booleanOrNil(ref, e -> e instanceof SoundingElement || e instanceof Rest ? isMelisma(ref.index) : null);
 		case "isCresc":
 		case "isDecresc":
 		case "isAccented":
@@ -523,9 +594,9 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "xyAlignAnchor":
 			return xyStemAnchor(ref, args.arg(2).optint(0));
 		case "xyLyric":
-			return pair(geometryX(ref), relativeY(ref));
+			return xyLyric(ref, args.arg(2).optint(1));
 		case "lyricSyllable":
-			return LuaValue.NIL;
+			return lyricSyllable(ref, args.arg(2).optint(1), args.narg() >= 3 ? args.arg(3).optint(0) : 0);
 		case "barCounter":
 			return LuaValue.valueOf(barCounter(ref.index));
 		case "width":
@@ -576,17 +647,18 @@ final class PluginEventBridge implements LuaHostBridge {
 			return search(ref, ref.index + 1, 1, args);
 		}
 		if ("span".equals(action)) {
-			final int count = args.arg(3).optint(0);
-			if (count <= 0) {
+			final LuaValue spanArg = args.arg(3);
+			final double requested = spanArg.istable() ? spanArg.get(1).optdouble(0) : spanArg.optdouble(0);
+			if (requested <= 0) {
 				return LuaValue.FALSE;
 			}
 			int found = 0;
 			int idx = ref.index + 1;
 			while (idx < modelSize()) {
 				final VisibleElement elt = modelAt(idx);
-				if (isNoteOrRest(elt)) {
+				if (isNoteOrRest(elt) && !isGrace(elt)) {
 					found++;
-					if (found >= count) {
+					if (found >= requested) {
 						ref.index = idx;
 						return LuaValue.TRUE;
 					}
@@ -641,6 +713,10 @@ final class PluginEventBridge implements LuaHostBridge {
 				}
 			}
 			yield matches;
+		}
+		case "noteAt" -> {
+			final float wanted = (float) args.arg(4).optdouble(Double.NaN);
+			yield hasNoteAt(elt, wanted);
 		}
 		case "note" -> elt instanceof Note || elt instanceof Chord || elt instanceof RestChord;
 		case "noteOrRest" -> elt instanceof Note || elt instanceof Chord || elt instanceof Rest
@@ -772,21 +848,16 @@ final class PluginEventBridge implements LuaHostBridge {
 			return LuaValue.NIL;
 		}
 		if ("Visibility".equals(prop)) {
-			final Visibility v = elt.getVisibility();
-			if (v == null) {
-				return LuaValue.valueOf("Default");
-			}
-			return LuaValue.valueOf(switch (v) {
-			case DEFAULT -> "Default";
-			case ALWAYS -> "Always";
-			case TOP_STAFF -> "Top Staff Only";
-			case SINGLE_STAFF_PRINTS -> "Single Staff Prints";
-			case MULTI_STAFF_PRINTS -> "Multi Staff Prints";
-			case NEVER -> "Never";
-			});
+			return LuaValue.valueOf(objVisibilityName(elt.getVisibility()));
 		}
 		if ("Pos".equals(prop)) {
 			return LuaValue.valueOf(staffPosition(elt));
+		}
+		if ("Color".equals(prop)) {
+			return elt.getColor() == null ? LuaValue.NIL : LuaValue.valueOf(elt.getColor());
+		}
+		if ("Wide".equals(prop)) {
+			return LuaValue.valueOf(elt.isWide());
 		}
 		if (elt instanceof final MultiRestBar rest && "NumBars".equals(prop)) {
 			return LuaValue.valueOf(rest.getBarCount());
@@ -794,20 +865,584 @@ final class PluginEventBridge implements LuaHostBridge {
 		if (elt instanceof final InstrumentChange instrument && "Trans".equals(prop)) {
 			return LuaValue.valueOf(instrument.getInstrument().getTransposition());
 		}
+		if (elt instanceof final Bar bar && "Style".equals(prop)) {
+			return bar.getStyle() == null ? LuaValue.NIL : LuaValue.valueOf(bar.getStyle().name());
+		}
+		if (elt instanceof final Text text && "Text".equals(prop)) {
+			return LuaValue.valueOf(text.getText() == null ? "" : text.getText());
+		}
+		if (elt instanceof final UserObject user) {
+			if ("Class".equals(prop)) {
+				return LuaValue.valueOf(user.getObjectClass().getLabel());
+			}
+			final String raw = user.getProperty(prop);
+			if (raw != null) {
+				return nwctxtToLua(NwctxtValue.parse(raw));
+			}
+		}
+		if ("Dur".equals(prop)) {
+			final Duration duration = durationOf(elt);
+			if (duration != null) {
+				return LuaValue.valueOf(durationToken(duration));
+			}
+		}
 		if ("Opts".equals(prop) && elt instanceof final SoundingElement sounding) {
 			final StringBuilder sb = new StringBuilder();
 			if (sounding.isSlur()) {
-				sb.append("Slur=").append(sounding.getSlurDirection().name());
+				if (sb.length() > 0) {
+					sb.append(',');
+				}
+				sb.append("Slur=").append(sounding.getSlurDirection() == SlurDirection.DOWNWARD ? "Downward"
+						: "Upward");
+			}
+			if (sounding.getBeamPosition() != null) {
+				if (sb.length() > 0) {
+					sb.append(',');
+				}
+				sb.append("Beam=").append(sounding.getBeamPosition().name());
+			}
+			if (sounding.getStemDirection() != StemDirection.AUTO) {
+				if (sb.length() > 0) {
+					sb.append(',');
+				}
+				sb.append("Stem=").append(sounding.getStemDirection() == StemDirection.DOWN ? "Down" : "Up");
 			}
 			return LuaValue.valueOf(sb.toString());
 		}
-		if ("Color".equals(prop)) {
-			return elt.getColor() == null ? LuaValue.NIL : LuaValue.valueOf(elt.getColor());
+		if ("Opts".equals(prop) && elt instanceof final Dynamic dynamic) {
+			return LuaValue.valueOf("Velocity=" + dynamic.getVelocity());
 		}
 		if ("Type".equals(prop) && elt instanceof final Clef clef) {
 			return LuaValue.valueOf(clef.getType().name());
 		}
 		return LuaValue.NIL;
+	}
+
+	private Varargs propTable(final Ref ref) {
+		final LuaTable result = new LuaTable();
+		final VisibleElement elt = modelAt(ref.index);
+		if (elt == null) {
+			return result;
+		}
+		result.set("Pos", LuaValue.valueOf(staffPosition(elt)));
+		final String visibility = objVisibilityName(elt.getVisibility());
+		if (visibility != null) {
+			result.set("Visibility", LuaValue.valueOf(visibility));
+		}
+		if (elt.getColor() != null) {
+			result.set("Color", LuaValue.valueOf(elt.getColor()));
+		}
+		if (elt.isWide()) {
+			result.set("Wide", LuaValue.TRUE);
+		}
+		if (elt instanceof final Bar bar && bar.getStyle() != null) {
+			result.set("Style", LuaValue.valueOf(bar.getStyle().name()));
+		}
+		if (elt instanceof final UserObject user) {
+			result.set("Class", LuaValue.valueOf(user.getObjectClass().getLabel()));
+			for (final Map.Entry<String, String> entry : user.getProperties().entrySet()) {
+				result.set(entry.getKey(), nwctxtToLua(NwctxtValue.parse(entry.getValue())));
+			}
+		}
+		if (modelElementHasDuration(elt)) {
+			final Duration duration = durationOf(elt);
+			if (duration != null) {
+				result.set("Dur", LuaValue.valueOf(durationToken(duration)));
+			}
+		}
+		return result;
+	}
+
+	private static boolean modelElementHasDuration(final VisibleElement elt) {
+		return elt instanceof SoundingElement || elt instanceof Rest || elt instanceof RestChord;
+	}
+
+	private static Duration durationOf(final VisibleElement elt) {
+		if (elt instanceof final SoundingElement sounding) {
+			return sounding.getDuration();
+		}
+		if (elt instanceof final Rest rest) {
+			return rest.getDuration();
+		}
+		if (elt instanceof final RestChord restChord) {
+			return restChord.getChord().getDuration();
+		}
+		return null;
+	}
+
+	private static String durationToken(final Duration duration) {
+		if (duration == null) {
+			return "";
+		}
+		final String base = switch (duration.getDuration()) {
+		case WHOLE -> "Whole";
+		case HALF -> "Half";
+		case QUARTER -> "4th";
+		case EIGHTH -> "8th";
+		case SIXTEENTH -> "16th";
+		case THIRTY_SECOND -> "32nd";
+		case SIXTY_FOURTH -> "64th";
+		};
+		final StringBuilder sb = new StringBuilder(base);
+		if (duration.getDotted() == 1) {
+			sb.append('.');
+		} else if (duration.getDotted() == 2) {
+			sb.append("..");
+		}
+		if (duration.getTupletDivisor() > 1) {
+			sb.append('x').append(duration.getTupletTime()).append('/').append(duration.getTupletDivisor());
+		}
+		return sb.toString();
+	}
+
+	private static LuaValue nwctxtToLua(final NwctxtValue value) {
+		if (value == null || value.getItems().isEmpty()) {
+			return LuaValue.NIL;
+		}
+		boolean hasProperty = false;
+		boolean hasScalar = false;
+		for (final NwctxtValue.Item item : value.getItems()) {
+			if (item instanceof NwctxtValue.Property) {
+				hasProperty = true;
+			} else {
+				hasScalar = true;
+			}
+		}
+		if (!hasProperty && hasScalar && value.getItems().size() == 1
+				&& value.getItems().get(0) instanceof final NwctxtValue.Scalar scalar) {
+			return scalarToLua(scalar.text());
+		}
+		final LuaTable table = new LuaTable();
+		int index = 1;
+		for (final NwctxtValue.Item item : value.getItems()) {
+			if (item instanceof final NwctxtValue.Property property) {
+				table.set(property.key(), nwctxtToLua(property.value()));
+			} else if (item instanceof final NwctxtValue.Scalar scalar) {
+				table.set(index++, scalarToLua(scalar.text()));
+			}
+		}
+		return table;
+	}
+
+	private static LuaValue scalarToLua(final String text) {
+		if (text == null) {
+			return LuaValue.NIL;
+		}
+		if ("Y".equalsIgnoreCase(text) || "true".equalsIgnoreCase(text)) {
+			return LuaValue.TRUE;
+		}
+		if ("N".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text)) {
+			return LuaValue.FALSE;
+		}
+		try {
+			return LuaValue.valueOf(Double.parseDouble(text));
+		} catch (final NumberFormatException e) {
+			return LuaValue.valueOf(text);
+		}
+	}
+
+	private static String objVisibilityName(final Visibility visibility) {
+		if (visibility == null) {
+			return null;
+		}
+		return switch (visibility) {
+		case DEFAULT -> "Default";
+		case ALWAYS -> "Always";
+		case TOP_STAFF -> "TopStaff";
+		case SINGLE_STAFF_PRINTS -> "SingleStaff";
+		case MULTI_STAFF_PRINTS -> "MultiStaff";
+		case NEVER -> "Never";
+		};
+	}
+
+	private static boolean hasNoteAt(final VisibleElement elt, final float wanted) {
+		if (Float.isNaN(wanted)) {
+			return false;
+		}
+		SoundingElement sounding = null;
+		if (elt instanceof final SoundingElement s) {
+			sounding = s;
+		} else if (elt instanceof final RestChord rc) {
+			sounding = rc.getChord();
+		}
+		if (sounding == null) {
+			return false;
+		}
+		for (int i = 0; i < sounding.getPositionCount(); i++) {
+			if (Math.abs(sounding.getPosition(i) - wanted) < 0.001f) {
+				return true;
+			}
+		}
+		if (sounding instanceof final Chord chord) {
+			for (int i = 0; i < chord.getPosition2Count(); i++) {
+				if (Math.abs(chord.getPosition2(i) - wanted) < 0.001f) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean isGrace(final VisibleElement elt) {
+		return elt instanceof SoundingElement s && s.isGrace();
+	}
+
+	private boolean isSlurIn(final VisibleElement elt) {
+		final MusicalElement view = viewElementFor(elt);
+		return view instanceof final PositionedMusicalElement p && !p.getIncomingSlurTies().isEmpty();
+	}
+
+	private boolean isTieIn(final int index) {
+		final VisibleElement current = modelAt(index);
+		if (!(current instanceof final SoundingElement currentSounding) || currentSounding.isGrace()) {
+			return false;
+		}
+		for (int i = index - 1; i >= 0; i--) {
+			final VisibleElement previous = modelAt(i);
+			if (previous instanceof final SoundingElement prev && !prev.isGrace()) {
+				if (!prev.hasAnyTie()) {
+					return false;
+				}
+				for (int p = 0; p < currentSounding.getPositionCount(); p++) {
+					final float pos = currentSounding.getPosition(p);
+					for (int q = 0; q < prev.getPositionCount(); q++) {
+						if (Math.abs(prev.getPosition(q) - pos) < 0.001f
+								&& (prev.isTie() || prev.isTie(q))) {
+							return true;
+						}
+					}
+				}
+				return false;
+			}
+		}
+		return false;
+	}
+
+	private boolean hasLyric(final VisibleElement elt) {
+		final MusicalElement view = viewElementFor(elt);
+		return view instanceof final PositionedMusicalElement p && !p.getLyrics().isEmpty();
+	}
+
+	private boolean isMelisma(final int index) {
+		final VisibleElement elt = modelAt(index);
+		final MusicalElement view = viewElementFor(elt);
+		if (view instanceof final PositionedMusicalElement p) {
+			for (final var syllable : p.getLyrics()) {
+				if (syllable.hyphenAfter() || syllable.text().endsWith("_")) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private int syllableCounter(final int index) {
+		int count = 0;
+		for (int i = 0; i <= index && i < modelSize(); i++) {
+			if (hasLyric(modelAt(i))) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private Varargs xyLyric(final Ref ref, final int lyricRow) {
+		final VisibleElement elt = modelAt(ref.index);
+		final MusicalElement view = viewElementFor(elt);
+		if (view instanceof final PositionedMusicalElement p) {
+			boolean found = false;
+			for (final var syllable : p.getLyrics()) {
+				if (syllable.line() == lyricRow - 1) {
+					found = true;
+					break;
+				}
+			}
+			if (!found && lyricRow > 1) {
+				return LuaValue.NIL;
+			}
+			final double x = (p.getPosition() - (currentView() == null ? 0 : currentView().getPosition()))
+					/ noteheadWidthPx();
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(x), LuaValue.valueOf(relativeY(ref)),
+					LuaValue.valueOf("Center") });
+		}
+		return LuaValue.NIL;
+	}
+
+	private Varargs lyricSyllable(final Ref ref, final int lyricLine, final int offset) {
+		int idx = ref.index;
+		final int step = Integer.signum(offset);
+		int remaining = Math.abs(offset);
+		while (true) {
+			final VisibleElement elt = modelAt(idx);
+			final MusicalElement view = viewElementFor(elt);
+			if (view instanceof final PositionedMusicalElement p) {
+				for (final var syllable : p.getLyrics()) {
+					if (syllable.line() == lyricLine - 1 && !syllable.skip()) {
+						if (remaining == 0) {
+							final String sep = syllable.hyphenAfter() ? "-"
+									: syllable.spaceAfter() ? " " : null;
+							return sep == null
+									? LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(syllable.text()),
+											LuaValue.NIL })
+									: LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(syllable.text()),
+											LuaValue.valueOf(sep) });
+						}
+						remaining--;
+						break;
+					}
+				}
+			}
+			if (step == 0) {
+				break;
+			}
+			idx += step;
+			if (idx < 0 || idx >= modelSize()) {
+				break;
+			}
+		}
+		return LuaValue.varargsOf(new LuaValue[] { LuaValue.NIL, LuaValue.NIL });
+	}
+
+	private Varargs uiCall(final String method, final Varargs args) {
+		if (!"create".equals(eventContext) && !"menuClick".equals(eventContext)) {
+			return LuaValue.NIL;
+		}
+		if (session != null) {
+			session.suspendTimeout();
+		}
+		try {
+			return onEdt(() -> runUiDialog(method, args));
+		} catch (final RuntimeException e) {
+			if (e.getCause() instanceof final RuntimeException cause) {
+				throw cause;
+			}
+			throw e;
+		} finally {
+			if (session != null) {
+				session.resumeTimeout();
+			}
+		}
+	}
+
+	private static Varargs onEdt(final java.util.concurrent.Callable<Varargs> action) {
+		if (SwingUtilities.isEventDispatchThread()) {
+			try {
+				return action.call();
+			} catch (final Exception e) {
+				throw new IllegalStateException(e);
+			}
+		}
+		final Varargs[] result = new Varargs[1];
+		final RuntimeException[] error = new RuntimeException[1];
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				try {
+					result[0] = action.call();
+				} catch (final Exception e) {
+					error[0] = new IllegalStateException(e);
+				}
+			});
+		} catch (final Exception e) {
+			throw new IllegalStateException(e);
+		}
+		if (error[0] != null) {
+			throw error[0];
+		}
+		return result[0];
+	}
+
+	private Varargs runUiDialog(final String method, final Varargs args) {
+		switch (method) {
+		case "msgbox": {
+			JOptionPane.showMessageDialog(null, args.arg1().optjstring(""),
+					args.arg(2).optjstring("NoteWorthy Composer"), JOptionPane.INFORMATION_MESSAGE);
+			return LuaValue.valueOf(1);
+		}
+		case "askbox": {
+			final int flags = args.arg(3).optint(1);
+			final int result = JOptionPane.showOptionDialog(null, args.arg1().optjstring(""),
+					args.arg(2).optjstring("NoteWorthy Composer"), JOptionPane.YES_NO_OPTION,
+					JOptionPane.QUESTION_MESSAGE, null, new Object[] { "Yes", "No" },
+					flags == 2 ? "No" : "Yes");
+			if (result == JOptionPane.YES_OPTION) {
+				return LuaValue.valueOf(1);
+			}
+			if (result == JOptionPane.NO_OPTION) {
+				return LuaValue.valueOf(0);
+			}
+			cancelled = true;
+			return LuaValue.NIL;
+		}
+		case "prompt":
+			return uiPrompt(args);
+		case "fontdlg":
+			return uiFontDialog(args);
+		default:
+			return LuaValue.NIL;
+		}
+	}
+
+	private Varargs uiPrompt(final Varargs args) {
+		final String message = args.arg1().optjstring("");
+		String datatype = args.narg() >= 2 && args.arg(2).isstring() ? args.arg(2).tojstring() : "*";
+		if (datatype.startsWith("|")) {
+			return uiListPrompt(message, datatype, args.narg() >= 3 ? args.arg(3).optjstring("") : null);
+		}
+		if ("&".equals(datatype)) {
+			return uiMultiPrompt(message, args.arg(3), args.narg() >= 4 ? args.arg(4) : null);
+		}
+		if ((datatype.isEmpty() || "*".equals(datatype) || "_".equals(datatype) || datatype.startsWith("#")
+				|| datatype.startsWith("@")) && args.narg() >= 3) {
+			// Non-list prompts: the third argument is the default value.
+			return uiScalarPrompt(message, datatype, args.arg(3));
+		}
+		return uiScalarPrompt(message, datatype, LuaValue.NIL);
+	}
+
+	private Varargs uiListPrompt(final String message, final String encoded, final String defaultValue) {
+		final List<String> values = new ArrayList<>();
+		for (final String part : encoded.split("\\|")) {
+			if (!part.isEmpty()) {
+				values.add(part);
+			}
+		}
+		if (values.isEmpty()) {
+			return LuaValue.NIL;
+		}
+		final JComboBox<String> combo = new JComboBox<>(values.toArray(String[]::new));
+		if (defaultValue != null && values.contains(defaultValue)) {
+			combo.setSelectedItem(defaultValue);
+		}
+		final int result = JOptionPane.showConfirmDialog(null, combo, message, JOptionPane.OK_CANCEL_OPTION,
+				JOptionPane.QUESTION_MESSAGE);
+		if (result != JOptionPane.OK_OPTION) {
+			cancelled = true;
+			return LuaValue.NIL;
+		}
+		final Object selected = combo.getSelectedItem();
+		return selected == null ? LuaValue.NIL : LuaValue.valueOf(selected.toString());
+	}
+
+	private Varargs uiMultiPrompt(final String message, final LuaValue listValue, final LuaValue defaultValue) {
+		final DefaultListModel<String> model = new DefaultListModel<>();
+		if (listValue.istable()) {
+			final LuaTable list = listValue.checktable();
+			for (int i = 1; i <= list.length(); i++) {
+				model.addElement(list.get(i).tojstring());
+			}
+		}
+		final JList<String> jlist = new JList<>(model);
+		jlist.setSelectionMode(javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+		if (defaultValue != null && defaultValue.istable()) {
+			final LuaTable def = defaultValue.checktable();
+			final List<Integer> indexes = new ArrayList<>();
+			for (int i = 1; i <= def.length(); i++) {
+				final String wanted = def.get(i).tojstring();
+				for (int k = 0; k < model.size(); k++) {
+					if (model.get(k).equals(wanted)) {
+						indexes.add(k);
+					}
+				}
+			}
+			jlist.setSelectedIndices(indexes.stream().mapToInt(Integer::intValue).toArray());
+		}
+		final int result = JOptionPane.showConfirmDialog(null, new JScrollPane(jlist), message,
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+		if (result != JOptionPane.OK_OPTION) {
+			cancelled = true;
+			return LuaValue.NIL;
+		}
+		final LuaTable resultTable = new LuaTable();
+		int n = 1;
+		for (final String selected : jlist.getSelectedValuesList()) {
+			resultTable.set(n++, LuaValue.valueOf(selected));
+		}
+		return resultTable;
+	}
+
+	private Varargs uiScalarPrompt(final String message, final String datatype, final LuaValue defaultValue) {
+		if ("_".equals(datatype)) {
+			final JTextArea area = new JTextArea(defaultValue == null || defaultValue.isnil() ? ""
+					: defaultValue.tojstring(), 6, 30);
+			final int result = JOptionPane.showConfirmDialog(null, new JScrollPane(area), message,
+					JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+			if (result != JOptionPane.OK_OPTION) {
+				cancelled = true;
+				return LuaValue.NIL;
+			}
+			return LuaValue.valueOf(area.getText());
+		}
+		final String initial = defaultValue == null || defaultValue.isnil() ? "" : defaultValue.tojstring();
+		final String answer = (String) JOptionPane.showInputDialog(null, message, "NoteWorthy Composer",
+				JOptionPane.QUESTION_MESSAGE, null, null, initial);
+		if (answer == null) {
+			cancelled = true;
+			return LuaValue.NIL;
+		}
+		if (datatype.startsWith("#")) {
+			final boolean isFloat = datatype.startsWith("#.#");
+			final String range = datatype.contains("[") ? datatype.substring(datatype.indexOf('[') + 1) : "";
+			double min = Double.NEGATIVE_INFINITY;
+			double max = Double.POSITIVE_INFINITY;
+			if (!range.isEmpty()) {
+				final String clean = range.substring(0, range.endsWith("]") ? range.length() - 1 : range.length());
+				final String[] parts = clean.split(",");
+				try {
+					if (parts.length >= 1 && !parts[0].isBlank()) {
+						min = Double.parseDouble(parts[0].trim());
+					}
+					if (parts.length >= 2 && !parts[1].isBlank()) {
+						max = Double.parseDouble(parts[1].trim());
+					}
+				} catch (final NumberFormatException e) {
+					// ignore malformed range
+				}
+			}
+			try {
+				final double value = Double.parseDouble(answer.trim());
+				final double clamped = Math.max(min, Math.min(max, value));
+				return isFloat ? LuaValue.valueOf(clamped) : LuaValue.valueOf((int) Math.round(clamped));
+			} catch (final NumberFormatException e) {
+				return LuaValue.NIL;
+			}
+		}
+		if (datatype.startsWith("@")) {
+			final String[] parts = answer.trim().split("[,\\s]+");
+			if (parts.length >= 2) {
+				try {
+					return pair(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]));
+				} catch (final NumberFormatException e) {
+					return LuaValue.NIL;
+				}
+			}
+		}
+		return LuaValue.valueOf(answer);
+	}
+
+	private Varargs uiFontDialog(final Varargs args) {
+		final String initialFace = args.arg1().optjstring("Times New Roman");
+		final double initialSize = args.arg(2).optdouble(8.0);
+		final String initialStyle = args.arg(3).optjstring("r");
+		final JTextField face = new JTextField(initialFace, 24);
+		final JSpinner size = new JSpinner(new SpinnerNumberModel(initialSize, 1.0, 200.0, 0.5));
+		final JComboBox<String> style = new JComboBox<>(new String[] { "r", "b", "i", "bi" });
+		style.setSelectedItem(initialStyle);
+		final JPanel panel = new JPanel(new GridLayout(3, 2, 4, 4));
+		panel.add(new JLabel("Typeface"));
+		panel.add(face);
+		panel.add(new JLabel("Size"));
+		panel.add(size);
+		panel.add(new JLabel("Style"));
+		panel.add(style);
+		final int result = JOptionPane.showConfirmDialog(null, panel, "Font", JOptionPane.OK_CANCEL_OPTION,
+				JOptionPane.PLAIN_MESSAGE);
+		if (result != JOptionPane.OK_OPTION) {
+			cancelled = true;
+			return LuaValue.NIL;
+		}
+		return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(face.getText()),
+				LuaValue.valueOf(((Number) size.getValue()).doubleValue()),
+				LuaValue.valueOf(String.valueOf(style.getSelectedItem())) });
 	}
 
 	private Varargs notePos(final Ref ref, final int noteNumber) {
@@ -1186,7 +1821,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "isDrawing":
 			return LuaValue.valueOf(drawing);
 		case "isAutoInsert":
-			return LuaValue.FALSE;
+			return LuaValue.valueOf(viewElement != null && viewElement.isAutoInsert());
 		case "isHidden":
 			return LuaValue.valueOf(isHidden(currentObject));
 		case "width":
@@ -1206,7 +1841,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		case "getPageMargin":
 			return pageMargin(args.arg1().optjstring(""));
 		case "getSongInfo":
-			return LuaValue.NIL;
+			return songInfo(args.arg1().optjstring(""));
 		case "getStaffProp":
 			return staffProp(args.arg1().optjstring(""));
 		case "setPen":
@@ -1283,10 +1918,67 @@ final class PluginEventBridge implements LuaHostBridge {
 			text(args.arg1().optjstring(""), args.arg(2).optdouble(0));
 			return LuaValue.NIL;
 		case "intersectBeam":
-			return LuaValue.NIL;
+			return intersectBeam(args);
 		default:
 			return LuaValue.NIL;
 		}
+	}
+
+	private Varargs intersectBeam(final Varargs args) {
+		if (!drawing || g2 == null || viewStaff == null) {
+			return LuaValue.NIL;
+		}
+		final double dir = args.arg1().optdouble(1);
+		final boolean grace = args.narg() >= 2 && args.arg(2).optboolean(false);
+		final boolean lookingUp = dir >= 0;
+		final MusicalElement current = currentView();
+		if (current == null) {
+			return LuaValue.NIL;
+		}
+		final Map<MusicalElementsGroup, List<PositionedMusicalElement>> groups = new java.util.IdentityHashMap<>();
+		for (int i = 0; i < viewStaff.getElementsCount(); i++) {
+			if (viewStaff.getElement(i) instanceof final PositionedMusicalElement positioned
+					&& positioned.getBeamGroup() != null) {
+				final VisibleElement model = positioned.getModelElement();
+				if (model instanceof final SoundingElement sounding && sounding.isGrace() == grace) {
+					groups.computeIfAbsent(positioned.getBeamGroup(), k -> new ArrayList<>()).add(positioned);
+				}
+			}
+		}
+		final double currentX = drawX;
+		for (final List<PositionedMusicalElement> group : groups.values()) {
+			if (group.size() < 2) {
+				continue;
+			}
+			group.sort((a, b) -> Double.compare(a.getPosition(), b.getPosition()));
+			final PositionedMusicalElement first = group.get(0);
+			final PositionedMusicalElement last = group.get(group.size() - 1);
+			final List<NoteHeadItem> heads = first.getNoteHeads();
+			if (heads.isEmpty()) {
+				continue;
+			}
+			final boolean stemsUp = heads.get(0).getStemDirection() != StemDirection.DOWN;
+			if (stemsUp != lookingUp) {
+				continue;
+			}
+			final double x1 = xToUnits(first.getPosition());
+			final double x2 = xToUnits(last.getPosition());
+			if (currentX < x1 - 1 || currentX > x2 + 1) {
+				continue;
+			}
+			final VisibleElement firstModel = first.getModelElement();
+			final VisibleElement lastModel = last.getModelElement();
+			final double y1 = (firstModel == null ? 0 : staffPosition(firstModel) - staffPosition(currentObject))
+					+ (stemsUp ? 4 : -4);
+			final double y2 = (lastModel == null ? 0 : staffPosition(lastModel) - staffPosition(currentObject))
+					+ (stemsUp ? 4 : -4);
+			final double t = x2 == x1 ? 0 : Math.max(0, Math.min(1, (currentX - x1) / (x2 - x1)));
+			drawX = Math.max(x1, Math.min(x2, currentX));
+			drawY = y1 + (y2 - y1) * t;
+			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(stemsUp ? "Up" : "Down"),
+					LuaValue.valueOf(x1), LuaValue.valueOf(y1), LuaValue.valueOf(x2), LuaValue.valueOf(y2) });
+		}
+		return LuaValue.NIL;
 	}
 
 	private void setFontClass(final String styleKey) {
@@ -1419,6 +2111,23 @@ final class PluginEventBridge implements LuaHostBridge {
 		};
 	}
 
+	private Varargs songInfo(final String field) {
+		final SongInfo info = viewContext == null ? null : viewContext.getSongInfo();
+		if (info == null) {
+			return LuaValue.valueOf("");
+		}
+		final String value = switch (field) {
+		case "Title" -> info.getTitle();
+		case "Author" -> info.getAuthor();
+		case "Lyricist" -> info.getLyricist();
+		case "Copyright1" -> info.getCopyright1();
+		case "Copyright2" -> info.getCopyright2();
+		case "Comments" -> info.getComments();
+		default -> null;
+		};
+		return value == null ? LuaValue.valueOf("") : LuaValue.valueOf(value);
+	}
+
 	private Varargs staffProp(final String field) {
 		if (modelStaff == null) {
 			return LuaValue.NIL;
@@ -1485,6 +2194,33 @@ final class PluginEventBridge implements LuaHostBridge {
 			return;
 		}
 		applyPen();
+		if ("wavy".equalsIgnoreCase(penStyle) && g2 != null) {
+			final double dx = x2 - x1;
+			final double dy = y2 - y1;
+			final double length = Math.hypot(dx, dy);
+			if (length > 0.01) {
+				final double thickness = Math.max(1.0, penMicrons * pixelsPerMicron());
+				final double wavelength = Math.max(2.0, thickness * 6.0);
+				final double amplitude = Math.max(0.75, thickness * 0.9);
+				final double nx = -dy / length;
+				final double ny = dx / length;
+				final int steps = Math.max(2, (int) Math.ceil(length / (wavelength / 8.0)));
+				final Path2D.Double wave = new Path2D.Double();
+				for (int i = 0; i <= steps; i++) {
+					final double t = i / (double) steps;
+					final double offset = amplitude * Math.sin(2.0 * Math.PI * (t * length / wavelength));
+					final double wx = x1 + dx * t + nx * offset;
+					final double wy = y1 + dy * t + ny * offset;
+					if (i == 0) {
+						wave.moveTo(wx, wy);
+					} else {
+						wave.lineTo(wx, wy);
+					}
+				}
+				g2.draw(wave);
+				return;
+			}
+		}
 		g2.drawLine((int) Math.round(x1), (int) Math.round(y1), (int) Math.round(x2), (int) Math.round(y2));
 	}
 
@@ -1568,7 +2304,55 @@ final class PluginEventBridge implements LuaHostBridge {
 	}
 
 	private void curve(final Varargs args) {
-		bezier(args);
+		if (!drawing || g2 == null || args.narg() < 3) {
+			return;
+		}
+		final int first;
+		double direction = -1; // Upward
+		if (args.arg1().isstring()) {
+			direction = "Downward".equalsIgnoreCase(args.arg1().tojstring()) ? 1 : -1;
+			first = 2;
+		} else {
+			first = 1;
+		}
+		final List<double[]> points = new ArrayList<>();
+		points.add(toPx(drawX, drawY));
+		double lastX = drawX;
+		double lastY = drawY;
+		for (int i = first; i <= args.narg(); i += 2) {
+			final double x = args.arg(i).optdouble(0);
+			final double y = i + 1 <= args.narg() ? args.arg(i + 1).optdouble(drawY) : drawY;
+			points.add(toPx(x, y));
+			lastX = x;
+			lastY = y;
+		}
+		if (points.size() < 2) {
+			return;
+		}
+		final Path2D.Double p = new Path2D.Double();
+		p.moveTo(points.get(0)[0], points.get(0)[1]);
+		if (points.size() == 2) {
+			p.lineTo(points.get(1)[0], points.get(1)[1]);
+		} else {
+			for (int i = 1; i < points.size(); i++) {
+				final double[] prev = points.get(i - 1);
+				final double[] curr = points.get(i);
+				final double[] next = i + 1 < points.size() ? points.get(i + 1) : curr;
+				final double cx1 = prev[0] + (curr[0] - prev[0]) * 0.5;
+				final double cy1 = prev[1] + (curr[1] - prev[1]) * 0.25 + direction * 4;
+				final double cx2 = curr[0] - (next[0] - prev[0]) * 0.25;
+				final double cy2 = curr[1] + (curr[1] - prev[1]) * 0.25 + direction * 4;
+				p.curveTo(cx1, cy1, cx2, cy2, curr[0], curr[1]);
+			}
+		}
+		if (path != null) {
+			path.append(p, false);
+		} else {
+			applyPen();
+			g2.draw(p);
+		}
+		drawX = lastX;
+		drawY = lastY;
 	}
 
 	private void rectangle(final Varargs args) {
@@ -1576,7 +2360,8 @@ final class PluginEventBridge implements LuaHostBridge {
 			return;
 		}
 		final double w = args.arg1().optdouble(0);
-		final double h = args.arg(2).optdouble(0);
+		final double h = args.narg() >= 2 ? args.arg(2).optdouble(0)
+				: w * (noteheadWidthPx() / yUnitPx());
 		final double[] p = toPx(drawX, drawY);
 		final double[] q = toPx(drawX + w, drawY + h);
 		final double x = Math.min(p[0], q[0]);
@@ -1603,15 +2388,18 @@ final class PluginEventBridge implements LuaHostBridge {
 		final double y = Math.min(p[1], q[1]);
 		final double w = Math.abs(q[0] - p[0]);
 		final double h = Math.abs(q[1] - p[1]);
-		final double arc = Math.min(w, h) / 2.0;
+		final double roundW = args.narg() >= 3 ? args.arg(3).optdouble(0) : 0;
+		final double roundH = args.narg() >= 4 ? args.arg(4).optdouble(0) : roundW;
+		final double arcW = roundW > 0 ? roundW * noteheadWidthPx() : Math.min(w, h) / 2.0;
+		final double arcH = roundH > 0 ? roundH * yUnitPx() : arcW;
 		if (path != null) {
 			if (path.getCurrentPoint() == null) {
 				path.moveTo(x, y);
 			}
-			path.append(new RoundRectangle2D.Double(x, y, w, h, arc, arc), false);
+			path.append(new RoundRectangle2D.Double(x, y, w, h, arcW, arcH), false);
 		} else {
 			applyPen();
-			g2.draw(new RoundRectangle2D.Double(x, y, w, h, arc, arc));
+			g2.draw(new RoundRectangle2D.Double(x, y, w, h, arcW, arcH));
 		}
 	}
 
@@ -1620,7 +2408,8 @@ final class PluginEventBridge implements LuaHostBridge {
 			return;
 		}
 		final double rx = args.arg1().optdouble(0.2);
-		final double ry = args.arg(2).optdouble(rx);
+		final double ry = args.narg() >= 2 ? args.arg(2).optdouble(rx)
+				: rx * (noteheadWidthPx() / yUnitPx());
 		final double[] c = toPx(drawX, drawY);
 		final double w = rx * 2 * noteheadWidthPx();
 		final double h = ry * 2 * yUnitPx();
@@ -1653,21 +2442,25 @@ final class PluginEventBridge implements LuaHostBridge {
 	}
 
 	private Varargs barSegment(final Varargs args) {
+		final String barType = args.arg1().optjstring("Single");
 		final double y1 = args.arg(2).optdouble(0);
 		final double y2 = args.arg(3).optdouble(0);
+		final boolean doubleLine = barType.contains("Double") || barType.contains("Repeat");
+		final double widthUnits = doubleLine ? (barType.contains("Repeat") ? 0.8 : 0.45) : 0.1;
 		if (drawing && g2 != null) {
 			final double[] a = toPx(drawX, y1);
 			final double[] b = toPx(drawX, y2);
-			final double[] top = toPx(drawX, -4);
-			final double[] bottom = toPx(drawX, -8);
-			final double h = Math.abs(bottom[1] - top[1]);
 			applyPen();
 			g2.setStroke(new BasicStroke((float) Math.max(1, 0.1 * noteheadWidthPx())));
 			g2.drawLine((int) Math.round(a[0]), (int) Math.round(a[1]), (int) Math.round(b[0]),
 					(int) Math.round(b[1]));
-			return LuaValue.valueOf(0.1);
+			if (doubleLine) {
+				final double dxPx = 0.3 * noteheadWidthPx();
+				g2.drawLine((int) Math.round(a[0] + dxPx), (int) Math.round(a[1]),
+						(int) Math.round(b[0] + dxPx), (int) Math.round(b[1]));
+			}
 		}
-		return LuaValue.valueOf(0.1);
+		return LuaValue.valueOf(widthUnits);
 	}
 
 	private void hintline(final Varargs args) {

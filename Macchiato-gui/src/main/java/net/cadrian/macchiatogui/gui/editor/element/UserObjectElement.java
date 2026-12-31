@@ -26,7 +26,17 @@ import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
+import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.UserObject;
+import net.cadrian.macchiatogui.nwc.model.UserObjectClass;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
+
+import org.luaj.vm2.Varargs;
 
 /**
  * NWC custom User object backed by an Object Plugin Lua script. Plugin width is
@@ -43,6 +53,9 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 	private boolean pluginAvailable;
 	private boolean widthComputed;
 	private double widthUnits;
+	private boolean autoInsert;
+	private boolean spanEndComputed;
+	private long spanEndTick = -1;
 
 	public UserObjectElement(final long startTime, final ApplicationContext context, final UserObject userObject) {
 		super(startTime, ElementStyle.of(userObject));
@@ -64,6 +77,101 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 			}
 			widthComputed = true;
 		}
+	}
+
+	/**
+	 * End tick of a Span class object, computed once from the plugin span hook so
+	 * layout never calls Lua. Returns -1 when no span end can be determined.
+	 */
+	public long getSpanEndTick() {
+		if (spanEndComputed) {
+			return spanEndTick;
+		}
+		spanEndComputed = true;
+		final StaffEditor staff = getStaff();
+		final Staff model = staff == null ? null : staff.getModelStaff();
+		if (staff == null || model == null) {
+			return -1;
+		}
+		final int modelIndex = model.indexOf(modelElement);
+		if (modelIndex < 0) {
+			return -1;
+		}
+		final Varargs span = context.getPluginRuntime().span(modelElement, model, modelIndex);
+		if (span == null || span.arg1().isnil() || !span.arg1().isnumber()) {
+			return -1;
+		}
+		final double size = span.arg1().todouble();
+		final String type = span.arg(2).isnil() ? "notes" : span.arg(2).optjstring("notes");
+		if (size <= 0) {
+			return -1;
+		}
+		if ("ticks".equalsIgnoreCase(type)) {
+			spanEndTick = getStartTime() + (long) size;
+			return spanEndTick;
+		}
+		int selfIndex = -1;
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) == this) {
+				selfIndex = i;
+				break;
+			}
+		}
+		if (selfIndex < 0) {
+			return -1;
+		}
+		int remaining = (int) Math.ceil(size - 1e-9);
+		for (int i = selfIndex + 1; i < staff.getElementsCount(); i++) {
+			final net.cadrian.macchiatogui.gui.editor.MusicalElement element = staff.getElement(i);
+			final boolean counts = switch (type.toLowerCase(java.util.Locale.ENGLISH)) {
+			case "bars" -> element instanceof BarElement;
+			case "syllables" -> element instanceof final PositionedMusicalElement p && !p.getLyrics().isEmpty();
+			case "items" -> element.getModelElement() != null;
+			default -> isNoteOrRest(element);
+			};
+			if (counts) {
+				remaining--;
+				if (remaining <= 0) {
+					spanEndTick = element.getStartTime();
+					return spanEndTick;
+				}
+			}
+		}
+		return -1;
+	}
+
+	private static boolean isNoteOrRest(final net.cadrian.macchiatogui.gui.editor.MusicalElement element) {
+		final VisibleElement model = element.getModelElement();
+		if (model instanceof Rest || model instanceof RestChord) {
+			return true;
+		}
+		if (model instanceof final SoundingElement sounding) {
+			return !sounding.isGrace();
+		}
+		return false;
+	}
+
+	public boolean isAutoInsert() {
+		return autoInsert;
+	}
+
+	public void setAutoInsert(final boolean autoInsert) {
+		this.autoInsert = autoInsert;
+	}
+
+	/**
+	 * Create a print-time auto-inserted copy at another system start, reusing the
+	 * cached plugin width from this element (no Lua call during layout).
+	 */
+	public UserObjectElement copyAt(final long newStartTime) {
+		final UserObjectElement copy = new UserObjectElement(newStartTime, context, modelElement);
+		copy.pluginAvailable = pluginAvailable;
+		copy.widthComputed = widthComputed;
+		copy.widthUnits = widthUnits;
+		copy.autoInsert = true;
+		copy.spanEndComputed = spanEndComputed;
+		copy.spanEndTick = spanEndTick;
+		return copy;
 	}
 
 	private String label() {

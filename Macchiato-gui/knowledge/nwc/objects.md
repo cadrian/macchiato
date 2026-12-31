@@ -187,10 +187,13 @@ This file documents the object types that appear in NWC scores. It is derived fr
   line DOM/writer is implemented and the editor builds a placeholder element.
   The sandboxed Lua 5.2 runtime, configurable User-object timeout,
   Windows/Wine plugin discovery, API compatibility audit, Tools > Manage
-  Objects (`Enabled`, `NWC 2.75a compatible`), and core object-plugin lifecycle
-  (`create`/`audit`/`spin`/width/draw/play, nwcdraw/ntnidx/drawpos/nwcplay,
-  Insert Object, spec-driven Properties dialog) are implemented. Advanced
-  hooks and user tools remain planned in
+  Objects (`Enabled`, `NWC 2.75a compatible`), and the complete 2.75a
+  Object Plugin API are implemented (`create`/`audit`/`spin`/`onChar`/
+  `transpose`/`menu*`/`width`/`draw`/`play`/`span`, `nwcui`, `nwc.ntnidx`,
+  `nwc.drawpos`, `nwcdraw`, `nwcplay`, `nwc.toolbox`, StaffSig/Span print
+  auto-insertion, Insert Object, spec-driven Properties dialog, context menu
+  and key hooks). All 33 installed plugin scripts load and render in
+  edit/print smoke tests. Lua user tools (`nwcut`) remain planned in
   `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ## `Hidden` flag

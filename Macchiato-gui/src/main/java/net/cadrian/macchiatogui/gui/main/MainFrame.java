@@ -1341,8 +1341,49 @@ public class MainFrame extends JFrame {
 		final JRootPane root = getRootPane();
 		context.getActionRegistry().installKeyBindings(
 				root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW), root.getActionMap());
-		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(
+		KeyboardFocusManager focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+		focusManager.addKeyEventDispatcher(e -> dispatchPluginKey(e));
+		focusManager.addKeyEventDispatcher(
 				new CharacterShortcutDispatcher(context.getActionRegistry(), this));
+	}
+
+	private boolean dispatchPluginKey(final java.awt.event.KeyEvent e) {
+		if (e.getID() != java.awt.event.KeyEvent.KEY_PRESSED) {
+			return false;
+		}
+		if ((e.getModifiersEx() & (java.awt.event.InputEvent.CTRL_DOWN_MASK
+				| java.awt.event.InputEvent.ALT_DOWN_MASK
+				| java.awt.event.InputEvent.META_DOWN_MASK
+				| java.awt.event.InputEvent.ALT_GRAPH_DOWN_MASK)) != 0) {
+			return false;
+		}
+		final char ch = e.getKeyChar();
+		if (ch == java.awt.event.KeyEvent.CHAR_UNDEFINED || !Character.isDefined(ch)) {
+			return false;
+		}
+		final ScoreEditor editor = currentEditor();
+		if (editor == null || !editor.isShowing()) {
+			return false;
+		}
+		final java.awt.Window window = SwingUtilities.getWindowAncestor(editor);
+		if (window == null || focusManagerFocusedWindow() != window) {
+			return false;
+		}
+		final java.awt.Component focus = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+		if (!(focus instanceof JComponent component) || !SwingUtilities.isDescendingFrom(component, editor)
+				|| component instanceof javax.swing.text.JTextComponent
+				|| SwingUtilities.getAncestorOfClass(javax.swing.text.JTextComponent.class, component) != null) {
+			return false;
+		}
+		if (editor.handlePluginKeyChar(ch)) {
+			e.consume();
+			return true;
+		}
+		return false;
+	}
+
+	private static java.awt.Window focusManagerFocusedWindow() {
+		return KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
 	}
 
 	private void closeApplication() {

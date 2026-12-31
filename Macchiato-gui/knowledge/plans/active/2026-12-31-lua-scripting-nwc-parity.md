@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-4 done; Phases 5-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-5 done; Phases 6-7 pending implementation.
 
 # Goal
 
@@ -677,7 +677,7 @@ remain valid; no solver iteration cap changes.
 in edit/viewer/print, plays, and edits; disabling in Manage Objects preserves
 existing objects but stops execution; missing plugin leaves the element intact.
 
-## Phase 5: Complete Object Plugin API — TODO
+## Phase 5: Complete Object Plugin API — DONE (2026-12-31)
 
 **Commit message:** `Complete NWC object plugin geometry and editor hooks`
 

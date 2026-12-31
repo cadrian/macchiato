@@ -68,6 +68,7 @@ final class PluginInstance {
 		bridge = new PluginEventBridge(runtime);
 		session = luaRuntime.newSession(hosts, bridge);
 		bridge.setInstance(this);
+		bridge.setSession(session);
 		LuaTable loaded = null;
 		List<PluginSpecField> loadedSpec = new ArrayList<>();
 		boolean loadFailed = false;
@@ -160,6 +161,9 @@ final class PluginInstance {
 		if (!fn.isnil()) {
 			bridge.beginModel(this, object, null, -1, "create");
 			invokeSafely("create", fn, t);
+			if (bridge.isCancelled()) {
+				return false;
+			}
 		}
 		return syncTable(object, t, snapshot);
 	}
@@ -506,6 +510,98 @@ final class PluginInstance {
 		case "never" -> Visibility.NEVER;
 		default -> Visibility.of(value);
 		};
+	}
+
+	List<PluginMenuItem> menuItems(final UserObject object, final Staff staff, final int index) {
+		final LuaValue menuFn = function("menuInit");
+		final LuaValue menuValue = events == null ? LuaValue.NIL : events.get("menu");
+		if (!menuValue.istable()) {
+			return List.of();
+		}
+		if (!menuFn.isnil()) {
+			bridge.beginModel(this, object, staff, index, "menuInit");
+			invokeSafely("menuInit", menuFn, buildTable(object));
+		}
+		final LuaTable menu = menuValue.checktable();
+		final List<PluginMenuItem> result = new ArrayList<>();
+		for (int i = 1; i <= menu.length(); i++) {
+			final LuaValue entry = menu.get(i);
+			if (!entry.istable()) {
+				continue;
+			}
+			final String type = entry.get("type").optjstring("command");
+			final String name = entry.get("name").optjstring("");
+			final boolean separator = entry.get("separator").optboolean(false);
+			final boolean disable = entry.get("disable").optboolean(false);
+			final boolean checkmark = entry.get("checkmark").optboolean(false);
+			final String defaultValue = entry.get("default").isnil() ? null : entry.get("default").tojstring();
+			final List<String> list = new ArrayList<>();
+			final LuaValue listValue = entry.get("list");
+			if (listValue.istable()) {
+				final LuaTable listTable = listValue.checktable();
+				for (int k = 1; k <= listTable.length(); k++) {
+					list.add(listTable.get(k).tojstring());
+				}
+			}
+			result.add(new PluginMenuItem(i, type, name, separator, disable, checkmark, defaultValue, list));
+		}
+		return result;
+	}
+
+	boolean menuClick(final UserObject object, final Staff staff, final int index, final int menuIndex,
+			final int choice) {
+		final LuaValue fn = function("menuClick");
+		if (fn.isnil()) {
+			return false;
+		}
+		bridge.beginModel(this, object, staff, index, "menuClick");
+		final LuaTable t = buildTable(object);
+		final Map<String, String> snapshot = snapshot(t);
+		final LuaValue choiceValue = choice > 0 ? LuaValue.valueOf(choice) : LuaValue.NIL;
+		invokeSafely("menuClick", fn, t, LuaValue.valueOf(menuIndex), choiceValue);
+		if (bridge.isCancelled()) {
+			return false;
+		}
+		return syncTable(object, t, snapshot);
+	}
+
+	boolean onChar(final UserObject object, final Staff staff, final int index, final int charCode) {
+		final LuaValue fn = function("onChar");
+		if (fn.isnil()) {
+			return false;
+		}
+		bridge.beginModel(this, object, staff, index, "onChar");
+		final LuaTable t = buildTable(object);
+		final Map<String, String> snapshot = snapshot(t);
+		final Varargs result = invokeReturning("onChar", fn, t, LuaValue.valueOf(charCode));
+		if (result.arg1().toboolean()) {
+			syncTable(object, t, snapshot);
+			return true;
+		}
+		return false;
+	}
+
+	boolean transpose(final UserObject object, final Staff staff, final int index, final int semitones,
+			final float notepos, final boolean updpatch) {
+		final LuaValue fn = function("transpose");
+		if (fn.isnil()) {
+			return false;
+		}
+		bridge.beginModel(this, object, staff, index, "transpose");
+		final LuaTable t = buildTable(object);
+		final Map<String, String> snapshot = snapshot(t);
+		invokeSafely("transpose", fn, t, LuaValue.valueOf(semitones), LuaValue.valueOf(notepos),
+				LuaValue.valueOf(updpatch));
+		return syncTable(object, t, snapshot);
+	}
+
+	Varargs span(final UserObject object, final Staff staff, final int index) {
+		final LuaValue fn = function("span");
+		if (fn.isnil()) {
+			return LuaValue.NIL;
+		}
+		bridge.beginModel(this, object, staff, index, "span");
+		return invokeReturning("span", fn, buildTable(object));
 	}
 
 	PluginDescriptor getDescriptor() {

@@ -27,8 +27,10 @@ import net.cadrian.macchiatogui.gui.editor.element.BarElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.UserObjectClass;
 
 /**
  * Builds synthetic running clef/key/time elements for system starts and
@@ -62,25 +64,21 @@ public final class SystemStartElements {
 		final Map<Integer, Double> widthByStaff = new HashMap<>();
 		final double leftGap = startGap(zoom);
 		double maxWidth = leftGap;
-		if (startState == null) {
-			return new Starts(elementsByStaff, widthByStaff, leftGap);
-		}
 		for (final StaffEditor staff : staves) {
 			final int index = staff.getIndex();
-			if (index < 0 || index >= startState.staves().size()) {
-				continue;
-			}
-			final StaffStartState state = startState.staves().get(index);
+			final StaffStartState state = startState == null || index < 0 || index >= startState.staves().size()
+					? null : startState.staves().get(index);
 			final MusicFont musicFont = staff.getMusicFont();
 			final List<MusicalElement> elements = new ArrayList<>();
 			double width = leftGap;
-			final ClefElement clefElement = new ClefElement(startTick, musicFont, state.clef(), false);
+			final ClefElement clefElement = new ClefElement(startTick, musicFont,
+					state == null ? new net.cadrian.macchiatogui.nwc.model.Clef() : state.clef(), false);
 			clefElement.setStaff(staff);
-			if (state.clefSeen() && !state.clefAuthoredAtStart()) {
+			if (state != null && state.clefSeen() && !state.clefAuthoredAtStart()) {
 				elements.add(clefElement);
 				width += clefElement.getPreferredWidth(true, zoom) + zoom * 0.1;
 			}
-			if (state.keySeen() && !state.keyAuthoredAtStart()) {
+			if (state != null && state.keySeen() && !state.keyAuthoredAtStart()) {
 				final KeySignatureElement keyElement = new KeySignatureElement(startTick, musicFont,
 						state.keySignature());
 				keyElement.setStaff(staff);
@@ -91,7 +89,7 @@ public final class SystemStartElements {
 					width += keyWidth + zoom * 0.1;
 				}
 			}
-			if (state.timeSeen() && startState.firstSystem() && !state.timeAuthoredAtStart()) {
+			if (state != null && state.timeSeen() && startState.firstSystem() && !state.timeAuthoredAtStart()) {
 				final TimeSignatureElement timeElement = new TimeSignatureElement(startTick, musicFont,
 						state.timeSignature());
 				timeElement.setStaff(staff);
@@ -109,6 +107,12 @@ public final class SystemStartElements {
 				elements.add(barElement);
 				width += barElement.getPreferredWidth(true, zoom) + zoom * 0.1;
 			}
+			final UserObjectElement staffSig = staffSignatureAt(staff, startTick);
+			if (staffSig != null) {
+				elements.add(staffSig);
+				width += staffSig.getPreferredWidth(true, zoom) + zoom * 0.1;
+			}
+			elements.addAll(activeSpansAt(staff, startTick));
 			if (!elements.isEmpty()) {
 				elementsByStaff.put(index, elements);
 			}
@@ -116,6 +120,42 @@ public final class SystemStartElements {
 			maxWidth = Math.max(maxWidth, width);
 		}
 		return new Starts(elementsByStaff, widthByStaff, maxWidth);
+	}
+
+	private static List<UserObjectElement> activeSpansAt(final StaffEditor staff, final long startTick) {
+		final List<UserObjectElement> result = new ArrayList<>();
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) instanceof final UserObjectElement user
+					&& user.getModelElement().getObjectClass() == UserObjectClass.SPAN
+					&& user.getStartTime() < startTick) {
+				final long endTick = user.getSpanEndTick();
+				if (endTick >= startTick) {
+					final UserObjectElement copy = user.copyAt(startTick);
+					copy.setStaff(staff);
+					result.add(copy);
+				}
+			}
+		}
+		return result;
+	}
+
+	private static UserObjectElement staffSignatureAt(final StaffEditor staff, final long startTick) {
+		UserObjectElement latest = null;
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) instanceof final UserObjectElement user
+					&& user.getModelElement().getObjectClass() == UserObjectClass.STAFF_SIG
+					&& user.getStartTime() <= startTick) {
+				if (latest == null || user.getStartTime() >= latest.getStartTime()) {
+					latest = user;
+				}
+			}
+		}
+		if (latest == null || latest.getStartTime() == startTick) {
+			return null;
+		}
+		final UserObjectElement copy = latest.copyAt(startTick);
+		copy.setStaff(staff);
+		return copy;
 	}
 
 }
