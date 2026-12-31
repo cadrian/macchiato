@@ -59,6 +59,10 @@ public final class PluginRuntime {
 		return catalog;
 	}
 
+	public boolean isNwcCompatible(final String objectType) {
+		return catalog.isNwc275Compatible(objectType);
+	}
+
 	public boolean isActive(final String objectType) {
 		if (objectType == null || objectType.isBlank() || !catalog.isEnabled(objectType)) {
 			return false;

@@ -32,6 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
+import net.cadrian.macchiatogui.script.plugin.NwcSymbolMap;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 
 /**
@@ -58,6 +59,7 @@ public final class ScoreFonts {
 			new Bundle("EB Garamond", "/fonts/text/ebgaramond/EBGaramond12-Bold.ttf", Font.BOLD) };
 
 	private static final Map<String, Map<Integer, Font>> BUNDLED = new HashMap<>();
+	private static final Font BRAVURA;
 	private static final Set<String> SYSTEM_FAMILIES;
 	static {
 		for (final Bundle bundle : BUNDLES) {
@@ -73,6 +75,15 @@ public final class ScoreFonts {
 				LOGGER.warn("Could not load bundled font {}", bundle.resource(), e);
 			}
 		}
+		Font bravura = null;
+		try (InputStream is = ScoreFonts.class.getResourceAsStream("/fonts/bravura/redist/otf/Bravura.otf")) {
+			if (is != null) {
+				bravura = Font.createFont(Font.TRUETYPE_FONT, is);
+			}
+		} catch (final IOException | FontFormatException | RuntimeException e) {
+			LOGGER.warn("Could not load bundled Bravura font", e);
+		}
+		BRAVURA = bravura;
 		SYSTEM_FAMILIES = new HashSet<>();
 		for (final String family : GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()) {
 			SYSTEM_FAMILIES.add(normalize(family));
@@ -101,6 +112,11 @@ public final class ScoreFonts {
 	}
 
 	public Font getFont(final String styleKey, final double scaleFactor, final double zoom) {
+		if (NwcSymbolMap.isSymbolFontClass(styleKey)) {
+			final boolean cue = "StaffCueSymbols".equals(styleKey);
+			final String cacheKey = "smufl-symbol|" + cue + "|" + scaleFactor + "|" + zoom;
+			return cache.computeIfAbsent(cacheKey, key -> getStaffSymbolFont(cue, scaleFactor, zoom));
+		}
 		final net.cadrian.macchiatogui.nwc.model.Font model = pageSetup.getFonts().getFont(styleKey);
 		final String typeface;
 		final float size;
@@ -127,6 +143,20 @@ public final class ScoreFonts {
 
 	public Font getFont(final FontStyle style, final double scaleFactor, final double zoom) {
 		return getFont(style.getKey(), scaleFactor, zoom);
+	}
+
+	/**
+	 * Resolves the legacy StaffSymbols/StaffCueSymbols font class to bundled
+	 * SMuFL glyphs. The caller translates NWC symbol characters into SMuFL
+	 * codepoints via {@link NwcSymbolMap}.
+	 */
+	public static Font getStaffSymbolFont(final boolean cue, final double scaleFactor, final double zoom) {
+		final double scale = scaleFactor <= 0 ? 1.0 : scaleFactor;
+		final float pixels = (float) Math.max(1.0, zoom * (cue ? 0.70 : 1.0) * scale);
+		if (BRAVURA != null) {
+			return BRAVURA.deriveFont(pixels);
+		}
+		return new Font(Font.SERIF, Font.PLAIN, 1).deriveFont(pixels);
 	}
 
 	private static Font resolve(final String requestedFamily, final boolean bold, final boolean italic,

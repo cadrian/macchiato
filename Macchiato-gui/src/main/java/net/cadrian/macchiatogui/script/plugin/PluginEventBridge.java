@@ -60,6 +60,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
+import net.cadrian.macchiatogui.gui.editor.ScoreFonts;
 import net.cadrian.macchiatogui.gui.editor.ScoreViewContext;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.MusicalElementsGroup;
@@ -153,6 +154,7 @@ final class PluginEventBridge implements LuaHostBridge {
 	private final Map<Integer, Ref> refs = new HashMap<>();
 
 	private Font currentFont;
+	private boolean symbolFont;
 	private String typeface = "Linux Libertine O";
 	private int fontStyle;
 	private double fontSizeY;
@@ -297,6 +299,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		typeface = currentFont.getFamily();
 		fontStyle = currentFont.getStyle();
 		fontSizeY = currentFont.getSize2D() / yUnitPx();
+		symbolFont = false;
 		explicitFont = false;
 		textV = "baseline";
 		textH = "left";
@@ -1982,8 +1985,11 @@ final class PluginEventBridge implements LuaHostBridge {
 	}
 
 	private void setFontClass(final String styleKey) {
+		symbolFont = NwcSymbolMap.isSymbolFontClass(styleKey);
 		if (viewContext != null) {
 			currentFont = viewContext.getScoreFonts().getFont(styleKey, 1.0, zoom);
+		} else if (symbolFont) {
+			currentFont = ScoreFonts.getStaffSymbolFont("StaffCueSymbols".equals(styleKey), 1.0, zoom);
 		} else {
 			final Font font = new Font(styleKey, Font.PLAIN, (int) Math.max(2, 10 * zoom / 35.0));
 			currentFont = font;
@@ -1995,11 +2001,18 @@ final class PluginEventBridge implements LuaHostBridge {
 	}
 
 	private void setFont(final String family, final double size, final String style) {
-		typeface = family == null || family.isBlank() ? typeface : family;
+		if (family != null && !family.isBlank()) {
+			typeface = family;
+		}
 		fontStyle = parseStyle(style);
 		fontSizeY = size;
 		final float px = (float) Math.max(1, Math.abs(size) * yUnitPx());
-		currentFont = new Font(typeface, fontStyle, 1).deriveFont(px);
+		symbolFont = isNwcCompatible() && NwcSymbolMap.isNwcSymbolFontName(typeface);
+		if (symbolFont) {
+			currentFont = ScoreFonts.getStaffSymbolFont(false, 1.0, 1.0).deriveFont(px).deriveFont(fontStyle);
+		} else {
+			currentFont = new Font(typeface, fontStyle, 1).deriveFont(px);
+		}
 		explicitFont = true;
 	}
 
@@ -2017,7 +2030,23 @@ final class PluginEventBridge implements LuaHostBridge {
 	private void setTypeface(final String newTypeface) {
 		typeface = newTypeface;
 		final float px = currentFont.getSize2D();
-		currentFont = new Font(typeface, fontStyle, 1).deriveFont(px);
+		symbolFont = isNwcCompatible() && NwcSymbolMap.isNwcSymbolFontName(typeface);
+		if (symbolFont) {
+			currentFont = ScoreFonts.getStaffSymbolFont(false, 1.0, 1.0).deriveFont(px);
+		} else {
+			currentFont = new Font(typeface, fontStyle, 1).deriveFont(px);
+		}
+	}
+
+	private boolean isNwcCompatible() {
+		return instance != null && instance.isNwcCompatible();
+	}
+
+	private String symbolText(final String value) {
+		if (!symbolFont || value == null || value.isEmpty() || !isNwcCompatible()) {
+			return value;
+		}
+		return NwcSymbolMap.translate(value);
 	}
 
 	private static int parseStyle(final String style) {
@@ -2058,7 +2087,8 @@ final class PluginEventBridge implements LuaHostBridge {
 
 	private Varargs calcTextSize(final String text) {
 		final FontMetrics fm = metrics(currentFont);
-		final double width = fm.stringWidth(text) / noteheadWidthPx();
+		final String displayText = symbolText(text);
+		final double width = fm.stringWidth(displayText) / noteheadWidthPx();
 		final double height = fm.getHeight() / yUnitPx();
 		final double descent = fm.getDescent() / yUnitPx();
 		return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(width), LuaValue.valueOf(height),
@@ -2485,11 +2515,12 @@ final class PluginEventBridge implements LuaHostBridge {
 		if (!drawing || g2 == null || value == null || value.isEmpty()) {
 			return;
 		}
+		final String displayText = symbolText(value);
 		applyPen();
 		g2.setFont(currentFont);
 		final FontMetrics fm = g2.getFontMetrics(currentFont);
 		final double[] p = toPx(drawX, drawY);
-		final int textWidth = fm.stringWidth(value);
+		final int textWidth = fm.stringWidth(displayText);
 		double x = p[0];
 		if ("center".equalsIgnoreCase(textH)) {
 			x -= textWidth / 2.0;
@@ -2515,7 +2546,7 @@ final class PluginEventBridge implements LuaHostBridge {
 			if (rotationDegrees != 0) {
 				tg.rotate(Math.toRadians(rotationDegrees), p[0], p[1]);
 			}
-			tg.drawString(value, (float) x, (float) y);
+			tg.drawString(displayText, (float) x, (float) y);
 		} finally {
 			tg.dispose();
 		}

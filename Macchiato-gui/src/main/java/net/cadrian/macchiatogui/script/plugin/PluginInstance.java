@@ -102,6 +102,10 @@ final class PluginInstance {
 		return failed;
 	}
 
+	boolean isNwcCompatible() {
+		return runtime.isNwcCompatible(descriptor.getObjectType());
+	}
+
 	List<PluginSpecField> getSpec() {
 		return spec;
 	}
