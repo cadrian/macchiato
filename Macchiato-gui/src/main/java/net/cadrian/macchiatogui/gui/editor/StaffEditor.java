@@ -430,6 +430,33 @@ public class StaffEditor {
 		return PlayHighlight.reminderStripWidth(inset, clefW, keyW, gap);
 	}
 
+	/**
+	 * Vertical paint extent of this staff in component coordinates: the staff
+	 * band plus any element/hairpin draw extent that reaches outside it.
+	 */
+	public double[] getVerticalPaintBounds() {
+		final boolean viewerMode = isViewerMode();
+		final double zoom = viewContext.getZoom();
+		double top = y;
+		double bottom = y + height;
+		final double ey = geometry.getElementOriginY();
+		for (final MusicalElement element : elements) {
+			for (final MusicalEvent event : element.getElementsToDraw()) {
+				if (event instanceof final MusicalElement me && me.isVisible(viewerMode)) {
+					final double[] extent = me.getVerticalDrawExtent(viewerMode, zoom);
+					top = Math.min(top, ey + extent[0]);
+					bottom = Math.max(bottom, ey + extent[1]);
+				}
+			}
+		}
+		for (final HairpinElement hairpin : hairpins) {
+			final double[] extent = hairpin.getVerticalDrawExtent(zoom);
+			top = Math.min(top, ey + extent[0]);
+			bottom = Math.max(bottom, ey + extent[1]);
+		}
+		return new double[] { top, bottom };
+	}
+
 	public void drawContent(final Graphics g, final ScoreDrawContext sdc) {
 		if (!isStaffVisible()) {
 			return;
@@ -476,6 +503,14 @@ public class StaffEditor {
 						}
 						continue;
 					}
+					if (clip != null) {
+						final double[] extent = elt.getVerticalDrawExtent(viewerMode, zoom);
+						final double top = ey + extent[0];
+						final double bottom = ey + extent[1];
+						if (bottom < clip.y || top > clip.y + clip.height) {
+							continue;
+						}
+					}
 
 					g2.setColor(g2Color);
 					elt.draw(g2, ex, ey, viewerMode, zoom, sdc);
@@ -487,6 +522,12 @@ public class StaffEditor {
 		for (final HairpinElement hairpin : hairpins) {
 			final double x0 = sx + hairpin.getSpanX0(zoom);
 			final double x1 = sx + hairpin.getSpanX1(zoom);
+			if (clip != null) {
+				final double[] extent = hairpin.getVerticalDrawExtent(zoom);
+				if (ey + extent[1] < clip.y || ey + extent[0] > clip.y + clip.height) {
+					continue;
+				}
+			}
 			if (clip == null || x1 >= clip.x && x0 <= clip.x + clip.width) {
 				g2.setColor(g2Color);
 				hairpin.draw(g2, sx, ey, zoom);
@@ -966,7 +1007,8 @@ public class StaffEditor {
 
 			// Build dirty rect for this flipped element
 			final double[] span = PlayHighlight.elementOrGroupSpan(element, isViewerMode(), zoom);
-			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
+			final double[] vb = elementVerticalBounds(element, zoom);
+			final Rectangle dirty = PlayHighlight.dirtyRectBounds(x + span[0], x + span[1], vb[0], vb[1], pad);
 			result = PlayHighlight.union(result, dirty);
 
 			// Collect starts for auto-scroll
@@ -975,6 +1017,12 @@ public class StaffEditor {
 			}
 		}
 		return result;
+	}
+
+	private double[] elementVerticalBounds(final MusicalElement element, final double zoom) {
+		final double[] extent = element.getVerticalDrawExtent(isViewerMode(), zoom);
+		final double ey = geometry.getElementOriginY();
+		return new double[] { Math.min(y, ey + extent[0]), Math.max(y + height, ey + extent[1]) };
 	}
 
 	/**
@@ -996,7 +1044,8 @@ public class StaffEditor {
 
 		for (final MusicalElement element : playingElements) {
 			final double[] span = PlayHighlight.elementOrGroupSpan(element, isViewerMode(), zoom);
-			final Rectangle dirty = PlayHighlight.dirtyRect(x + span[0], x + span[1], y, height, pad);
+			final double[] vb = elementVerticalBounds(element, zoom);
+			final Rectangle dirty = PlayHighlight.dirtyRectBounds(x + span[0], x + span[1], vb[0], vb[1], pad);
 			result = PlayHighlight.union(result, dirty);
 			element.stopPlaying();
 		}
@@ -1369,7 +1418,7 @@ public class StaffEditor {
 
 	public void clearSelection() {
 		if (selection.hasSelection()) {
-			final Rectangle dirty = selectionBandRect(selection.getAppliedFrom(), selection.getAppliedTo());
+			final Rectangle dirty = selectionDirtyRect(selection.getAppliedFrom(), selection.getAppliedTo());
 			selection.clear();
 			repaintDirty(dirty);
 			fireSelectionChanged();
@@ -1491,6 +1540,34 @@ public class StaffEditor {
 	}
 
 	/**
+	 * Dirty rectangle for selection changes: the painted selection band plus the
+	 * vertical draw extents of selected elements that reach outside the band.
+	 */
+	private Rectangle selectionDirtyRect(final int from, final int to) {
+		final Rectangle band = selectionBandRect(from, to);
+		if (band == null) {
+			return null;
+		}
+		final double zoom = viewContext.getZoom();
+		final double ey = geometry.getElementOriginY();
+		double top = band.y;
+		double bottom = band.y + band.height;
+		for (int i = Math.max(0, from); i <= to && i < elements.size(); i++) {
+			final MusicalElement element = elements.get(i);
+			for (final MusicalEvent event : element.getElementsToDraw()) {
+				if (event instanceof final MusicalElement me && me.isVisible(isViewerMode())) {
+					final double[] extent = me.getVerticalDrawExtent(isViewerMode(), zoom);
+					top = Math.min(top, ey + extent[0]);
+					bottom = Math.max(bottom, ey + extent[1]);
+				}
+			}
+		}
+		final int topPx = (int) Math.floor(top);
+		final int bottomPx = (int) Math.ceil(bottom);
+		return new Rectangle(band.x, topPx, band.width, Math.max(1, bottomPx - topPx));
+	}
+
+	/**
 	 * Find the element index whose position is closest to the given target.
 	 */
 	int findClosestElementIndex(final double position) {
@@ -1567,9 +1644,9 @@ public class StaffEditor {
 		final int from = Math.max(1, Math.min(selection.getAnchor(), selection.getEnd()));
 		final int to = Math.min(elements.size() - 1, Math.max(selection.getAnchor(), selection.getEnd()));
 
-		final Rectangle oldBand = selectionBandRect(selection.getAppliedFrom(), selection.getAppliedTo());
+		final Rectangle oldBand = selectionDirtyRect(selection.getAppliedFrom(), selection.getAppliedTo());
 		selection.markApplied(from, to);
-		final Rectangle newBand = selectionBandRect(from, to);
+		final Rectangle newBand = selectionDirtyRect(from, to);
 
 		repaintDirty(PlayHighlight.union(oldBand, newBand));
 		fireSelectionChanged();

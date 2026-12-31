@@ -60,4 +60,14 @@ public interface MusicalEvent {
 		return getPosition() + getPreferredWidth(viewerMode, zoom);
 	}
 
+	/**
+	 * Vertical draw extent as offsets from the element's draw origin y
+	 * (negative = above origin, positive = below). The default is a conservative
+	 * finite band; elements with wide vertical reach override it.
+	 */
+	default double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		final double pad = 4 * zoom;
+		return new double[] { -pad, pad };
+	}
+
 }

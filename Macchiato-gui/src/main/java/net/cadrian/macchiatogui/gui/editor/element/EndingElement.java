@@ -166,6 +166,19 @@ public class EndingElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
+	public double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		if (!isVisible(viewerMode)) {
+			return new double[] { 0, 0 };
+		}
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		final double bracketOffset = -EditorUtils.getPosition(verticalOffset, musicFont, zoom);
+		final double drop = EditorUtils.getPosition(bracketHeight, musicFont, zoom);
+		final double top = bracketOffset - 1.5 * pps;
+		final double bottom = bracketOffset + drop + 1.5 * pps;
+		return new double[] { Math.min(top, bottom), Math.max(top, bottom) };
+	}
+
+	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
 		return 0;
 	}

@@ -28,6 +28,7 @@ public class ScoreDrawContext {
 
 	private final Map<Object, Object> ctx = new HashMap<>();
 	private Predicate<SlurTieArc> arcFilter;
+	private PageRenderContext pageRenderContext;
 
 	@SuppressWarnings("unchecked")
 	public <S, T> T set(final S s, final T t) {
@@ -41,6 +42,14 @@ public class ScoreDrawContext {
 
 	public void setArcFilter(final Predicate<SlurTieArc> arcFilter) {
 		this.arcFilter = arcFilter;
+	}
+
+	public PageRenderContext getPageRenderContext() {
+		return pageRenderContext;
+	}
+
+	public void setPageRenderContext(final PageRenderContext pageRenderContext) {
+		this.pageRenderContext = pageRenderContext;
 	}
 
 	public boolean shouldDrawArc(final SlurTieArc arc) {

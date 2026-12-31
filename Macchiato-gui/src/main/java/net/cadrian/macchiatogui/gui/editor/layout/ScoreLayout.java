@@ -163,6 +163,28 @@ public class ScoreLayout {
 			}
 		}
 
+		// Reserve vertical space for element content extending outside the staff
+		// bands (high/low ledger lines, beams, articulations, text, hairpins).
+		double minTop = 0;
+		double maxBottom = preferredHeight;
+		for (final StaffEditor staff : staves) {
+			if (staff.getElementsCount() == 0) {
+				continue;
+			}
+			final double[] bounds = staff.getVerticalPaintBounds();
+			minTop = Math.min(minTop, bounds[0]);
+			maxBottom = Math.max(maxBottom, bounds[1]);
+		}
+		final int topPad = Math.max(0, (int) Math.ceil(-minTop));
+		if (topPad > 0) {
+			for (final StaffEditor staff : staves) {
+				staff.setY(staff.getY() + topPad);
+			}
+			maxBottom += topPad;
+		}
+		final int bottomPad = Math.max(0, (int) Math.ceil(maxBottom - preferredHeight));
+		preferredHeight += topPad + bottomPad;
+
 		// Labels: every labeled staff keeps its own label on its own vertical
 		// center. When a brace or bracket group has exactly one label, that
 		// single label is centered on the whole group instead.

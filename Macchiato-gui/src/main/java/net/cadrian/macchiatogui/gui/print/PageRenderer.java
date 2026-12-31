@@ -42,6 +42,7 @@ import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
+import net.cadrian.macchiatogui.gui.editor.PageRenderContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreFonts;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
@@ -102,8 +103,8 @@ public final class PageRenderer {
 					: allStaves.get(0).getViewContext().getScoreFonts();
 
 			final List<PrintSystem> systems = page.systems();
-			for (final PrintSystem system : systems) {
-				paintSystem(g2, page, system, settings, zoom);
+			for (int systemIndex = 0; systemIndex < systems.size(); systemIndex++) {
+				paintSystem(g2, page, systems.get(systemIndex), settings, zoom, systemIndex + 1);
 			}
 			paintSeparators(g2, page, zoom);
 			paintTextBlocks(g2, page, fonts, zoom);
@@ -113,7 +114,7 @@ public final class PageRenderer {
 	}
 
 	private static void paintSystem(final Graphics2D g2, final PrintPage page, final PrintSystem system,
-			final PrintSettings settings, final double zoom) {
+			final PrintSettings settings, final double zoom, final int systemCounterOnPage) {
 		if (system.staffLayouts().isEmpty()) {
 			return;
 		}
@@ -141,13 +142,13 @@ public final class PageRenderer {
 		final ScoreDrawContext sdc = new ScoreDrawContext();
 		final Set<PositionedMusicalElement> systemPositioned = positionedInSystem(system);
 		sdc.setArcFilter(arc -> isInternalArc(arc, systemPositioned));
+		sdc.setPageRenderContext(pageRenderContext(page, settings, systemCounterOnPage));
 
 		final Graphics2D sg = (Graphics2D) g2.create();
 		try {
-			final double clipLeft = Math.max(0.0, page.contentBox().x() - zoom * 0.1);
-			final double clipWidth = Math.max(1.0, contentRight - clipLeft + zoom * 0.2);
-			sg.clip(new Rectangle2D.Double(clipLeft, system.y() - zoom * 0.25, clipWidth,
-					system.height() + zoom * 0.5));
+			// Full-page clip: elements may legitimately extend outside their staff or
+			// system band (ledger lines, tall beams, text, page-level objects).
+			sg.clip(new Rectangle2D.Double(0, 0, page.width(), page.height()));
 			sg.setStroke(new BasicStroke((float) (zoom / 33.0), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
 					1.0f));
 
@@ -222,6 +223,14 @@ public final class PageRenderer {
 		}
 
 		paintBarNumbers(g2, system, layoutByIndex, zoom, eventOriginX, settings.getPageSetup().getBarNumbers());
+	}
+
+	static PageRenderContext pageRenderContext(final PrintPage page, final PrintSettings settings,
+			final int systemCounterOnPage) {
+		final PageBox contentBox = page.contentBox();
+		return new PageRenderContext(page.width(), page.height(), contentBox.x(), contentBox.y(),
+				contentBox.x() + contentBox.width(), contentBox.y() + contentBox.height(), page.physicalPageIndex(),
+				systemCounterOnPage, settings.getPageSetup().getMargins().isMirror());
 	}
 
 	private static List<StaffEditor> pageStaves(final PrintPage page) {

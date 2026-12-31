@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-2 done; Phases 3-7 pending implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-3 done; Phases 4-7 pending implementation.
 
 # Goal
 
@@ -613,7 +613,7 @@ an infinite-loop script aborts within the configured timeout; a bad script
 cannot throw through layout/paint; real corpus scripts compile and reach the
 returned table in init context; Manage Objects persists both checkboxes.
 
-## Phase 3: Out-of-staff clipping and page drawing foundation — TODO
+## Phase 3: Out-of-staff clipping and page drawing foundation — DONE (2026-12-31)
 
 **Commit message:** `Draw elements and pages beyond staff bands without clipping`
 

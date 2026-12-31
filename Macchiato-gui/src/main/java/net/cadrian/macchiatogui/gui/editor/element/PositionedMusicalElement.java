@@ -379,6 +379,26 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	}
 
 	@Override
+	public double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		if (!isVisible(viewerMode) || items.isEmpty()) {
+			return new double[] { 0, 0 };
+		}
+		double minPos = 0;
+		double maxPos = 0;
+		for (final PositionedMusicalItem item : items) {
+			final double pos = item.getPositionY();
+			minPos = Math.min(minPos, pos);
+			maxPos = Math.max(maxPos, pos);
+		}
+		// Extra margin covers ledger lines, stems/flags, articulations, tuplets,
+		// and slur/tie arcs that extend beyond the notehead positions.
+		final double margin = 16;
+		final double top = -EditorUtils.getPosition(maxPos + margin, musicFont, zoom);
+		final double bottom = -EditorUtils.getPosition(minPos - margin, musicFont, zoom);
+		return new double[] { Math.min(top, bottom), Math.max(top, bottom) };
+	}
+
+	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
 		if (!isVisible(viewerMode)) {
 			return 0;

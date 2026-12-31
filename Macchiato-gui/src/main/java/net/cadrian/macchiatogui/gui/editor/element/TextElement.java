@@ -78,6 +78,19 @@ public class TextElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
+	public double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		if (!isVisible(viewerMode)) {
+			return new double[] { 0, 0 };
+		}
+		final double baseline = -EditorUtils.getPosition(pos, musicFont, zoom);
+		final Font font = getConfiguredTextFont(fontKey, scale, zoom);
+		final FontRenderContext frc = new FontRenderContext(new AffineTransform(), true, true);
+		final double ascent = font.getLineMetrics(value.isEmpty() ? "M" : value, frc).getAscent();
+		final double descent = font.getLineMetrics(value.isEmpty() ? "M" : value, frc).getDescent();
+		return new double[] { baseline - ascent, baseline + descent };
+	}
+
+	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
 		if (!isVisible(viewerMode)) {
 			return 0;

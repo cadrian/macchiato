@@ -24,11 +24,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.context.ApplicationOptions;
+import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.VisibilityResolver;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public abstract class AbstractMusicalElement implements MusicalElement {
 
@@ -175,6 +177,17 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 	@Override
 	public boolean isSelected() {
 		return staff != null && staff.isSelected(this);
+	}
+
+	@Override
+	public double[] getVerticalDrawExtent(final boolean viewerMode, final double zoom) {
+		double center = 0;
+		final VisibleElement model = getModelElement();
+		if (model != null && model.getPositionCount() > 0 && staff != null) {
+			center = -EditorUtils.getPosition(model.getPosition(0), staff.getMusicFont(), zoom);
+		}
+		final double pad = 4 * zoom;
+		return new double[] { center - pad, center + pad };
 	}
 
 	public void updateColor(final String color) {

@@ -156,6 +156,15 @@ public class TestPlayHighlight {
 	}
 
 	@Test
+	public void dirtyRectBoundsIncludesVerticallyOutsideStaff() {
+		final Rectangle dirty = PlayHighlight.dirtyRectBounds(100, 130, 10, 90, 5);
+		Assert.assertEquals(95, dirty.x);
+		Assert.assertEquals(5, dirty.y);
+		Assert.assertEquals(40, dirty.width);
+		Assert.assertEquals(90, dirty.height);
+	}
+
+	@Test
 	public void noteOffDirtiesThatNote() {
 		final double x0 = 100, x1 = 130;
 		final Rectangle dirty = PlayHighlight.dirtyRect(x0, x1, 50, 40, 5);

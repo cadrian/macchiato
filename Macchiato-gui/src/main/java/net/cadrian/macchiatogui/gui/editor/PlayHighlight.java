@@ -198,6 +198,18 @@ final class PlayHighlight {
 	}
 
 	/**
+	 * Build a padded dirty rectangle from horizontal and vertical bounds.
+	 */
+	public static Rectangle dirtyRectBounds(final double x0, final double x1, final double topY,
+			final double bottomY, final double pad) {
+		final int rx = (int) Math.floor(x0 - pad);
+		final int ry = (int) Math.floor(topY - pad);
+		final int rw = (int) Math.ceil(x1 + pad) - rx;
+		final int rh = (int) Math.ceil(bottomY + pad) - ry;
+		return new Rectangle(rx, ry, rw, Math.max(1, rh));
+	}
+
+	/**
 	 * Union two rectangles, handling null.
 	 */
 	public static Rectangle union(final Rectangle a, final Rectangle b) {

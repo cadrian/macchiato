@@ -3094,9 +3094,8 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 
 		final ScoreDrawContext sdc = new ScoreDrawContext();
 		for (final StaffEditor staff : staves) {
-			final double sY = staff.getY();
-			final int sH = staff.getHeight();
-			if (clip == null || sY < clip.y + clip.height && sY + sH > clip.y) {
+			final double[] bounds = staff.getVerticalPaintBounds();
+			if (clip == null || bounds[1] >= clip.y && bounds[0] <= clip.y + clip.height) {
 				try {
 					staff.drawContent(g2, sdc);
 				} catch (final RuntimeException e) {

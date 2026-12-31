@@ -51,6 +51,12 @@ public class HairpinElement {
 		return last;
 	}
 
+	public double[] getVerticalDrawExtent(final double zoom) {
+		final double center = -EditorUtils.getPosition(pos, musicFont, zoom);
+		final double half = 0.5 * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		return new double[] { center - half, center + half };
+	}
+
 	public double getSpanX0(final double zoom) {
 		return first.getPosition();
 	}
