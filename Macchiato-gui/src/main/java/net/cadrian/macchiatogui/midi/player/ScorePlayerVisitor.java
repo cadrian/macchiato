@@ -37,6 +37,7 @@ import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.Flow;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Marker;
@@ -375,6 +376,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitMarker(final Marker marker) {
 		// rendering metadata only, no musical effect
+	}
+
+	@Override
+	public void visitFlow(final Flow flow) {
+		// playback navigation is implemented in a later phase
 	}
 
 	@Override

@@ -36,6 +36,8 @@ public interface VisitableElementVisitor {
 
 	void visitMarker(Marker marker);
 
+	void visitFlow(Flow flow);
+
 	void visitTimeSignature(TimeSignature timeSignature);
 
 	void visitChord(Chord chord);

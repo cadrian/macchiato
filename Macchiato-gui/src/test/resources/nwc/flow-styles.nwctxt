@@ -1,0 +1,14 @@
+!NoteWorthyComposer(2.751)
+|AddStaff|Name:"S"
+|Flow|Style:Coda|Pos:0|Wide:Y
+|Flow|Style:Segno|Pos:0|Wide:Y
+|Flow|Style:Fine|Pos:0|Wide:Y
+|Flow|Style:ToCoda|Pos:0|Wide:Y
+|Flow|Style:DaCapo|Pos:0|Wide:Y
+|Flow|Style:DCalCoda|Pos:0|Wide:Y
+|Flow|Style:DCalFine|Pos:0|Wide:Y
+|Flow|Style:DalSegno|Pos:0|Wide:Y
+|Flow|Style:DSalCoda|Pos:0|Wide:Y
+|Flow|Style:DSalFine|Pos:0|Wide:Y
+|Flow|Style:ToCoda|Pos:12|Justify:Right|Visibility:Never
+!NoteWorthyComposer-End

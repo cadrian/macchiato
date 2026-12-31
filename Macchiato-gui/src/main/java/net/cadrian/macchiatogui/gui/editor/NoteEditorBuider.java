@@ -64,6 +64,7 @@ import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.Dynamic;
 import net.cadrian.macchiatogui.nwc.model.DynamicVariance;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.Flow;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
@@ -540,6 +541,12 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 
 		time += newRest.getDuration();
 		bar = false;
+	}
+
+	@Override
+	public void visitFlow(final Flow flow) {
+		LOGGER.debug("    Flow: {}", flow);
+		// Phase 1: parsed/modeled only; editor rendering lands in Phase 2.
 	}
 
 	@Override

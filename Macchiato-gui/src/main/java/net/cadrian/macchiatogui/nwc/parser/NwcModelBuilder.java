@@ -43,6 +43,8 @@ import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Editor;
+import net.cadrian.macchiatogui.nwc.model.Flow;
+import net.cadrian.macchiatogui.nwc.model.FlowStyle;
 import net.cadrian.macchiatogui.nwc.model.Ending;
 import net.cadrian.macchiatogui.nwc.model.EndingBar;
 import net.cadrian.macchiatogui.nwc.model.Font;
@@ -928,8 +930,26 @@ public class NwcModelBuilder {
 	}
 
 	private void parseFlow(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final Flow flow = new Flow();
+		final NwcTextValue styleValue = element.getValue("Style");
+		if (styleValue == null) {
+			throw new ParserException(element.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		final FlowStyle style = FlowStyle.of(getSpecial(styleValue));
+		if (style == null) {
+			throw new ParserException(styleValue.getStartPosition().error(ERROR_INVALID_VALUE));
+		}
+		flow.setStyle(style);
+		final NwcTextValue justifyValue = element.getValue("Justify");
+		if (justifyValue != null) {
+			final TextJustify justify = TextJustify.of(getSpecial(justifyValue));
+			if (justify == null) {
+				throw new ParserException(justifyValue.getStartPosition().error(ERROR_INVALID_VALUE));
+			}
+			flow.setJustify(justify);
+		}
+		parseVisibility(flow, element);
+		staff.addElement(flow);
 	}
 
 	private void parseMPC(final Staff staff, final NwcTextElement element) {

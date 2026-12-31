@@ -44,6 +44,8 @@ import net.cadrian.macchiatogui.nwc.model.DynamicVarianceStyle;
 import net.cadrian.macchiatogui.nwc.model.DynamicStyle;
 import net.cadrian.macchiatogui.nwc.model.Dynamics;
 import net.cadrian.macchiatogui.nwc.model.Ending;
+import net.cadrian.macchiatogui.nwc.model.Flow;
+import net.cadrian.macchiatogui.nwc.model.FlowStyle;
 import net.cadrian.macchiatogui.nwc.model.HairPin;
 import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
@@ -275,6 +277,14 @@ public final class MgzElementCodec {
 		}
 
 		@Override
+		public void visitFlow(final Flow flow) {
+			result.addProperty("type", "flow");
+			writeCommon(result, flow);
+			result.addProperty("style", flow.getStyle().name());
+			result.addProperty("justify", flow.getJustify().name());
+		}
+
+		@Override
 		public void visitMarker(final Marker marker) {
 			result.addProperty("type", "marker");
 			writeCommon(result, marker);
@@ -320,6 +330,7 @@ public final class MgzElementCodec {
 			case "instrumentChange" -> readInstrumentChange(obj);
 			case "mpc" -> readMpc(obj);
 			case "marker" -> readMarker(obj);
+			case "flow" -> readFlow(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -668,6 +679,14 @@ public final class MgzElementCodec {
 				}
 			}
 		}
+	}
+
+	private static Flow readFlow(final JsonObject obj) {
+		final Flow result = new Flow();
+		readCommon(obj, result);
+		result.setStyle(FlowStyle.valueOf(obj.get("style").getAsString()));
+		result.setJustify(TextJustify.valueOf(obj.get("justify").getAsString()));
+		return result;
 	}
 
 	private static Marker readMarker(final JsonObject obj) {
