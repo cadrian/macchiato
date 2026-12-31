@@ -700,6 +700,17 @@ public final class PageRenderer {
 
 	private static void paintSeparators(final Graphics2D g2, final PrintPage page, final double zoom) {
 		final List<PrintSystem> systems = page.systems();
+		if (systems.isEmpty()) {
+			return;
+		}
+		final List<StaffEditor> staves = pageStaves(page);
+		if (staves.isEmpty()) {
+			return;
+		}
+		final MusicFont musicFont = staves.get(0).getMusicFont();
+		final String glyph = Character.toString(musicFont.getGlyph("systemDivider").getCharacter());
+		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
+		g2.setFont(musicFont.getFont(zoom));
 		g2.setColor(PrintColorPalette.INK);
 		for (int i = 0; i + 1 < systems.size(); i++) {
 			final PrintSystem current = systems.get(i);
@@ -707,13 +718,9 @@ public final class PageRenderer {
 				continue;
 			}
 			final PrintSystem next = systems.get(i + 1);
-			final double y = (current.y() + current.height() + next.y()) / 2.0;
-			final double x0 = current.contentX();
-			final double x1 = current.contentX() + current.width();
-			final Stroke stroke = g2.getStroke();
-			g2.setStroke(new BasicStroke((float) Math.max(1.0, zoom / 42.0)));
-			g2.draw(new Line2D.Double(x0, y, x1, y));
-			g2.setStroke(stroke);
+			final double centerY = (current.y() + current.height() + next.y()) / 2.0;
+			final double baseline = centerY + (4.24 - 0.272) / 2.0 * pps;
+			g2.drawString(glyph, (float) current.contentX(), (float) baseline);
 		}
 	}
 
