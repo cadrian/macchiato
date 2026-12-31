@@ -15,7 +15,7 @@
  */
 package net.cadrian.macchiatogui.nwc.mgz.dto;
 
-public record MgzStaffProperties(String endingBar, boolean visible, int boundaryTop, int boundaryBottom, int lines,
+public record MgzStaffProperties(String endingBar, boolean visible, int boundaryTop, int boundaryBottom, int lines, Boolean linesSpecified,
 		MgzWithNextStaff withNextStaff, String color, boolean muted, int volume, int stereoPan, int device,
 		int channel, boolean layeredLowerVoiceDotPlacement) {
 }

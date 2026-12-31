@@ -21,7 +21,8 @@ public class StaffProperties {
 	private boolean visible = true;
 	private int boundaryTop;
 	private int boundaryBottom;
-	private int lines;
+	private int lines = 5;
+	private boolean linesSpecified;
 	private final WithNextStaff withNextStaff = new WithNextStaff();
 	private String color;
 	private boolean muted;
@@ -47,6 +48,7 @@ public class StaffProperties {
 		boundaryTop = source.boundaryTop;
 		boundaryBottom = source.boundaryBottom;
 		lines = source.lines;
+		linesSpecified = source.linesSpecified;
 		final WithNextStaff sourceWithNext = source.withNextStaff;
 		withNextStaff.setBracket(sourceWithNext.isBracket());
 		withNextStaff.setBrace(sourceWithNext.isBrace());
@@ -97,8 +99,19 @@ public class StaffProperties {
 		return lines;
 	}
 
+	public boolean isLinesSpecified() {
+		return linesSpecified;
+	}
+
 	public void setLines(final int lines) {
 		this.lines = lines;
+		this.linesSpecified = true;
+	}
+
+	/** Restore the model default (5) while omitting the explicit nwctxt field. */
+	public void clearLinesSpecified() {
+		this.lines = 5;
+		this.linesSpecified = false;
 	}
 
 	public String getColor() {

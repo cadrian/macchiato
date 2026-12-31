@@ -97,9 +97,8 @@ public class StaffPropertiesDialog extends JDialog {
 		final StaffProperties properties = settings.getProperties();
 		upperBoundary = DialogSupport.intSpinner(properties.getBoundaryTop(), -1000, 1000, 1);
 		lowerBoundary = DialogSupport.intSpinner(properties.getBoundaryBottom(), -1000, 1000, 1);
-		final int configuredLines = properties.getLines();
-		final int initialLines = configuredLines <= 0 ? 5 : Math.min(6, Math.max(1, configuredLines));
-		staffLines = DialogSupport.intSpinner(initialLines, 1, 6, 1);
+		final int initialLines = Math.min(6, Math.max(0, properties.getLines()));
+		staffLines = DialogSupport.intSpinner(initialLines, 0, 6, 1);
 		colorCombo.selectColor(properties.getColor());
 		orchestralBracket.setSelected(properties.getWithNextStaff().isBracket());
 		grandStaffBrace.setSelected(properties.getWithNextStaff().isBrace());

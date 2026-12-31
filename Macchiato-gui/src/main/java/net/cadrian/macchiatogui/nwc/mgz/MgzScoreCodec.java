@@ -191,6 +191,7 @@ public final class MgzScoreCodec {
 		final WithNextStaff withNext = properties.getWithNextStaff();
 		return new MgzStaffProperties(endingBarName(properties.getEndingBar()), properties.isVisible(),
 				properties.getBoundaryTop(), properties.getBoundaryBottom(), properties.getLines(),
+				properties.isLinesSpecified(),
 				new MgzWithNextStaff(withNext.isBracket(), withNext.isBrace(), withNext.isConnectBars(),
 						withNext.isLayer()),
 				properties.getColor(), properties.isMuted(), properties.getVolume(), properties.getStereoPan(),
@@ -327,6 +328,9 @@ public final class MgzScoreCodec {
 		properties.setBoundaryTop(dto.boundaryTop());
 		properties.setBoundaryBottom(dto.boundaryBottom());
 		properties.setLines(dto.lines());
+		if (Boolean.FALSE.equals(dto.linesSpecified())) {
+			properties.clearLinesSpecified();
+		}
 		final WithNextStaff withNext = properties.getWithNextStaff();
 		withNext.setBracket(dto.withNextStaff().bracket());
 		withNext.setBrace(dto.withNextStaff().brace());

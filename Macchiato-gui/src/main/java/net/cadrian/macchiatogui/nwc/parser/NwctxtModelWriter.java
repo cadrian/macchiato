@@ -207,7 +207,7 @@ public final class NwctxtModelWriter {
 		putBool(sp, "Visible", props.isVisible());
 		sp.setScalar("BoundaryTop", Integer.toString(props.getBoundaryTop()));
 		sp.setScalar("BoundaryBottom", Integer.toString(props.getBoundaryBottom()));
-		if (props.getLines() != 0) {
+		if (props.isLinesSpecified()) {
 			sp.setScalar("Lines", Integer.toString(props.getLines()));
 		}
 		if (props.getColor() != null) {

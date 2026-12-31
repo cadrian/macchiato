@@ -122,7 +122,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Staff name | ✅ | ✅ | Rendered and editable via Staff Properties (Ctrl+E/Alt+Enter with no selection) |
 | Staff abbreviated label | ✅ | ✅ | Rendered and editable via Staff Properties |
-| Number of staff lines (not 5) | ✅ | ✅ | 1-6 lines rendered and editable via Staff Properties, with matching geometry/barlines |
+| Number of staff lines (not 5) | ✅ | ✅ | 0-6 lines rendered and editable via Staff Properties; explicit `Lines:0` draws no staff lines or barlines while retaining the standard position grid; omitted `Lines` defaults to 5 (2026-12-31) |
 | Upper / lower boundaries | ✅ | ✅ | Parsed and used for height calculation (2026-07-03); `NewSize`/`Reset` Boundary instructions dynamically size printed staff bands per system (2026-12-31). |
 | Force system break | ✅ | ✅ | `Bar.sysBreak` parsed/`.mgz`/`BarDialog`; honored by print `SystemBreaker` (top printed staff only). `Boundary` `NewSystem` / `NewPage` forced breaks and page starts are honored too. |
 | Staff line color | ✅ | ✅ | `StaffProperties.color` parsed/saved; resolved via editor theme highlights and the fixed print palette; raw NWC highlight tokens (`1`..`7`, `Highlight N`, `Default`) handled consistently |

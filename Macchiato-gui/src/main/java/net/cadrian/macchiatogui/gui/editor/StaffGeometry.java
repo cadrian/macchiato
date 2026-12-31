@@ -51,25 +51,31 @@ final class StaffGeometry {
 
 	double getStaffBottomY() {
 		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getViewContext().getZoom());
-		return getStaffCenterY() + (getLines() - 1) * pps / 2.0;
+		return getStaffCenterY() + (getGeometryLines() - 1) * pps / 2.0;
 	}
 
 	double getStaffTopY() {
 		final double pps = EditorUtils.getPixelsPerStaffSpace(musicFont, staff.getViewContext().getZoom());
-		return getStaffCenterY() - (getLines() - 1) * pps / 2.0;
+		return getStaffCenterY() - (getGeometryLines() - 1) * pps / 2.0;
 	}
 
 	int getLines() {
 		final StaffProperties properties = staff.getProperties();
-		final int lines = properties != null ? properties.getLines() : 0;
-		if (lines <= 0) {
-			return 5;
-		}
-		return Math.min(6, Math.max(1, lines));
+		final int lines = properties != null ? properties.getLines() : 5;
+		return Math.min(6, Math.max(0, lines));
+	}
+
+	/** A zero-line staff keeps the normal (5-line) position/vertical grid. */
+	private int getGeometryLines() {
+		final int lines = getLines();
+		return lines == 0 ? 5 : lines;
 	}
 
 	String getStaffGlyphName() {
 		final int lines = getLines();
+		if (lines == 0) {
+			return "";
+		}
 		return lines == 1 ? "staff1LineWide" : "staff" + lines + "LinesWide";
 	}
 
@@ -79,7 +85,7 @@ final class StaffGeometry {
 	}
 
 	private int getStaffPositionZeroOffset() {
-		return getLines() % 2 == 0 ? 5 : 4;
+		return getGeometryLines() % 2 == 0 ? 5 : 4;
 	}
 
 	double getStaffPositionY(final double position) {
@@ -98,7 +104,7 @@ final class StaffGeometry {
 		final double zoom = staff.getViewContext().getZoom();
 		final double lyricsTop = getLyricsTopExtraHeight(zoom);
 		if (boundaryTop == 0 && boundaryBottom == 0) {
-			if (getLines() == 5) {
+			if (getGeometryLines() == 5) {
 				return staff.getY() + lyricsTop + staff.getHeight() * 3 / 4;
 			}
 			return staff.getY() + lyricsTop + staff.getHeight() / 2.0 + EditorUtils.getPosition(4, musicFont, zoom);
@@ -132,6 +138,9 @@ final class StaffGeometry {
 	}
 
 	void drawStaff(final Graphics2D g2, final double zoom, final double y, final Rectangle clip) {
+		if (getLines() == 0) {
+			return;
+		}
 		g2.setFont(musicFont.getFont(zoom));
 
 		final String glyph = Character.toString(musicFont.getGlyph(getStaffGlyphName()).getCharacter());

@@ -268,6 +268,9 @@ public final class PageRenderer {
 
 	private static void drawStaffLines(final Graphics2D g2, final StaffEditor staff, final double zoom,
 			final double left, final double right) {
+		if (staff.getLines() == 0) {
+			return;
+		}
 		final MusicFont musicFont = staff.getMusicFont();
 		g2.setFont(musicFont.getFont(zoom));
 		g2.setColor(staff.getColor());
@@ -394,7 +397,7 @@ public final class PageRenderer {
 			for (int k = group.firstStaff(); k < group.lastStaff() && k + 1 < staves.size(); k++) {
 				final StaffEditor upper = staves.get(k);
 				final StaffEditor lower = staves.get(k + 1);
-				if (upper.isLayeredWithNext()) {
+				if (upper.isLayeredWithNext() || upper.getLines() == 0 || lower.getLines() == 0) {
 					continue;
 				}
 				final double y0 = upper.getStaffBottomY();
@@ -511,6 +514,9 @@ public final class PageRenderer {
 		for (int k = 0; k < staves.size(); k++) {
 			if (!covered[k]) {
 				final StaffEditor staff = staves.get(k);
+				if (staff.getLines() == 0) {
+					continue;
+				}
 				drawBarSpan(g2, musicFont, zoom, glyph, x, staff.getStaffTopY(), staff.getStaffBottomY(), pps,
 						staff.getColor());
 			}

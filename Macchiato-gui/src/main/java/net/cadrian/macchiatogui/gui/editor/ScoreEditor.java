@@ -3707,6 +3707,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 					// same vertical band as the next staff: nothing to connect
 					continue;
 				}
+				if (upper.getLines() == 0 || lower.getLines() == 0) {
+					continue;
+				}
 				final double y0 = upper.getStaffBottomY();
 				final double y1 = lower.getStaffTopY();
 				if (clip != null && (y1 < clip.y || y0 > clip.y + clip.height)) {

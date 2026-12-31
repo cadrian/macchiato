@@ -206,7 +206,7 @@ public class BarElement extends AbstractTimelessMusicalElement {
 	@Override
 	public void draw(final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {
-		if (!isVisible(viewerMode)) {
+		if (!isVisible(viewerMode) || getStaff() != null && getStaff().getLines() == 0) {
 			return;
 		}
 
