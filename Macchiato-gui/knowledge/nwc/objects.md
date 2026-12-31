@@ -103,6 +103,12 @@ This file documents the object types that appear in NWC scores. It is derived fr
 - **Behavior**: Performance/style annotations
 - **Status in Macchiato**: Stubbed in parser, not rendered
 
+## `Flow`
+- **Purpose**: Da capo, Dal Segno, Coda, To Coda, and Fine navigation symbols
+- **Properties**: `Style` (`Coda`, `Segno`, `Fine`, `ToCoda`, `DaCapo`, `DCalCoda`, `DCalFine`, `DalSegno`, `DSalCoda`, `DSalFine`), `Pos`, `Justify`, common visibility/color/wide
+- **Behavior**: Rendered flow symbols and score-level playback branching
+- **Status in Macchiato**: Supported — parsed/modeled/`.mgz`, editor/print rendering, dialog insertion, and flow-aware MIDI playback navigation
+
 ## `Marker`
 - **Purpose**: Greater control over articulation, slur, and triplet rendering (v2.75)
 - **Properties**: `Target` (comma-separated `Articulation`, `Slur`, `Triplet`;

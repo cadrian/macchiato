@@ -71,6 +71,7 @@ From `gap_analysis.md` and NWC documentation:
 | `|SustainPedal|` | **Supported** |
 | `|PerformanceStyle|` | Stub |
 | `|Marker|` | **Supported** (`Target` list/`Pos`/visibility/color; `.mgz`; editor marker; rendering effects) |
+| `|Flow|` | **Supported** (all ten styles, position/justify/visibility; rendering and playback navigation) |
 | `|MPC|` | **Supported** (full controller set, Absolute/Linear Sweep, Initial + Settings 2-4) |
 | `|Instrument|` | **Supported** (Name, Patch, Bank, Trans, DynVel, Pos, Wide, Visibility, Color) |
 

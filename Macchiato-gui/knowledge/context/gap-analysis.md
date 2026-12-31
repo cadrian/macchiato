@@ -55,7 +55,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name, saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ❌ | None | ❌ | Ignored. Chords composed of rests are ignored. |
 | `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
-| `|Flow|` | ❌ | None | ❌ | Ignored. Parser tolerates and drops the element (Flow directions are not displayed). |
+| `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels; flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---
 
