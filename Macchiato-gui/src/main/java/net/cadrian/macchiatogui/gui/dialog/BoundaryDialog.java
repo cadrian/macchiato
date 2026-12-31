@@ -20,6 +20,7 @@ import java.awt.Window;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 
 import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
@@ -30,7 +31,7 @@ public class BoundaryDialog extends ElementDialog {
 	private static final long serialVersionUID = 1L;
 
 	private final JComboBox<LabeledValue<BoundaryStyle>> style;
-	private final JSpinner width = DialogSupport.intSpinner(200, 0, 100000, 10);
+	private final JSpinner width = createGapWidthSpinner();
 	private final JCheckBox systemConnections = new JCheckBox("Connect system bracket/brace across gap");
 	private final JCheckBox newPage = new JCheckBox("Start at top of new page");
 	private final JSpinner upper = DialogSupport.intSpinner(0, 0, 1000, 1);
@@ -45,7 +46,7 @@ public class BoundaryDialog extends ElementDialog {
 			visibility.load(Visibility.DEFAULT, null);
 		} else {
 			DialogSupport.select(style, existing.getStyle());
-			width.setValue(existing.getWidth());
+			width.setValue(existing.getWidth() / 100.0);
 			systemConnections.setSelected(existing.isSystemConnections());
 			newPage.setSelected(existing.isNewPage());
 			upper.setValue(existing.getUpper());
@@ -66,6 +67,12 @@ public class BoundaryDialog extends ElementDialog {
 		addTab("Visibility", visibility);
 	}
 
+	private static JSpinner createGapWidthSpinner() {
+		final JSpinner spinner = new JSpinner(new GapWidthModel(2.0));
+		spinner.setEditor(new JSpinner.NumberEditor(spinner, "0.00"));
+		return spinner;
+	}
+
 	private void updateFieldState() {
 		final BoundaryStyle selected = DialogSupport.selected(style);
 		width.setEnabled(selected == BoundaryStyle.GAP);
@@ -84,13 +91,45 @@ public class BoundaryDialog extends ElementDialog {
 	public Boundary getElement() {
 		final Boundary result = new Boundary();
 		result.setStyle(DialogSupport.selected(style));
-		result.setWidth(((Number) width.getValue()).intValue());
+		result.setWidth((int) Math.round(((Number) width.getValue()).doubleValue() * 100.0));
 		result.setSystemConnections(systemConnections.isSelected());
 		result.setNewPage(newPage.isSelected());
 		result.setUpper(((Number) upper.getValue()).intValue());
 		result.setLower(((Number) lower.getValue()).intValue());
 		visibility.applyTo(result);
 		return result;
+	}
+
+
+	private static final class GapWidthModel extends SpinnerNumberModel {
+		private static final long serialVersionUID = 1L;
+
+		GapWidthModel(final double value) {
+			super(value, 0.05, 1000.0, 0.5);
+		}
+
+		@Override
+		public Object getNextValue() {
+			final double value = ((Number) getValue()).doubleValue();
+			double next = Math.ceil(value / 0.5) * 0.5;
+			if (next <= value + 1e-9) {
+				next += 0.5;
+			}
+			return Math.min(1000.0, next);
+		}
+
+		@Override
+		public Object getPreviousValue() {
+			final double value = ((Number) getValue()).doubleValue();
+			if (value <= 0.05 + 1e-9) {
+				return null;
+			}
+			double previous = Math.floor(value / 0.5) * 0.5;
+			if (previous >= value - 1e-9) {
+				previous -= 0.5;
+			}
+			return previous < 0.05 ? 0.05 : previous;
+		}
 	}
 
 }
