@@ -149,6 +149,7 @@ import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.PaperFormat;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.SongInfo;
@@ -488,12 +489,14 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return null;
 		}
 		final List<SoundingElement> elements = selectedSoundingElements(staff, model);
-		if (elements.isEmpty()) {
+		final List<RestChord> restChords = selectedRestChords(staff, model);
+		if (elements.isEmpty() && restChords.isEmpty()) {
 			return null;
 		}
-		final boolean allMatch = elements.stream().allMatch(element -> element.getStemDirection() == direction);
+		final boolean allMatch = elements.stream().allMatch(element -> element.getStemDirection() == direction)
+				&& restChords.stream().allMatch(element -> element.getChord().getStemDirection() == direction);
 		final StemDirection newDirection = allMatch ? StemDirection.AUTO : direction;
-		final EditStemDirection edit = new EditStemDirection(staff, elements, newDirection);
+		final EditStemDirection edit = new EditStemDirection(staff, elements, restChords, newDirection);
 		edit.execute();
 		addUndo(edit);
 		context.getActionRegistry().setActiveEditor(this);
@@ -1256,6 +1259,23 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			if (modelIndex >= 0 && modelIndex < model.getElementsCount()
 					&& model.getElement(modelIndex) instanceof final SoundingElement sounding) {
 				result.add(sounding);
+			}
+		}
+		return result;
+	}
+
+	private List<RestChord> selectedRestChords(final StaffEditor staff, final Staff model) {
+		final int from = staff.getSelectionFrom();
+		final int to = staff.getSelectionTo();
+		final List<RestChord> result = new ArrayList<>();
+		if (from < 0 || to < from) {
+			return result;
+		}
+		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
+			final int modelIndex = viewIndex - 1;
+			if (modelIndex >= 0 && modelIndex < model.getElementsCount()
+					&& model.getElement(modelIndex) instanceof final RestChord restChord) {
+				result.add(restChord);
 			}
 		}
 		return result;

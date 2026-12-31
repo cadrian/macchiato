@@ -41,6 +41,7 @@ import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.FlowElement;
+import net.cadrian.macchiatogui.gui.editor.element.RestChordElement;
 import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
 import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
@@ -290,6 +291,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	@Override
 	public void visitFlowElement(final FlowElement flowElement) {
 		getComparableEventsFor("Flow").add(flowElement);
+	}
+
+	@Override
+	public void visitRestChordElement(final RestChordElement restChordElement) {
+		getComparableEventsFor("PositionedMusical").add(restChordElement);
 	}
 
 	@Override

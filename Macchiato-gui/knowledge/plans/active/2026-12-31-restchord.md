@@ -6,7 +6,7 @@ description: "Plan for implementing NWC RestChord elements (simultaneous rest an
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phase 1 complete.
+**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phases 1–2 complete.
 
 # Goal
 
@@ -68,7 +68,7 @@ Each phase carries a one-line commit message.
 - Capture trimmed fixtures for multiple RestChord configurations; tests for
   parser fields and `.mgz` round-trip.
 
-## Phase 2: Editor element and UI
+## Phase 2: Editor element and UI — DONE (2026-12-31)
 
 **Commit message:** `Render RestChord as simultaneous rest and secondary chord`
 

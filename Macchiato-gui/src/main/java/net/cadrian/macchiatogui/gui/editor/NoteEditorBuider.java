@@ -49,6 +49,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadSpec;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
+import net.cadrian.macchiatogui.gui.editor.element.RestChordElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
 import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
@@ -548,7 +549,10 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitRestChord(final RestChord restChord) {
 		LOGGER.debug("    RestChord: {}", restChord);
-		// Phase 1: parsed/modeled only; rendering lands in Phase 2.
+		final RestChordElement element = new RestChordElement(time, musicFont, restChord);
+		staffEditor.addElement(element);
+		time += element.getDuration();
+		bar = false;
 	}
 
 	@Override
