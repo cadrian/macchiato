@@ -133,8 +133,8 @@ public final class PagedScoreLayout {
 			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes) {
 		final Map<Long, Double> widthsByTick = new TreeMap<>();
 		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
-			if (systemStaffIndexes.contains(gap.printedStaffIndex()) && gap.tick() >= systemBreak.startTick()
-					&& gap.tick() < systemBreak.endTick()) {
+			if (systemStaffIndexes.contains(gap.printedStaffIndex())
+					&& gap.tick() > systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
 				widthsByTick.merge(gap.tick(), gap.width(), Math::max);
 			}
 		}
