@@ -75,6 +75,7 @@ import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.Staff;
@@ -542,6 +543,12 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 
 		time += newRest.getDuration();
 		bar = false;
+	}
+
+	@Override
+	public void visitRestChord(final RestChord restChord) {
+		LOGGER.debug("    RestChord: {}", restChord);
+		// Phase 1: parsed/modeled only; rendering lands in Phase 2.
 	}
 
 	@Override

@@ -6,7 +6,7 @@ description: "Plan for implementing NWC RestChord elements (simultaneous rest an
 
 # Status
 
-**READY** (2026-12-31) — scope confirmed by user. No code implemented yet.
+**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phase 1 complete.
 
 # Goal
 
@@ -52,7 +52,7 @@ must be confirmed from additional NWC exports.
 
 Each phase carries a one-line commit message.
 
-## Phase 1: Model, parser, mgz, fixtures
+## Phase 1: Model, parser, mgz, fixtures — DONE (2026-12-31)
 
 **Commit message:** `Add RestChord model, parser, and mgz round-trip`
 

@@ -70,6 +70,7 @@ import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.PageFormatMode;
 import net.cadrian.macchiatogui.nwc.model.PageSetup;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SongInfo;
@@ -1219,8 +1220,14 @@ public class NwcModelBuilder {
 	}
 
 	private void parseRestChord(final Staff staff, final NwcTextElement element) {
-		// TODO Auto-generated method stub
-
+		final RestChord restChord = new RestChord();
+		final Chord chord = restChord.getChord();
+		chord.setDuration(parseDuration(element, chord, false));
+		chord.setDuration2(parseDuration(element, chord, true));
+		parsePosition(element, chord, true);
+		parseNoteOptions(element, chord);
+		parseVisibility(restChord, element);
+		staff.addElement(restChord);
 	}
 
 	private void parseMultiRestBar(final Staff staff, final NwcTextElement element) {

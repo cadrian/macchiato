@@ -1,0 +1,4 @@
+!NoteWorthyComposer(2.751)
+|AddStaff|Name:"S"
+|RestChord|Dur:4th,Dotted|Opts:Stem=Up,ArticulationsOnStem|Dur2:Half,Dotted|Pos2:#2
+!NoteWorthyComposer-End

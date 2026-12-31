@@ -46,6 +46,7 @@ import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
@@ -376,6 +377,11 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 	@Override
 	public void visitMarker(final Marker marker) {
 		// rendering metadata only, no musical effect
+	}
+
+	@Override
+	public void visitRestChord(final RestChord restChord) {
+		// playback handled in a later phase
 	}
 
 	@Override

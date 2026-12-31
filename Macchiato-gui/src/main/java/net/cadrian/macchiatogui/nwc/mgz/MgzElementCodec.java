@@ -61,6 +61,7 @@ import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.NoteheadShape;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.SlurDirection;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StaffInstrument;
@@ -277,6 +278,14 @@ public final class MgzElementCodec {
 		}
 
 		@Override
+		public void visitRestChord(final RestChord restChord) {
+			result.addProperty("type", "restChord");
+			writeCommon(result, restChord);
+			writeSounding(result, restChord.getChord());
+			writeSecondVoice(result, restChord.getChord());
+		}
+
+		@Override
 		public void visitFlow(final Flow flow) {
 			result.addProperty("type", "flow");
 			writeCommon(result, flow);
@@ -331,6 +340,7 @@ public final class MgzElementCodec {
 			case "mpc" -> readMpc(obj);
 			case "marker" -> readMarker(obj);
 			case "flow" -> readFlow(obj);
+			case "restChord" -> readRestChord(obj);
 			default -> throw new MgzFormatException("unknown element type " + type);
 		};
 	}
@@ -679,6 +689,14 @@ public final class MgzElementCodec {
 				}
 			}
 		}
+	}
+
+	private static RestChord readRestChord(final JsonObject obj) {
+		final RestChord result = new RestChord();
+		readCommon(obj, result);
+		readSounding(obj, result.getChord());
+		readSecondVoice(obj, result.getChord());
+		return result;
 	}
 
 	private static Flow readFlow(final JsonObject obj) {

@@ -38,6 +38,8 @@ public interface VisitableElementVisitor {
 
 	void visitFlow(Flow flow);
 
+	void visitRestChord(RestChord restChord);
+
 	void visitTimeSignature(TimeSignature timeSignature);
 
 	void visitChord(Chord chord);
