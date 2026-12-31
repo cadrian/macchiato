@@ -160,8 +160,7 @@ public final class ActionInitializer {
 		reg.register(new InsertBarLineAction());
 		reg.register(new InsertMultiMeasureRestAction());
 		reg.register(new StubAction(ActionId.INSERT_SPACER, "Spacer").withMnemonic(KeyEvent.VK_S));
-		reg.register(new StubAction(ActionId.INSERT_BOUNDARY_CHANGE, "Boundary Change…").withMnemonic(KeyEvent.VK_O)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_B, 0)));
+		reg.register(new InsertBoundaryAction());
 		reg.register(new StubAction(ActionId.INSERT_MARKER, "Marker").withMnemonic(KeyEvent.VK_A));
 		reg.register(new InsertDecoratedBarAction());
 		reg.register(new InsertClefAction());

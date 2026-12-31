@@ -33,6 +33,7 @@ import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.MusicalEventVisitor;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
@@ -78,7 +79,9 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			nodes.put(event, node);
 			event.accept(this);
 			// assumption: the events are ordered: left elements come before right elements
-			eventsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
+			if (event.isLayoutEvent()) {
+				eventsPerStaff.computeIfAbsent(event.getStaff(), s -> new ArrayList<>()).add(event);
+			}
 		}
 
 		final Map<MusicalEvent, String> eventTypes = new HashMap<>();
@@ -270,6 +273,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 			}
 		}
 		return result;
+	}
+
+	@Override
+	public void visitBoundaryElement(final BoundaryElement boundaryElement) {
+		// layout markers only: no constraints, no comparable events
 	}
 
 	@Override

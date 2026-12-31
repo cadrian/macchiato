@@ -108,7 +108,9 @@ public class TimeSlice {
 		if (cachedMaxWidth < 0) {
 			double result = 0;
 			for (final MusicalEvent event : simultaneousEvents) {
-				result = Math.max(result, getPreferredEventWidth(event));
+				if (event.isLayoutEvent()) {
+					result = Math.max(result, getPreferredEventWidth(event));
+				}
 			}
 			cachedMaxWidth = result;
 		}
@@ -119,11 +121,15 @@ public class TimeSlice {
 
 	public double computeMinWidth() {
 		if (cachedMinWidth < 0) {
-			double result = getPreferredEventWidth(simultaneousEvents.get(0));
+			double result = Double.POSITIVE_INFINITY;
 			for (final MusicalEvent event : simultaneousEvents) {
-				result = Math.min(result, getPreferredEventWidth(event));
+				if (event.isLayoutEvent()) {
+					result = Math.min(result, getPreferredEventWidth(event));
+				}
 			}
-			if (result == 0) {
+			if (result == Double.POSITIVE_INFINITY) {
+				result = 0;
+			} else if (result == 0) {
 				LOGGER.warn("*** {}: min width = 0!!", time / NoteDuration.Tick.WHOLE);
 			}
 			cachedMinWidth = result;

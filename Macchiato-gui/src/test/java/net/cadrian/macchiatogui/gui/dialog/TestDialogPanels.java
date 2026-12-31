@@ -37,6 +37,8 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.print.PrintPreviewModel;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
+import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
@@ -160,6 +162,34 @@ public class TestDialogPanels {
 			Assert.assertEquals(BarStyle.SINGLE, inserted.getStyle());
 			Assert.assertFalse(inserted.isSysBreak());
 			Assert.assertFalse(inserted.isExcludeFromBarCount());
+		} finally {
+			insertDialog.dispose();
+		}
+	}
+
+	@Test
+	public void boundaryDialogPreservesAndDefaultsStyleFields() {
+		final Boundary existing = new Boundary();
+		existing.setStyle(BoundaryStyle.GAP);
+		existing.setWidth(320);
+		existing.setSystemConnections(true);
+		existing.setVisibility(Visibility.ALWAYS);
+		final BoundaryDialog editDialog = new BoundaryDialog(null, existing);
+		try {
+			final Boundary edited = editDialog.getElement();
+			Assert.assertEquals(BoundaryStyle.GAP, edited.getStyle());
+			Assert.assertEquals(320, edited.getWidth());
+			Assert.assertTrue(edited.isSystemConnections());
+			Assert.assertEquals(Visibility.ALWAYS, edited.getVisibility());
+		} finally {
+			editDialog.dispose();
+		}
+		final BoundaryDialog insertDialog = new BoundaryDialog(null, null);
+		try {
+			final Boundary inserted = insertDialog.getElement();
+			Assert.assertEquals(BoundaryStyle.COLLAPSE, inserted.getStyle());
+			Assert.assertEquals(200, inserted.getWidth());
+			Assert.assertEquals(Visibility.DEFAULT, inserted.getVisibility());
 		} finally {
 			insertDialog.dispose();
 		}

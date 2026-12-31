@@ -76,6 +76,7 @@ import net.cadrian.macchiatogui.context.PlayFrom;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.dialog.FileInfoDialog;
 import net.cadrian.macchiatogui.gui.dialog.BarDialog;
+import net.cadrian.macchiatogui.gui.dialog.BoundaryDialog;
 import net.cadrian.macchiatogui.gui.dialog.ClefDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicDialog;
 import net.cadrian.macchiatogui.gui.dialog.DynamicVarianceDialog;
@@ -123,6 +124,7 @@ import net.cadrian.macchiatogui.nwc.mgz.dto.MgzUiState;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Clef;
 import net.cadrian.macchiatogui.nwc.model.Editor;
@@ -1714,6 +1716,17 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return insertElement(dialog.getElement());
 	}
 
+	public UndoableEdit insertBoundary() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final BoundaryDialog dialog = new BoundaryDialog(SwingUtilities.getWindowAncestor(this), null);
+		if (!dialog.showDialog()) {
+			return null;
+		}
+		return insertElement(dialog.getElement());
+	}
+
 	public UndoableEdit insertKeySignature() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;
@@ -2190,6 +2203,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 		if (modelElement instanceof final Bar bar) {
 			return new BarDialog(parent, bar);
+		}
+		if (modelElement instanceof final Boundary boundary) {
+			return new BoundaryDialog(parent, boundary);
 		}
 		return null;
 	}

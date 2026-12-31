@@ -43,6 +43,11 @@ public interface MusicalEvent {
 
 	boolean isTimeless();
 
+	/** Whether this event participates in horizontal layout constraints. */
+	default boolean isLayoutEvent() {
+		return true;
+	}
+
 	default List<MusicalEvent> getElementsToDraw() {
 		return Collections.singletonList(this);
 	}

@@ -20,10 +20,12 @@ import java.util.Map;
 
 public enum BoundaryStyle {
 
-	COLLAPSE("Collapse"), END_COLLAPSE("EndCollapse"), GAP("Gap"), NEW_SYSTEM("NewSystem"), NEW_SIZE("NewSize"),
-	RESET("Reset");
+	COLLAPSE("Collapse", "Start Collapsible"), END_COLLAPSE("EndCollapse", "Cancel/Forbid Collapse"),
+	GAP("Gap", "Gap the Staff"), NEW_SYSTEM("NewSystem", "Force a New System"),
+	NEW_SIZE("NewSize", "Set New Boundary Offset"), RESET("Reset", "Reset Boundary to Default");
 
 	final String value;
+	final String label;
 
 	private static final Map<String, BoundaryStyle> MAP = new HashMap<>();
 	static {
@@ -36,8 +38,13 @@ public enum BoundaryStyle {
 		return MAP.get(value);
 	}
 
-	BoundaryStyle(final String value) {
+	BoundaryStyle(final String value, final String label) {
 		this.value = value;
+		this.label = label;
+	}
+
+	public String getLabel() {
+		return label;
 	}
 
 }

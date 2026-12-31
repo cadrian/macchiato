@@ -16,6 +16,7 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
@@ -38,6 +39,8 @@ import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 public interface MusicalEventVisitor {
 
 	void visitBarElement(BarElement barElement);
+
+	void visitBoundaryElement(BoundaryElement boundaryElement);
 
 	void visitClefElement(ClefElement clefElement);
 

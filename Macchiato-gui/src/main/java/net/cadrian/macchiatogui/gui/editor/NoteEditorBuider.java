@@ -29,6 +29,7 @@ import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.element.AccidentalMark;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
 import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
 import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
@@ -532,7 +533,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitBoundary(final Boundary boundary) {
 		LOGGER.debug("    Boundary: {}", boundary);
-		// Phase 1: parsed/modeled only; editor marker and print layout land later.
+		staffEditor.addElement(new BoundaryElement(time, musicFont, boundary));
 	}
 
 	@Override
