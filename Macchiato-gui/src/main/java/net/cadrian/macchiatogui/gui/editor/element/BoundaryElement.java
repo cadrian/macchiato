@@ -30,9 +30,6 @@ import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
 
 public class BoundaryElement extends AbstractTimelessMusicalElement {
 
-	/** NWC Spacer/Gap width units to pixels, calibrated in print layout phase. */
-	private static final double GAP_WIDTH_FACTOR = 1.0 / 100.0;
-
 	private final Boundary modelElement;
 	private final MusicFont musicFont;
 
@@ -144,11 +141,11 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 	}
 
 	public double getGapWidthPixels(final double zoom) {
-		return getGapWidthPixels(modelElement.getWidth(), zoom);
+		return getGapWidthPixels(modelElement.getWidth(), musicFont, zoom);
 	}
 
-	public static double getGapWidthPixels(final int width, final double zoom) {
-		return Math.max(zoom, width * zoom * GAP_WIDTH_FACTOR);
+	public static double getGapWidthPixels(final int width, final MusicFont musicFont, final double zoom) {
+		return width / 100.0 * EditorUtils.getPixelsPerStaffSpace(musicFont, zoom);
 	}
 
 	@Override

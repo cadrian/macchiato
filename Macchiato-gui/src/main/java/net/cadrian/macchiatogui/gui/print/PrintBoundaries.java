@@ -75,7 +75,7 @@ final class PrintBoundaries {
 				}
 				final long tick = Math.max(0, boundaryElement.getStartTime());
 				if (boundary.getStyle() == BoundaryStyle.GAP) {
-					final double width = BoundaryElement.getGapWidthPixels(boundary.getWidth(), zoom);
+					final double width = BoundaryElement.getGapWidthPixels(boundary.getWidth(), staff.getMusicFont(), zoom);
 					result.gaps.add(new Gap(staffIndex, tick, width));
 					result.maxGapWidths.merge(tick, width, Math::max);
 				} else if (boundary.getStyle() == BoundaryStyle.NEW_SYSTEM && staffIndex == 0) {
