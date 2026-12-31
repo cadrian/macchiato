@@ -20,6 +20,7 @@ import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.DurationTiming;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
+import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.TempoVariance;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -68,6 +69,12 @@ final class PlaybackTiming {
 		}
 		if (element instanceof final Rest rest) {
 			return computeDuration(rest.getDuration());
+		}
+		if (element instanceof final RestChord restChord) {
+			final long primary = computeDuration(restChord.getChord().getDuration());
+			final long secondary = restChord.getChord().getDuration2() == null ? primary
+					: computeDuration(restChord.getChord().getDuration2());
+			return Math.min(primary, secondary);
 		}
 		return 0;
 	}

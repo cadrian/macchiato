@@ -381,7 +381,33 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 
 	@Override
 	public void visitRestChord(final RestChord restChord) {
-		// playback handled in a later phase
+		final Chord chord = restChord.getChord();
+		final long duration = computeDuration(chord.getDuration());
+		final long duration2 = chord.getDuration2() == null ? duration : computeDuration(chord.getDuration2());
+		final long start = timestamp + graceDelay;
+		graceDelay = 0;
+		final long end2 = start + duration2;
+		final long nextTimestamp = Math.min(start + duration, end2);
+		if (chord.isMuted()) {
+			messages.addUiMessage(start);
+			messages.addUiMessage(nextTimestamp);
+			tiePitch.breakTies();
+			finalizeOrphanTies(start);
+			timestamp = nextTimestamp;
+			return;
+		}
+		final long soundingEnd2 = start + soundingLength(chord, duration2);
+		final int velocityFactor = velocityFactor(chord);
+		tiePitch.beginElement();
+		for (int i = 0; i < chord.getPosition2Count(); i++) {
+			final int midiNote = tiePitch.resolve(clef, barKeySignature, chord.getPosition2(i),
+					chord.getAccidental2(i), true, chord.isTie() || chord.isTie2(i));
+			playNote(new NoteSpan(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i),
+					velocityFactor));
+		}
+		tiePitch.endElement();
+		timestamp = nextTimestamp;
+		finalizeOrphanTies(start);
 	}
 
 	@Override

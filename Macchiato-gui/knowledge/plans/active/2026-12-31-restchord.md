@@ -6,7 +6,7 @@ description: "Plan for implementing NWC RestChord elements (simultaneous rest an
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phases 1–2 complete.
+**IN PROGRESS** (2026-12-31) — scope confirmed by user. Phases 1–3 complete.
 
 # Goal
 
@@ -84,7 +84,7 @@ Each phase carries a one-line commit message.
   dialog fields) if editing is exposed; keep entry/creation path separate unless
   explicitly required.
 
-## Phase 3: Playback and timing
+## Phase 3: Playback and timing — DONE (2026-12-31)
 
 **Commit message:** `Play RestChord secondary voice and use max voice duration`
 
