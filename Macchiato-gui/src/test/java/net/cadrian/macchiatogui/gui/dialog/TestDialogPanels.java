@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.gui.dialog;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -39,6 +40,8 @@ import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
 import net.cadrian.macchiatogui.nwc.model.Boundary;
 import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
+import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.SustainPedal;
 import net.cadrian.macchiatogui.nwc.model.Visibility;
@@ -189,6 +192,34 @@ public class TestDialogPanels {
 			final Boundary inserted = insertDialog.getElement();
 			Assert.assertEquals(BoundaryStyle.COLLAPSE, inserted.getStyle());
 			Assert.assertEquals(200, inserted.getWidth());
+			Assert.assertEquals(Visibility.DEFAULT, inserted.getVisibility());
+		} finally {
+			insertDialog.dispose();
+		}
+	}
+
+	@Test
+	public void markerDialogPreservesAndDefaultsTargets() {
+		final Marker existing = new Marker();
+		existing.setPosition(4.5f);
+		existing.setTargets(List.of(MarkerTarget.ARTICULATION, MarkerTarget.SLUR));
+		existing.setVisibility(Visibility.NEVER);
+		final MarkerDialog editDialog = new MarkerDialog(null, existing);
+		try {
+			final Marker edited = editDialog.getElement();
+			Assert.assertEquals(4.5f, edited.getPosition(), 0.001f);
+			Assert.assertTrue(edited.isTarget(MarkerTarget.ARTICULATION));
+			Assert.assertTrue(edited.isTarget(MarkerTarget.SLUR));
+			Assert.assertFalse(edited.isTarget(MarkerTarget.TRIPLET));
+			Assert.assertEquals(Visibility.NEVER, edited.getVisibility());
+		} finally {
+			editDialog.dispose();
+		}
+		final MarkerDialog insertDialog = new MarkerDialog(null, null);
+		try {
+			final Marker inserted = insertDialog.getElement();
+			Assert.assertTrue(inserted.isTarget(MarkerTarget.ARTICULATION));
+			Assert.assertEquals(0f, inserted.getPosition(), 0.001f);
 			Assert.assertEquals(Visibility.DEFAULT, inserted.getVisibility());
 		} finally {
 			insertDialog.dispose();

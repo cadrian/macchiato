@@ -24,6 +24,7 @@ import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
 import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
@@ -41,6 +42,8 @@ public interface MusicalEventVisitor {
 	void visitBarElement(BarElement barElement);
 
 	void visitBoundaryElement(BoundaryElement boundaryElement);
+
+	void visitMarkerElement(MarkerElement markerElement);
 
 	void visitClefElement(ClefElement clefElement);
 

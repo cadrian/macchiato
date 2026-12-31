@@ -38,6 +38,7 @@ import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.GraceKind;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
 import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
@@ -538,7 +539,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	@Override
 	public void visitMarker(final Marker marker) {
 		LOGGER.debug("    Marker: {}", marker);
-		// Phase 1: parsed/modeled only; binding and rendering land later.
+		staffEditor.addElement(new MarkerElement(time, musicFont, marker));
 	}
 
 	@Override

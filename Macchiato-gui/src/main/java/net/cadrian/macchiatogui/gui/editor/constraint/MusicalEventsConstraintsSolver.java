@@ -40,6 +40,7 @@ import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
 import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
 import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
 import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
+import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
 import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
 import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
@@ -277,6 +278,11 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 	@Override
 	public void visitBoundaryElement(final BoundaryElement boundaryElement) {
+		// layout markers only: no constraints, no comparable events
+	}
+
+	@Override
+	public void visitMarkerElement(final MarkerElement markerElement) {
 		// layout markers only: no constraints, no comparable events
 	}
 

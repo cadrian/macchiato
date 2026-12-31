@@ -161,7 +161,7 @@ public final class ActionInitializer {
 		reg.register(new InsertMultiMeasureRestAction());
 		reg.register(new StubAction(ActionId.INSERT_SPACER, "Spacer").withMnemonic(KeyEvent.VK_S));
 		reg.register(new InsertBoundaryAction());
-		reg.register(new StubAction(ActionId.INSERT_MARKER, "Marker").withMnemonic(KeyEvent.VK_A));
+		reg.register(new InsertMarkerAction());
 		reg.register(new InsertDecoratedBarAction());
 		reg.register(new InsertClefAction());
 		reg.register(new InsertDynamicAction());
