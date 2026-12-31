@@ -28,8 +28,12 @@ import net.cadrian.macchiatogui.gui.editor.MeasureCounter;
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
+import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.nwc.model.Bar;
+import net.cadrian.macchiatogui.nwc.model.DurationTiming;
+import net.cadrian.macchiatogui.nwc.model.TimeSignature;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 
@@ -124,11 +128,17 @@ public final class MeasureIndex {
 			}
 		}
 
+		final TreeMap<Long, TimeSignature> timeSignatures = collectTimeSignatures(staves);
 		final MeasureCounter counter = new MeasureCounter(startingBar);
 		final List<Measure> measures = new ArrayList<>(drafts.size());
 		for (int i = 0; i < drafts.size(); i++) {
 			final DraftMeasure draft = drafts.get(i);
-			final int number = counter.allocate(draft.excludeFromBarCount());
+			final TimeSignature timeSignature = timeSignatures.floorEntry(draft.startTick()) == null
+					? new TimeSignature()
+					: timeSignatures.floorEntry(draft.startTick()).getValue();
+			final boolean partial = !timeSignatures.isEmpty() && draft.startTick() > 0
+					&& draft.endTick() - draft.startTick() < DurationTiming.fullBarTicks(timeSignature);
+			final int number = counter.allocate(draft.excludeFromBarCount() || partial);
 			final MultiRestGroup group = draft.rawGroup() == null ? null : groupByRaw.get(draft.rawGroup());
 			measures.add(new Measure(i, draft.startTick(), draft.endTick(), draft.bar(), number,
 					draft.excludeFromBarCount(), draft.forcedSystemBreak(), draft.forcedPageBreak(), group));
@@ -144,13 +154,42 @@ public final class MeasureIndex {
 		return multiRestGroups;
 	}
 
+	private static TreeMap<Long, TimeSignature> collectTimeSignatures(final List<StaffEditor> staves) {
+		final TreeMap<Long, TimeSignature> result = new TreeMap<>();
+		for (final StaffEditor staff : staves) {
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				final MusicalElement element = staff.getElement(i);
+				if (element instanceof final TimeSignatureElement timeElement
+						&& timeElement.getModelElement() != null) {
+					result.put(Math.max(0, timeElement.getStartTime()), timeElement.getModelElement());
+				}
+			}
+		}
+		return result;
+	}
+
 	private static StaffScan scan(final StaffEditor staff) {
 		final StaffScan result = new StaffScan();
 		result.boundaries.add(0L);
 		final Staff modelStaff = staff.getModelStaff();
 		final Bar closingBar = modelStaff == null ? null : modelStaff.getClosingBar();
+		boolean collapsed = false;
 		for (int i = 0; i < staff.getElementsCount(); i++) {
 			final MusicalElement element = staff.getElement(i);
+			if (element instanceof final BoundaryElement boundaryElement) {
+				if (boundaryElement.isPrintVisible(true) && boundaryElement.getModelElement() != null) {
+					switch (boundaryElement.getModelElement().getStyle()) {
+					case COLLAPSE -> collapsed = true;
+					case END_COLLAPSE -> collapsed = false;
+					default -> {
+					}
+					}
+				}
+				continue;
+			}
+			if (collapsed) {
+				continue;
+			}
 			if (element instanceof final BarElement barElement) {
 				final long tick = Math.max(0, barElement.getStartTime());
 				result.boundaries.add(tick);
