@@ -6,8 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**PROPOSED** (2026-12-31) — decisions resolved with the user; awaiting go-ahead
-for implementation.
+**IN PROGRESS** (2026-12-31) — decisions resolved; Phase 0 done; Phases 1-7 pending implementation.
 
 # Goal
 
@@ -553,7 +552,7 @@ dependency direction.
 
 Each phase is independently verifiable and carries the commit message shown.
 
-## Phase 0: Decisions and honest status — PROPOSED
+## Phase 0: Decisions and honest status — DONE (2026-12-31)
 
 **Commit message:** `Correct Lua scripting gap analysis for NWC parity plan`
 

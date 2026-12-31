@@ -54,7 +54,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name (hidden by default; `Visibility:Never`), saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
-| `|User|` | ❌ | None | ❌ | Ignored. Custom user objects are ignored. |
+| `|User|` | 📋 | Planned `UserObject` | 📋 | Planned. Custom user objects are preserved by the planned lossless nwctxt/model layer and rendered/edited by the planned Lua Object Plugin runtime; currently ignored. |
 | `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels (top staff only by default); flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---
@@ -198,9 +198,9 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 | Feature | NWC | Macchiato-gui | Notes |
 |---|---|---|---|
-| Lua user tool scripting | ✅ | 🚫 | No plans; Macchiato has its own DSL (`Macchiato/` module) |
+| Lua user tool scripting | ✅ | 📋 | Planned: Lua 5.2 `nwcut` runtime, mutable line-level nwctxt DOM, embedded plugin actions and external console tools; unknown-field mutations disable the plugin with a warning |
 | Built-in tools (Retrograde, etc.) | ✅ | 🚫 | |
-| Object Plugin API | ✅ | 🚫 | |
+| Object Plugin API | ✅ | 📋 | Planned: `*.nwcuser.lua` User objects, Manage Objects plugin manager (`Enabled`, `NWC 2.75a compatible`), per-plugin timeout, rendering/editing/playback parity |
 | Marker object | ✅ | ✅ | Parsed, editable, saved, and applied to follow-element rendering (2026-12-31) |
 | PCRE Find/Filter | ✅ | ❌ | |
 | Clipboard text (nwctxt) | ✅ | 🟡 | Parser reads nwctxt; clipboard integration not implemented |
@@ -320,24 +320,24 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 
 # Summary by Category
 
-Counts are derived from the feature tables above. `Full %` counts only ✅ features; 🟡 partial features are shown separately, and 🚫 out-of-scope features are excluded from the denominator.
+Counts are derived from the feature tables above. `Full %` counts only ✅ features; 🟡 partial features are shown separately, 📋 planned features remain in the denominator as not yet implemented, and 🚫 out-of-scope features are excluded from the denominator.
 
-| Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 🚫 Out of scope | Full % |
-|---|---:|---:|---:|---:|---:|---:|
-| Notes & Rests | 15 | 12 | 0 | 3 | 0 | 80% |
-| Accidentals | 6 | 6 | 0 | 0 | 0 | 100% |
-| Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 100% |
-| Staff & System Features | 17 | 13 | 1 | 3 | 0 | 76% |
-| Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 50% |
-| Lyrics | 6 | 5 | 1 | 0 | 0 | 83% |
-| MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 47% |
-| User Tools, Scripting & Plugins | 6 | 0 | 1 | 2 | 3 | 0% |
-| Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 62% |
-| Display | 13 | 12 | 1 | 0 | 0 | 92% |
-| Toolbars | 4 | 0 | 1 | 3 | 0 | 0% |
-| File Management | 15 | 5 | 0 | 10 | 0 | 33% |
-| Page & Score Layout | 9 | 9 | 0 | 0 | 0 | 100% |
-| Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 69% |
+| Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 📋 Planned | 🚫 Out of scope | Full % |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Notes & Rests | 15 | 12 | 0 | 3 | 0 | 0 | 80% |
+| Accidentals | 6 | 6 | 0 | 0 | 0 | 0 | 100% |
+| Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 0 | 100% |
+| Staff & System Features | 17 | 13 | 1 | 3 | 0 | 0 | 76% |
+| Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 0 | 50% |
+| Lyrics | 6 | 5 | 1 | 0 | 0 | 0 | 83% |
+| MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 0 | 47% |
+| User Tools, Scripting & Plugins | 6 | 1 | 1 | 1 | 2 | 1 | 20% |
+| Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 0 | 62% |
+| Display | 13 | 12 | 1 | 0 | 0 | 0 | 92% |
+| Toolbars | 4 | 0 | 1 | 3 | 0 | 0 | 0% |
+| File Management | 15 | 5 | 0 | 10 | 0 | 0 | 33% |
+| Page & Score Layout | 9 | 9 | 0 | 0 | 0 | 0 | 100% |
+| Keyboard Shortcuts Parity | 16 | 11 | 3 | 2 | 0 | 0 | 69% |
 
 ---
 
@@ -399,12 +399,11 @@ These are large features that need dedicated design and implementation cycles. N
 
 # Lua Plugins / Scripting
 
-NWC's Lua user tool and Object Plugin API ecosystem is extensive. Macchiato-gui doesn't have a near-term path to emulate it directly, but two strategies exist:
+NWC's Lua user tool and Object Plugin API ecosystem is extensive and valuable. It is the compatibility path for existing NWC `User` objects, `*.nwcuser.lua` plugins, and `nwcut`/console user tools, and it enables script-driven notation edits, custom rendering, and MIDI-producing objects. Macchiato will implement the NWC Lua 5.2 compatibility layer (LuaJ runtime, lossless nwctxt line DOM, User object lifecycle, Manage Objects plugin manager, sandbox/timeout guards, and external console tool support).
 
-1. **Compatibility layer**: Embed a Lua runtime (e.g. LuaJ) and implement NWC's plugin API surface — large effort, questionable value given NWC-specific APIs
-2. **Conversion / bridge**: Provide a tool that runs NWC Lua plugins externally and translates results into Macchiato's native format or annotations
+A Macchiato-to-Lua bridge or DSL interoperability layer can follow after NWC parity; it is not a substitute for the NWC-compatible runtime.
 
-**Status**: Acknowledged as a future goal, not a current priority.
+**Status**: Planned. Design and staged implementation live in `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ---
 

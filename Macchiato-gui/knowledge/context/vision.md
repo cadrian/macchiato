@@ -25,10 +25,13 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - Keyboard control (which is ingrained in my fingers)
 - nwctxt format
 
+# Planned
+
+- NWC Lua scripting parity: Object Plugin API (`|User|` objects), `nwcut` user tools, plugin manager, and external console tools (see `plans/active/2026-12-31-lua-scripting-nwc-parity.md`)
+
 # Maybe Later
 
 - Native binary nwc retro-engineering
-- Lua plugins
 
 # MIDI on Linux
 

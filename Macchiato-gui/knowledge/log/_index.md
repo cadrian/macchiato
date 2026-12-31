@@ -183,6 +183,8 @@ All past and future design investigations live here as individually loadable fil
 
 - `2026-12-30-gap-analysis-mgz-nwc.md`
 
+- `2026-12-31-lua-parity-phase-0-gap-analysis.md`
+
 # Printing & Page Layout
 - `2026-12-30-printing-phase-1-render-context.md`
 - `2026-12-30-printing-phase-2a-page-geometry.md`

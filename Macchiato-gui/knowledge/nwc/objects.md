@@ -176,7 +176,16 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 ## `User`
 - **Purpose**: Custom user objects (plugin API)
-- **Status in Macchiato**: Stubbed, not rendered
+- **Properties**: Object type tag, `Class` (`Standard`, `StaffSig`, `Span`), `Pos`,
+  visibility/color, and plugin-defined properties filtered by the script `spec`.
+- **Script**: `<Object-Type-Name>.nwcuser.lua` loaded by the Object Plugin API
+  (events `create`, `audit`, `spin`, `onChar`, `transpose`, `play`, `span`,
+  `width`, `draw`, plus `menu*`; host packages `nwc`, `nwc.ntnidx`,
+  `nwc.drawpos`, `nwcdraw`, `nwcui`, `nwcplay`, and `nwc.toolbox`).
+- **Status in Macchiato**: Planned. Current importer drops `|User|`; the
+  approved parity plan covers lossless model/nwctxt preservation, rendering,
+  editing, playback, plugin management (`Enabled` and `NWC 2.75a compatible`),
+  configurable script timeouts, and User object scripting.
 
 ## `Hidden` flag
 - Available on notes, rests, various items
@@ -187,7 +196,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 # Object Plugin API Objects (v2.75+)
 
-Custom objects created via the Object Plugin API can extend NWC with new notation elements. These are not part of the standard object set and are defined by user-created plugins.
+Custom objects created via the Object Plugin API can extend NWC with new notation elements. These are not part of the standard object set and are defined by user-created plugins. In nwctxt they appear as `|User|<Object-Type-Name>|...`; Macchiato plans to preserve and execute them (see `plans/active/2026-12-31-lua-scripting-nwc-parity.md`).
 
 ---
 

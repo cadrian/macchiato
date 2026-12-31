@@ -85,7 +85,7 @@ root `\=` defaults, branch inheritance, `Name=Patch` entries, and
 selected globally through the `Change List…` file browser starting in the
 configured Instrument Tree folder.
 | `|RestChord|` | **Supported** (primary rest + secondary chord, timing/stem rules) |
-| `|User|` | Stub |
+| `|User|` | **Planned** (`|User|<Object-Type-Name>|...`; custom plugin object; lossless round-trip, Lua object plugin runtime, Manage Objects; currently ignored on import) |
 
 # Find / Filtered Properties Text Representation
 
