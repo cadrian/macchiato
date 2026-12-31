@@ -21,6 +21,7 @@ public class Flow extends VisibleElement {
 	private TextJustify justify = TextJustify.LEFT;
 
 	public Flow() {
+		setVisibility(Visibility.TOP_STAFF);
 	}
 
 	@Override

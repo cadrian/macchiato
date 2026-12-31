@@ -23,6 +23,7 @@ public class InstrumentChange extends VisibleElement {
 	private final StaffInstrument instrument = new StaffInstrument();
 
 	public InstrumentChange() {
+		setVisibility(Visibility.NEVER);
 	}
 
 	@Override
