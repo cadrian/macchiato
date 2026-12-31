@@ -168,6 +168,12 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 	}
 
 	@Override
+	public boolean isLayoutEvent() {
+		final StaffEditor staff = getStaff();
+		return staff == null || !staff.getViewContext().isPrintMode();
+	}
+
+	@Override
 	public void accept(final MusicalEventVisitor visitor) {
 		visitor.visitBoundaryElement(this);
 	}

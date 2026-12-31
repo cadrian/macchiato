@@ -40,6 +40,9 @@ final class PrintBoundaries {
 	record Size(int printedStaffIndex, long tick, BoundaryStyle style, int upper, int lower) {
 	}
 
+	record Collapse(int printedStaffIndex, long tick, boolean collapsed) {
+	}
+
 	record BoundaryOffsets(int upper, int lower) {
 	}
 
@@ -47,6 +50,7 @@ final class PrintBoundaries {
 	private final Set<Long> forcedPageTicks = new HashSet<>();
 	private final List<Gap> gaps = new ArrayList<>();
 	private final List<Size> sizes = new ArrayList<>();
+	private final List<Collapse> collapses = new ArrayList<>();
 	private final Map<Long, Double> maxGapWidths = new HashMap<>();
 
 	private PrintBoundaries() {
@@ -83,6 +87,10 @@ final class PrintBoundaries {
 						|| boundary.getStyle() == BoundaryStyle.RESET) {
 					result.sizes.add(new Size(staffIndex, tick, boundary.getStyle(), boundary.getUpper(),
 							boundary.getLower()));
+				} else if (boundary.getStyle() == BoundaryStyle.COLLAPSE
+						|| boundary.getStyle() == BoundaryStyle.END_COLLAPSE) {
+					result.collapses.add(new Collapse(staffIndex, tick,
+							boundary.getStyle() == BoundaryStyle.COLLAPSE));
 				}
 			}
 		}
@@ -144,6 +152,26 @@ final class PrintBoundaries {
 			}
 		}
 		return result;
+	}
+
+	List<StaffEditor> includedStaves(final List<StaffEditor> allStaves, final long endTick) {
+		final List<StaffEditor> result = new ArrayList<>();
+		for (int staffIndex = 0; staffIndex < allStaves.size(); staffIndex++) {
+			if (!collapsedAt(staffIndex, endTick)) {
+				result.add(allStaves.get(staffIndex));
+			}
+		}
+		return result;
+	}
+
+	private boolean collapsedAt(final int staffIndex, final long tick) {
+		boolean collapsed = false;
+		for (final Collapse collapse : collapses) {
+			if (collapse.printedStaffIndex() == staffIndex && collapse.tick() < tick) {
+				collapsed = collapse.collapsed();
+			}
+		}
+		return collapsed;
 	}
 
 	List<Gap> gapsAtTick(final long tick) {

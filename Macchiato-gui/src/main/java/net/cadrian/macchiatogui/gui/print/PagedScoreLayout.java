@@ -17,7 +17,9 @@ package net.cadrian.macchiatogui.gui.print;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 
@@ -64,18 +66,22 @@ public final class PagedScoreLayout {
 		final PrintBoundaries boundaries = PrintBoundaries.inspect(view, zoom);
 		final List<PagedSystem> pagedSystems = new ArrayList<>(systemBreaks.size());
 		for (final SystemBreak systemBreak : systemBreaks) {
+			final List<StaffEditor> systemStaves = boundaries.includedStaves(view.getStaves(), systemBreak.endTick());
+			if (systemStaves.isEmpty()) {
+				continue;
+			}
 			final Predicate<MusicalEvent> include = event -> includes(event, systemBreak, systemBreaks.size());
 			final double startGap = SystemStartElements.startGap(zoom);
-			final Map<Long, TimeSlice> timeMap = ScoreTimeSolver.buildTimeMap(view.getStaves(), true, zoom, include);
+			final Map<Long, TimeSlice> timeMap = ScoreTimeSolver.buildTimeMap(systemStaves, true, zoom, include);
 			final boolean openRepeatDeferredAtEnd = systemBreak.index() < systemBreaks.size() - 1
-					&& findOpenRepeatStyle(view, systemBreak.endTick()) != null;
+					&& findOpenRepeatStyle(systemStaves, systemBreak.endTick()) != null;
 			final BarStyle openRepeatAtStart = systemBreak.index() > 0
-					? findOpenRepeatStyle(view, systemBreak.startTick())
+					? findOpenRepeatStyle(systemStaves, systemBreak.startTick())
 					: null;
-			final Starts synthetic = SystemStartElements.build(view.getStaves(), systemBreak.startState(),
+			final Starts synthetic = SystemStartElements.build(systemStaves, systemBreak.startState(),
 					systemBreak.startTick(), zoom, openRepeatAtStart);
 			final List<MusicalEvent> syntheticEvents = new ArrayList<>();
-			for (final StaffEditor staff : view.getStaves()) {
+			for (final StaffEditor staff : systemStaves) {
 				final List<MusicalElement> elements = synthetic.elementsByStaff()
 						.get(staff.getIndex());
 				if (elements != null) {
@@ -85,7 +91,11 @@ public final class PagedScoreLayout {
 			ScoreTimeSolver.addStartEvents(timeMap, systemBreak.startTick(), true, zoom, syntheticEvents);
 			final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 			ScoreTimeSolver.solveSlices(timeSlices, startGap, true, zoom);
-			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries);
+			final Set<Integer> systemStaffIndexes = new HashSet<>();
+			for (final StaffEditor staff : systemStaves) {
+				systemStaffIndexes.add(staff.getIndex());
+			}
+			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries, systemStaffIndexes);
 			final double naturalWidth = contentWidth(timeSlices, zoom);
 			final double targetVisualWidth = systemBreak.ragged() ? naturalWidth
 					: Math.max(naturalWidth, systemBreak.width());
@@ -101,13 +111,13 @@ public final class PagedScoreLayout {
 			}
 			final double visualWidth = contentWidth(timeSlices, zoom);
 			pagedSystems.add(new PagedSystem(systemBreak, timeSlices, naturalWidth, visualWidth, openRepeatAtStart,
-					openRepeatDeferredAtEnd, staffGaps));
+					openRepeatDeferredAtEnd, staffGaps, systemStaves));
 		}
 		return new Result(pagedSystems, breaks);
 	}
 
-	private static BarStyle findOpenRepeatStyle(final PrintView view, final long tick) {
-		for (final StaffEditor staff : view.getStaves()) {
+	private static BarStyle findOpenRepeatStyle(final List<StaffEditor> staves, final long tick) {
+		for (final StaffEditor staff : staves) {
 			for (int i = 0; i < staff.getElementsCount(); i++) {
 				final var element = staff.getElement(i);
 				if (element instanceof final BarElement bar && bar.getStartTime() == tick
@@ -120,10 +130,11 @@ public final class PagedScoreLayout {
 	}
 
 	private static List<PrintStaffGap> applyGaps(final List<TimeSlice> timeSlices, final SystemBreak systemBreak,
-			final PrintBoundaries boundaries) {
+			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes) {
 		final Map<Long, Double> widthsByTick = new TreeMap<>();
 		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
-			if (gap.tick() >= systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
+			if (systemStaffIndexes.contains(gap.printedStaffIndex()) && gap.tick() >= systemBreak.startTick()
+					&& gap.tick() < systemBreak.endTick()) {
 				widthsByTick.merge(gap.tick(), gap.width(), Math::max);
 			}
 		}
@@ -136,7 +147,9 @@ public final class PagedScoreLayout {
 			}
 			final double gapStart = slice.getPosition();
 			for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
-				result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+				if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
+					result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+				}
 			}
 			final double shift = entry.getValue();
 			for (final TimeSlice candidate : timeSlices) {

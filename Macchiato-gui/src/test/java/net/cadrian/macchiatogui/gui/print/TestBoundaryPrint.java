@@ -152,6 +152,41 @@ public class TestBoundaryPrint {
 				document.getPages().get(0).systems().get(0).height(), 0.01);
 	}
 
+	@Test
+	public void collapseAtStaffStartHidesStaffFromPrintUntilEndCollapse() throws Exception {
+		final Score score = parse("|AddStaff|Name:\"S0\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar|SysBreak:Y\n|Note|Dur:4th|Pos:0\n|Bar\n"
+				+ "|AddStaff|Name:\"S1\"\n|Boundary|Style:Collapse\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n|Boundary|Style:EndCollapse\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n");
+		final PagedScoreLayout.Result result = layout(score);
+		assertEquals(2, result.systems().size());
+		assertEquals(1, result.systems().get(0).staves().size());
+		assertEquals("S0", result.systems().get(0).staves().get(0).getName());
+		assertEquals(2, result.systems().get(1).staves().size());
+		assertEquals("S1", result.systems().get(1).staves().get(1).getName());
+	}
+
+	@Test
+	public void staffCollapsedForWholeScoreIsNotPrinted() throws Exception {
+		final Score score = parse("|AddStaff|Name:\"S0\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n"
+				+ "|AddStaff|Name:\"S1\"\n|Boundary|Style:Collapse\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Bar\n");
+		final PagedScoreLayout.Result result = layout(score);
+		assertEquals(1, result.systems().size());
+		assertEquals(1, result.systems().get(0).staves().size());
+		assertEquals("S0", result.systems().get(0).staves().get(0).getName());
+	}
+
+	@Test
+	public void allStaffsCollapsedEmitsNoSystems() throws Exception {
+		final Score score = parse("|AddStaff|Name:\"S0\"\n|Boundary|Style:Collapse\n"
+				+ "|Clef|Type:Treble\n|Note|Dur:4th|Pos:0\n|Bar\n");
+		final PagedScoreLayout.Result result = layout(score);
+		assertTrue(result.systems().isEmpty());
+	}
+
 	private static PrintDocument compose(final Score score) {
 		final PrintView view = buildView(score);
 		final MeasureIndex index = MeasureIndex.build(view);

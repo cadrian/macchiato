@@ -113,7 +113,9 @@ public final class PageComposer {
 				.effectiveOffsets(pagedLayout.breakResult().systems(), view.getStaves());
 		final List<SystemBands> systemBands = new ArrayList<>(pagedSystems.size());
 		for (int systemIndex = 0; systemIndex < pagedSystems.size(); systemIndex++) {
-			systemBands.add(computeSystemBands(view.getStaves(), zoom, offsetsBySystem.get(systemIndex)));
+			final PagedSystem pagedSystem = pagedSystems.get(systemIndex);
+			systemBands.add(computeSystemBands(pagedSystem.staves(), zoom,
+					offsetsBySystem.get(pagedSystem.breakInfo().index())));
 		}
 
 		final List<PageBuilder> pages = new ArrayList<>();
@@ -141,7 +143,6 @@ public final class PageComposer {
 		final List<PrintPage> printPages = new ArrayList<>(pages.size());
 		final double musicIndent = pagedLayout.breakResult().indent();
 		final double labelColumnWidth = pagedLayout.breakResult().labelIndent();
-		final StaffGrouping grouping = StaffGrouping.compute(view.getStaves());
 		for (final PageBuilder page : pages) {
 			final List<PrintTextBlock> textBlocks = new ArrayList<>(page.fixedBlocks);
 			final List<PrintSystem> printSystems = new ArrayList<>(page.systems.size());
@@ -163,7 +164,9 @@ public final class PageComposer {
 				}
 				final boolean showLabels = showStaffLabels(pageSetup.getStaffLabels(), breakInfo.index(), position);
 				if (showLabels) {
-					addStaffLabels(view, page.contentBox, labelColumnWidth, grouping, zoom, textBlocks);
+					final List<StaffEditor> systemStaves = placed.pagedSystem.staves();
+					addStaffLabels(view, page.contentBox, labelColumnWidth,
+							StaffGrouping.compute(systemStaves), zoom, textBlocks, systemStaves);
 				}
 				final boolean separatorAfter = pageSetup.isPrintSystemSeparatorMark()
 						&& position < page.systems.size() - 1;
@@ -288,7 +291,7 @@ public final class PageComposer {
 
 	private static void addStaffLabels(final PrintView view, final PageBox contentBox,
 			final double labelColumnWidth, final StaffGrouping grouping, final double zoom,
-			final List<PrintTextBlock> textBlocks) {
+			final List<PrintTextBlock> textBlocks, final List<StaffEditor> staves) {
 		if (labelColumnWidth <= 0) {
 			return;
 		}
@@ -297,7 +300,6 @@ public final class PageComposer {
 		if (cap <= 0) {
 			return;
 		}
-		final List<StaffEditor> staves = view.getStaves();
 		final int count = staves.size();
 		final double[] centers = new double[count];
 		for (int i = 0; i < count; i++) {

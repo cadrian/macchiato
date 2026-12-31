@@ -98,14 +98,12 @@ public final class PageRenderer {
 			final double zoom = settings.getStaffZoom();
 			final ScoreFonts fallbackFonts = new ScoreFonts(settings.getPageSetup());
 			final List<StaffEditor> allStaves = pageStaves(page);
-			final StaffGrouping grouping = allStaves.isEmpty() ? StaffGrouping.compute(List.of())
-					: StaffGrouping.compute(allStaves);
 			final ScoreFonts fonts = allStaves.isEmpty() ? fallbackFonts
 					: allStaves.get(0).getViewContext().getScoreFonts();
 
 			final List<PrintSystem> systems = page.systems();
 			for (final PrintSystem system : systems) {
-				paintSystem(g2, page, system, settings, zoom, allStaves, grouping);
+				paintSystem(g2, page, system, settings, zoom);
 			}
 			paintSeparators(g2, page, zoom);
 			paintTextBlocks(g2, page, fonts, zoom);
@@ -115,10 +113,15 @@ public final class PageRenderer {
 	}
 
 	private static void paintSystem(final Graphics2D g2, final PrintPage page, final PrintSystem system,
-			final PrintSettings settings, final double zoom, final List<StaffEditor> allStaves,
-			final StaffGrouping grouping) {
+			final PrintSettings settings, final double zoom) {
 		if (system.staffLayouts().isEmpty()) {
 			return;
+		}
+		final List<StaffEditor> systemStaves = new ArrayList<>(system.staffLayouts().size());
+		final StaffGrouping grouping = StaffGrouping.compute(
+				system.staffLayouts().stream().map(PrintStaffLayout::staff).toList());
+		for (final PrintStaffLayout layout : system.staffLayouts()) {
+			systemStaves.add(layout.staff());
 		}
 		final Map<Integer, PrintStaffLayout> layoutByIndex = new HashMap<>();
 		final Map<StaffEditor, PrintStaffLayout> layoutByStaff = new IdentityHashMap<>();
@@ -163,10 +166,10 @@ public final class PageRenderer {
 			}
 
 			// Bare single barline on the far left of every system
-			drawBareSystemBarline(sg, grouping, allStaves, system.contentX(), zoom, allStaves.get(0).getMusicFont());
+			drawBareSystemBarline(sg, grouping, systemStaves, system.contentX(), zoom, systemStaves.get(0).getMusicFont());
 
 			// Groupings (brace / bracket) and connected bars
-			drawGroupings(sg, grouping, allStaves, system, zoom, eventOriginX, systemPositioned);
+			drawGroupings(sg, grouping, systemStaves, system, zoom, eventOriginX, systemPositioned);
 
 			// Events
 			final Map<StaffEditor, List<PositionedMusicalElement>> positionedByStaff = new IdentityHashMap<>();
@@ -194,10 +197,10 @@ public final class PageRenderer {
 			}
 
 			if (system.pagedSystem().openRepeatDeferredAtEnd()) {
-				final MusicFont musicFont = allStaves.get(0).getMusicFont();
+				final MusicFont musicFont = systemStaves.get(0).getMusicFont();
 				final String singleGlyph = BarElement.getGlyphs(BarStyle.SINGLE, musicFont);
 				final double singleWidth = EditorUtils.getWidth(singleGlyph, musicFont, zoom);
-				drawBareSystemBarline(sg, grouping, allStaves, contentRight - singleWidth, zoom, musicFont);
+				drawBareSystemBarline(sg, grouping, systemStaves, contentRight - singleWidth, zoom, musicFont);
 			}
 
 			// Hairpins and lyrics

@@ -17,6 +17,7 @@ package net.cadrian.macchiatogui.gui.print;
 
 import java.util.List;
 
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.nwc.model.BarStyle;
 
@@ -24,11 +25,13 @@ import net.cadrian.macchiatogui.nwc.model.BarStyle;
  * One system after per-system constraint solving and horizontal justification.
  */
 public record PagedSystem(SystemBreak breakInfo, List<TimeSlice> timeSlices, double naturalWidth, double width,
-		BarStyle openRepeatAtStart, boolean openRepeatDeferredAtEnd, List<PrintStaffGap> staffGaps) {
+		BarStyle openRepeatAtStart, boolean openRepeatDeferredAtEnd, List<PrintStaffGap> staffGaps,
+		List<StaffEditor> staves) {
 
 	public PagedSystem {
 		timeSlices = List.copyOf(timeSlices);
 		staffGaps = List.copyOf(staffGaps);
+		staves = List.copyOf(staves);
 	}
 
 }
