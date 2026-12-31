@@ -330,15 +330,18 @@ class Cursor {
 			final Rectangle viewRect = viewport.getViewRect();
 			int newViewX = viewRect.x;
 
+			final int sixth = viewRect.width / 6;
+			final int jump = Math.max(1, viewRect.width / 3);
 			if (!oldBounds.isEmpty() && viewRect.width > 0) {
-				final int sixth = viewRect.width / 6;
-				final int jump = Math.max(1, viewRect.width / 3);
 				if (newBounds.x > oldBounds.x && newBounds.x > viewRect.x + viewRect.width - sixth) {
-					newViewX = viewRect.x + jump;
+					newViewX = newBounds.x >= viewRect.x + viewRect.width ? newBounds.x - sixth
+							: viewRect.x + jump;
 				} else if (newBounds.x < oldBounds.x
 						&& newBounds.x + newBounds.width < viewRect.x + sixth) {
-					newViewX = viewRect.x - jump;
+					newViewX = newBounds.x < viewRect.x ? newBounds.x - jump : viewRect.x - jump;
 				}
+			} else if (viewRect.width > 0 && newBounds.x > viewRect.x + viewRect.width - sixth) {
+				newViewX = newBounds.x >= viewRect.x + viewRect.width ? newBounds.x - sixth : viewRect.x + jump;
 			}
 
 			newViewX = Math.max(0, Math.min(newViewX, viewport.getViewSize().width - viewRect.width));

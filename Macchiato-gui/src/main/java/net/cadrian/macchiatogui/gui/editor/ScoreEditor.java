@@ -1740,6 +1740,37 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return insertElement(dialog.getElement());
 	}
 
+	public void gotoBar() {
+		final String input = JOptionPane.showInputDialog(SwingUtilities.getWindowAncestor(this), "Bar number:",
+				"Go to Bar", JOptionPane.PLAIN_MESSAGE);
+		if (input == null || input.isBlank()) {
+			return;
+		}
+		try {
+			gotoBar(Integer.parseInt(input.trim()));
+		} catch (final NumberFormatException ex) {
+			JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(this), "Invalid bar number: " + input,
+					"Go to Bar", JOptionPane.WARNING_MESSAGE);
+		}
+	}
+
+	public boolean gotoBar(final int barNumber) {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return false;
+		}
+		final List<Integer> numbers = barsHeader.getBarNumbers();
+		for (int i = 0; i < numbers.size(); i++) {
+			if (numbers.get(i) == barNumber) {
+				final StaffEditor staff = staves.get(focusedStaff);
+				final double target = staff.getNextPosition(barsHeader.getBarPosition(i));
+				cursor.setPos(0, zoom);
+				cursor.setPosition(staff, target, zoom);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public UndoableEdit insertFlowDirection() {
 		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
 			return null;

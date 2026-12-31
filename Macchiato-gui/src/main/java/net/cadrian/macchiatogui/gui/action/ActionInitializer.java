@@ -130,8 +130,7 @@ public final class ActionInitializer {
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0)));
 		reg.register(new StubAction(ActionId.EDIT_FIND_PREVIOUS, "Find Previous").withMnemonic(KeyEvent.VK_V)
 				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK)));
-		reg.register(new StubAction(ActionId.EDIT_GOTO_BAR, "Go to Bar…").withMnemonic(KeyEvent.VK_G)
-				.withAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK)));
+		reg.register(new GotoBarAction());
 		reg.register(new LyricsEditorAction());
 		reg.register(new PropertiesAction());
 		reg.register(new StubAction(ActionId.NOTE_NOTEHEAD, "Notehead...").withMnemonic(KeyEvent.VK_Q)
