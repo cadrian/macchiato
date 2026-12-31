@@ -134,20 +134,24 @@ and applies page-format changes as undoable score edits on close.
 
 # Output adapters
 
-- **Direct printing**: `PrintDocumentPrintable` implements `Printable` with the
-  immutable snapshot, white background, printer imageable-area transform and
-  cancellation, rasterizing each page to an image before drawing to work around
-  the Java/CUPS PostScript multi-page issue; `PrintJobRunner` installs a `Book`
-  pageable with the full page count, runs `PrinterJob.printDialog()` on the EDT
-  then `print()` on a `SwingWorker` with progress/cancel and sets the job name
-  to the source file base name so PDF printers produce `<source>.pdf`.
+- **Direct printing**: both printing and PDF export use `PdfExporter`.
+  `PrintJobRunner` shows the print dialog on the EDT, exports the vector PDF in
+  a background worker, and submits it to the selected CUPS printer with `lp`
+  on Linux (named so PDF printers produce `<source>.pdf`); Java
+  `PrintDocumentPrintable` remains the vector `Printable` fallback on other
+  platforms.
 - **PDF export**: `PdfExporter` writes vector PDF via the Debian-packaged
   Apache PDFBox 2.0.29 and PDFBox-Graphics2D 0.43 jars, one page per
   `PrintPage`, MediaBox matching paper/orientation, metadata from `SongInfo`,
-  EB Garamond TTF embedded as subsets and other fonts/glyphs emitted as vector
-  outlines (PDFBox 2 cannot embed CFF/OTF Bravura or Linux Libertine O), with a
-  sibling temp file and atomic move. `PdfExportRunner` handles save dialog,
-  default sibling `.pdf`, overwrite confirmation, background export and errors.
+  and embedded Type0 font subsets. EB Garamond is embedded directly; Bravura,
+  Bravura Text, and Linux Libertine OTF/CFF fonts are converted locally on
+  first use into a per-user `FontCache` TTF (`~/.cache/macchiato-gui/fonts`,
+  SHA-256 + converter-version keyed, atomic, corruption-recovering) and then
+  embedded as subsets. If conversion is unavailable, the renderer falls back
+  to outline glyphs. Export uses a sibling temp file and atomic move;
+  `PdfExportRunner` handles save dialog, default sibling `.pdf`, overwrite
+  confirmation, background export and errors. Printing shares this exporter and
+  cache; converted fonts are never stored in the repo or distributed.
 - **Actions/menu**: `File > Print Preview`, `Print…` (`Ctrl+P`), `Export PDF…`
   are wired through the action registry; preview export uses the working
   preview document/settings.

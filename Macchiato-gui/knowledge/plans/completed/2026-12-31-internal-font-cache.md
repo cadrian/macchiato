@@ -4,6 +4,10 @@ title: "Runtime font cache for compact vector PDF output"
 description: "Plan for converting bundled OTF/CFF fonts locally into cached TrueType fonts so PDF export and printing share one compact vector pipeline without redistributing modified fonts."
 ---
 
+# Status
+
+**COMPLETED** (2026-12-31) — font cache, PDF embedding, shared print/export pipeline, tests, and docs complete.
+
 # Goal
 
 Make Macchiato-gui export and print a single compact vector PDF without
@@ -95,7 +99,7 @@ flowchart TD
 - Ensure conversion completes off the EDT and surfaces progress/cancellation
   consistently for both print and export workers.
 
-## Phase 4: Tests and docs
+## Phase 4: Tests and docs — DONE (2026-12-31)
 
 **Commit message:** `Document and verify internal font cache output`
 

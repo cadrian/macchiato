@@ -23,6 +23,10 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.Test;
@@ -112,6 +116,48 @@ public class TestFontCache {
 			});
 			assertNull(failing.tryGetCachedFont("/fonts/missing.otf"));
 		} finally {
+			deleteRecursively(dir);
+		}
+	}
+
+	@Test
+	public void concurrentCacheAccessConvertsOnce() throws Exception {
+		final Path dir = Files.createTempDirectory("macchiato-font-cache");
+		final var pool = Executors.newFixedThreadPool(4);
+		try {
+			final AtomicInteger calls = new AtomicInteger();
+			final FontCache cache = new FontCache(dir, new FontConverter() {
+				@Override
+				public String version() {
+					return "concurrent";
+				}
+
+				@Override
+				public void convert(final Path source, final Path target) throws IOException {
+					calls.incrementAndGet();
+					try {
+						Thread.sleep(50);
+					} catch (final InterruptedException ex) {
+						Thread.currentThread().interrupt();
+					}
+					writeFakeTtf(target);
+				}
+			});
+			final List<Future<Path>> futures = new ArrayList<>();
+			for (int i = 0; i < 4; i++) {
+				futures.add(pool.submit(() -> cache.getCachedFont(BRAVURA)));
+			}
+			Path expected = null;
+			for (final Future<Path> future : futures) {
+				final Path path = future.get();
+				if (expected == null) {
+					expected = path;
+				}
+				assertEquals(expected, path);
+			}
+			assertEquals(1, calls.get());
+		} finally {
+			pool.shutdownNow();
 			deleteRecursively(dir);
 		}
 	}
