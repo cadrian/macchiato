@@ -85,6 +85,7 @@ class PlayerSequencerImpl implements Player {
 
 			final MidiMessages messages = new MidiMessages();
 			final ScorePlayerVisitor player = new ScorePlayerVisitor(messages);
+			final List<FlowPlaybackPlanner.Segment> flowSegments = FlowPlaybackPlanner.plan(score);
 			final int staffCount = score.getStaffCount();
 			for (int staffIndex = 0; staffIndex < staffCount; staffIndex++) {
 				LOGGER.info("Adding events for staff {}", staffIndex);
@@ -102,7 +103,7 @@ class PlayerSequencerImpl implements Player {
 				final ScoreAutomationPlanner.Plan plan = ScoreAutomationPlanner.plan(staff);
 				player.setAutomation(plan.timeline(), plan.sampleTicks());
 				sendProgramChange(messages, staff, staffProperties, device);
-				player.visitStaff(StaffPlaybackTimeline.of(staff));
+				player.visitStaff(FlowPlaybackPlanner.expand(StaffPlaybackTimeline.of(staff), flowSegments));
 				player.finishStaff();
 				player.finalizeTies();
 			}

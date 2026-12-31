@@ -46,7 +46,7 @@ final class StaffPlaybackTimeline {
 	private final List<Entry> entries;
 	private final long totalTicks;
 
-	private StaffPlaybackTimeline(final List<Entry> entries, final long totalTicks) {
+	StaffPlaybackTimeline(final List<Entry> entries, final long totalTicks) {
 		this.entries = entries;
 		this.totalTicks = totalTicks;
 	}
