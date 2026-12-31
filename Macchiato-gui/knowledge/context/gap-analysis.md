@@ -133,7 +133,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Layer with Next Staff | ✅ | ✅ | Rendered; editable via Staff Properties System Connections (layering tool separate) |
 | System separator mark | ✅ | ✅ | `PageSetup.printSystemSeparatorMark` draws separator marks between systems on the same page in print/PDF |
 | Treble, Bass, Alto, Tenor clefs | ✅ | ✅ | Rendered including octave shifts; insert (`C`) and edit via `ClefDialog` |
-| Percussion clef | ✅ | ❌ | |
+| Percussion clef | ✅ | ✅ | Supported (`ClefType.PERCUSSION`, SMuFL unpitched percussion clef glyph); insert via `C`/`ClefDialog` |
 | Common time / alla breve | ✅ | ✅ | Rendered; insert (`G`) and edit via `TimeSignatureDialog` |
 | Transpose function | ✅ | ❌ | |
 | Audit accidentals / enharmonic spelling | ✅ | ❌ | |
