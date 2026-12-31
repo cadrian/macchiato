@@ -18,6 +18,7 @@ package net.cadrian.macchiatogui.gui.print;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 
 import net.cadrian.macchiatogui.gui.editor.MusicalElement;
@@ -60,6 +61,7 @@ public final class PagedScoreLayout {
 			final SystemBreaker.Result breaks) {
 		final double zoom = settings.getStaffZoom();
 		final List<SystemBreak> systemBreaks = breaks.systems();
+		final PrintBoundaries boundaries = PrintBoundaries.inspect(view, zoom);
 		final List<PagedSystem> pagedSystems = new ArrayList<>(systemBreaks.size());
 		for (final SystemBreak systemBreak : systemBreaks) {
 			final Predicate<MusicalEvent> include = event -> includes(event, systemBreak, systemBreaks.size());
@@ -83,6 +85,7 @@ public final class PagedScoreLayout {
 			ScoreTimeSolver.addStartEvents(timeMap, systemBreak.startTick(), true, zoom, syntheticEvents);
 			final List<TimeSlice> timeSlices = new ArrayList<>(timeMap.values());
 			ScoreTimeSolver.solveSlices(timeSlices, startGap, true, zoom);
+			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries);
 			final double naturalWidth = contentWidth(timeSlices, zoom);
 			final double targetVisualWidth = systemBreak.ragged() ? naturalWidth
 					: Math.max(naturalWidth, systemBreak.width());
@@ -98,7 +101,7 @@ public final class PagedScoreLayout {
 			}
 			final double visualWidth = contentWidth(timeSlices, zoom);
 			pagedSystems.add(new PagedSystem(systemBreak, timeSlices, naturalWidth, visualWidth, openRepeatAtStart,
-					openRepeatDeferredAtEnd));
+					openRepeatDeferredAtEnd, staffGaps));
 		}
 		return new Result(pagedSystems, breaks);
 	}
@@ -111,6 +114,44 @@ public final class PagedScoreLayout {
 						&& bar.getModelElement() != null && isOpenRepeat(bar.getModelElement().getStyle())) {
 					return bar.getModelElement().getStyle();
 				}
+			}
+		}
+		return null;
+	}
+
+	private static List<PrintStaffGap> applyGaps(final List<TimeSlice> timeSlices, final SystemBreak systemBreak,
+			final PrintBoundaries boundaries) {
+		final Map<Long, Double> widthsByTick = new TreeMap<>();
+		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
+			if (gap.tick() >= systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
+				widthsByTick.merge(gap.tick(), gap.width(), Math::max);
+			}
+		}
+		final List<PrintStaffGap> result = new ArrayList<>();
+		for (final Map.Entry<Long, Double> entry : widthsByTick.entrySet()) {
+			final long tick = entry.getKey();
+			final TimeSlice slice = findSlice(timeSlices, tick);
+			if (slice == null) {
+				continue;
+			}
+			final double gapStart = slice.getPosition();
+			for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
+				result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+			}
+			final double shift = entry.getValue();
+			for (final TimeSlice candidate : timeSlices) {
+				if (candidate.getTime() >= tick) {
+					candidate.setPosition(candidate.getPosition() + shift);
+				}
+			}
+		}
+		return result;
+	}
+
+	private static TimeSlice findSlice(final List<TimeSlice> timeSlices, final long tick) {
+		for (final TimeSlice slice : timeSlices) {
+			if (slice.getTime() == tick) {
+				return slice;
 			}
 		}
 		return null;

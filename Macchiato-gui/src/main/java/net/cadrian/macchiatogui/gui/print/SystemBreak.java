@@ -22,7 +22,7 @@ import java.util.List;
  */
 public record SystemBreak(int index, int firstMeasureIndex, int lastMeasureIndex, long startTick, long endTick,
 		List<Measure> measures, List<Double> naturalMeasureWidths, List<Double> measureWidths, double naturalWidth,
-		double width, boolean ragged, SystemStartState startState) {
+		double width, boolean ragged, SystemStartState startState, boolean startNewPage) {
 
 	public SystemBreak {
 		measures = List.copyOf(measures);

@@ -1,0 +1,107 @@
+/*
+ * This file is part of Macchiato.
+ *
+ * Macchiato is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * Macchiato is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.cadrian.macchiatogui.gui.print;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import net.cadrian.macchiatogui.gui.editor.MusicalElement;
+import net.cadrian.macchiatogui.gui.editor.StaffEditor;
+import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
+import net.cadrian.macchiatogui.nwc.model.Boundary;
+import net.cadrian.macchiatogui.nwc.model.BoundaryStyle;
+
+/**
+ * Print-time projection of Visible Boundary instructions: forced system/page
+ * breaks on the top printed staff and staff-gap widths per staff/tick.
+ */
+final class PrintBoundaries {
+
+	record Gap(int printedStaffIndex, long tick, double width) {
+	}
+
+	private final Set<Long> forcedSystemTicks = new HashSet<>();
+	private final Set<Long> forcedPageTicks = new HashSet<>();
+	private final List<Gap> gaps = new ArrayList<>();
+	private final Map<Long, Double> maxGapWidths = new HashMap<>();
+
+	private PrintBoundaries() {
+	}
+
+	static PrintBoundaries inspect(final PrintView view, final double zoom) {
+		final PrintBoundaries result = new PrintBoundaries();
+		final List<StaffEditor> staves = view.getStaves();
+		for (int staffIndex = 0; staffIndex < staves.size(); staffIndex++) {
+			final StaffEditor staff = staves.get(staffIndex);
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				final MusicalElement element = staff.getElement(i);
+				if (!(element instanceof final BoundaryElement boundaryElement)) {
+					continue;
+				}
+				if (!boundaryElement.isPrintVisible(true)) {
+					continue;
+				}
+				final Boundary boundary = boundaryElement.getModelElement();
+				if (boundary == null) {
+					continue;
+				}
+				final long tick = Math.max(0, boundaryElement.getStartTime());
+				if (boundary.getStyle() == BoundaryStyle.GAP) {
+					final double width = BoundaryElement.getGapWidthPixels(boundary.getWidth(), zoom);
+					result.gaps.add(new Gap(staffIndex, tick, width));
+					result.maxGapWidths.merge(tick, width, Math::max);
+				} else if (boundary.getStyle() == BoundaryStyle.NEW_SYSTEM && staffIndex == 0) {
+					result.forcedSystemTicks.add(tick);
+					if (boundary.isNewPage()) {
+						result.forcedPageTicks.add(tick);
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	Set<Long> forcedSystemTicks() {
+		return forcedSystemTicks;
+	}
+
+	Set<Long> forcedPageTicks() {
+		return forcedPageTicks;
+	}
+
+	List<Gap> gaps() {
+		return gaps;
+	}
+
+	Map<Long, Double> maxGapWidths() {
+		return maxGapWidths;
+	}
+
+	List<Gap> gapsAtTick(final long tick) {
+		final List<Gap> result = new ArrayList<>();
+		for (final Gap gap : gaps) {
+			if (gap.tick() == tick) {
+				result.add(gap);
+			}
+		}
+		return result;
+	}
+
+}

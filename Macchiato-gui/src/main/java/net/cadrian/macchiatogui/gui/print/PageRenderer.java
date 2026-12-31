@@ -152,6 +152,13 @@ public final class PageRenderer {
 				final StaffEditor staff = layout.staff();
 				drawStaffLines(sg, staff, zoom, system.contentX(), contentRight);
 				staff.setWidth((int) Math.ceil(contentRight - system.contentX()));
+				sg.setColor(Color.WHITE);
+				for (final PrintStaffGap gap : system.pagedSystem().staffGaps()) {
+					if (gap.printedStaffIndex() == layout.printedStaffIndex()) {
+						sg.fillRect((int) Math.floor(system.contentX() + gap.startX()), (int) Math.round(layout.y()),
+								(int) Math.ceil(gap.width()), (int) Math.round(layout.height()));
+					}
+				}
 			}
 
 			// Bare single barline on the far left of every system

@@ -21,7 +21,7 @@ import net.cadrian.macchiatogui.nwc.model.Bar;
  * One measure interval in the printed score.
  */
 public record Measure(int index, long startTick, long endTick, Bar bar, int measureNumber,
-		boolean excludeFromBarCount, boolean forcedSystemBreak, MultiRestGroup multiRestGroup) {
+		boolean excludeFromBarCount, boolean forcedSystemBreak, boolean forcedPageBreak, MultiRestGroup multiRestGroup) {
 
 	public boolean hasNumber() {
 		return measureNumber >= 0;

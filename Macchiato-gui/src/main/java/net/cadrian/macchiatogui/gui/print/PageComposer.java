@@ -120,7 +120,8 @@ public final class PageComposer {
 			final PagedSystem pagedSystem = pagedSystems.get(i);
 			final SystemBands bands = systemBands.get(i);
 			final double availableHeight = current.effectiveBottom - current.effectiveTop;
-			if (current.hasSystems() && current.cursorY + bands.height() > current.effectiveBottom + EPSILON) {
+			if (current.hasSystems() && (pagedSystem.breakInfo().startNewPage()
+					|| current.cursorY + bands.height() > current.effectiveBottom + EPSILON)) {
 				current = createPage(current.pageNumber + 1, pageSetup, view, settings, zoom);
 				pages.add(current);
 			}

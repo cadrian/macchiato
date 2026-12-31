@@ -82,7 +82,8 @@ public final class SystemBreaker {
 		final double zoom = settings.getStaffZoom();
 		final ScoreTimeSolver solver = new ScoreTimeSolver(view.getStaves(), true, zoom);
 		solver.solve(0, 0);
-		final double[] naturalWidths = computeNaturalWidths(view, measureIndex, zoom);
+		final PrintBoundaries boundaries = PrintBoundaries.inspect(view, zoom);
+		final double[] naturalWidths = computeNaturalWidths(view, measureIndex, zoom, boundaries);
 
 		final double groupIndent = solver.getGroupIndent();
 		final double labelIndent = computeLabelIndent(view, settings, zoom);
@@ -125,7 +126,8 @@ public final class SystemBreaker {
 			}
 			final SystemStartState startState = computeStartState(view, measures.get(first).startTick(), s == 0);
 			systems.add(new SystemBreak(s, first, last, measures.get(first).startTick(), measures.get(last).endTick(),
-					systemMeasures, natural, finalWidths, naturalWidth, finalWidth, !stretch, startState));
+					systemMeasures, natural, finalWidths, naturalWidth, finalWidth, !stretch, startState,
+					measures.get(first).forcedPageBreak()));
 		}
 
 		final List<CrossSystemArc> crossArcs = collectCrossSystemArcs(view, systems);
@@ -168,7 +170,7 @@ public final class SystemBreaker {
 	}
 
 	private static double[] computeNaturalWidths(final PrintView view, final MeasureIndex index,
-			final double zoom) {
+			final double zoom, final PrintBoundaries boundaries) {
 		final Map<Long, Double> barRight = new HashMap<>();
 		final Map<Long, Double> barLeft = new HashMap<>();
 		final Map<MultiRestBar, GroupSpan> groupSpans = new IdentityHashMap<>();
@@ -216,19 +218,33 @@ public final class SystemBreaker {
 				final double total = Math.max(0.0, groupRight - prevEdge);
 				final int count = Math.max(1, group.measureCount());
 				final double[] pieces = HorizontalJustifier.distribute(total, count);
+				double gapTotal = 0.0;
 				for (int k = 0; k < count && i + k < measures.size(); k++) {
-					result[i + k] = pieces[k];
+					final double gapExtra = gapWidthForMeasure(boundaries.maxGapWidths(), measures.get(i + k));
+					result[i + k] = pieces[k] + gapExtra;
+					gapTotal += gapExtra;
 				}
-				prevEdge += total;
+				prevEdge += total + gapTotal;
 				i += count;
 				continue;
 			}
 			final double endEdge = barRight.containsKey(measure.endTick()) ? barRight.get(measure.endTick())
 					: prevEdge;
-			final double width = Math.max(0.0, endEdge - prevEdge);
+			final double width = Math.max(0.0, endEdge - prevEdge)
+					+ gapWidthForMeasure(boundaries.maxGapWidths(), measure);
 			result[i] = width;
 			prevEdge += width;
 			i++;
+		}
+		return result;
+	}
+
+	private static double gapWidthForMeasure(final Map<Long, Double> maxGapWidths, final Measure measure) {
+		double result = 0.0;
+		for (final Map.Entry<Long, Double> entry : maxGapWidths.entrySet()) {
+			if (entry.getKey() >= measure.startTick() && entry.getKey() < measure.endTick()) {
+				result += entry.getValue();
+			}
 		}
 		return result;
 	}

@@ -57,21 +57,23 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 		final double center = (top + bottom) / 2.0;
 		final BoundaryStyle style = modelElement.getStyle();
 		final Color markerColor = invisibleColor();
+		final double width = getPreferredWidth(false, zoom);
+		final double markerX = x + width / 2.0;
 
 		switch (style) {
 		case COLLAPSE:
 			g2.setColor(markerColor);
-			drawArrow(g2, x, top, center, zoom);
-			drawArrow(g2, x, bottom, center, zoom);
+			drawArrow(g2, markerX, top, center - zoom * 0.1, zoom);
+			drawArrow(g2, markerX, bottom, center + zoom * 0.1, zoom);
 			break;
 		case END_COLLAPSE:
 			g2.setColor(markerColor);
-			drawArrow(g2, x, center, top, zoom);
-			drawArrow(g2, x, center, bottom, zoom);
+			drawArrow(g2, markerX, center - zoom * 0.1, top, zoom);
+			drawArrow(g2, markerX, center + zoom * 0.1, bottom, zoom);
 			break;
 		case NEW_SIZE:
 		case RESET:
-			drawBoundarySize(g2, x, top, bottom, center, zoom, staff, style, markerColor);
+			drawBoundarySize(g2, markerX, top, bottom, center, zoom, staff, style, markerColor);
 			break;
 		case GAP:
 			drawGap(g2, x, top, bottom, zoom, staff);
@@ -80,7 +82,7 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 			g2.setColor(markerColor);
 			final Font font = new Font(Font.DIALOG, Font.PLAIN, (int) Math.max(8, zoom / 2.0));
 			g2.setFont(font);
-			g2.drawString("\u00b6", (float) x, (float) (center + zoom * 0.18));
+			g2.drawString("\u00b6", (float) markerX, (float) (center + zoom * 0.18));
 			break;
 		default:
 			throw new IllegalStateException("unexpected boundary style");
@@ -142,25 +144,27 @@ public class BoundaryElement extends AbstractTimelessMusicalElement {
 	}
 
 	public double getGapWidthPixels(final double zoom) {
-		return Math.max(zoom, modelElement.getWidth() * zoom * GAP_WIDTH_FACTOR);
+		return getGapWidthPixels(modelElement.getWidth(), zoom);
+	}
+
+	public static double getGapWidthPixels(final int width, final double zoom) {
+		return Math.max(zoom, width * zoom * GAP_WIDTH_FACTOR);
 	}
 
 	@Override
 	public double getPreferredWidth(final boolean viewerMode, final double zoom) {
-		return 0;
+		if (viewerMode || !isVisible(viewerMode)) {
+			return 0;
+		}
+		if (modelElement.getStyle() == BoundaryStyle.GAP) {
+			return getGapWidthPixels(zoom);
+		}
+		return Math.max(zoom * 0.35, 2.0);
 	}
 
 	@Override
 	public double getDrawMaxX(final boolean viewerMode, final double zoom) {
-		if (!isVisible(viewerMode)) {
-			return getPosition();
-		}
-		return getPosition() + (modelElement.getStyle() == BoundaryStyle.GAP ? getGapWidthPixels(zoom) : 0);
-	}
-
-	@Override
-	public boolean isLayoutEvent() {
-		return false;
+		return getPosition() + getPreferredWidth(viewerMode, zoom);
 	}
 
 	@Override

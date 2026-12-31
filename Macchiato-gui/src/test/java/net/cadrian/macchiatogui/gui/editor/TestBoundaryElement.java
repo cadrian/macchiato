@@ -53,12 +53,12 @@ public class TestBoundaryElement {
 			final StaffEditor staffWithout = withoutBoundary.getStaves().get(0);
 			final BoundaryElement boundary = findBoundary(staffWith);
 			assertNotNull(boundary);
-			assertEquals(0.0, boundary.getPreferredWidth(false, 1.0), 0.0);
+			assertTrue(boundary.getPreferredWidth(false, 1.0) > 0);
 			final PositionedMusicalElement noteWith = findNote(staffWith);
 			final PositionedMusicalElement noteWithout = findNote(staffWithout);
 			assertNotNull(noteWith);
 			assertNotNull(noteWithout);
-			assertEquals(noteWithout.getPosition(), noteWith.getPosition(), 0.001);
+			assertTrue(noteWith.getPosition() > noteWithout.getPosition());
 		});
 	}
 

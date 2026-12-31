@@ -24,10 +24,11 @@ import net.cadrian.macchiatogui.nwc.model.BarStyle;
  * One system after per-system constraint solving and horizontal justification.
  */
 public record PagedSystem(SystemBreak breakInfo, List<TimeSlice> timeSlices, double naturalWidth, double width,
-		BarStyle openRepeatAtStart, boolean openRepeatDeferredAtEnd) {
+		BarStyle openRepeatAtStart, boolean openRepeatDeferredAtEnd, List<PrintStaffGap> staffGaps) {
 
 	public PagedSystem {
 		timeSlices = List.copyOf(timeSlices);
+		staffGaps = List.copyOf(staffGaps);
 	}
 
 }

@@ -54,7 +54,7 @@ public final class MeasureIndex {
 	}
 
 	private record DraftMeasure(long startTick, long endTick, Bar bar, boolean excludeFromBarCount,
-			boolean forcedSystemBreak, RawMultiRest rawGroup) {
+			boolean forcedSystemBreak, boolean forcedPageBreak, RawMultiRest rawGroup) {
 	}
 
 	private final List<Measure> measures;
@@ -71,6 +71,7 @@ public final class MeasureIndex {
 
 	public static MeasureIndex build(final PrintView view, final int startingBar) {
 		final List<StaffEditor> staves = view.getStaves();
+		final PrintBoundaries boundaries = PrintBoundaries.inspect(view, view.getContext().getZoom());
 		final List<StaffScan> scans = new ArrayList<>(staves.size());
 		final TreeSet<Long> allBoundaries = new TreeSet<>();
 		allBoundaries.add(0L);
@@ -94,8 +95,10 @@ public final class MeasureIndex {
 				bar = rawGroup.bar();
 			}
 			final boolean exclude = bar != null && bar.isExcludeFromBarCount();
-			final boolean forced = forcedSystemBreak(scans, start, end);
-			drafts.add(new DraftMeasure(start, end, bar, exclude, forced, rawGroup));
+			final boolean forced = forcedSystemBreak(scans, start, end)
+					|| boundaries.forcedSystemTicks().contains(end);
+			final boolean forcedPage = boundaries.forcedPageTicks().contains(start);
+			drafts.add(new DraftMeasure(start, end, bar, exclude, forced, forcedPage, rawGroup));
 		}
 
 		final List<RawMultiRest> rawGroups = collectGroups(scans);
@@ -128,7 +131,7 @@ public final class MeasureIndex {
 			final int number = counter.allocate(draft.excludeFromBarCount());
 			final MultiRestGroup group = draft.rawGroup() == null ? null : groupByRaw.get(draft.rawGroup());
 			measures.add(new Measure(i, draft.startTick(), draft.endTick(), draft.bar(), number,
-					draft.excludeFromBarCount(), draft.forcedSystemBreak(), group));
+					draft.excludeFromBarCount(), draft.forcedSystemBreak(), draft.forcedPageBreak(), group));
 		}
 		return new MeasureIndex(measures, groups);
 	}
