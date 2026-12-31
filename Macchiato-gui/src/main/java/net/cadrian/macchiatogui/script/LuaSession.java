@@ -81,6 +81,24 @@ public final class LuaSession {
 		return evalVarargs(source, name, args).arg1();
 	}
 
+	/**
+	 * Invoke a previously loaded Lua function under the same single-thread and
+	 * timeout guard as script execution.
+	 */
+	public Varargs invoke(final LuaValue function, final LuaValue... args) {
+		checkThread();
+		guard.start();
+		try {
+			return function.invoke(LuaValue.varargsOf(args));
+		} catch (final LuaTimeoutException e) {
+			throw e;
+		} catch (final LuaError e) {
+			throw new LuaScriptException(e.getMessage(), e);
+		} finally {
+			guard.finish();
+		}
+	}
+
 	public Varargs evalVarargs(final String source, final String name, final LuaValue... args) {
 		checkThread();
 		final LuaScript script = runtime.compileString(source, name == null ? "eval" : name);

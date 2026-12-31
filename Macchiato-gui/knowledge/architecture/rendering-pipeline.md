@@ -133,8 +133,24 @@ rendering ignores hidden members in viewer mode.
 Other element classes render timeless notation and expression marks: bars,
 clefs, key/time signatures, multi-bar rests, tempo and tempo variance, dynamics
 and dynamic variance, hairpins, endings, text, sustain pedals, instrument
-changes, and MPC objects. `ClefElement` and `KeySignatureElement` also support
-the reminder overlay drawing paths.
+changes, MPC objects, and `UserObjectElement` for `|User|` objects.
+
+`UserObjectElement` delegates width and drawing to `PluginRuntime` and cached
+`UserObjectElement` state. `setStaff` computes the plugin width once for the
+render target (`edit`/`view`/`print`) and caches it per element; layout and
+`getPreferredWidth` never enter Lua. Drawing runs through the `nwcdraw` host
+bridge in edit/view/print targets, including page-level `PageRenderContext`
+geometry for `PageTxt`/`PageTxtMaestro` and StaffSig/Span auto-inserted copies
+on later systems. Edit mode draws the tear-drop anchor and, when width is
+reserved, a dashed width line; viewer/print omit both. Timed-out plugin draws
+fall back to the editor placeholder/no ink and cache the timeout on the element
+until rebuild; script errors and missing/disabled plugins use the same safe
+placeholder path without throwing through paint. NWC-compatible plugins map
+`StaffSymbols`/`StaffCueSymbols` glyphs through `NwcSymbolMap` to bundled
+Bravura SMuFL; incompatible plugins skip symbol translation.
+
+`ClefElement` and `KeySignatureElement` also support the reminder overlay
+drawing paths.
 
 # Overlays and headers
 
@@ -235,7 +251,15 @@ records, coordinate model and output adapters.
 
 - Only dirty rectangles are repainted for selection, playback, cursor, and
   focus changes; `PlayHighlight` provides union/dirty-rect helpers and group
-  spans. Playback timestamps are queued by `PlaybackHighlightController`, which
+  spans.
+- **Out-of-staff and page clipping**: `StaffEditor.drawContent` and
+  `ScoreEditor.paintComponent` paint elements extending outside the staff band
+  using `getVerticalDrawExtent`/`getVerticalPaintBounds`, and `PlayHighlight`
+  dirty-rect unions include those extents. `PageRenderer` uses a full-page clip
+  plus `PageRenderContext` so out-of-staff and page-level plugin drawing are not
+  clipped to system bands. Rebuilds suppress cursor/selection repaints until
+  layout apply and discard stale worker results so plugin width changes remain
+  stable during repaint. Playback timestamps are queued by `PlaybackHighlightController`, which
   flushes one EDT pass per batch, unions `StaffEditor.applyPlayingAt` dirty
   rectangles, optionally advances the viewport in the jump zone, and clears
   dirty state via `StaffEditor.stopPlaying` on stop.

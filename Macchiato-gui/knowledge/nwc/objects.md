@@ -182,20 +182,21 @@ This file documents the object types that appear in NWC scores. It is derived fr
   (events `create`, `audit`, `spin`, `onChar`, `transpose`, `play`, `span`,
   `width`, `draw`, plus `menu*`; host packages `nwc`, `nwc.ntnidx`,
   `nwc.drawpos`, `nwcdraw`, `nwcui`, `nwcplay`, and `nwc.toolbox`).
-- **Status in Macchiato**: Partial. Parser/model/`.mgz` preserve object type,
+- **Status in Macchiato**: Supported. Parser/model/`.mgz` preserve object type,
   `Class`, ordered custom properties, and common fields; the lossless nwctxt
-  line DOM/writer is implemented and the editor builds a placeholder element.
-  The sandboxed Lua 5.2 runtime, configurable User-object timeout,
-  Windows/Wine plugin discovery, API compatibility audit, Tools > Manage
-  Objects (`Enabled`, `NWC 2.75a compatible`), and the complete 2.75a
-  Object Plugin API are implemented (`create`/`audit`/`spin`/`onChar`/
-  `transpose`/`menu*`/`width`/`draw`/`play`/`span`, `nwcui`, `nwc.ntnidx`,
-  `nwc.drawpos`, `nwcdraw`, `nwcplay`, `nwc.toolbox`, StaffSig/Span print
-  auto-insertion, Insert Object, spec-driven Properties dialog, context menu
-  and key hooks). All 33 installed plugin scripts load and render in
-  edit/print smoke tests. Lua user tools (`nwcut`), embedded and standalone
-  tools, external console tools, Tools > User Tool UI with undoable apply, and
-  unknown-field safety disabling are implemented as well (2026-12-31).
+  line DOM/writer preserves unknown data. The sandboxed Lua 5.2 runtime,
+  configurable per-event timeout with cached render fallback, Windows/Wine
+  plugin discovery, API compatibility audit, Tools > Manage Objects (`Enabled`,
+  `NWC 2.75a compatible`), and the complete 2.75a Object Plugin API are
+  implemented (`create`/`audit`/`spin`/`onChar`/`transpose`/`menu*`/`width`/
+  `draw`/`play`/`span`, `nwcui`, `nwc.ntnidx`, `nwc.drawpos`, `nwcdraw`,
+  `nwcplay`, `nwc.toolbox`, StaffSig/Span print auto-insertion, Insert
+  Object, spec-driven Properties dialog, context menu and key hooks) with
+  editor-only anchors and SMuFL symbol translation for compatible plugins.
+  All 33 installed plugin scripts load and render in edit/print smoke tests.
+  Lua user tools (`nwcut`), embedded and standalone tools, external console
+  tools, Tools > User Tool UI with undoable apply, and unknown-field safety
+  disabling are implemented as well (2026-12-31). See `nwc/scripting.md`.
 
 ## `Hidden` flag
 - Available on notes, rests, various items
@@ -206,7 +207,7 @@ This file documents the object types that appear in NWC scores. It is derived fr
 
 # Object Plugin API Objects (v2.75+)
 
-Custom objects created via the Object Plugin API can extend NWC with new notation elements. These are not part of the standard object set and are defined by user-created plugins. In nwctxt they appear as `|User|<Object-Type-Name>|...`; Macchiato plans to preserve and execute them (see `plans/active/2026-12-31-lua-scripting-nwc-parity.md`).
+Custom objects created via the Object Plugin API can extend NWC with new notation elements. These are not part of the standard object set and are defined by user-created plugins. In nwctxt they appear as `|User|<Object-Type-Name>|...`; Macchiato preserves and executes them through the Lua compatibility layer (see `nwc/scripting.md`).
 
 ---
 

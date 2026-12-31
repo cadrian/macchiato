@@ -6,7 +6,7 @@ description: "Added ordered lossless nwctxt parsing/writing, a mutable line-leve
 
 **Status: DONE — 2026-12-31**
 
-Phase 1 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 1 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - `NwcTextElement` now preserves property insertion order; `NwcText` keeps the
   footer; `NwcTextParser` accepts `Reader`/string input with BOM stripping.

@@ -126,6 +126,14 @@ in reader mode using the same element rendering classes as the editor:
   per-system included staff subsets and staff gaps are respected;
 - bar numbers at measure starts/left edge, page small font, optional circles or
   boxes; cross-system slur/tie continuation stubs; separators; text blocks.
+- full-page clipping rather than per-system-band clipping, with
+  `ScoreDrawContext.setPageRenderContext(PageRenderContext)` exposing page size,
+  content box, page/system numbers, margins, and page setup to
+  `nwcdraw.getPageRect`/`getPageMargin`/`getPageSetup` and page-level
+  `PageTxt`/`PageTxtMaestro` plugin drawing;
+- `SystemStartElements` inserts `StaffSig` and active `Span` `UserObjectElement`
+  copies at later printed system starts using cached plugin width/span state
+  (no Lua during layout/solve).
 
 `PrintPreviewDialog` displays pages, zooms/fits, navigates, edits page format /
 DPI / print scale (`PrintPreviewSettingsPanel` with scale presets and custom

@@ -6,7 +6,7 @@ description: "Completed the NWC 2.75a Object Plugin API surface: ntnidx queries/
 
 **Status: DONE — 2026-12-31**
 
-Phase 5 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 5 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Completed `nwc.ntnidx`: `noteAt`, `propTable`/`objProp` (visibility labels,
   Bar Style, Dur/Text/Class/User props, sound `Opts`), tie/slur/melisma/lyric

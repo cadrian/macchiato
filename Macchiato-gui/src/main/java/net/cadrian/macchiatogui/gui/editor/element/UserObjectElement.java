@@ -52,6 +52,7 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 	private boolean pluginAvailable;
 	private boolean widthComputed;
 	private double widthUnits;
+	private boolean pluginTimedOut;
 	private boolean autoInsert;
 	private boolean spanEndComputed;
 	private long spanEndTick = -1;
@@ -70,7 +71,9 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 			final String target = staff.getViewContext().isPrintMode() ? "print"
 					: staff.getViewContext().isViewerMode() ? "view" : "edit";
 			final double computed = context.getPluginRuntime().computeWidth(modelElement, staff, target);
-			if (!Double.isNaN(computed)) {
+			if (context.getPluginRuntime().lastEventTimedOut(modelElement.getObjectType())) {
+				pluginTimedOut = true;
+			} else if (!Double.isNaN(computed)) {
 				pluginAvailable = true;
 				widthUnits = computed;
 			}
@@ -172,6 +175,7 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		copy.pluginAvailable = pluginAvailable;
 		copy.widthComputed = widthComputed;
 		copy.widthUnits = widthUnits;
+		copy.pluginTimedOut = pluginTimedOut;
 		copy.autoInsert = true;
 		copy.spanEndComputed = spanEndComputed;
 		copy.spanEndTick = spanEndTick;
@@ -194,8 +198,12 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 			return;
 		}
 		final StaffEditor staff = getStaff();
-		if (pluginAvailable && staff != null
+		if (!pluginTimedOut && pluginAvailable && staff != null
 				&& context.getPluginRuntime().draw(modelElement, staff, this, g2, x, y, viewerMode, zoom, sdc)) {
+			if (context.getPluginRuntime().lastEventTimedOut(modelElement.getObjectType())) {
+				pluginTimedOut = true;
+				return;
+			}
 			if (showUserObjectAnchor(staff, viewerMode)) {
 				final double reservedPx = getReservedWidthUnits() * noteheadWidth(zoom);
 				final double anchorX;

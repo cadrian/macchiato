@@ -25,6 +25,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `nwc/keyboard-shortcuts.md` — NWC keyboard-centric interaction patterns
 - `nwc/note-toolbar.md` — NWC notes toolbar button ordering and Macchiato-gui availability
 - `nwc/user-community.md` — Forum, plugins, ecosystem
+- `nwc/scripting.md` — Lua scripting, Object Plugin API, `nwcut` user tools, console tools, discovery, and differences
 
 ## 3. Architecture (general → detailed)
 - `architecture/overview.md` — System context, layers, runtime model, threading, main flows

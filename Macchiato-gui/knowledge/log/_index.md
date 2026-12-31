@@ -212,6 +212,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-31-plugin-visibility-property-default.md`
 
 - `2026-12-31-pedalline-staffsig-label-status.md`
+- `2026-12-31-lua-parity-phase-7-docs-hardening.md`
 - [2026-12-31 — Zero-line staff rendering](2026-12-31-zero-line-staff.md)
 
 # Printing & Page Layout

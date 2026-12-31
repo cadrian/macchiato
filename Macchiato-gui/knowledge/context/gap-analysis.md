@@ -54,7 +54,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | `|MPC|` | ✅ | `Mpc` | ✅ | Renders `[mpc:XXX]` markers in invisible notation color (not printed by default, width preserved); full controller set, Absolute/Linear Sweep, Initial + Settings 2-4; MIDI controller/tempo/pitch-bend automation. |
 | `|Instrument|` | ✅ | `InstrumentChange` | ✅ | Renders instrument name (hidden by default; `Visibility:Never`), saves/edits via Instrument Change dialog, and emits bank/program changes during playback. |
 | `|RestChord|` | ✅ | `RestChord` | ✅ | Parses/model/round-trips `.mgz`; renders primary rest + secondary chord; layout duration is `min(Dur, Dur2)`; secondary chord plays its own duration; supports stem/rest-below/above and editing via Shift-Up/Down. |
-| `|User|` | 🟡 | `UserObject` | 🟡 | Parser/model/.mgz preserve object type, class, ordered custom properties, and common fields; lossless nwctxt line DOM/writer added; editor shows a placeholder. Sandboxed Lua 5.2 runtime, configurable timeout, Windows/Wine plugin discovery, Tools > Manage Objects (`Enabled`, `NWC 2.75a compatible`), and the complete 2.75a Object Plugin API are implemented: `create`/`audit`/`spin`/`onChar`/`transpose`/`menu*`/`width`/`draw`/`play`/`span`, `nwcui` dialogs, `nwc.ntnidx` filters/propTable/geometry/lyric queries, `nwc.drawpos`, `nwcdraw` drawing/beam/curve/bar/page APIs, `nwcplay`, `nwc.toolbox`, StaffSig/Span print auto-insertion, and Insert Object/Properties/context-menu/key hooks. All 33 installed plugin scripts load and render in edit/print smoke tests. Lua user tools (`nwcut`), embedded/standalone/console user-tool UI with undoable apply, and unknown-field rejection/disabling are also implemented (2026-12-31). |
+| `|User|` | ✅ | `UserObject` | ✅ | Parser/model/.mgz preserve object type, class, ordered custom properties, and common fields; lossless nwctxt line DOM/writer preserves unknown data. Sandboxed Lua 5.2 runtime, configurable per-event timeout with cached render fallback, Windows/Wine plugin discovery, API audit, Tools > Manage Objects (`Enabled`, `NWC 2.75a compatible`), and the complete 2.75a Object Plugin API are implemented: `create`/`audit`/`spin`/`onChar`/`transpose`/`menu*`/`width`/`draw`/`play`/`span`, `nwcui`, `nwc.ntnidx`, `nwc.drawpos`, `nwcdraw`, `nwcplay`, `nwc.toolbox`, StaffSig/Span print auto-insertion, Insert Object, spec-driven Properties dialog, context menu/key hooks, and SMuFL symbol translation for compatible plugins. All 33 installed plugin scripts load and render in edit/print smoke tests; user tools (`nwcut`) run embedded/standalone/console modes with undoable apply and unknown-field safety (2026-12-31). |
 | `|Flow|` | ✅ | `Flow` | ✅ | All ten flow styles parse/model/`.mgz`; rendered with SMuFL coda/segno symbols and NWC-style labels (top staff only by default); flow-aware MIDI navigation supports Segno/Coda/ToCoda/D.C./D.S./Fine. |
 
 ---
@@ -200,7 +200,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 |---|---|---|---|
 | Lua user tool scripting | ✅ | ✅ | Implemented `nwcut` object model (`nwcFile`/`nwcStaff`/`nwcItem`/`nwcNotePos`/`nwcOptGroup`/`nwcOptList`/`nwcPlayContext`), embedded plugin actions and standalone `*.nwcut.lua` tools, Tools > User Tool dialog, selection/file modes and undoable apply, external console-tool protocol (stdin/stdout/stderr, exit codes 0/1/99, prompt directives), and unknown-field rejection that disables the offending plugin/tool |
 | Built-in tools (Retrograde, etc.) | ✅ | 🚫 | |
-| Object Plugin API | ✅ | ✅ | Implemented `*.nwcuser.lua` User objects through the Lua 5.2 runtime and Manage Objects catalog: full 2.75a Object Plugin API hooks, nwcdraw/ntnidx/drawpos/nwcplay/nwcui/nwc.toolbox, StaffSig/Span print auto-insertion, Insert Object, spec-driven Properties dialog, context menus and key/transpose hooks; all 33 installed corpus scripts load and render in edit/print smoke tests |
+| Object Plugin API | ✅ | ✅ | Implemented `*.nwcuser.lua` User objects through the Lua 5.2 runtime and Manage Objects catalog: full 2.75a Object Plugin API hooks, nwcdraw/ntnidx/drawpos/nwcplay/nwcui/nwc.toolbox, StaffSig/Span print auto-insertion, Insert Object, spec-driven Properties dialog, context menus and key/transpose hooks, SMuFL symbol translation for compatible plugins, per-event timeout/caching and script-error containment; all 33 installed corpus scripts load and render in edit/print smoke tests. See `nwc/scripting.md` |
 | Marker object | ✅ | ✅ | Parsed, editable, saved, and applied to follow-element rendering (2026-12-31) |
 | PCRE Find/Filter | ✅ | ❌ | |
 | Clipboard text (nwctxt) | ✅ | 🟡 | Parser reads nwctxt; clipboard integration not implemented |
@@ -331,7 +331,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 | Bar Lines & Repeats | 8 | 4 | 3 | 1 | 0 | 0 | 50% |
 | Lyrics | 6 | 5 | 1 | 0 | 0 | 0 | 83% |
 | MIDI & Playback | 19 | 9 | 3 | 7 | 0 | 0 | 47% |
-| User Tools, Scripting & Plugins | 6 | 1 | 1 | 1 | 2 | 1 | 20% |
+| User Tools, Scripting & Plugins | 6 | 3 | 1 | 1 | 0 | 1 | 60% |
 | Navigation & Editing | 13 | 8 | 1 | 3 | 0 | 0 | 62% |
 | Display | 13 | 12 | 1 | 0 | 0 | 0 | 92% |
 | Toolbars | 4 | 0 | 1 | 3 | 0 | 0 | 0% |
@@ -399,11 +399,11 @@ These are large features that need dedicated design and implementation cycles. N
 
 # Lua Plugins / Scripting
 
-NWC's Lua user tool and Object Plugin API ecosystem is extensive and valuable. It is the compatibility path for existing NWC `User` objects, `*.nwcuser.lua` plugins, and `nwcut`/console user tools, and it enables script-driven notation edits, custom rendering, and MIDI-producing objects. Macchiato will implement the NWC Lua 5.2 compatibility layer (LuaJ runtime, lossless nwctxt line DOM, User object lifecycle, Manage Objects plugin manager, sandbox/timeout guards, and external console tool support).
+NWC's Lua user tool and Object Plugin API ecosystem is extensive and valuable. It is the compatibility path for existing NWC `User` objects, `*.nwcuser.lua` plugins, and `nwcut`/console user tools, and it enables script-driven notation edits, custom rendering, and MIDI-producing objects. Macchiato implements the NWC Lua 5.2 compatibility layer: LuaJ runtime, lossless nwctxt line DOM, User object lifecycle, Manage Objects plugin manager, sandbox/timeout guards, SMuFL symbol translation, and embedded/standalone/console user tool support.
 
-A Macchiato-to-Lua bridge or DSL interoperability layer can follow after NWC parity; it is not a substitute for the NWC-compatible runtime.
+A Macchiato-to-Lua bridge or DSL interoperability layer can follow after NWC parity; it is not a substitute for the NWC-compatible runtime. It is documented as an optional follow-up, not part of NWC parity.
 
-**Status**: Planned. Design and staged implementation live in `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+**Status**: Implemented (2026-12-31). API details, discovery rules, safety model, fixtures, differences, and follow-ups live in `nwc/scripting.md`; the completed implementation plan is `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 ---
 

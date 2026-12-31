@@ -6,7 +6,7 @@ description: "Corrected NWC parity status docs to mark Lua user tools and Object
 
 **Status: DONE — 2026-12-31**
 
-Phase 0 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 0 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Updated `context/gap-analysis.md`:
   - marked `|User|` as planned with lossless preservation and Lua Object Plugin

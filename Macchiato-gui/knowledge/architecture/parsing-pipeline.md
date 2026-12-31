@@ -12,13 +12,16 @@ The data layer has two formats and one shared domain model:
 - `.mgz` is the native format for opening and saving complete scores plus UI state.
 - `nwc.model.Score` is the live source of truth for both editing and saving.
 - `NoteEditorBuider` converts the model into the `ScoreEditor` view tree.
+- A lossless mutable line-level `NwctxtDocument` DOM (`NwctxtLine`/`NwctxtValue`)
+  backs user-tool clips/files and preserves unknown tags/fields; imported scores
+  retain their source document (`Score.getSourceDocument`) for tool input.
 
 # Formats
 
 | Format | Direction | Main components | Notes |
 |---|---|---|---|
-| `.nwctxt` | Import only | `NwcTextParser`, `NwcText`, `NwcModelBuilder` | Text token stream becomes model elements. Saving an import redirects to Save As `.mgz`. |
-| `.mgz` | Open and save | `MgzScoreReader`, `MgzScoreWriter`, `MgzScoreCodec`, `MgzElementCodec` | ZIP with one `score.json` entry, UTF-8 JSON envelope `format = macchiato-score`, `formatVersion = 1`. Duration JSON optionally includes `tupletTime` for non-NWC ratios (e.g. 2-on-3 duplet); legacy files without it derive the legacy divisor ratio on load. |
+| `.nwctxt` | Import only | `NwcTextParser`, `NwcText`, `NwcModelBuilder`, `NwctxtDocument`/`NwctxtWriter`, `NwctxtModelWriter` | Text token stream becomes model elements; lossless line DOM supports clip/user-tool round-trips and preserves unknown data. Saving an import redirects to Save As `.mgz`. |
+| `.mgz` | Open and save | `MgzScoreReader`, `MgzScoreWriter`, `MgzScoreCodec`, `MgzElementCodec` | ZIP with one `score.json` entry, UTF-8 JSON envelope `format = macchiato-score`, `formatVersion = 1`. Duration JSON optionally includes `tupletTime` for non-NWC ratios (e.g. 2-on-3 duplet); legacy files without it derive the legacy divisor ratio on load. User elements persist as `userObject` with type, class, ordered properties, and common fields. |
 
 The `.mgz` payload contains the full score model and a `uiState` block with
 viewer mode, caret staff/pitch/position, and per-staff selection ranges.
@@ -61,8 +64,11 @@ the File Info dialog.
 `NwcModelBuilder` walks the intermediate `NwcText` and dispatches by element
 type (`AddStaff`, `Staff`, `Note`, `Chord`, `Rest`, `Bar`, `Clef`, `Key`,
 `TimeSig`, `Tempo`, `Dynamic`, `HairPin`, `Text`, `Ending`, `SustainPedal`,
-`Instrument`, `MPC`, and user elements) into `Score` and `Staff` model
-objects. Position tokens accept `n`/`b`/`#`/`x`/`v` accidentals (including
+`Instrument`, `MPC`, and `User` elements) into `Score` and `Staff` model
+objects. `|User|<type>|...` lines become `UserObject` preserving object type,
+`UserObjectClass` (`Standard`/`StaffSig`/`Span`), ordered custom properties,
+and common position/visibility/color/wide fields; unknown properties survive
+nwctxt and `.mgz` round-trips even when the plugin script is missing. Position tokens accept `n`/`b`/`#`/`x`/`v` accidentals (including
 double sharp/flat), `^` ties, and `)` courtesy-accidental markers. Tied
 continuations normally omit the accidental from the file; their pitch is
 resolved at playback time by the tie, not by a stored hidden-accidental flag.
@@ -146,6 +152,31 @@ tuplet glyph text is stored on the shared `MusicalElementsGroup`, and malformed
 orphan/missing-end tuplet markers degrade to ungrouped elements instead of
 failing. `LyricPlanner` distributes lyric syllables before view elements are
 built.
+
+# Scripting data flow
+
+```mermaid
+flowchart TB
+    NWCTXT[".nwctxt / NwctxtDocument"] --> PARSE[Nwctxt parser + NwcModelBuilder]
+    PARSE --> USER["UserObject model"]
+    USER --> VIEW["UserObjectElement (width cached, draw/play hooks)"]
+    VIEW --> EDITOR["ScoreEditor / PrintView / MIDI player"]
+    CLIP["User-tool clip/file nwctxt"] --> TOOL["nwcut / console runtime"]
+    TOOL --> GUARD["UnknownFieldGuard diff"]
+    GUARD --> APPLY["EditUserTool / Score.replaceWith"]
+    APPLY --> PARSE
+```
+
+- Object plugin scripts are discovered by `PluginCatalog`; on each editor/print
+  build `NoteEditorBuider` runs `PluginRuntime.auditStaff(staff)` and creates
+  `UserObjectElement`s whose width is computed once per element build and
+  cached for layout/paint.
+- User tools operate on the lossless line DOM; successful output is diffed by
+  `UnknownFieldGuard` before `EditUserTool` applies one undoable score rebuild.
+- `.mgz` saves/loads `UserObject` via `MgzElementCodec` (`type: "userObject"`)
+  keeping `formatVersion = 1`.
+- Standalone source documents are retained on `Score` so user tools see
+  unknown lines/fields from the original nwctxt.
 
 # Edits and model synchronization
 

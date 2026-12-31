@@ -6,7 +6,7 @@ description: "Plan to implement NWC's Lua 5.2 object-plugin and user-tool runtim
 
 # Status
 
-**IN PROGRESS** (2026-12-31) — decisions resolved; Phases 0-6 done; Phase 7 pending implementation.
+**DONE** (2026-12-31) — all seven phases implemented, verified, documented, and moved to completed.
 
 # Goal
 
@@ -754,7 +754,7 @@ and apply the result with undo; `nwctxt` output preserves unknown fields/lines;
 TabStaff-style item list mutation and ChordPlay-style property replacement work;
 unknown-field edits are rejected and disable the plugin with a warning.
 
-## Phase 7: Documentation, hardening, and follow-ups — TODO
+## Phase 7: Documentation, hardening, and follow-ups — DONE (2026-12-31)
 
 **Commit message:** `Document and verify Lua scripting NWC parity`
 
@@ -771,6 +771,18 @@ unknown-field edits are rejected and disable the plugin with a warning.
   API parity.
 - Append the dated knowledge log entry and export docs with
   `Macchiato-gui/bin/export_doc.sh`.
+
+**Completed:** Updated `context/gap-analysis.md`, `nwc/objects.md`,
+`nwc/file-formats.md`, `nwc/scripting.md` (new API/discovery/safety/differences
+reference), `architecture/package-map.md`, `architecture/parsing-pipeline.md`,
+`architecture/rendering-pipeline.md`, `architecture/playback-pipeline.md`,
+`architecture/printing-and-page-layout.md`, `reference/known-issues.md`, and
+`context/vision.md`. Added sample plugin/user-tool/score fixtures under
+`src/test/resources/nwc/scripting/` with `TestSampleScriptingEndToEnd` and
+`TestPluginHardening` (84-user-object layout/paint benchmark, width caching,
+timeout isolation, error containment). Hardened plugin event invocation to run
+under the Lua timeout guard and cached render-timeout state on
+`UserObjectElement` until rebuild. Full suite: 716 tests, 0 failures/errors.
 
 # Risks
 

@@ -1,0 +1,8 @@
+!NoteWorthyComposer(2.751)
+|AddStaff|Name:"Sample"
+|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:20|BoundaryBottom:40|Lines:5
+|Clef|Type:Treble
+|User|SampleBadge|Label:"Demo"|Size:2|Pos:-8
+|Note|Dur:4th|Pos:0|FutureField:"keep me"
+|Bar
+!NoteWorthyComposer-End

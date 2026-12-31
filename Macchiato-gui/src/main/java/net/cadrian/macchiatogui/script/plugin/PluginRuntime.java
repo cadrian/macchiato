@@ -165,6 +165,11 @@ public final class PluginRuntime {
 		return instance.width(object, staff, target);
 	}
 
+	public boolean lastEventTimedOut(final String objectType) {
+		final PluginInstance instance = getInstance(objectType);
+		return instance != null && instance.lastEventTimedOut();
+	}
+
 	public boolean draw(final UserObject object, final StaffEditor staff, final UserObjectElement element,
 			final Graphics2D g2, final double x, final double y, final boolean viewerMode, final double zoom,
 			final ScoreDrawContext sdc) {

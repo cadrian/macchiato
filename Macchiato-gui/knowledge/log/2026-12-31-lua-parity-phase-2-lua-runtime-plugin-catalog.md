@@ -6,7 +6,7 @@ description: "Added the sandboxed LuaJ 5.2 runtime with timeout guard and NWC in
 
 **Status: DONE — 2026-12-31**
 
-Phase 2 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 2 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Added LuaJ 3.0.1 dependency and `script` package: `LuaRuntime` (prototype
   cache, BOM-safe compilation), `LuaSession` (single-thread ownership),

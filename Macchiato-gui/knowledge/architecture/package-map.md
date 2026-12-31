@@ -28,6 +28,7 @@ flowchart TB
     ROOT --> MIDI["midi + midi.player: ports, drivers, sequencers, automation"]
     ROOT --> MIDI_JAVAX["midi.javax: Java Sound adapter"]
 
+    ROOT --> SCRIPT["script + host/plugin/tool: Lua 5.2 runtime, plugins, nwcut"]
     ROOT --> NWC["nwc"]
     NWC --> MODEL["nwc.model: Score, Staff, VisibleElement domain"]
     NWC --> PARSER["nwc.parser: nwctxt token/intermediate/model builder"]
@@ -52,6 +53,11 @@ flowchart TB
     MGZ --> MODEL
     MIDI --> MODEL
     CONTEXT --> NWC
+    CONTEXT --> SCRIPT
+    SCRIPT --> NWC
+    EDITOR --> SCRIPT
+    PRINT --> SCRIPT
+    MIDI --> SCRIPT
 ```
 
 # Package responsibilities
@@ -59,23 +65,24 @@ flowchart TB
 | Package | Responsibility | Depends on |
 |---|---|---|
 | `net.cadrian.macchiatogui` | Application entry point (`MacchiatoGui`). | `context`, `gui.main` |
-| `context` | Application-wide services: options, file history, music font, action registry, MIDI driver/ports/note preview, current directory, instrument library. | `gui.action`, `gui.menu`, `midi`, `nwc.instrument` |
+| `context` | Application-wide services: options (`PluginTimeoutMs`, `PluginFolders`, plugin flags), file history, music font, action registry, MIDI driver/ports/note preview, current directory, instrument library, plugin catalog/runtime, and user-tool runtime. | `gui.action`, `gui.menu`, `midi`, `nwc.instrument`, `script` |
 | `gui.main` | Main frame, tabs, menus/toolbar assembly, file open/save/history wiring, playback button, toolbar selectors/icons, and theme colors. | `context`, `gui.action`, `gui.menu`, `gui.editor`, `gui.options`, `nwc.mgz`, `nwc.parser`, `midi.player` |
 | `gui.menu` | Declarative menus using registered actions, menu bar, toolbar-state contract and default implementation. | `context`, `gui.action` |
-| `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion, notes, staff, zoom, playback, print/export and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
-| `gui.dialog` | Element edit/insertion dialogs, staff/page setup/options-style forms, placement/visibility panels, Print Preview dialog/settings panel. | `context`, `gui.editor`, `gui.print`, `nwc.model` |
+| `gui.action` | Action IDs, registration/initialization, base/editor/stub actions, concrete commands for navigation, selection, editing, insertion (including Insert Object), notes, staff, zoom, playback, print/export, Tools > Manage Objects / User Tool, and file operations. | `context`, `gui.editor`, `gui.dialog`, `nwc.model` |
+| `gui.dialog` | Element edit/insertion dialogs (including plugin-backed `UserObjectDialog`), `ManageObjectsDialog`, `UserToolDialog`/prompt dialogs, staff/page setup/options-style forms, placement/visibility panels, Print Preview dialog/settings panel. | `context`, `gui.editor`, `gui.print`, `nwc.model`, `script` |
 | `gui.options` | Options dialog with color, editor, file, folders, import, MIDI, and record panels. | `context` |
-| `gui.print` | Detached reader-mode print view, measure index, system breaker, paged layout, page composer/renderer, direct printing, vector PDF export and preview model/runner helpers. | `context`, `gui.editor`, `gui.editor.layout`, `gui.editor.element`, `nwc.model`, PDFBox/Graphics2D |
-| `gui.editor` | Score view and editing controller: `ScoreEditor`, `StaffEditor`, cursor, selection, headers, selection-aware edits (`Edit*`), playback highlight, lyric planning, staff grouping, fonts/font styles. | `context`, `gui.editor.element`, `gui.editor.layout`, `gui.editor.constraint`, `nwc.model` |
-| `gui.editor.element` | Renderable musical elements and positioned items: notes/chords/rests, bars, clefs, signatures, dynamics, tempo, lyrics/slurs/ties, groups, multi-bar rests, MPC, text, endings, pedals. Positioned note/rest and timeless notation/expression elements take `MusicFont` directly; `MultiBarRestStartElement` still takes `ApplicationContext` for viewer-mode toolbar state and nested element construction. | `context`, `gui.editor`, `nwc.model` |
+| `gui.print` | Detached reader-mode print view, measure index, system breaker, system-start StaffSig/Span insertion, paged layout, page composer/renderer with `PageRenderContext` for page-level plugin drawing, direct printing, vector PDF export and preview model/runner helpers. | `context`, `gui.editor`, `gui.editor.layout`, `gui.editor.element`, `nwc.model`, `script`, PDFBox/Graphics2D |
+| `gui.editor` | Score view and editing controller: `ScoreEditor`, `StaffEditor`, cursor, selection, headers, selection-aware edits (`Edit*`, `EditUserTool`), plugin hooks (spin/menu/onChar/transpose/user tools), playback highlight, lyric planning, staff grouping, fonts/font styles, `PageRenderContext`. | `context`, `gui.editor.element`, `gui.editor.layout`, `gui.editor.constraint`, `nwc.model`, `script` |
+| `gui.editor.element` | Renderable musical elements and positioned items: notes/chords/rests, bars, clefs, signatures, dynamics, tempo, lyrics/slurs/ties, groups, multi-bar rests, MPC, text, endings, pedals, and `UserObjectElement` (cached plugin width, draw/placeholder/anchor, timeout fallback). Positioned note/rest and timeless notation/expression elements take `MusicFont` directly; `MultiBarRestStartElement` and `UserObjectElement` use `ApplicationContext` for viewer-mode/plugin runtime access. | `context`, `gui.editor`, `nwc.model`, `script` |
 | `gui.editor.layout` | `ScoreLayout` orchestration, time slicing, staff heights and placement, header sizing. | `gui.editor`, `gui.editor.constraint`, `gui.editor.element` |
 | `gui.editor.constraint` | Constraint nodes/solvers for intra-slice alignment, inter-slice spacing, and deterministic chord layout. | `gui.editor`, `gui.editor.element`, `gui.editor.layout` |
 | `midi` | MIDI abstraction: driver factory, javax adapter, port manager, output/input devices, note preview, silent driver for tests. | `context` |
-| `midi.player` | Score-to-MIDI player, sequencer management, message/automation model, dynamic/tempo/MPC planners, playback start setup. | `context`, `midi`, `nwc.model` |
-| `nwc.model` | Domain model for scores, staves, properties, instruments, lyrics, and all visible element types; visitor contract. | none |
-| `nwc.parser` | `.nwctxt` token parser, intermediate values/elements, and model builder. | `nwc.model`, Macchiato core parser primitives |
+| `midi.player` | Score-to-MIDI player, sequencer management, message/automation model, dynamic/tempo/MPC planners, playback start setup; `ScorePlayerVisitor.visitUserObject` dispatches plugin `play` hooks through `PluginPlaybackContext`. | `context`, `midi`, `nwc.model`, `script` |
+| `nwc.model` | Domain model for scores, staves, properties, instruments, lyrics, all visible element types, and `UserObject` (type/class/ordered properties); visitor contract; parser line model `NwcTextElement`. | none |
+| `nwc.parser` | `.nwctxt` token parser, intermediate values/elements, model builder, lossless mutable line DOM (`NwctxtDocument`/`NwctxtLine`/`NwctxtValue`), selection extraction, and `NwctxtWriter`/`NwctxtModelWriter`. | `nwc.model`, Macchiato core parser primitives |
 | `nwc.mgz` + `nwc.mgz.dto` | Native `.mgz` ZIP/JSON format: reader, writer, codec, element codec, format exception, DTO records. | `nwc.model`, Gson |
 | `nwc.instrument` | `.nwcitree` instrument definitions parser and library loading with bundled General MIDI fallback. | Macchiato core parser primitives |
+| `script` + `script.host` / `script.plugin` / `script.tool` | Sandboxed LuaJ 5.2 facade (`LuaRuntime`, `LuaSession`, timeout guard, environment/host bridges), plugin catalog/folder locator/API audit/Manage Objects backing, object-plugin event bridge and `UserObjectElement` hosting, and `nwcut`/console user-tool runtime with unknown-field guard. | `luaj-jse`, `nwc.model`, `nwc.parser`, `context.ApplicationOptions`, `gui.editor`, `gui.print` |
 
 # Detailed package tree
 
@@ -96,12 +103,16 @@ flowchart LR
     ROOT --> MIDI[midi]
     MIDI --> MIDI_JAVAX[javax]
     MIDI --> MIDI_PLAYER[player]
+    ROOT --> SCRIPT[script]
     ROOT --> NWC[nwc]
     NWC --> INSTRUMENT[instrument]
     NWC --> MGZ[mgz]
     MGZ --> MGZ_DTO[dto]
     NWC --> MODEL[model]
     NWC --> PARSER[parser]
+    SCRIPT --> PLUGIN[plugin]
+    SCRIPT --> TOOL[tool]
+    SCRIPT --> HOST[host]
 ```
 
 `gui.toolbar` is an empty legacy package directory; toolbar widgets live in
@@ -117,7 +128,7 @@ This reference comes last; see the subsystem pages for behavior.
 |---|---|
 | `MacchiatoGui` | Installs FlatLaf with always-visible mnemonics, creates `ApplicationContext`, warms music font, shows `MainFrame`. |
 | `ApplicationContext` | Owns options, fonts, action registry, MIDI driver/ports/note preview, current directory, toolbar state, instrument library. |
-| `ApplicationOptions` | Loads/saves persisted preferences (including unbounded countdown ticks and show-countdown toggle) and MIDI port policy. |
+| `ApplicationOptions` | Loads/saves persisted preferences (including unbounded countdown ticks, show-countdown toggle, `PluginTimeoutMs`, `PluginFolders`, and per-plugin `PluginFlag.*` flags) and MIDI port policy. |
 | `FileHistory` | Persists recent file paths. |
 | `MusicFont` / `GlyphImpl` / `Glyph` | Bravura SMuFL font loading, glyph metadata, metrics, glyph lookup. |
 | `MidiDriverFactory` / `MidiDriver` / `JavaxMidiDriver` | MIDI backend abstraction and Java Sound implementation. |
@@ -135,10 +146,10 @@ This reference comes last; see the subsystem pages for behavior.
 | `NoteDurationButtons` / `NoteAccidentalButtons` / `NoteheadButton` / `ItemColorButton` | Toolbar entry-state controls and popup selectors. |
 | `CountdownController` / `CountdownOverlay` / `CountdownPresenter` / `CountdownSnapshot` / `CountdownQuality` | Package-private countdown scheduler/controller (monotonic deadlines, coalesced EDT snapshots, adaptive quality), non-interactive glass-pane overlay with cached glyph sprite, presenter contract, immutable snapshot, and quality enum. |
 | `ThemeColor` / `HairpinIcon` / `NoteAttributeIcon` / `SlurTieIcon` / `SmuflIcon` / `StemDirectionIcon` / `NoteheadIcon` / `NoteGlyph` / `NoteheadMenu` | Theme colors, toolbar icons, shared note glyph geometry, and the notehead selector menu builder. |
-| `MainMenuBar` / `*Menu` | Declarative menus: file, edit, view, staff, insert, notes, tools, window, help. |
+| `MainMenuBar` / `*Menu` / `ShowManageObjectsAction` / `ShowUserToolAction` | Declarative menus and Tools commands for Manage Objects and User Tool. |
 | `ToolBarActions` / `DefaultToolBarActions` | Toolbar mode query contract and default implementation. |
 | `OptionsDialog` and `*OptionsPanel` / `AbstractOptionsPanel` | Options UI panels. |
-| `ElementDialog` / `NoteDialog` / `RestDialog` / `BarDialog` / `ClefDialog` / `KeySignatureDialog` / `TimeSignatureDialog` / `TempoDialog` / `TempoVarianceDialog` / `DynamicDialog` / `DynamicVarianceDialog` / `MpcDialog` / `SpecialEndingDialog` / `SustainPedalDialog` / `TextDialog` / `LyricsDialog` / `StaffPropertiesDialog` / `PageSetupDialog` / `InstrumentChangeDialog` / `MultiRestBarDialog` / `FileHistoryDialog` / `EditorZoomDialog` | Element and property editing dialogs and shared form/placement/visibility helpers. |
+| `ElementDialog` / `NoteDialog` / `RestDialog` / `BarDialog` / `ClefDialog` / `KeySignatureDialog` / `TimeSignatureDialog` / `TempoDialog` / `TempoVarianceDialog` / `DynamicDialog` / `DynamicVarianceDialog` / `MpcDialog` / `SpecialEndingDialog` / `SustainPedalDialog` / `TextDialog` / `LyricsDialog` / `StaffPropertiesDialog` / `PageSetupDialog` / `InstrumentChangeDialog` / `MultiRestBarDialog` / `FileHistoryDialog` / `EditorZoomDialog` / `UserObjectDialog` / `ManageObjectsDialog` / `UserToolDialog` / `UserToolPromptDialog` / `InsertObjectDialog` | Element, staff, plugin object/property, Manage Objects, and user-tool editing/chooser/prompt dialogs and shared form/placement/visibility helpers. |
 
 ## Actions
 
@@ -203,6 +214,20 @@ This reference comes last; see the subsystem pages for behavior.
 | `MgzFile` / `MgzScore` / `MgzStaff` / `MgzUiState` / `MgzCaret` / `MgzSelection` and related DTO records | JSON DTO shapes for native format. |
 | `InstrumentDefinition` / `NwcitreeParser` / `InstrumentLibrary` | `.nwcitree` parsing and active instrument library. |
 
+## Lua scripting, plugins, and user tools
+
+| Class | Responsibility |
+|---|---|
+| `LuaRuntime` / `LuaSession` / `LuaScript` / `LuaScriptException` / `LuaTimeoutException` | LuaJ compile cache (BOM/CRLF safe), single-thread-owned sessions, function invocation, and timeout-guarded execution. |
+| `LuaEnvironment` / `LuaTimeoutGuard` / `StringBuilderLib` / `NwcTxtTables` | Sandbox globals (`string`/`table`/`math`/`bit32`), `StringBuilder`, NWC version/token tables, `nwc`/`nwcdraw`/`nwcui`/`nwcplay` package setup, and instruction-hook timeout guard. |
+| `script.host.*` (`ScriptHosts`, `LuaHostBridge`, `DrawingHost`, `NavigationHost`, `ToolboxHost`, `PlaybackHost`, `UiHost`, `ClipHost`) | Host interfaces and Lua bridge boundaries keeping Swing/Java2D/model access behind adapters. |
+| `PluginCatalog` / `PluginDescriptor` / `PluginFolderLocator` / `PluginApiAudit` / `PluginSpecField` / `PluginMenuItem` | Plugin discovery (Windows/Wine/manual folders, `.dl`/`.bak` ignored), Manage Objects flags and persistence, API audit, spec metadata, menu entries. |
+| `PluginRuntime` / `PluginInstance` / `PluginEventBridge` / `PluginPlaybackContext` | Loaded event-table lifecycle, spec filtering/defaulting, hook dispatch (`create`/`audit`/`spin`/`menu*`/`onChar`/`transpose`/`span`/`width`/`draw`/`play`), timeout/error containment and cached timed-out state, `nwc.ntnidx`/`nwc.drawpos`/`nwcdraw`/`nwcui`/`nwcplay`/`nwc.toolbox` bridge, SMuFL symbol translation. |
+| `NwcSymbolMap` | NWC `StaffSymbols`/`StaffCueSymbols`/NWC2STDA glyph map to bundled Bravura SMuFL codepoints for compatible plugins. |
+| `UserToolRuntime` / `UserToolDescriptor` / `UserToolResult` / `UserToolPromptHandler` / `UserToolBridge` / `ConsoleToolAdapter` / `UnknownFieldGuard` | Embedded/standalone/console tool discovery and execution, `nwcut` object model (`nwcFile`/`nwcStaff`/`nwcItem`/`nwcNotePos*`/`nwcOptGroup*`/`nwcPlayContext`), prompts/reports, child-process protocol, and unknown-field diff/disable safety. |
+| `UserObjectElement` | View element for `|User|` objects: cached plugin width/span, plugin draw/placeholder/anchor, edit-only tear-drop/dashed width line, timeout fallback. |
+| `PageRenderContext` / `SystemStartElements` | Page-level print drawing context (page box, page/system counters, margins) and StaffSig/Span auto-insertion at later system starts. |
+
 ## Printing and page layout
 
 | Class | Responsibility |
@@ -213,7 +238,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `SystemBreaker` / `SystemBreak` / `SystemStartState` / `StaffStartState` / `SystemStartElements` / `CrossSystemArc` / `HorizontalJustifier` | Width/forced system breaking, start-of-system running clef/key/time state, synthetic start events, cross-system arc records and horizontal spacing distribution. |
 | `PagedScoreLayout` / `PagedSystem` | Per-system `ScoreTimeSolver` solve (including synthetic start events and left-barline gap) and horizontal justification. |
 | `PageComposer` / `PrintPage` / `PrintSystem` / `PrintStaffLayout` / `PrintDocument` / `PrintTextBlock` / `PrintTextRole` / `TextAnchor` | Page stacking, title block, staff labels, page/bar numbers, separators, vertical justification, cursor-tick page lookup. |
-| `PageRenderer` | Paints a composed page in reader mode (staff lines/groupings/bars, events, hairpins/lyrics, stubs, text blocks/separators). |
+| `PageRenderer` | Paints a composed page in reader mode (staff lines/groupings/bars, events including plugin User objects, hairpins/lyrics, stubs, text blocks/separators) under a full-page clip with `PageRenderContext`. |
 | `PrintDocumentPaginator` / `PrintPreviewModel` / `PrintPreviewDialog` / `PrintPreviewSettingsPanel` | Cancellable pagination and preview dialog state: navigation, zoom/fit, page format/scale controls, cursor-page open. |
 | `PrintablePageFormat` / `PrintDocumentPrintable` / `PrintJobRunner` | Java printing PageFormat/imageable-area transform, `Printable` adapter, EDT printer dialog + background print worker and job naming. |
 | `PdfExporter` / `PdfExportRunner` | Vector PDF rendering through PDFBox/PDFBox-Graphics2D (embedded TTF subsets + vector outlines), metadata, atomic temp-file move, save dialog/background export. |

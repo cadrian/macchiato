@@ -6,7 +6,7 @@ description: "Fixed vertical culling and print/PDF system clipping, added vertic
 
 **Status: DONE — 2026-12-31**
 
-Phase 3 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 3 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Added vertical draw-extent reporting (`getVerticalDrawExtent`) to
   `MusicalEvent` with conservative defaults, model-position-aware defaults in

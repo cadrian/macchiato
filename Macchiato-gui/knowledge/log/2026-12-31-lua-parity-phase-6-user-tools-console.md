@@ -6,7 +6,7 @@ description: "Implemented the NWC user-tool runtime: mutable nwcut object model,
 
 **Status: DONE — 2026-12-31**
 
-Phase 6 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 6 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Added `script.tool`: `UserToolBridge` implements the `nwcut` environment
   (`loadFile`, `setlevel`/`items`/`getitem`, `writeline`/`write`/`warn`,

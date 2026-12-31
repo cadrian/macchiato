@@ -74,6 +74,8 @@ From `gap_analysis.md` and NWC documentation:
 | `|Flow|` | **Supported** (all ten styles, position/justify/visibility; rendering and playback navigation) |
 | `|MPC|` | **Supported** (full controller set, Absolute/Linear Sweep, Initial + Settings 2-4) |
 | `|Instrument|` | **Supported** (Name, Patch, Bank, Trans, DynVel, Pos, Wide, Visibility, Color) |
+| `|RestChord|` | **Supported** (primary rest + secondary chord, timing/stem rules) |
+| `|User|` | **Supported** (`|User|<Object-Type-Name>|...`; parsed to `UserObject` with ordered unknown properties, preserved in `.mgz` and the lossless nwctxt line DOM/writer, rendered/edited/played through `*.nwcuser.lua` plugins and Manage Objects) |
 
 ## Instrument Trees (`.nwcitree`)
 
@@ -84,8 +86,14 @@ root `\=` defaults, branch inheritance, `Name=Patch` entries, and
 `instruments/general-midi.nwcitree`, and one active `.nwcitree` file can be
 selected globally through the `Change List…` file browser starting in the
 configured Instrument Tree folder.
-| `|RestChord|` | **Supported** (primary rest + secondary chord, timing/stem rules) |
-| `|User|` | **Partial** (`|User|<Object-Type-Name>|...`; parsed to `UserObject`, preserved in `.mgz` with ordered unknown properties, lossless nwctxt DOM/writer, editor placeholder; Lua runtime/Manage Objects planned) |
+
+## Lua Scripting and User Tools
+
+The line-level `NwctxtDocument` DOM/writer also backs `nwcut` user-tool clip
+and file input/output, preserving unsupported tags and unknown fields until
+edited. `|User|` objects are executed through the Lua 5.2 Object Plugin API
+and `nwcFile`/`nwcStaff`/`nwcItem` user-tool objects; see
+`nwc/scripting.md` for folders, safety, and differences.
 
 # Find / Filtered Properties Text Representation
 

@@ -6,7 +6,7 @@ description: "Wired the Lua object-plugin lifecycle into User objects: spec filt
 
 **Status: DONE — 2026-12-31**
 
-Phase 4 of `plans/active/2026-12-31-lua-scripting-nwc-parity.md`.
+Phase 4 of `plans/completed/2026-12-31-lua-scripting-nwc-parity.md`.
 
 - Added `PluginRuntime`, `PluginInstance`, `PluginEventBridge`, `PluginSpecField`,
   and `PluginPlaybackContext`: per-thread plugin sessions, spec defaulting/

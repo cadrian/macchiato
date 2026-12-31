@@ -60,6 +60,7 @@ final class PluginInstance {
 	private final List<PluginSpecField> spec;
 	private final Map<String, PluginSpecField> specById;
 	private final boolean failed;
+	private boolean lastEventTimedOut;
 
 	private PluginInstance(final PluginRuntime runtime, final PluginDescriptor descriptor, final LuaRuntime luaRuntime,
 			final ScriptHosts hosts) {
@@ -102,6 +103,10 @@ final class PluginInstance {
 
 	boolean isFailed() {
 		return failed;
+	}
+
+	boolean lastEventTimedOut() {
+		return lastEventTimedOut;
 	}
 
 	boolean isNwcCompatible() {
@@ -239,9 +244,11 @@ final class PluginInstance {
 	}
 
 	private Varargs invokeReturning(final String event, final LuaValue fn, final LuaValue... args) {
+		lastEventTimedOut = false;
 		try {
-			return fn.invoke(LuaValue.varargsOf(args));
+			return session.invoke(fn, args);
 		} catch (final LuaTimeoutException e) {
+			lastEventTimedOut = true;
 			LOGGER.warn("Plugin {} {} timed out", descriptor.getObjectType(), event);
 			return LuaValue.NONE;
 		} catch (final LuaScriptException | LuaError e) {

@@ -96,6 +96,8 @@ flowchart TD
     TIMELINE --> VISIT
     VISIT --> NOTES["Notes, chords, rests, graces, ties, slurs, articulations"]
     VISIT --> CONTROL["Tempo, dynamics, hairpins, sustain pedal, instrument changes, MPC"]
+    VISIT --> PLUGIN["UserObject plugin play hook (nwcplay note/midi)"]
+    PLUGIN --> MESSAGES
     NOTES --> MESSAGES["MidiMessages (device + timestamp + MIDI/UI message)"]
     CONTROL --> MESSAGES
 ```
@@ -130,6 +132,13 @@ staff it resets the visitor timestamp and runs:
   behaviour so MIDI output is unchanged. The existing bar-accidental
   approximation (octave-insensitive tracking) is preserved and remains a
   known issue separate from this refactoring.
+- `ScorePlayerVisitor.visitUserObject` dispatches the plugin `play` hook through
+  `PluginRuntime`/`PluginInstance` with a `PluginPlaybackContext` carrying the
+  current timestamp, clef, key signature, bar length, base velocity, quarter
+  tick unit, and a `PlaybackSink`. `nwcplay.note` emits note-on/off pairs and
+  UI trigger messages; `nwcplay.midi` emits controller/program/etc. short
+  messages on the current staff device/channel, bounded by `MAXSPPOFFSET` and
+  contained per plugin event (errors/timeouts do not abort playback).
 - `PlaybackStartSetup.prepare(messages, startTick)` restores MIDI state when
   starting mid-score: last tempo, bank/program, control changes, and notes that
   were already sounding at the start tick.
