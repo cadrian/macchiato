@@ -27,7 +27,10 @@ import net.cadrian.macchiatogui.gui.editor.MusicalElement;
 import net.cadrian.macchiatogui.gui.editor.MusicalEvent;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
+import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
+import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreTimeSolver;
 import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
@@ -95,7 +98,8 @@ public final class PagedScoreLayout {
 			for (final StaffEditor staff : systemStaves) {
 				systemStaffIndexes.add(staff.getIndex());
 			}
-			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries, systemStaffIndexes);
+			final List<PrintStaffGap> staffGaps = applyGaps(timeSlices, systemBreak, boundaries, systemStaffIndexes,
+					zoom);
 			final double naturalWidth = contentWidth(timeSlices, zoom);
 			final double targetVisualWidth = systemBreak.ragged() ? naturalWidth
 					: Math.max(naturalWidth, systemBreak.width());
@@ -130,11 +134,11 @@ public final class PagedScoreLayout {
 	}
 
 	private static List<PrintStaffGap> applyGaps(final List<TimeSlice> timeSlices, final SystemBreak systemBreak,
-			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes) {
+			final PrintBoundaries boundaries, final Set<Integer> systemStaffIndexes, final double zoom) {
 		final Map<Long, Double> widthsByTick = new TreeMap<>();
 		for (final PrintBoundaries.Gap gap : boundaries.gaps()) {
 			if (systemStaffIndexes.contains(gap.printedStaffIndex())
-					&& gap.tick() > systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
+					&& gap.tick() >= systemBreak.startTick() && gap.tick() < systemBreak.endTick()) {
 				widthsByTick.merge(gap.tick(), gap.width(), Math::max);
 			}
 		}
@@ -145,20 +149,53 @@ public final class PagedScoreLayout {
 			if (slice == null) {
 				continue;
 			}
-			final double gapStart = slice.getPosition();
-			for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
-				if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
-					result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+			double gapStart = slice.getPosition();
+			final double shift = entry.getValue();
+			if (tick == systemBreak.startTick()) {
+				for (int i = 0; i < slice.getEventsCount(); i++) {
+					final MusicalEvent event = slice.getEvent(i);
+					if (isSystemStartSignature(event)) {
+						gapStart = Math.max(gapStart,
+								event.getPosition() + event.getPreferredWidth(true, zoom));
+					}
+				}
+				for (int i = 0; i < slice.getEventsCount(); i++) {
+					final MusicalEvent event = slice.getEvent(i);
+					if (!isSystemStartSignature(event)) {
+						event.setPosition(event.getPosition() + shift);
+					}
+				}
+				for (final TimeSlice candidate : timeSlices) {
+					if (candidate.getTime() > tick) {
+						candidate.setPosition(candidate.getPosition() + shift);
+					}
+				}
+			} else {
+				for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
+					if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
+						result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+					}
+				}
+				for (final TimeSlice candidate : timeSlices) {
+					if (candidate.getTime() >= tick) {
+						candidate.setPosition(candidate.getPosition() + shift);
+					}
 				}
 			}
-			final double shift = entry.getValue();
-			for (final TimeSlice candidate : timeSlices) {
-				if (candidate.getTime() >= tick) {
-					candidate.setPosition(candidate.getPosition() + shift);
+			if (tick == systemBreak.startTick()) {
+				for (final PrintBoundaries.Gap gap : boundaries.gapsAtTick(tick)) {
+					if (systemStaffIndexes.contains(gap.printedStaffIndex())) {
+						result.add(new PrintStaffGap(gap.printedStaffIndex(), gapStart, gap.width()));
+					}
 				}
 			}
 		}
 		return result;
+	}
+
+	private static boolean isSystemStartSignature(final MusicalEvent event) {
+		return event instanceof ClefElement || event instanceof KeySignatureElement
+				|| event instanceof TimeSignatureElement || event instanceof BarElement;
 	}
 
 	private static TimeSlice findSlice(final List<TimeSlice> timeSlices, final long tick) {
