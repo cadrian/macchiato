@@ -674,30 +674,26 @@ public final class PageRenderer {
 		}
 		final double baseline = topStaff.getStaffTopY() - zoom * 0.25 - metrics.getDescent();
 		final List<Measure> measures = system.pagedSystem().breakInfo().measures();
-		double previousEnd = system.contentX();
-		for (int mi = 0; mi < measures.size(); mi++) {
-			final Measure measure = measures.get(mi);
-			final Double startPosition = barPositions.get(measure.startTick());
-			final Double endPosition = barPositions.get(measure.endTick());
-			final double start = mi == 0 ? system.contentX()
-					: startPosition == null ? previousEnd : startPosition;
-			final double end = endPosition == null ? start + zoom : endPosition;
-			previousEnd = end;
-			if (!measure.hasNumber()) {
-				continue;
-			}
-			final String text = Integer.toString(measure.measureNumber());
-			final double width = metrics.stringWidth(text);
-			final int x = (int) Math.round(start - width / 2.0);
-			final int y = (int) Math.round(baseline);
-			g2.setColor(topStaff.getColor());
-			g2.drawString(text, x, y);
-			final int textHeight = metrics.getAscent() + metrics.getDescent();
-			if (style == BarNumbers.CIRCLED) {
-				g2.drawOval(x - 2, y - textHeight, (int) width + 4, textHeight + 2);
-			} else if (style == BarNumbers.BOXED) {
-				g2.drawRect(x - 2, y - textHeight, (int) width + 4, textHeight + 2);
-			}
+		if (measures.isEmpty() || system.index() == 0) {
+			return;
+		}
+		final Measure measure = measures.get(0);
+		if (!measure.hasNumber()) {
+			return;
+		}
+		final Double startPosition = barPositions.get(measure.startTick());
+		final double start = startPosition == null ? system.contentX() : startPosition;
+		final String text = Integer.toString(measure.measureNumber());
+		final double width = metrics.stringWidth(text);
+		final int x = (int) Math.round(start - width / 2.0);
+		final int y = (int) Math.round(baseline);
+		g2.setColor(topStaff.getColor());
+		g2.drawString(text, x, y);
+		final int textHeight = metrics.getAscent() + metrics.getDescent();
+		if (style == BarNumbers.CIRCLED) {
+			g2.drawOval(x - 2, y - textHeight, (int) width + 4, textHeight + 2);
+		} else if (style == BarNumbers.BOXED) {
+			g2.drawRect(x - 2, y - textHeight, (int) width + 4, textHeight + 2);
 		}
 	}
 
