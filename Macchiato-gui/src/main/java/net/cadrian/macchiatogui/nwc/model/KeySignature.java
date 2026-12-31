@@ -39,6 +39,7 @@ public class KeySignature extends VisibleElement {
 		a = copy.a;
 		d = copy.d;
 		g = copy.g;
+		c = copy.c;
 		f = copy.f;
 		tonic = copy.tonic;
 	}
