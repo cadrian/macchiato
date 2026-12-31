@@ -16,7 +16,9 @@
 package net.cadrian.macchiatogui.gui.dialog;
 
 import java.awt.Window;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -44,6 +46,7 @@ public class UserObjectDialog extends ElementDialog {
 	private final String objectType;
 	private final JComboBox<String> objectClass = new JComboBox<>();
 	private final Map<PluginSpecField, JComponent> fields = new LinkedHashMap<>();
+	private final List<PluginSpecField> preserveWidthFields = new ArrayList<>();
 	private final PlacementPanel placementPanel = new PlacementPanel(Option.STAFF_POSITION, Option.PRESERVE_WIDTH);
 	private final VisibilityPanel visibilityPanel = new VisibilityPanel();
 
@@ -60,7 +63,15 @@ public class UserObjectDialog extends ElementDialog {
 		final FormPanel form = new FormPanel();
 		form.addRow("Object Type", new JTextField(objectType));
 		form.addRow("Class", objectClass);
+		boolean pluginPreserveWidth = false;
 		for (final PluginSpecField field : context.getPluginRuntime().getSpec(existing)) {
+			if (isPreserveWidthField(field)) {
+				preserveWidthFields.add(field);
+				final String raw = existing.getProperty(field.id());
+				final String text = raw == null ? defaultText(field) : decode(raw);
+				pluginPreserveWidth |= parseBool(text, field);
+				continue;
+			}
 			final JComponent component = createComponent(field, existing);
 			if (component != null) {
 				fields.put(field, component);
@@ -68,7 +79,7 @@ public class UserObjectDialog extends ElementDialog {
 			}
 		}
 		addTab("Object", form);
-		placementPanel.load(existing);
+		placementPanel.load(existing.getPosition(0), existing.isWide() || pluginPreserveWidth);
 		addTab("Placement", placementPanel);
 		visibilityPanel.load(existing);
 		addTab("Visibility", visibilityPanel);
@@ -150,13 +161,26 @@ public class UserObjectDialog extends ElementDialog {
 		result.setObjectClass(cls == null ? UserObjectClass.STANDARD : cls);
 		placementPanel.applyTo(result);
 		visibilityPanel.applyTo(result);
+		for (final PluginSpecField field : preserveWidthFields) {
+			result.setProperty(field.id(), placementPanel.isPreserveWidth() ? "Y" : "N");
+		}
 		for (final Map.Entry<PluginSpecField, JComponent> entry : fields.entrySet()) {
 			final PluginSpecField field = entry.getKey();
 			final JComponent component = entry.getValue();
-			final String encoded = encode(field, component);
-			result.setProperty(field.id(), encoded);
+			result.setProperty(field.id(), encode(field, component));
 		}
 		return result;
+	}
+
+	private static boolean isPreserveWidthField(final PluginSpecField field) {
+		if (!"bool".equals(field.type())) {
+			return false;
+		}
+		if ("Width".equalsIgnoreCase(field.id()) || "PreserveWidth".equalsIgnoreCase(field.id())) {
+			return true;
+		}
+		final String label = field.label();
+		return label != null && label.replace("&", "").trim().equalsIgnoreCase("preserve width");
 	}
 
 	private static String encode(final PluginSpecField field, final JComponent component) {

@@ -197,6 +197,18 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		final StaffEditor staff = getStaff();
 		if (pluginAvailable && staff != null
 				&& context.getPluginRuntime().draw(modelElement, staff, this, g2, x, y, viewerMode, zoom, sdc)) {
+			if (showStandardAnchor(staff, viewerMode)) {
+				final double reservedPx = getReservedWidthUnits() * noteheadWidth(zoom);
+				final double anchorX;
+				final double anchorY = y - EditorUtils.getPosition(modelElement.getPosition(), musicFont, zoom);
+				if (reservedPx > 0) {
+					anchorX = x + reservedPx;
+					drawPluginWidthAnchorLine(g2, x, anchorX, anchorY, zoom);
+				} else {
+					anchorX = x + getAnchorWidth(zoom) / 2.0;
+				}
+				drawTearDropAnchor(g2, anchorX, anchorY, zoom);
+			}
 			return;
 		}
 		if (viewerMode || (staff != null && staff.getViewContext().isPrintMode())) {
@@ -211,8 +223,17 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		g2.setFont(font);
 		g2.drawString(label(), (float) (baseX + .5), posy);
 		if (anchorMode) {
-			drawAnchor(g2, (int) (x + .5), posy, zoom);
+			if (showStandardAnchor(staff, viewerMode)) {
+				drawTearDropAnchor(g2, x + getAnchorWidth(zoom) / 2.0, posy, zoom);
+			} else {
+				drawAnchor(g2, (int) (x + .5), posy, zoom);
+			}
 		}
+	}
+
+	private boolean showStandardAnchor(final StaffEditor staff, final boolean viewerMode) {
+		return !viewerMode && staff != null && !staff.getViewContext().isPrintMode()
+				&& modelElement.getObjectClass() == UserObjectClass.STANDARD;
 	}
 
 	@Override
@@ -221,7 +242,11 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 			return 0;
 		}
 		if (pluginAvailable && widthComputed) {
-			return widthUnits * noteheadWidth(zoom);
+			final double pluginWidth = widthUnits * noteheadWidth(zoom);
+			if (pluginWidth <= 0 && !viewerMode && getStaff() != null && showStandardAnchor(getStaff(), viewerMode)) {
+				return getAnchorWidth(zoom);
+			}
+			return pluginWidth;
 		}
 		final StaffEditor staff = getStaff();
 		if (viewerMode || (staff != null && staff.getViewContext().isPrintMode())) {

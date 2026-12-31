@@ -18,7 +18,11 @@ package net.cadrian.macchiatogui.gui.editor.element;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.BasicStroke;
 import java.awt.Graphics2D;
+import java.awt.Stroke;
+import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,6 +153,65 @@ public abstract class AbstractMusicalElement implements MusicalElement {
 		g2.setFont(anchorFont);
 		g2.setColor(invisibleColor());
 		g2.drawString(anchor, x, y);
+		g2.setColor(previousColor);
+	}
+
+	/**
+	 * Draws the editor-only dashed span for a Standard plugin that preserves its
+	 * width: it connects the left edge of the reserved width to the plugin anchor.
+	 */
+	protected void drawPluginWidthAnchorLine(final Graphics2D g2, final double leftX, final double rightX,
+			final double anchorY, final double zoom) {
+		if (staff != null && staff.getViewContext().isPrintMode() || rightX <= leftX) {
+			return;
+		}
+		final Color previousColor = g2.getColor();
+		final Stroke previousStroke = g2.getStroke();
+		final float width = (float) Math.max(1.0, zoom / 35.0);
+		final float dash = (float) Math.max(2.0, zoom * 0.10);
+		final float gap = (float) Math.max(2.0, zoom * 0.08);
+		g2.setColor(invisibleColor());
+		g2.setStroke(new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.0f,
+				new float[] { dash, gap }, 0.0f));
+		g2.draw(new Line2D.Double(leftX, anchorY - 0.5, rightX, anchorY - 0.5));
+		g2.setStroke(previousStroke);
+		g2.setColor(previousColor);
+	}
+
+	/**
+	 * Draws the small outlined tear-drop anchor NWC shows at a Standard custom
+	 * object's anchor position in edit mode. The drop hangs below the baseline so
+	 * it does not cover the plugin content drawn above it.
+	 */
+	protected void drawTearDropAnchor(final Graphics2D g2, final double centerX, final double topY,
+			final double zoom) {
+		if (staff != null && staff.getViewContext().isPrintMode()) {
+			return;
+		}
+		final double width = Math.max(4.0, getAnchorWidth(zoom));
+		final double height = width * 1.7;
+		final double left = centerX - width / 2.0;
+		final double right = centerX + width / 2.0;
+		final double top = topY + 1.0;
+		final double bottom = top + height;
+		final Path2D.Double drop = new Path2D.Double();
+		drop.moveTo(centerX, top);
+		drop.curveTo(centerX + width * 0.30, top + height * 0.28,
+				right, top + height * 0.55, right, top + height * 0.70);
+		drop.curveTo(right, top + height * 0.88,
+				centerX + width * 0.25, bottom, centerX, bottom);
+		drop.curveTo(centerX - width * 0.25, bottom,
+				left, top + height * 0.88, left, top + height * 0.70);
+		drop.curveTo(left, top + height * 0.55,
+				centerX - width * 0.30, top + height * 0.28, centerX, top);
+		drop.closePath();
+		final Color previousColor = g2.getColor();
+		final Stroke previousStroke = g2.getStroke();
+		g2.setColor(invisibleColor());
+		g2.setStroke(new BasicStroke((float) Math.max(1.0, zoom / 30.0), BasicStroke.CAP_ROUND,
+				BasicStroke.JOIN_ROUND));
+		g2.draw(drop);
+		g2.setStroke(previousStroke);
 		g2.setColor(previousColor);
 	}
 

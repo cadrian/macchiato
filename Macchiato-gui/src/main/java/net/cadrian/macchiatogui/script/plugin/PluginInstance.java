@@ -278,6 +278,12 @@ final class PluginInstance {
 			}
 			t.set(field.id(), coerce(field, null));
 		}
+		// Honor Macchiato's built-in "Preserve Width" (Wide:Y) for plugins that
+		// expose NWC's conventional boolean Width/Preserve Width property.
+		final PluginSpecField widthField = specById.get("Width");
+		if (widthField != null && "bool".equals(widthField.type()) && object.isWide()) {
+			t.set("Width", LuaValue.TRUE);
+		}
 		return t;
 	}
 
