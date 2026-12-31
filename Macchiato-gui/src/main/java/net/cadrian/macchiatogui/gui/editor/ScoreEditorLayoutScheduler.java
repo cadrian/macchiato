@@ -121,14 +121,26 @@ final class ScoreEditorLayoutScheduler {
 		layoutRunning.set(true);
 		LAYOUT_EXECUTOR.execute(() -> {
 			final long w0 = System.nanoTime();
-			final ScoreLayout layout = editor.createLayout(state.viewerMode(), state.zoom());
-			final List<TimeSlice> timeSlices = layout.solve(0, 0);
+			ScoreLayout layout = null;
+			List<TimeSlice> timeSlices = null;
+			RuntimeException failure = null;
+			try {
+				layout = editor.createLayout(state.staves(), state.viewerMode(), state.zoom());
+				timeSlices = layout.solve(0, 0);
+			} catch (final RuntimeException e) {
+				LOGGER.warn("Layout solve failed", e);
+				failure = e;
+			}
 			final long w1 = System.nanoTime();
+			final ScoreLayout solvedLayout = layout;
+			final List<TimeSlice> solvedSlices = timeSlices;
+			final RuntimeException solveFailure = failure;
 			SwingUtilities.invokeLater(() -> {
 				try {
 					final long a0 = System.nanoTime();
-					final boolean applied = editor.applyLayoutResult(layout, timeSlices, state.anchor(),
-							state.viewerMode(), state.zoom());
+					final boolean applied = solveFailure == null && solvedLayout != null
+							&& editor.applyLayoutResult(solvedLayout, solvedSlices, state.anchor(), state.viewerMode(),
+									state.zoom(), state.generation());
 					final long a1 = System.nanoTime();
 					if (applied) {
 						LOGGER.info("layout EDT dispatch={}ms worker(build+solve)={}ms EDT apply={}ms",

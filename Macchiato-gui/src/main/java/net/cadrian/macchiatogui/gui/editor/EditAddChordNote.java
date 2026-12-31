@@ -72,8 +72,8 @@ class EditAddChordNote extends AbstractUndoableEdit {
 	void execute() {
 		modelStaff = staff.getModelStaff();
 		if (modelStaff != null) {
-			final int viewIndex = staff.indexOf(chord);
-			final int modelIndex = viewIndex - 1;
+			final int modelIndex = staff.getModelStaff() == null ? -1
+					: staff.getModelStaff().indexOf(chord.getModelElement());
 			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
 					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
 				modelChord = chordModel;

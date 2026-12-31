@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -92,7 +93,7 @@ public final class ScoreFonts {
 
 	private final PageSetup pageSetup;
 	private final double baseZoom;
-	private final Map<String, Font> cache = new HashMap<>();
+	private final Map<String, Font> cache = new ConcurrentHashMap<>();
 
 	public ScoreFonts(final PageSetup pageSetup) {
 		this.pageSetup = pageSetup;

@@ -6,11 +6,15 @@ package net.cadrian.macchiatogui.script.plugin;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,17 +22,21 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.swing.Action;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.EditorUtils;
 import net.cadrian.macchiatogui.gui.editor.ScoreDrawContext;
 import net.cadrian.macchiatogui.gui.editor.ScoreEditor;
 import net.cadrian.macchiatogui.gui.editor.ScoreFonts;
 import net.cadrian.macchiatogui.gui.editor.StaffEditor;
 import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestNwcSymbolTranslation {
@@ -71,7 +79,9 @@ public class TestNwcSymbolTranslation {
 					+ "  local w = nwcdraw.calcTextSize('\uF075')\n"
 					+ "  if not nwcdraw.isDrawing() then return w end\n"
 					+ "  nwcdraw.alignText('bottom','left')\n"
+					+ "  nwcdraw.moveTo(-nwcdraw.width())\n"
 					+ "  nwcdraw.text('\uF075')\n"
+					+ "  nwcdraw.moveTo(-nwcdraw.width())\n"
 					+ "  return\n"
 					+ "end\n"
 					+ "return { spec = {}, width = draw, draw = draw }\n", StandardCharsets.UTF_8);
@@ -92,8 +102,8 @@ public class TestNwcSymbolTranslation {
 					() -> holder[0] = new ScoreEditor("symbols", score, context, null, null, null));
 			final ScoreEditor editor = holder[0];
 			editor.awaitLayout();
-			final BufferedImage translated = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
-			final BufferedImage untranslated = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+			final BufferedImage translated = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+			final BufferedImage untranslated = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
 			SwingUtilities.invokeAndWait(() -> {
 				final StaffEditor staff = editor.getStaves().get(0);
 				UserObjectElement element = null;
@@ -104,9 +114,37 @@ public class TestNwcSymbolTranslation {
 					}
 				}
 				assertTrue("expected a user object element", element != null);
-				render(element, editor, translated);
+				final double drawX = 100.0;
+				final double drawY = 200.0;
+				render(element, editor, translated, drawX, drawY);
+				final int[] bounds = inkBounds(translated);
+				assertTrue("translated Ped glyph should draw ink", bounds[4] > 0);
+				final double expectedY = drawY - EditorUtils.getPosition(element.getModelElement().getPosition(),
+						staff.getMusicFont(), editor.getZoom());
+				assertEquals("Pedal bottom must follow the object's Pos", expectedY, bounds[3], 2.5);
+				final double reservedPx = element.getPreferredWidth(false, editor.getZoom());
+				assertTrue("reserved width must be available to the plugin", reservedPx > 0);
+				assertEquals("Pedal text must fit in the reserved width ending at the anchor",
+						drawX, Math.max(drawX, bounds[0]), 2.5);
+				assertTrue("Pedal text must not exceed the reserved width", bounds[2] <= drawX + reservedPx + 2.5);
+				// Ctrl+Shift+Up/Down moves the selected plugin's Pos property.
+				int userViewIndex = -1;
+				for (int i = 0; i < staff.getElementsCount(); i++) {
+					if (staff.getElement(i) == element) {
+						userViewIndex = i;
+						break;
+					}
+				}
+				assertTrue(userViewIndex > 0);
+				staff.restoreSelection(userViewIndex, userViewIndex);
+				final UserObject user = (UserObject) score.getStaff(0).getElement(1);
+				final float initialPos = user.getPosition();
+				assertTrue(editor.moveSelectionUp() != null);
+				assertEquals(initialPos + 1f, user.getPosition(), 0f);
+				assertTrue(editor.moveSelectionDown() != null);
+				assertEquals(initialPos, user.getPosition(), 0f);
 				context.getPluginCatalog().setNwc275Compatible("PedTest.nw", false);
-				render(element, editor, untranslated);
+				render(element, editor, untranslated, drawX, drawY);
 			});
 			assertTrue("translated Ped glyph should draw ink", ink(translated) > 0);
 			assertNotEquals("incompatible plugins must not get symbol translation",
@@ -118,16 +156,125 @@ public class TestNwcSymbolTranslation {
 		}
 	}
 
+	@Test
+	public void ctrlShiftUpDownMovesPluginVisualPositionWithoutStaffShift() throws Exception {
+		final Path dir = Files.createTempDirectory("macchiato-plugin-move");
+		final Path plugin = dir.resolve("MoveTest.nw.nwcuser.lua");
+		final Path scoreFile = Files.createTempFile("macchiato-plugin-move-score", ".nwctxt");
+		try {
+			Files.writeString(plugin, "local function draw(t)\n"
+					+ "  nwcdraw.setFontClass('StaffSymbols')\n"
+					+ "  local w = nwcdraw.calcTextSize('\\uF075')\n"
+					+ "  if not nwcdraw.isDrawing() then return w end\n"
+					+ "  nwcdraw.alignText('bottom','left')\n"
+					+ "  nwcdraw.moveTo(-nwcdraw.width())\n"
+					+ "  nwcdraw.text('\\uF075')\n"
+					+ "end\n"
+					+ "return { spec = {}, width = draw, draw = draw }\n", StandardCharsets.UTF_8);
+			Files.writeString(scoreFile, "!NoteWorthyComposer(2.751)\n"
+					+ "|AddStaff|Name:\"S\"\n"
+					+ "|StaffProperties|EndingBar:Section Close|Visible:Y|BoundaryTop:20|BoundaryBottom:40|Lines:5\n"
+					+ "|Clef|Type:Treble\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|User|MoveTest.nw|Pos:-8|Width:Y\n"
+					+ "|Note|Dur:4th|Pos:0\n"
+					+ "|Bar\n!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);
+			final Score score = new NwcModelBuilder(scoreFile.toString()).read();
+			final ApplicationContext context = new ApplicationContext();
+			context.getOptions().setPluginFolders(List.of(dir));
+			context.getPluginCatalog().refresh();
+			final ScoreEditor[] holder = new ScoreEditor[1];
+			SwingUtilities.invokeAndWait(
+					() -> holder[0] = new ScoreEditor("move", score, context, null, null, null));
+			final ScoreEditor editor = holder[0];
+			editor.awaitLayout();
+			final double[] before = new double[3];
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = editor.getStaves().get(0);
+				UserObject user = null;
+				for (int i = 0; i < score.getStaff(0).getElementsCount(); i++) {
+					if (score.getStaff(0).getElement(i) instanceof final UserObject userObject) {
+						user = userObject;
+					}
+				}
+				assertNotNull(user);
+				final UserObject selectedUser = user;
+				before[0] = staff.getY();
+				before[1] = staff.getElementOriginY()
+						- EditorUtils.getPosition(selectedUser.getPosition(), staff.getMusicFont(), editor.getZoom());
+				int userIndex = -1;
+				for (int i = 0; i < staff.getElementsCount(); i++) {
+					if (staff.getElement(i) instanceof UserObjectElement) {
+						userIndex = i;
+						break;
+					}
+				}
+				assertTrue(userIndex > 0);
+				staff.restoreSelection(userIndex, userIndex);
+				final Object key = editor.getInputMap(javax.swing.JComponent.WHEN_FOCUSED)
+						.get(KeyStroke.getKeyStroke(KeyEvent.VK_UP,
+								InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
+				assertNotNull("Ctrl+Shift+Up must be bound", key);
+				final Action action = editor.getActionMap().get(key);
+				assertNotNull(action);
+				action.actionPerformed(new ActionEvent(editor, ActionEvent.ACTION_PERFORMED, "move-up"));
+				assertEquals(-7f, selectedUser.getPosition(), 0f);
+			});
+			editor.awaitLayout();
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = editor.getStaves().get(0);
+				UserObject user = null;
+				for (int i = 0; i < score.getStaff(0).getElementsCount(); i++) {
+					if (score.getStaff(0).getElement(i) instanceof final UserObject userObject) {
+						user = userObject;
+					}
+				}
+				assertNotNull(user);
+				assertEquals("staff must not shift to cancel plugin Pos movement", before[0], staff.getY(), 0.01);
+				final double afterY = staff.getElementOriginY()
+						- EditorUtils.getPosition(user.getPosition(), staff.getMusicFont(), editor.getZoom());
+				final double expectedShift = EditorUtils.getPosition(1, staff.getMusicFont(), editor.getZoom());
+				assertEquals("plugin text must move up by one staff position", before[1] - expectedShift, afterY,
+						0.01);
+				assertFalse(editor.isLayoutPending());
+			});
+		} finally {
+			Files.deleteIfExists(plugin);
+			Files.deleteIfExists(scoreFile);
+			Files.deleteIfExists(dir);
+		}
+	}
+
 	private static void render(final UserObjectElement element, final ScoreEditor editor,
-			final BufferedImage image) {
+			final BufferedImage image, final double x, final double y) {
 		final Graphics2D g2 = image.createGraphics();
 		try {
 			g2.setColor(Color.WHITE);
 			g2.fillRect(0, 0, image.getWidth(), image.getHeight());
-			element.draw(g2, 50, 100, false, editor.getZoom(), new ScoreDrawContext());
+			element.draw(g2, x, y, false, editor.getZoom(), new ScoreDrawContext());
 		} finally {
 			g2.dispose();
 		}
+	}
+
+	private static int[] inkBounds(final BufferedImage image) {
+		int minX = Integer.MAX_VALUE;
+		int minY = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE;
+		int maxY = Integer.MIN_VALUE;
+		int count = 0;
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				if (image.getRGB(x, y) != Color.WHITE.getRGB()) {
+					minX = Math.min(minX, x);
+					minY = Math.min(minY, y);
+					maxX = Math.max(maxX, x);
+					maxY = Math.max(maxY, y);
+					count++;
+				}
+			}
+		}
+		return new int[] { minX, minY, maxX, maxY, count };
 	}
 
 	private static int[] pixels(final BufferedImage image) {

@@ -197,6 +197,9 @@ class Cursor {
 	private void repaintVisible(final double zoom, final boolean scroll) {
 		visible = true;
 		blinkTimer.restart();
+		if (scoreEditor.isRebuilding() || scoreEditor.isLayoutPending()) {
+			return;
+		}
 
 		final Rectangle oldBounds = new Rectangle(currentBounds);
 		final Rectangle oldPaintBounds = paintBounds(oldBounds, highlighted);

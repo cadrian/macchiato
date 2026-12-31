@@ -40,6 +40,7 @@ import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
+import net.cadrian.macchiatogui.nwc.model.UserObject;
 import net.cadrian.macchiatogui.gui.editor.element.HairpinElement;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -567,6 +568,44 @@ public class TestScoreEditorEditing {
 			Assert.assertEquals(BarStyle.TRANSPARENT,
 					((Bar) editor.getScore().getStaff(0).getElement(3)).getStyle());
 			Assert.assertTrue(editor.hasSelection());
+		});
+	}
+
+	@Test
+	public void moveSelectionMovesSelectedUserObjectAfterMultiRestOffset() throws Exception {
+		final Settings settings = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|RestMultiBar|NumBars:2|PrintOnce:N|WhenHidden:ShowBars,ShowRests\n"
+				+ "|Note|Dur:4th|Pos:0\n|User|Test.Plugin|Pos:-8\n|Note|Dur:4th|Pos:0\n|Bar\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor editor = settings.editor();
+			final StaffEditor staff = editor.getStaves().get(0);
+			int userViewIndex = -1;
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				if (staff.getElement(i).getModelElement() instanceof final UserObject user) {
+					userViewIndex = i;
+					Assert.assertEquals(-8f, user.getPosition(), 0f);
+				}
+			}
+			Assert.assertTrue("plugin object must be visible", userViewIndex > 0);
+			staff.restoreSelection(userViewIndex, userViewIndex);
+			Assert.assertNotNull(editor.moveSelectionUp());
+			final Staff model = editor.getScore().getStaff(0);
+			UserObject user = null;
+			Note followingNote = null;
+			boolean afterUser = false;
+			for (int i = 0; i < model.getElementsCount(); i++) {
+				if (model.getElement(i) instanceof final UserObject u) {
+					user = u;
+					afterUser = true;
+				} else if (afterUser && model.getElement(i) instanceof final Note note) {
+					followingNote = note;
+					break;
+				}
+			}
+			Assert.assertNotNull(user);
+			Assert.assertNotNull(followingNote);
+			Assert.assertEquals(-7f, user.getPosition(), 0f);
+			Assert.assertEquals(0f, followingNote.getPosition(0), 0f);
 		});
 	}
 

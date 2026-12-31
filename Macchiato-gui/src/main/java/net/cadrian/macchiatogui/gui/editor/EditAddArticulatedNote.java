@@ -100,7 +100,7 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 	void execute() {
 		modelStaff = staff.getModelStaff();
 		if (modelStaff != null) {
-			modelIndex = Math.max(0, Math.min(staff.findInsertionIndex(position) - 1, modelStaff.getElementsCount()));
+			modelIndex = staff.modelInsertionIndexForViewIndex(staff.findInsertionIndex(position));
 		}
 		modelNote = new Note();
 		modelNote.setColor(staff.getScoreEditor().getEntryItemColor());
@@ -132,10 +132,12 @@ class EditAddArticulatedNote extends AbstractRebuildEdit {
 		if (rebuilt == null) {
 			return;
 		}
-		final int viewIndex = modelIndex + 1;
-		if (viewIndex >= 0 && viewIndex < rebuilt.getElementsCount()) {
-			cursor.setPosition(rebuilt, rebuilt.getNextPosition(rebuilt.getElement(viewIndex).getPosition()),
-					editor.getZoom());
+		final Staff model = rebuilt.getModelStaff();
+		if (model != null && modelIndex >= 0 && modelIndex < model.getElementsCount()) {
+			final MusicalElement inserted = rebuilt.findViewElement(model.getElement(modelIndex));
+			if (inserted != null) {
+				cursor.setPosition(rebuilt, rebuilt.getNextPosition(inserted.getPosition()), editor.getZoom());
+			}
 		}
 	}
 

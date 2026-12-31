@@ -203,6 +203,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 	private final AtomicBoolean layeringMode = new AtomicBoolean();
 
 	private volatile boolean rebuilding;
+	private volatile long layoutGeneration;
+	private volatile long appliedLayoutGeneration = -1;
+	private ViewportAnchorController.ViewportAnchor pendingRebuildAnchor;
 
 	public static final double DEFAULT_ZOOM = 35.0;
 	private volatile double zoom = DEFAULT_ZOOM;
@@ -522,6 +525,29 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return edit;
 	}
 
+	/**
+	 * Map a view-staff element index to its model element. Do not use
+	 * {@code viewIndex - 1}: the view list has the synthetic start bar plus
+	 * possibly multiple view elements for one model element (multi-rest bars).
+	 */
+	private static VisibleElement modelElementAtViewIndex(final StaffEditor staff, final Staff model,
+			final int viewIndex) {
+		if (staff == null || model == null || viewIndex < 0 || viewIndex >= staff.getElementsCount()) {
+			return null;
+		}
+		final VisibleElement element = staff.getElement(viewIndex).getModelElement();
+		return element != null && model.indexOf(element) >= 0 ? element : null;
+	}
+
+	private static int modelInsertionIndexAtViewIndex(final StaffEditor staff, final Staff model,
+			final int viewIndex) {
+		if (staff == null || model == null) {
+			return 0;
+		}
+		final int result = staff.modelInsertionIndexForViewIndex(viewIndex);
+		return Math.max(0, Math.min(result, model.getElementsCount()));
+	}
+
 	private List<Duration> selectedDurationObjects(final StaffEditor staff, final Staff model) {
 		final int from = staff.getSelectionFrom();
 		final int to = staff.getSelectionTo();
@@ -530,11 +556,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return result;
 		}
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex < 0 || modelIndex >= model.getElementsCount()) {
-				continue;
-			}
-			final VisibleElement element = model.getElement(modelIndex);
+			final VisibleElement element = modelElementAtViewIndex(staff, model, viewIndex);
 			if (element instanceof final SoundingElement sounding) {
 				if (sounding.getDuration() != null) {
 					result.add(sounding.getDuration());
@@ -1205,9 +1227,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return result;
 		}
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex >= 0 && modelIndex < model.getElementsCount()) {
-				result.add(model.getElement(modelIndex));
+			final VisibleElement element = modelElementAtViewIndex(staff, model, viewIndex);
+			if (element != null) {
+				result.add(element);
 			}
 		}
 		return result;
@@ -1477,11 +1499,10 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final List<VisibleElement> rests = new ArrayList<>();
 		final List<Bar> barlines = new ArrayList<>();
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex < 0 || modelIndex >= model.getElementsCount()) {
+			final VisibleElement element = modelElementAtViewIndex(staff, model, viewIndex);
+			if (element == null) {
 				continue;
 			}
-			final VisibleElement element = model.getElement(modelIndex);
 			if (element instanceof SoundingElement) {
 				notes.add(element);
 			} else if (element instanceof Rest) {
@@ -1604,9 +1625,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return result;
 		}
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex >= 0 && modelIndex < model.getElementsCount()
-					&& model.getElement(modelIndex) instanceof final SoundingElement sounding) {
+			if (modelElementAtViewIndex(staff, model, viewIndex) instanceof final SoundingElement sounding) {
 				result.add(sounding);
 			}
 		}
@@ -1621,9 +1640,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return result;
 		}
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex >= 0 && modelIndex < model.getElementsCount()
-					&& model.getElement(modelIndex) instanceof final RestChord restChord) {
+			if (modelElementAtViewIndex(staff, model, viewIndex) instanceof final RestChord restChord) {
 				result.add(restChord);
 			}
 		}
@@ -1638,12 +1655,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return result;
 		}
 		for (int viewIndex = from; viewIndex <= to; viewIndex++) {
-			final int modelIndex = viewIndex - 1;
-			if (modelIndex >= 0 && modelIndex < model.getElementsCount()) {
-				final VisibleElement element = model.getElement(modelIndex);
-				if (element instanceof SoundingElement || element instanceof Rest) {
-					result.add(element);
-				}
+			final VisibleElement element = modelElementAtViewIndex(staff, model, viewIndex);
+			if (element instanceof SoundingElement || element instanceof Rest) {
+				result.add(element);
 			}
 		}
 		return result;
@@ -1713,7 +1727,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return;
 		}
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final int modelIndex = modelInsertionIndexAtViewIndex(staff, model, viewIndex);
 		final Clef clef = new Clef();
 		final KeySignature keySignature = new KeySignature();
 		int velocity = 64;
@@ -1841,7 +1855,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final StaffEditor staff = staves.get(focusedStaff);
 		final Staff model = staff.getModelStaff();
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final int modelIndex = modelInsertionIndexAtViewIndex(staff, model, viewIndex);
 		final EditElement edit = new EditElement(staff, modelIndex, null, element, true,
 				() -> moveCursorAfterInserted(modelIndex));
 		edit.execute();
@@ -1855,11 +1869,21 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return;
 		}
 		final StaffEditor staff = staves.get(focusedStaff);
-		final int viewIndex = modelIndex + 1;
-		if (viewIndex < 0 || viewIndex >= staff.getElementsCount()) {
+		final Staff model = staff.getModelStaff();
+		if (model == null || modelIndex < 0 || modelIndex >= model.getElementsCount()) {
 			return;
 		}
-		final MusicalElement inserted = staff.getElement(viewIndex);
+		final MusicalElement inserted = staff.findViewElement(model.getElement(modelIndex));
+		if (inserted == null) {
+			return;
+		}
+		int viewIndex = -1;
+		for (int i = 0; i < staff.getElementsCount(); i++) {
+			if (staff.getElement(i) == inserted) {
+				viewIndex = i;
+				break;
+			}
+		}
 		double target = staff.getNextPosition(inserted.getPosition());
 		if (target <= inserted.getPosition()) {
 			for (int i = viewIndex + 1; i < staff.getElementsCount(); i++) {
@@ -2430,7 +2454,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return null;
 		}
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, staff.getModelStaff().getElementsCount()));
+		final int modelIndex = modelInsertionIndexAtViewIndex(staff, staff.getModelStaff(), viewIndex);
 		final EditSpecialEnding edit = new EditSpecialEnding(staff, modelIndex, null, dialog.getEnding(), true);
 		edit.execute();
 		addUndo(edit);
@@ -2469,7 +2493,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final StaffEditor staff = staves.get(focusedStaff);
 		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
 		final Staff model = staff.getModelStaff();
-		final int modelIndex = Math.max(0, Math.min(viewIndex - 1, model.getElementsCount()));
+		final int modelIndex = modelInsertionIndexAtViewIndex(staff, model, viewIndex);
 		final EditSustainPedal edit = new EditSustainPedal(staff, modelIndex, sustain);
 		edit.execute();
 		addUndo(edit);
@@ -3159,6 +3183,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 	 * repaint the staves header (its focused label changed).
 	 */
 	private void repaintFocus(final StaffEditor previous, final StaffEditor current) {
+		if (isLayoutPending()) {
+			return;
+		}
 		Rectangle dirty = previous == null ? null : staffBand(previous);
 		dirty = PlayHighlight.union(dirty, current == null ? null : staffBand(current));
 		if (dirty != null && !dirty.isEmpty()) {
@@ -3333,6 +3360,7 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		staves.add(result);
 
 		if (!rebuilding) {
+			layoutGeneration++;
 			SwingUtilities.invokeLater(() -> {
 				setFocusedStaff(nextFocus);
 				computePreferredSize();
@@ -3350,6 +3378,9 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			return;
 		}
 
+		if (!staves.isEmpty() && staves.get(0).getHeight() > 0) {
+			pendingRebuildAnchor = viewportAnchorController.snapshot();
+		}
 		final int keepFocus = focusedStaff >= 0 && focusedStaff < staves.size() ? focusedStaff : 0;
 		final double keepPosition = cursor.getPosition();
 		final int keepPitch = cursor.getPos();
@@ -3365,33 +3396,37 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 
 		staves.clear();
+		layoutGeneration++;
 		rebuilding = true;
 		try {
 			new NoteEditorBuider(context, this).fillEditor(score);
-		} finally {
-			rebuilding = false;
-		}
 
-		final int focus = staves.isEmpty() ? -1 : Math.min(keepFocus, staves.size() - 1);
-		if (focus >= 0) {
-			focusedStaff = -1;
-			setFocusedStaff(focus);
-		} else {
-			focusedStaff = -1;
-		}
+			final int focus = staves.isEmpty() ? -1 : Math.min(keepFocus, staves.size() - 1);
+			if (focus >= 0) {
+				focusedStaff = focus;
+				staves.get(focus).setFocused(true);
+				if (context != null) {
+					context.getActionRegistry().setActiveEditor(this);
+				}
+			} else {
+				focusedStaff = -1;
+			}
 
-		for (int i = 0; i < staves.size(); i++) {
-			if (i < keepSelections.size()) {
-				final double[] range = keepSelections.get(i);
-				if (range != null) {
-					staves.get(i).tryPreserveSelectionByPosition(range[0], range[1]);
+			for (int i = 0; i < staves.size(); i++) {
+				if (i < keepSelections.size()) {
+					final double[] range = keepSelections.get(i);
+					if (range != null) {
+						staves.get(i).tryPreserveSelectionByPosition(range[0], range[1]);
+					}
 				}
 			}
-		}
 
-		if (focus >= 0) {
-			cursor.setPos(keepPitch, zoom);
-			cursor.restorePosition(staves.get(focus), keepPosition, zoom);
+			if (focus >= 0) {
+				cursor.setPos(keepPitch, zoom);
+				cursor.restorePosition(staves.get(focus), keepPosition, zoom);
+			}
+		} finally {
+			rebuilding = false;
 		}
 		computePreferredSize(afterLayout);
 	}
@@ -3416,7 +3451,11 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		final boolean hadSelection = oldStaff.hasSelection();
 		final int selectionAnchor = oldStaff.getSelectionAnchor();
 		final int selectionEnd = oldStaff.getSelectionEnd();
+		if (oldStaff.getHeight() > 0) {
+			pendingRebuildAnchor = viewportAnchorController.snapshot();
+		}
 
+		layoutGeneration++;
 		final StaffEditor newStaff = new StaffEditor(context, this);
 		newStaff.setIndex(staffIndex);
 		staves.set(staffIndex, newStaff);
@@ -3768,22 +3807,29 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return orientation == SwingConstants.HORIZONTAL ? visibleRect.width : visibleRect.height;
 	}
 
-	record LayoutState(ViewportAnchorController.ViewportAnchor anchor, boolean viewerMode, double zoom) {
+	record LayoutState(ViewportAnchorController.ViewportAnchor anchor, boolean viewerMode, double zoom,
+			List<StaffEditor> staves, long generation) {
 	}
 
 	LayoutState snapshotLayoutState() {
-		return new LayoutState(viewportAnchorController.snapshot(), viewerMode.get(), zoom);
+		final ViewportAnchorController.ViewportAnchor anchor = pendingRebuildAnchor != null
+				? pendingRebuildAnchor
+				: viewportAnchorController.snapshot();
+		return new LayoutState(anchor, viewerMode.get(), zoom, List.copyOf(staves), layoutGeneration);
 	}
 
-	ScoreLayout createLayout(final boolean vm, final double z) {
-		return new ScoreLayout(this, barsHeader, stavesHeader, staves, vm, z);
+	ScoreLayout createLayout(final List<StaffEditor> stableStaves, final boolean vm, final double z) {
+		return new ScoreLayout(this, barsHeader, stavesHeader, stableStaves, vm, z);
 	}
 
 	boolean applyLayoutResult(final ScoreLayout layout, final List<TimeSlice> timeSlices,
-			final ViewportAnchorController.ViewportAnchor anchor, final boolean vm, final double z) {
-		if (vm != viewerMode.get() || z != zoom) {
+			final ViewportAnchorController.ViewportAnchor anchor, final boolean vm, final double z,
+			final long generation) {
+		if (vm != viewerMode.get() || z != zoom || generation != layoutGeneration) {
 			return false;
 		}
+		pendingRebuildAnchor = null;
+		appliedLayoutGeneration = generation;
 		layout.apply(timeSlices);
 		layout.setSizes(0, 0);
 		applyPendingInitialCaret();
@@ -3802,6 +3848,10 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 
 	boolean isRebuilding() {
 		return rebuilding;
+	}
+
+	public boolean isLayoutPending() {
+		return layoutGeneration != appliedLayoutGeneration;
 	}
 
 	long getLayoutRequestCount() {

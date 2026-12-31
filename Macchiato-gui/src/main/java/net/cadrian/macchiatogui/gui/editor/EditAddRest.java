@@ -81,7 +81,7 @@ class EditAddRest extends AbstractUndoableEdit {
 		modelStaff = staff.getModelStaff();
 		if (modelStaff != null) {
 			final int viewIndex = staff.findInsertionIndex(position);
-			modelIndex = Math.max(0, Math.min(viewIndex - 1, modelStaff.getElementsCount()));
+			modelIndex = staff.modelInsertionIndexForViewIndex(viewIndex);
 		}
 		modelRest = new Rest();
 		modelRest.setColor(staff.getScoreEditor().getEntryItemColor());

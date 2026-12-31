@@ -78,7 +78,7 @@ class EditAddNote extends AbstractUndoableEdit {
 		modelStaff = staff.getModelStaff();
 		if (modelStaff != null) {
 			final int viewIndex = staff.findInsertionIndex(position);
-			modelIndex = Math.max(0, Math.min(viewIndex - 1, modelStaff.getElementsCount()));
+			modelIndex = staff.modelInsertionIndexForViewIndex(viewIndex);
 		}
 		newNote = staff.insertNewNote(pos, position, duration, accidental, courtesy);
 		modelNote = new Note();

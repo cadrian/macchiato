@@ -155,6 +155,11 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		return autoInsert;
 	}
 
+	/** Reserved plugin width in notehead units, computed during layout. */
+	public double getReservedWidthUnits() {
+		return pluginAvailable ? widthUnits : 0;
+	}
+
 	public void setAutoInsert(final boolean autoInsert) {
 		this.autoInsert = autoInsert;
 	}
@@ -238,7 +243,9 @@ public class UserObjectElement extends AbstractTimelessMusicalElement {
 		final StaffEditor staff = getStaff();
 		final double center = staff == null ? 0
 				: -EditorUtils.getPosition(modelElement.getPosition(), staff.getMusicFont(), zoom);
-		final double pad = 8 * zoom;
+		// Keep the extent local to the plugin anchor. A font-em-sized pad would
+		// make the generic top padding track Pos and cancel vertical movement.
+		final double pad = 2 * zoom;
 		return new double[] { center - pad, center + pad };
 	}
 

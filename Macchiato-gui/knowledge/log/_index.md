@@ -201,6 +201,12 @@ All past and future design investigations live here as individually loadable fil
 
 - `2026-12-31-nwc-symbol-smufl-translation.md`
 
+- `2026-12-31-plugin-position-and-symbol-text-metrics.md`
+
+- `2026-12-31-plugin-vertical-move-and-repaint-fix.md`
+
+- `2026-12-31-selection-view-model-index-mapping.md`
+
 # Printing & Page Layout
 - `2026-12-30-printing-phase-1-render-context.md`
 - `2026-12-30-printing-phase-2a-page-geometry.md`

@@ -165,6 +165,41 @@ public class StaffEditor {
 	}
 
 	/**
+	 * Model element backing a view-staff element index, or null for synthetic
+	 * elements / closing bar. View indices are not model indices (start bar,
+	 * closing bar, and multi-rest duplicate view elements).
+	 */
+	public VisibleElement modelElementAt(final int viewIndex) {
+		if (viewIndex < 0 || viewIndex >= elements.size()) {
+			return null;
+		}
+		final VisibleElement element = elements.get(viewIndex).getModelElement();
+		return element != null && modelStaff != null && modelStaff.indexOf(element) >= 0 ? element : null;
+	}
+
+	/** Model insertion index corresponding to a view-staff insertion boundary. */
+	int modelInsertionIndexForViewIndex(final int viewIndex) {
+		if (modelStaff == null) {
+			return 0;
+		}
+		int result = 0;
+		VisibleElement previous = null;
+		final int limit = Math.max(0, Math.min(viewIndex, elements.size()));
+		for (int i = 0; i < limit; i++) {
+			final VisibleElement element = elements.get(i).getModelElement();
+			if (element == null || element == previous) {
+				continue;
+			}
+			final int modelIndex = modelStaff.indexOf(element);
+			if (modelIndex >= 0) {
+				result = modelIndex + 1;
+				previous = element;
+			}
+		}
+		return result;
+	}
+
+	/**
 	 * Find the view element backed by the given model element, skipping the
 	 * synthetic start bar.
 	 */
@@ -1098,9 +1133,8 @@ public class StaffEditor {
 			return null;
 		}
 		if (slur || tie) {
-			final int viewIndex = indexOf(ctx.chord);
-			final int modelIndex = viewIndex - 1;
-			if (modelStaff == null || modelIndex < 0 || modelIndex >= modelStaff.getElementsCount()) {
+			final int modelIndex = modelStaff == null ? -1 : modelStaff.indexOf(ctx.chord.getModelElement());
+			if (modelIndex < 0 || modelIndex >= modelStaff.getElementsCount()) {
 				return null;
 			}
 			final VisibleElement modelElement = modelStaff.getElement(modelIndex);
@@ -1507,6 +1541,9 @@ public class StaffEditor {
 	}
 
 	private void repaintDirty(final Rectangle dirty) {
+		if (scoreEditor != null && scoreEditor.isLayoutPending()) {
+			return;
+		}
 		if (dirty != null && !dirty.isEmpty()) {
 			scoreEditor.repaint(dirty);
 		} else {

@@ -65,9 +65,11 @@ class EditRemoveElement extends AbstractUndoableEdit {
 	void execute() {
 		modelStaff = staff.getModelStaff();
 		if (modelStaff != null) {
-			modelIndex = Math.max(0, Math.min(index - 1, modelStaff.getElementsCount() - 1));
-			modelElement = modelStaff.getElement(modelIndex);
-			modelStaff.removeElement(modelIndex);
+			modelElement = element.getModelElement();
+			modelIndex = modelElement == null ? -1 : modelStaff.indexOf(modelElement);
+			if (modelIndex >= 0) {
+				modelStaff.removeElement(modelIndex);
+			}
 		}
 		staff.removeElementAt(element, index);
 		staff.refresh(this::repositionCursor);

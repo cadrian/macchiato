@@ -28,6 +28,8 @@ import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
+import java.awt.font.FontRenderContext;
+import java.awt.font.GlyphVector;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
@@ -207,6 +209,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		playback = null;
 		eventContext = event;
 		cancelled = false;
+		reservedWidthUnits = 0;
 		initFont();
 		resetRefs();
 	}
@@ -230,6 +233,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		zoom = PluginRuntime.WIDTH_ZOOM;
 		eventContext = "width";
 		cancelled = false;
+		reservedWidthUnits = 0;
 		initFont();
 		resetRefs();
 	}
@@ -253,13 +257,13 @@ final class PluginEventBridge implements LuaHostBridge {
 		target = printMode ? "print" : viewerMode ? "view" : "edit";
 		eventContext = "draw";
 		cancelled = false;
-		anchorX = x;
+		reservedWidthUnits = viewElement == null ? 0 : Math.max(0, viewElement.getReservedWidthUnits());
+		anchorX = x + reservedWidthUnits * noteheadWidthPx();
 		final double pos = object.getPosition();
 		anchorY = y - EditorUtils.getPosition(pos, viewContext.getMusicFont(), zoom);
 		drawing = true;
 		drawX = 0;
 		drawY = 0;
-		reservedWidthUnits = 0;
 		initFont();
 		initGraphics();
 		resetRefs();
@@ -279,6 +283,7 @@ final class PluginEventBridge implements LuaHostBridge {
 		drawing = false;
 		eventContext = "play";
 		cancelled = false;
+		reservedWidthUnits = 0;
 		resetRefs();
 	}
 
@@ -1164,7 +1169,7 @@ final class PluginEventBridge implements LuaHostBridge {
 				return LuaValue.NIL;
 			}
 			final double x = (p.getPosition() - (currentView() == null ? 0 : currentView().getPosition()))
-					/ noteheadWidthPx();
+					/ noteheadWidthPx() - reservedWidthUnits;
 			return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(x), LuaValue.valueOf(relativeY(ref)),
 					LuaValue.valueOf("Center") });
 		}
@@ -1711,7 +1716,10 @@ final class PluginEventBridge implements LuaHostBridge {
 		if (current == null || targetView == null) {
 			return 0;
 		}
-		return (targetView.getPosition() - current.getPosition()) / noteheadWidthPx();
+		if (targetView == current) {
+			return 0;
+		}
+		return (targetView.getPosition() - current.getPosition()) / noteheadWidthPx() - reservedWidthUnits;
 	}
 
 	private double geometryRight(final Ref ref) {
@@ -1720,8 +1728,11 @@ final class PluginEventBridge implements LuaHostBridge {
 		if (current == null || targetView == null) {
 			return geometryX(ref);
 		}
+		if (targetView == current) {
+			return 0;
+		}
 		final double right = targetView.getPosition() + targetView.getDrawMaxX(viewerMode, zoom);
-		return (right - current.getPosition()) / noteheadWidthPx();
+		return (right - current.getPosition()) / noteheadWidthPx() - reservedWidthUnits;
 	}
 
 	private double relativeY(final Ref ref) {
@@ -2085,14 +2096,39 @@ final class PluginEventBridge implements LuaHostBridge {
 		return pair(xMicrons, yMicrons);
 	}
 
-	private Varargs calcTextSize(final String text) {
+	private record TextMetrics(double width, double height, double ascent, double descent) {
+	}
+
+	/**
+	 * Measures text using tight visual glyph bounds when drawing SMuFL symbols.
+	 * Bravura's font-wide line metrics span the full notation em box and would
+	 * otherwise shift top/middle/bottom aligned plugin text by several staff
+	 * spaces; normal text fonts keep the regular font metrics.
+	 */
+	private TextMetrics measureText(final String displayText) {
 		final FontMetrics fm = metrics(currentFont);
+		final double width = fm.stringWidth(displayText);
+		if (symbolFont) {
+			final FontRenderContext frc = g2 != null ? g2.getFontRenderContext()
+					: new FontRenderContext(null, true, true);
+			final GlyphVector glyphs = currentFont.createGlyphVector(frc, displayText);
+			final Rectangle2D bounds = glyphs.getVisualBounds();
+			if (bounds != null && !bounds.isEmpty()) {
+				final double ascent = Math.max(0.0, -bounds.getMinY());
+				final double descent = Math.max(0.0, bounds.getMaxY());
+				return new TextMetrics(width, ascent + descent, ascent, descent);
+			}
+			final double em = currentFont.getSize2D();
+			return new TextMetrics(width, em * 0.75, em * 0.75, 0.0);
+		}
+		return new TextMetrics(width, fm.getHeight(), fm.getAscent(), fm.getDescent());
+	}
+
+	private Varargs calcTextSize(final String text) {
 		final String displayText = symbolText(text);
-		final double width = fm.stringWidth(displayText) / noteheadWidthPx();
-		final double height = fm.getHeight() / yUnitPx();
-		final double descent = fm.getDescent() / yUnitPx();
-		return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(width), LuaValue.valueOf(height),
-				LuaValue.valueOf(descent) });
+		final TextMetrics tm = measureText(displayText);
+		return LuaValue.varargsOf(new LuaValue[] { LuaValue.valueOf(tm.width() / noteheadWidthPx()),
+				LuaValue.valueOf(tm.height() / yUnitPx()), LuaValue.valueOf(tm.descent() / yUnitPx()) });
 	}
 
 	private Varargs pageRect() {
@@ -2518,9 +2554,9 @@ final class PluginEventBridge implements LuaHostBridge {
 		final String displayText = symbolText(value);
 		applyPen();
 		g2.setFont(currentFont);
-		final FontMetrics fm = g2.getFontMetrics(currentFont);
+		final TextMetrics tm = measureText(displayText);
 		final double[] p = toPx(drawX, drawY);
-		final int textWidth = fm.stringWidth(displayText);
+		final double textWidth = tm.width();
 		double x = p[0];
 		if ("center".equalsIgnoreCase(textH)) {
 			x -= textWidth / 2.0;
@@ -2529,16 +2565,16 @@ final class PluginEventBridge implements LuaHostBridge {
 		}
 		double y = p[1];
 		if ("top".equalsIgnoreCase(textV)) {
-			y += fm.getAscent();
+			y += tm.ascent();
 		} else if ("middle".equalsIgnoreCase(textV)) {
-			y += (fm.getAscent() - fm.getDescent()) / 2.0;
+			y += (tm.ascent() - tm.descent()) / 2.0;
 		} else if ("bottom".equalsIgnoreCase(textV)) {
-			y -= fm.getDescent();
+			y -= tm.descent();
 		}
 		if (opaque) {
 			g2.setColor(tokenBackground());
-			g2.fillRect((int) Math.floor(x), (int) Math.round(y - fm.getAscent()), textWidth + 2,
-					fm.getAscent() + fm.getDescent());
+			g2.fillRect((int) Math.floor(x), (int) Math.round(y - tm.ascent()), (int) Math.ceil(textWidth) + 2,
+					(int) Math.ceil(tm.descent() + tm.ascent()));
 			applyPen();
 		}
 		final Graphics2D tg = (Graphics2D) g2.create();
