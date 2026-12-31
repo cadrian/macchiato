@@ -68,6 +68,7 @@ import net.cadrian.macchiatogui.nwc.model.InstrumentChange;
 import net.cadrian.macchiatogui.nwc.model.KeySignature;
 import net.cadrian.macchiatogui.nwc.model.Lyrics;
 import net.cadrian.macchiatogui.nwc.model.Marker;
+import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
@@ -106,6 +107,9 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	private boolean bar;
 
 	private EndingElement pendingEnding;
+	private Marker pendingArticulationMarker;
+	private Marker pendingSlurMarker;
+	private Marker pendingTripletMarker;
 
 	private SlurTieLinker slurTieLinker;
 
@@ -372,6 +376,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = chord.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
+		bindPendingMarkers(newNote);
 		hairpinPlanner.onSounding(chord, newNote);
 		newNote.setArticulations(chord.getArticulations());
 		slurTieLinker.onSounding(chord, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
@@ -482,6 +487,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		final boolean grace = note.isGrace();
 		newNote.setGrace(grace);
 		staffEditor.addElement(newNote);
+		bindPendingMarkers(newNote);
 		hairpinPlanner.onSounding(note, newNote);
 		newNote.setArticulations(note.getArticulations());
 		slurTieLinker.onSounding(note, newNote, stemPosition == null ? null : stemPosition == StemPosition.RIGHT);
@@ -524,6 +530,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		newRest.setModelElement(rest);
 		newRest.setLyrics(lyricPlan.get(rest));
 		staffEditor.addElement(newRest);
+		bindPendingMarkers(newRest);
 
 		final RestItem restItem = new RestItem(musicFont, rest.getPosition(0), rest.getDuration(), null);
 		newRest.addItem(restItem);
@@ -540,6 +547,30 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitMarker(final Marker marker) {
 		LOGGER.debug("    Marker: {}", marker);
 		staffEditor.addElement(new MarkerElement(time, musicFont, marker));
+		if (marker.isTarget(MarkerTarget.ARTICULATION)) {
+			pendingArticulationMarker = marker;
+		}
+		if (marker.isTarget(MarkerTarget.SLUR)) {
+			pendingSlurMarker = marker;
+		}
+		if (marker.isTarget(MarkerTarget.TRIPLET)) {
+			pendingTripletMarker = marker;
+		}
+	}
+
+	private void bindPendingMarkers(final PositionedMusicalElement element) {
+		if (pendingArticulationMarker != null) {
+			element.setArticulationMarker(pendingArticulationMarker);
+			pendingArticulationMarker = null;
+		}
+		if (pendingSlurMarker != null) {
+			element.setSlurMarker(pendingSlurMarker);
+			pendingSlurMarker = null;
+		}
+		if (pendingTripletMarker != null) {
+			element.setTripletMarker(pendingTripletMarker);
+			pendingTripletMarker = null;
+		}
 	}
 
 	@Override

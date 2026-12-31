@@ -20,6 +20,7 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
+import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Marker;
 import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -70,6 +71,26 @@ public class TestMarkerElement {
 			}
 		}
 		return ink;
+	}
+
+	@Test
+	public void markerBindsToFollowingNote() throws Exception {
+		final ScoreEditor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Marker|Pos:4.5|Target:Articulation,Slur,Triplet\n|Note|Dur:4th|Pos:0\n");
+		editor.awaitLayout();
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			PositionedMusicalElement note = null;
+			for (int i = 0; i < staff.getElementsCount(); i++) {
+				if (staff.getElement(i) instanceof final PositionedMusicalElement positioned) {
+					note = positioned;
+				}
+			}
+			assertNotNull(note);
+			assertEquals(MarkerTarget.ARTICULATION, note.getArticulationMarker().getTargets().iterator().next());
+			assertTrue(note.getSlurMarker() != null);
+			assertTrue(note.getTripletMarker() != null);
+		});
 	}
 
 	private static int indexOf(final StaffEditor staff, final MarkerElement marker) {

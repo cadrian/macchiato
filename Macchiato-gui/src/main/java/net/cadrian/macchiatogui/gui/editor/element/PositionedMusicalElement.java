@@ -45,6 +45,7 @@ import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementCo
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.SideSinks;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Sinks;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.Marker;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
@@ -89,6 +90,9 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 	private List<Articulation> articulations = List.of();
 	private boolean grace;
 	private List<LyricSyllable> lyrics = List.of();
+	private Marker articulationMarker;
+	private Marker slurMarker;
+	private Marker tripletMarker;
 
 	public record LayoutSpec(Float stemLength, float extraNoteSpace, float extraAccidentalSpace,
 			boolean noLegerLines) {
@@ -212,6 +216,30 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 
 	public void setArticulations(final Collection<Articulation> articulations) {
 		this.articulations = ArticulationItem.drawable(articulations);
+	}
+
+	public Marker getArticulationMarker() {
+		return articulationMarker;
+	}
+
+	public void setArticulationMarker(final Marker marker) {
+		articulationMarker = marker;
+	}
+
+	public Marker getSlurMarker() {
+		return slurMarker;
+	}
+
+	public void setSlurMarker(final Marker marker) {
+		slurMarker = marker;
+	}
+
+	public Marker getTripletMarker() {
+		return tripletMarker;
+	}
+
+	public void setTripletMarker(final Marker marker) {
+		tripletMarker = marker;
 	}
 
 	public boolean isGrace() {
