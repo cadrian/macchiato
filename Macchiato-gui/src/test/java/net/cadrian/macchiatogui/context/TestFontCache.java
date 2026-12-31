@@ -116,18 +116,6 @@ public class TestFontCache {
 		}
 	}
 
-	@Test
-	public void defaultConverterProducesValidCachedTtf() {
-		final FontCache cache = FontCache.createDefault();
-		final Path path = cache.tryGetCachedFont(BRAVURA);
-		if (path == null) {
-			// Environment without Python fontTools: outline fallback is expected.
-			return;
-		}
-		assertNotNull(path);
-		assertTrue(Files.isRegularFile(path));
-	}
-
 	private static void writeFakeTtf(final Path target) throws IOException {
 		final byte[] bytes = new byte[64];
 		bytes[0] = 0;

@@ -69,7 +69,7 @@ flowchart TD
   converter can replace it behind the same interface later.
 - Never write derived fonts into the repository or packaged resources.
 
-## Phase 2: Use cached TTF in PdfExporter
+## Phase 2: Use cached TTF in PdfExporter — DONE (2026-12-31)
 
 **Commit message:** `Embed cached font subsets in vector PDF export`
 
