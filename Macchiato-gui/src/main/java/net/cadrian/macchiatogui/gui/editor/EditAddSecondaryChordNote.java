@@ -13,11 +13,13 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 /**
  * Adds a notehead to the secondary voice of a split-stem chord
- * (Ctrl+Shift+Enter).
+ * (Ctrl+Shift+Enter). A single Note is promoted to a Chord first.
  */
 class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 
@@ -31,13 +33,16 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 	private final NoteHeadItem noteHead;
 	private final boolean courtesy;
 	private final StemPosition primaryStemPosition;
-	private Staff modelStaff;
-	private Chord modelChord;
+	private final Staff modelStaff;
+	private final int modelIndex;
+	private final VisibleElement originalModelElement;
+	private final Chord modelChord;
 	private int modelSecondaryIndex;
 
 	EditAddSecondaryChordNote(final StaffEditor staff, final Cursor cursor, final double zoom,
 			final PositionedMusicalElement chord, final MusicalElement successor, final NoteHeadItem noteHead,
-			final boolean courtesy, final StemPosition primaryStemPosition) {
+			final boolean courtesy, final StemPosition primaryStemPosition, final Staff modelStaff,
+			final int modelIndex, final VisibleElement modelElement) {
 		this.staff = staff;
 		this.cursor = cursor;
 		this.zoom = zoom;
@@ -46,6 +51,17 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 		this.noteHead = noteHead;
 		this.courtesy = courtesy;
 		this.primaryStemPosition = primaryStemPosition;
+		this.modelStaff = modelStaff;
+		this.modelIndex = modelIndex;
+		if (modelElement instanceof final Chord existingChord) {
+			modelChord = existingChord;
+			originalModelElement = null;
+		} else if (modelElement instanceof final Note existingNote) {
+			modelChord = new Chord(existingNote);
+			originalModelElement = existingNote;
+		} else {
+			throw new IllegalArgumentException("not a note or chord");
+		}
 	}
 
 	@Override
@@ -54,6 +70,11 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 		chord.removeItem(noteHead);
 		if (modelChord != null) {
 			modelChord.removeSecondNote(modelSecondaryIndex);
+			if (originalModelElement != null && modelStaff != null) {
+				modelStaff.removeElement(modelIndex);
+				modelStaff.insertElement(modelIndex, originalModelElement);
+				chord.setModelElement(originalModelElement);
+			}
 		}
 		reposition();
 	}
@@ -65,29 +86,24 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 	}
 
 	void execute() {
-		modelStaff = staff.getModelStaff();
-		if (modelStaff != null) {
-			final int modelIndex = modelStaff.indexOf(chord.getModelElement());
-			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
-					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
-				modelChord = chordModel;
-				modelChord.setColor(staff.getScoreEditor().getEntryItemColor());
-				modelChord.setNoteheadShape(staff.getScoreEditor().getEntryNoteheadShape());
-				chord.updateColor(modelChord.getColor());
-				for (final NoteHeadItem head : chord.getNoteHeads()) {
-					head.updateNoteheadShape(modelChord.getNoteheadShape());
-				}
-				modelSecondaryIndex = modelChord.getPosition2Count();
-				modelChord.addSecondNote((float) noteHead.getPositionY(), noteHead.getAccidental());
-				if (courtesy) {
-					modelChord.replaceCourtesyAccidental2(modelSecondaryIndex, true);
-				}
-			}
+		if (originalModelElement != null && modelStaff != null) {
+			modelStaff.removeElement(modelIndex);
+			modelStaff.insertElement(modelIndex, modelChord);
+			chord.setModelElement(modelChord);
+		}
+		modelChord.setColor(staff.getScoreEditor().getEntryItemColor());
+		modelChord.setNoteheadShape(staff.getScoreEditor().getEntryNoteheadShape());
+		chord.updateColor(modelChord.getColor());
+		for (final NoteHeadItem head : chord.getNoteHeads()) {
+			head.updateNoteheadShape(modelChord.getNoteheadShape());
+		}
+		modelSecondaryIndex = modelChord.getPosition2Count();
+		modelChord.addSecondNote((float) noteHead.getPositionY(), noteHead.getAccidental());
+		if (courtesy) {
+			modelChord.replaceCourtesyAccidental2(modelSecondaryIndex, true);
 		}
 		final List<NoteHeadItem> heads = chord.getNoteHeads();
-		final int primaryCount = chord.getModelElement() instanceof final Chord existing
-				? Math.min(existing.getPositionCount(), heads.size())
-				: heads.size();
+		final int primaryCount = Math.min(modelChord.getPositionCount(), heads.size());
 		for (int i = 0; i < primaryCount; i++) {
 			heads.get(i).setStemPosition(primaryStemPosition);
 		}

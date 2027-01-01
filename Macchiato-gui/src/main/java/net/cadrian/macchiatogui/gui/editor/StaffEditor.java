@@ -66,6 +66,7 @@ import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
+import net.cadrian.macchiatogui.nwc.model.SoundingElement;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -1129,10 +1130,25 @@ public class StaffEditor {
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom, final boolean slur, final boolean tie) {
+		return enterChord(cursor, accidental, courtesy, zoom, slur, tie, StemDirection.AUTO);
+	}
+
+	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom, final boolean slur, final boolean tie, final StemDirection entryStemDirection) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
+		}
+		if (entryStemDirection != null && entryStemDirection != StemDirection.AUTO
+				&& ctx.chord.getModelElement() instanceof final SoundingElement existingSounding) {
+			final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
+			final StemPosition primarySide = primaryStemPosition(existingSounding, primaryHead);
+			final StemPosition requestedSide = entryStemDirection == StemDirection.UP ? StemPosition.RIGHT
+					: StemPosition.LEFT;
+			if (requestedSide != primarySide) {
+				return enterSecondaryChord(cursor, accidental, courtesy, zoom, entryStemDirection);
+			}
 		}
 		if (slur || tie) {
 			final int modelIndex = modelStaff == null ? -1 : modelStaff.indexOf(ctx.chord.getModelElement());
@@ -1166,23 +1182,37 @@ public class StaffEditor {
 
 	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom) {
+		return enterSecondaryChord(cursor, accidental, courtesy, zoom, StemDirection.AUTO);
+	}
+
+	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom, final StemDirection requestedDirection) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
 		}
-		if (!(ctx.chord.getModelElement() instanceof final Chord modelChord)) {
+		if (!(ctx.chord.getModelElement() instanceof final SoundingElement existingSounding)) {
 			return null;
 		}
 		final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
-		final StemPosition primarySide = primaryStemPosition(modelChord, primaryHead);
-		final StemPosition secondarySide = primarySide == StemPosition.RIGHT ? StemPosition.LEFT : StemPosition.RIGHT;
-		final StemDirection secondaryDirection = switch (modelChord.getStemDirection()) {
-		case UP -> StemDirection.DOWN;
-		case DOWN -> StemDirection.UP;
-		case AUTO -> StemDirection.AUTO;
-		};
-		final Duration duration = copySecondaryDuration(ctx.chord, modelChord);
+		final StemPosition primarySide = primaryStemPosition(existingSounding, primaryHead);
+		final StemPosition requestedSide = requestedDirection == StemDirection.UP ? StemPosition.RIGHT
+				: requestedDirection == StemDirection.DOWN ? StemPosition.LEFT : null;
+		final StemPosition secondarySide = requestedSide == null || requestedSide == primarySide
+				? (primarySide == StemPosition.RIGHT ? StemPosition.LEFT : StemPosition.RIGHT)
+				: requestedSide;
+		final StemDirection secondaryDirection;
+		if (requestedSide == null || requestedSide == primarySide) {
+			secondaryDirection = switch (existingSounding.getStemDirection()) {
+			case UP -> StemDirection.DOWN;
+			case DOWN -> StemDirection.UP;
+			case AUTO -> StemDirection.AUTO;
+			};
+		} else {
+			secondaryDirection = requestedDirection;
+		}
+		final Duration duration = copySecondaryDuration(ctx.chord, existingSounding);
 		final NoteHeadItem noteHead = new NoteHeadItem(musicFont,
 				NoteHeadSpec.builder()
 					.position(cursor.getPos())
@@ -1192,23 +1222,31 @@ public class StaffEditor {
 					.stemDirection(secondaryDirection)
 					.stemPosition(secondarySide)
 					.build());
+		final Staff modelStaff = getModelStaff();
+		final int modelIndex = modelStaff == null ? -1 : modelStaff.indexOf(ctx.chord.getModelElement());
+		final VisibleElement modelElement = modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
+				? modelStaff.getElement(modelIndex)
+				: ctx.chord.getModelElement();
+		if (!(modelElement instanceof Chord) && !(modelElement instanceof Note)) {
+			return null;
+		}
 		final EditAddSecondaryChordNote result = new EditAddSecondaryChordNote(this, cursor, zoom, ctx.chord,
-				ctx.successor, noteHead, courtesy, primarySide);
+				ctx.successor, noteHead, courtesy, primarySide, modelStaff, modelIndex, modelElement);
 		result.execute();
 		return result;
 	}
 
-	private static StemPosition primaryStemPosition(final Chord modelChord, final NoteHeadItem primaryHead) {
+	private static StemPosition primaryStemPosition(final SoundingElement model, final NoteHeadItem primaryHead) {
 		if (primaryHead.getStemPosition() != null) {
 			return primaryHead.getStemPosition();
 		}
-		return switch (modelChord.getStemDirection()) {
+		return switch (model.getStemDirection()) {
 		case UP -> StemPosition.RIGHT;
 		case DOWN -> StemPosition.LEFT;
 		case AUTO -> {
 			float furthest = 0;
-			for (int i = 0; i < modelChord.getPositionCount(); i++) {
-				final float position = modelChord.getPosition(i);
+			for (int i = 0; i < model.getPositionCount(); i++) {
+				final float position = model.getPosition(i);
 				if (Math.abs(position) > Math.abs(furthest)) {
 					furthest = position;
 				}
@@ -1218,8 +1256,8 @@ public class StaffEditor {
 		};
 	}
 
-	private Duration copySecondaryDuration(final PositionedMusicalElement chord, final Chord modelChord) {
-		final int primaryCount = modelChord.getPositionCount();
+	private Duration copySecondaryDuration(final PositionedMusicalElement chord, final SoundingElement model) {
+		final int primaryCount = model.getPositionCount();
 		final List<NoteHeadItem> heads = chord.getNoteHeads();
 		final Duration source = primaryCount < heads.size() ? heads.get(primaryCount).getItemDuration()
 				: heads.get(0).getItemDuration();

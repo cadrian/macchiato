@@ -1817,7 +1817,8 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 		final boolean slur = context.getToolBarActions().isSlur();
 		final boolean tie = context.getToolBarActions().isTie();
-		final UndoableEdit edit = staff.enterChord(cursor, accidental, courtesy, zoom, slur, tie);
+		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
+		final UndoableEdit edit = staff.enterChord(cursor, accidental, courtesy, zoom, slur, tie, stemDirection);
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);
@@ -1835,7 +1836,8 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		if (courtesy && accidental == null) {
 			accidental = Accidental.NATURAL;
 		}
-		final UndoableEdit edit = staff.enterSecondaryChord(cursor, accidental, courtesy, zoom);
+		final StemDirection stemDirection = context.getToolBarActions().getStemDirection();
+		final UndoableEdit edit = staff.enterSecondaryChord(cursor, accidental, courtesy, zoom, stemDirection);
 		if (edit != null) {
 			addUndo(edit);
 			context.getActionRegistry().setActiveEditor(this);

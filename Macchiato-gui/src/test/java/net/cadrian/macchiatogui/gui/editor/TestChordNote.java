@@ -167,6 +167,35 @@ public class TestChordNote {
 	}
 
 	@Test
+	public void oppositeEntryStemDirectionCreatesSplitStemVoice() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0|Opts:Stem=Up\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+			editor.context.getToolBarActions().setStemDirection(StemDirection.DOWN);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, false, scoreEditor.getZoom(), false, false, StemDirection.DOWN);
+			Assert.assertNotNull(edit);
+
+			final Chord model = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(1, model.getPositionCount());
+			Assert.assertEquals(1, model.getPosition2Count());
+			Assert.assertEquals(2f, model.getPosition2(0), 0.001f);
+			final PositionedMusicalElement chordView = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(2, chordView.getNoteHeads().size());
+			Assert.assertEquals(StemPosition.RIGHT, chordView.getNoteHeads().get(0).getStemPosition());
+			Assert.assertEquals(StemPosition.LEFT, chordView.getNoteHeads().get(1).getStemPosition());
+
+			edit.undo();
+			Assert.assertTrue(scoreEditor.getScore().getStaff(0).getElement(1) instanceof net.cadrian.macchiatogui.nwc.model.Note);
+		});
+	}
+
+	@Test
 	public void addSecondaryNoteheadToChordAndUndoRedo() throws Exception {
 		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
 				+ "|Chord|Dur:4th|Pos:0,1|Opts:Stem=Up\n|Note|Dur:4th|Pos:0\n");
