@@ -160,14 +160,28 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		} else if (direction == StemDirection.DOWN) {
 			primarySide = NoteHeadItem.StemPosition.LEFT;
 		} else {
-			float furthest = 0;
-			for (int i = 0; i < primaryCount; i++) {
-				final float position = (float) heads.get(i).getPositionY();
-				if (Math.abs(position) > Math.abs(furthest)) {
-					furthest = position;
+			boolean primaryUp = primaryCount == heads.size();
+			if (primaryUp) {
+				float furthest = 0;
+				for (int i = 0; i < primaryCount; i++) {
+					final float position = (float) heads.get(i).getPositionY();
+					if (Math.abs(position) > Math.abs(furthest)) {
+						furthest = position;
+					}
 				}
+				primaryUp = furthest < 0;
+			} else {
+				float primaryTop = -Float.MAX_VALUE;
+				for (int i = 0; i < primaryCount; i++) {
+					primaryTop = Math.max(primaryTop, (float) heads.get(i).getPositionY());
+				}
+				float secondaryTop = -Float.MAX_VALUE;
+				for (int i = primaryCount; i < heads.size(); i++) {
+					secondaryTop = Math.max(secondaryTop, (float) heads.get(i).getPositionY());
+				}
+				primaryUp = primaryTop >= secondaryTop;
 			}
-			primarySide = furthest < 0 ? NoteHeadItem.StemPosition.RIGHT : NoteHeadItem.StemPosition.LEFT;
+			primarySide = primaryUp ? NoteHeadItem.StemPosition.RIGHT : NoteHeadItem.StemPosition.LEFT;
 		}
 		for (int i = 0; i < primaryCount; i++) {
 			final NoteHeadItem head = heads.get(i);

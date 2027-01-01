@@ -1211,7 +1211,13 @@ public class StaffEditor {
 			return null;
 		}
 		final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
-		final StemPosition primarySide = primaryStemPosition(existingSounding, primaryHead);
+		final StemPosition primarySide;
+		if ((requestedDirection == null || requestedDirection == StemDirection.AUTO)
+				&& ctx.chord.getModelElement() instanceof final SoundingElement existingVoice) {
+			primarySide = primaryIsUpper(existingVoice, cursor.getPos()) ? StemPosition.RIGHT : StemPosition.LEFT;
+		} else {
+			primarySide = primaryStemPosition(existingSounding, primaryHead);
+		}
 		final StemPosition requestedSide = requestedDirection == StemDirection.UP ? StemPosition.RIGHT
 				: requestedDirection == StemDirection.DOWN ? StemPosition.LEFT : null;
 		final StemPosition secondarySide = requestedSide == null || requestedSide == primarySide
@@ -1250,6 +1256,20 @@ public class StaffEditor {
 				ctx.successor, noteHead, courtesy, primarySide, modelStaff, modelIndex, modelElement);
 		result.execute();
 		return result;
+	}
+
+	private static boolean primaryIsUpper(final SoundingElement model, final float newSecondaryPosition) {
+		float primaryTop = -Float.MAX_VALUE;
+		for (int i = 0; i < model.getPositionCount(); i++) {
+			primaryTop = Math.max(primaryTop, model.getPosition(i));
+		}
+		float secondaryTop = newSecondaryPosition;
+		if (model instanceof final Chord chord) {
+			for (int i = 0; i < chord.getPosition2Count(); i++) {
+				secondaryTop = Math.max(secondaryTop, chord.getPosition2(i));
+			}
+		}
+		return primaryTop >= secondaryTop;
 	}
 
 	private static StemPosition primaryStemPosition(final SoundingElement model, final NoteHeadItem primaryHead) {

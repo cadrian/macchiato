@@ -367,7 +367,8 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 				break;
 			case AUTO: {
 				final Boolean groupUp = beamGroupStemUp.get(chord);
-				final boolean up = groupUp != null ? groupUp : furthestPosition(chord) < 0;
+				final boolean up = splitStem ? splitStemPrimaryUp(chord)
+						: groupUp != null ? groupUp : furthestPosition(chord) < 0;
 				stemPosition = up ? StemPosition.RIGHT : StemPosition.LEFT;
 				break;
 			}
@@ -444,6 +445,18 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 			time += newNote.getDuration();
 		}
 		bar = false;
+	}
+
+	private static boolean splitStemPrimaryUp(final Chord chord) {
+		float primaryTop = -Float.MAX_VALUE;
+		for (int i = 0; i < chord.getPositionCount(); i++) {
+			primaryTop = Math.max(primaryTop, chord.getPosition(i));
+		}
+		float secondaryTop = -Float.MAX_VALUE;
+		for (int i = 0; i < chord.getPosition2Count(); i++) {
+			secondaryTop = Math.max(secondaryTop, chord.getPosition2(i));
+		}
+		return primaryTop >= secondaryTop;
 	}
 
 	private static StemPosition opposite(final StemPosition stemPosition) {

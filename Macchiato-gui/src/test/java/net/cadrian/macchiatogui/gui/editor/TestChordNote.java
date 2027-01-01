@@ -220,8 +220,8 @@ public class TestChordNote {
 			Assert.assertEquals(2, chordView.getNoteHeads().size());
 			Assert.assertEquals(NoteDuration.HALF,
 					chordView.getNoteHeads().get(1).getItemDuration().getDuration());
-			Assert.assertNotEquals(chordView.getNoteHeads().get(0).getStemPosition(),
-					chordView.getNoteHeads().get(1).getStemPosition());
+			Assert.assertEquals(StemPosition.LEFT, chordView.getNoteHeads().get(0).getStemPosition());
+			Assert.assertEquals(StemPosition.RIGHT, chordView.getNoteHeads().get(1).getStemPosition());
 
 			edit.undo();
 			Assert.assertTrue(scoreEditor.getScore().getStaff(0).getElement(1) instanceof Note);
