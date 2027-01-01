@@ -27,6 +27,6 @@ jobs:
         $SUDO apt-get update
         $SUDO apt-get install -y maven xvfb \
           libxext6 libxi6 libxrandr2 libxrender1 libxtst6 \
-          fontconfig fonts-dejavu-core
+          fontconfig fonts-dejavu-core python3-fonttools
     - name: Run tests
       run: ./ci.sh
