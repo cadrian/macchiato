@@ -5,6 +5,9 @@ description: "Design-first workflow, log discipline, and staging rules for Macch
 ---
 
 
+- **NEVER write personal/home server hostnames, addresses, or private remote
+  URLs in any repo file, knowledge entry, log, plan, README, or wiki page.**
+  Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits
   and pushes. Leave all changes in the working tree; suggesting a one-line
   commit message in the final report is allowed, running any commit command is

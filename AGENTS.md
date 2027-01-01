@@ -122,6 +122,7 @@ hosts user guides for both tools and the Macchiato (MIDI filter) DSL reference.
 
 ## Working agreement
 
+- **NEVER write personal/home server hostnames, addresses, or private remote URLs in any repo file, knowledge entry, log, plan, README, or wiki page.** Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and, if useful, suggest a one-line commit message in the report.
 - Design first, get explicit confirmation, then implement.
 - After any implementation with passing tests, append a dated entry to

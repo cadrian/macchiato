@@ -7,9 +7,8 @@ description: "Completed plan running the full Maven test suite on every push and
 # Goal
 
 Run the existing Maven test suite automatically on push and pull request on
-both forges: public GitHub (`cadrian/macchiato`) and private Gitea
-(`home.cadrian.net/cadrian/macchiato`). Same tests, same outcome, one set of
-commands to maintain.
+both forges: public GitHub (`cadrian/macchiato`) and the private Gitea mirror
+(private remote). Same tests, same outcome, one set of commands to maintain.
 
 # Verified facts
 

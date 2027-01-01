@@ -9,6 +9,9 @@ Applies to work on the `Macchiato/` MIDI processor. Root `AGENTS.md` and
 `AIDD/AGENTS.md` (mandatory) govern behavior; this file holds sub-project
 specifics.
 
+- **NEVER write personal/home server hostnames, addresses, or private remote
+  URLs in any repo file, knowledge entry, log, plan, README, or wiki page.**
+  Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits
   and pushes. Leave changes in the working tree; suggest a one-line commit
   message if useful.

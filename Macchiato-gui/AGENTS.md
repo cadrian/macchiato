@@ -2,6 +2,7 @@
 
 ## Critical Instructions (Never Overridable)
 
+- **NEVER write personal/home server hostnames, addresses, or private remote URLs in any repo file, knowledge entry, log, plan, README, or wiki page.** Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and suggest a one-line commit message if useful.
 - **Always read `../AIDD/AGENTS.md`** (one directory up from Macchiato-gui) at the start of every discussion, and always obey its instructions.
 - **Always read `knowledge/_index.md`** before starting any work on this project.
