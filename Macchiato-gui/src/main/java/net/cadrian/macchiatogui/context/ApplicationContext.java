@@ -72,8 +72,7 @@ public class ApplicationContext {
 	private final UserToolRuntime userToolRuntime;
 	private volatile InstrumentLibrary instrumentLibrary;
 
-	private final AtomicReference<File> currentDirectory = new AtomicReference<>(
-			new File(System.getProperty("user.home")));
+	private final AtomicReference<File> currentDirectory = new AtomicReference<>();
 
 	public ApplicationContext() {
 		for (final MidiPortInfo info : midiDriver.listOutputPorts()) {
@@ -95,6 +94,10 @@ public class ApplicationContext {
 		} catch (final IOException e) {
 			throw new RuntimeException("Failed to load application options", e);
 		}
+		final File songFilesFolder = options.getSongFilesFolder().toFile();
+		currentDirectory.set(songFilesFolder.isDirectory()
+				? songFilesFolder
+				: new File(System.getProperty("user.home")));
 		midiPortManager = new MidiPortManager(midiDriver, options);
 		midiNotePreview = new MidiNotePreview(this);
 		midiPortManager.applyPolicy();
