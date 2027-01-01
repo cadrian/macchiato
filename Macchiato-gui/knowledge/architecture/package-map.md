@@ -180,7 +180,7 @@ This reference comes last; see the subsystem pages for behavior.
 | `StaffClefKeyCache` | Package-private binary-search cache of effective clef/key elements by staff-local X; built from elements and invalidated after edits. |
 | `Cursor` | Cursor position/pitch/bar anchoring, movement, repaint bounds, highlight drawing. |
 | `SelectionManager` | Per-staff anchor/end/applied selection indices. |
-| `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing. |
+| `ScoreEditorAbstractHeader` / `ScoreEditorBarsHeader` / `ScoreEditorStavesHeader` | Scrollable header painting and layout sizing; the bars header derives bar lines and measure numbers from the focused staff and refreshes on focus changes and layout apply. |
 | `ScoreReminderViewport` | Viewport painting sticky clef/key reminder overlay after content. |
 | `ScoreDrawContext` / `EditorUtils` / `ScoreFonts` / `ZoomLevels` / `StaffGrouping` / `LyricPlanner` / `PlayHighlight` / `VisibilityResolver` / `ViewportBounds` / `MusicalElementQuery` / `InsertChoices` / `InsertChoicePopup` | Drawing scratch context, shared geometry, font resolution, zoom levels, staff groups, lyric placement, dirty-rect/culling helpers, pure editor/viewer visibility resolution, viewport clamping bounds, element lookup, insertion preview/popups. |
 | `MusicalElement` / `MusicalEvent` / `MusicalElement` hierarchy helpers | View element contracts and visitors. |

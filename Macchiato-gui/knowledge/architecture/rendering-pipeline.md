@@ -161,8 +161,14 @@ drawing paths.
   per-staff `StaffClefKeyCache` (binary search over clef/key change positions,
   invalidated after layout/edits) and draws translucent clef/key copies when
   the real ones have scrolled off-screen left.
-- **Bars header**: `ScoreEditorBarsHeader` receives the solved `TimeSlice`
-  list and paints bar/measure numbering and bar markers aligned to the score.
+- **Bars header**: `ScoreEditorBarsHeader` derives bar lines, bar models, and
+  measure numbers directly from the focused staff's `StaffEditor.getBars()`
+  using the shared `MeasureCounter` (skipping the leading dummy entry rule and
+  excluded bars). It refreshes via `updateForStaff(StaffEditor)` on every focus
+  change (`ScoreEditor.focusStaff`, covering keyboard navigation, mouse clicks,
+  and initial/restored focus) and after layout apply before the viewport anchor
+  is restored. Staves with misaligned measures therefore keep independent
+  header layouts.
 - **Staves header**: `ScoreEditorStavesHeader` paints staff labels, selecting
   the full label or abbreviation to fit the header width. Both headers are
   JScrollPane headers and paint only their intersecting clip band.
@@ -279,8 +285,8 @@ records, coordinate model and output adapters.
   overwritten. For NWC `.nwctxt` loads, the model `Editor` metadata
   (`ActiveStaff` 1-based, `CaretIndex` clamped view element index, `CaretPos`)
   initializes the focused staff/caret after layout; initial focus is set before
-  the first solve and the bars header is revalidated/repainted so its focused
-  staff bars are populated.
+  the first solve and the bars header is refreshed from the focused staff after
+  layout apply.
 - `SelectionManager` derives selection membership from indices (no per-element
   flags), keeping selection changes constant-time; see
   `architecture/selection-model.md`.

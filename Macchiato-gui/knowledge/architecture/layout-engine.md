@@ -148,8 +148,10 @@ column.
   align without clipping.
 - Staff labels are normally centered on their own staff; when a brace/bracket
   group has exactly one label, it is centered across the whole group.
-- The bars header receives the solved time slices, while the staves header and
-  the editor itself receive their preferred sizes.
+- The staves header and the editor itself receive their preferred sizes; the
+  bars header receives its width/height while its bar positions and numbers are
+  derived from the focused staff's elements and refreshed on focus changes and
+  after layout apply.
 
 # Known failure modes and guards
 

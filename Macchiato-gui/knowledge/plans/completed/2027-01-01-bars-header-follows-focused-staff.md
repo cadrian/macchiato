@@ -167,6 +167,22 @@ nothing unrelated was staged). If not, stop and report before continuing.
 - Append a dated `knowledge/log/2027-01-01-<description>.md` entry and update
   `knowledge/_index.md` if the plan/log index requires it.
 
+# Outcome
+
+Completed 2027-01-01.
+
+- `ScoreEditorBarsHeader.updateForStaff(StaffEditor)` builds bar positions,
+  bar models, and measure numbers from the focused staff's `StaffEditor.getBars()`
+  using `MeasureCounter`.
+- `ScoreEditor.focusStaff` refreshes the header for keyboard, mouse, initial,
+  and restored focus; `applyLayoutResult` refreshes it after layout apply and
+  before viewport anchor restore.
+- `ScoreLayout.apply` no longer pushes solved time slices to the header.
+- `TestBarsHeaderCurrentStaff` covers keyboard/mouse focus updates without
+  relayout and `gotoBar` with misaligned 4/4 and 3/4 staves.
+- Verification: full `Macchiato-gui` test suite -> 740 tests, 0 failures,
+  0 errors; `bin/export_doc.sh` succeeded.
+
 # Out of scope
 
 - Changing cross-staff bar alignment rules or layout solver constraints.
