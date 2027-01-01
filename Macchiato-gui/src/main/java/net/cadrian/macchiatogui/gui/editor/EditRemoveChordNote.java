@@ -41,6 +41,8 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 	private final int index;
 	private Staff modelStaff;
 	private Chord modelChord;
+	private boolean secondary;
+	private int modelSecondaryIndex;
 	private float modelPosition;
 	private Accidental modelAccidental;
 	private boolean modelTie;
@@ -63,7 +65,12 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 		super.undo();
 		chord.insertItem(index, noteHead);
 		if (modelChord != null) {
-			modelChord.insertFirstNote(index, modelPosition, modelAccidental, modelTie, modelCourtesy);
+			if (secondary) {
+				modelChord.insertSecondNote(modelSecondaryIndex, modelPosition, modelAccidental, modelTie,
+						modelCourtesy);
+			} else {
+				modelChord.insertFirstNote(index, modelPosition, modelAccidental, modelTie, modelCourtesy);
+			}
 		}
 		reposition();
 	}
@@ -82,11 +89,22 @@ class EditRemoveChordNote extends AbstractUndoableEdit {
 			if (modelIndex >= 0 && modelIndex < modelStaff.getElementsCount()
 					&& modelStaff.getElement(modelIndex) instanceof final Chord chordModel) {
 				modelChord = chordModel;
-				modelPosition = chordModel.getPosition(index);
-				modelAccidental = chordModel.getAccidental(index);
-				modelTie = chordModel.isTie(index);
-				modelCourtesy = chordModel.isCourtesyAccidental(index);
-				chordModel.removeFirstNote(index);
+				final int primaryCount = chordModel.getPositionCount();
+				secondary = index >= primaryCount;
+				if (secondary) {
+					modelSecondaryIndex = index - primaryCount;
+					modelPosition = chordModel.getPosition2(modelSecondaryIndex);
+					modelAccidental = chordModel.getAccidental2(modelSecondaryIndex);
+					modelTie = chordModel.isTie2(modelSecondaryIndex);
+					modelCourtesy = chordModel.isCourtesyAccidental2(modelSecondaryIndex);
+					chordModel.removeSecondNote(modelSecondaryIndex);
+				} else {
+					modelPosition = chordModel.getPosition(index);
+					modelAccidental = chordModel.getAccidental(index);
+					modelTie = chordModel.isTie(index);
+					modelCourtesy = chordModel.isCourtesyAccidental(index);
+					chordModel.removeFirstNote(index);
+				}
 			}
 		}
 		chord.removeItem(noteHead);

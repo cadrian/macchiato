@@ -1826,6 +1826,24 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return edit;
 	}
 
+	public UndoableEdit enterSecondaryChord() {
+		LOGGER.debug("ENTER SECONDARY CHORD NOTE");
+		final StaffEditor staff = staves.get(focusedStaff);
+		final boolean courtesy = noteAccidentalButtons != null && noteAccidentalButtons.isCourtesySelected();
+		Accidental accidental = noteAccidentalButtons != null ? noteAccidentalButtons.getSelectedAccidental()
+				: Accidental.NATURAL;
+		if (courtesy && accidental == null) {
+			accidental = Accidental.NATURAL;
+		}
+		final UndoableEdit edit = staff.enterSecondaryChord(cursor, accidental, courtesy, zoom);
+		if (edit != null) {
+			addUndo(edit);
+			context.getActionRegistry().setActiveEditor(this);
+			previewEnteredNote(staff, accidental);
+		}
+		return edit;
+	}
+
 	public UndoableEdit removeChordNote() {
 		LOGGER.debug("REMOVE CHORD NOTE");
 		final StaffEditor staff = staves.get(focusedStaff);

@@ -854,7 +854,10 @@ public final class MgzElementCodec {
 	}
 
 	private static void readSecondVoice(final JsonObject obj, final Chord chord) {
-		chord.setDuration2(duration(obj.get("duration2")));
+		final JsonElement duration2 = obj.get("duration2");
+		if (duration2 != null && !duration2.isJsonNull()) {
+			chord.setDuration2(duration(duration2));
+		}
 		final JsonElement positions = obj.get("positions2");
 		if (positions != null && positions.isJsonArray()) {
 			final JsonArray array = positions.getAsJsonArray();

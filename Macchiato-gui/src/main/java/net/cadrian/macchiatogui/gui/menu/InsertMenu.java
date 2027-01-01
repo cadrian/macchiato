@@ -20,6 +20,7 @@ public class InsertMenu extends JMenu {
 		add(reg.get(ActionId.ENTER_NOTE));
 		add(reg.get(ActionId.INSERT_REST));
 		add(reg.get(ActionId.ENTER_CHORD));
+		add(reg.get(ActionId.ENTER_SECONDARY_CHORD));
 		addSeparator();
 		add(reg.get(ActionId.INSERT_BAR_LINE));
 		add(reg.get(ActionId.INSERT_MULTI_MEASURE_REST));

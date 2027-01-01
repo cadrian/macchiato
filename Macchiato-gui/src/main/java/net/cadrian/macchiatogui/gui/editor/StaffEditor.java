@@ -49,6 +49,7 @@ import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
 import net.cadrian.macchiatogui.gui.editor.element.LyricSyllable;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadSpec;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.gui.editor.element.RestItem;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
@@ -66,6 +67,7 @@ import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.StaffProperties;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
 
 public class StaffEditor {
@@ -1162,6 +1164,68 @@ public class StaffEditor {
 		return result;
 	}
 
+	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom) {
+		clearSelection();
+		final ChordContext ctx = chordContext(cursor);
+		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
+			return null;
+		}
+		if (!(ctx.chord.getModelElement() instanceof final Chord modelChord)) {
+			return null;
+		}
+		final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
+		final StemPosition primarySide = primaryStemPosition(modelChord, primaryHead);
+		final StemPosition secondarySide = primarySide == StemPosition.RIGHT ? StemPosition.LEFT : StemPosition.RIGHT;
+		final StemDirection secondaryDirection = switch (modelChord.getStemDirection()) {
+		case UP -> StemDirection.DOWN;
+		case DOWN -> StemDirection.UP;
+		case AUTO -> StemDirection.AUTO;
+		};
+		final Duration duration = copySecondaryDuration(ctx.chord, modelChord);
+		final NoteHeadItem noteHead = new NoteHeadItem(musicFont,
+				NoteHeadSpec.builder()
+					.position(cursor.getPos())
+					.duration(duration)
+					.accidental(AccidentalMark.of(accidental, courtesy))
+					.noteheadShape(scoreEditor.getEntryNoteheadShape())
+					.stemDirection(secondaryDirection)
+					.stemPosition(secondarySide)
+					.build());
+		final EditAddSecondaryChordNote result = new EditAddSecondaryChordNote(this, cursor, zoom, ctx.chord,
+				ctx.successor, noteHead, courtesy, primarySide);
+		result.execute();
+		return result;
+	}
+
+	private static StemPosition primaryStemPosition(final Chord modelChord, final NoteHeadItem primaryHead) {
+		if (primaryHead.getStemPosition() != null) {
+			return primaryHead.getStemPosition();
+		}
+		return switch (modelChord.getStemDirection()) {
+		case UP -> StemPosition.RIGHT;
+		case DOWN -> StemPosition.LEFT;
+		case AUTO -> {
+			float furthest = 0;
+			for (int i = 0; i < modelChord.getPositionCount(); i++) {
+				final float position = modelChord.getPosition(i);
+				if (Math.abs(position) > Math.abs(furthest)) {
+					furthest = position;
+				}
+			}
+			yield furthest < 0 ? StemPosition.RIGHT : StemPosition.LEFT;
+		}
+		};
+	}
+
+	private Duration copySecondaryDuration(final PositionedMusicalElement chord, final Chord modelChord) {
+		final int primaryCount = modelChord.getPositionCount();
+		final List<NoteHeadItem> heads = chord.getNoteHeads();
+		final Duration source = primaryCount < heads.size() ? heads.get(primaryCount).getItemDuration()
+				: heads.get(0).getItemDuration();
+		return copyDuration(source);
+	}
+
 	UndoableEdit removeChordNote(final Cursor cursor, final double zoom) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
@@ -1215,7 +1279,10 @@ public class StaffEditor {
 	 * reference.
 	 */
 	private Duration copyDuration(final PositionedMusicalElement chord) {
-		final Duration source = chord.getNoteHeads().get(0).getItemDuration();
+		return copyDuration(chord.getNoteHeads().get(0).getItemDuration());
+	}
+
+	private static Duration copyDuration(final Duration source) {
 		final Duration copy = new Duration();
 		copy.setDuration(source.getDuration());
 		copy.setDotted(source.getDotted());

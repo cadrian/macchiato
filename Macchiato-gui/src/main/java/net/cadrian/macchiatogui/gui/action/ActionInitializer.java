@@ -29,6 +29,7 @@ public final class ActionInitializer {
 		reg.register(new RedoAction());
 		reg.register(new EnterNoteAction());
 		reg.register(new EnterChordAction());
+		reg.register(new EnterSecondaryChordAction());
 		reg.register(new RemoveLeftElementAction());
 		reg.register(new RemoveChordNoteAction());
 

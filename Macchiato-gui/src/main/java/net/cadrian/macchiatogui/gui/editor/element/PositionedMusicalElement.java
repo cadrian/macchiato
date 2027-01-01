@@ -46,6 +46,7 @@ import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementCo
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.SideSinks;
 import net.cadrian.macchiatogui.gui.editor.constraint.PositionedMusicalElementConstraintsSolver.Sinks;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
+import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Marker;
 import net.cadrian.macchiatogui.nwc.model.Articulation;
 import net.cadrian.macchiatogui.nwc.model.FontStyle;
@@ -150,10 +151,44 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		if (heads.isEmpty()) {
 			return;
 		}
-		for (final NoteHeadItem head : heads) {
-			head.setStemDirection(direction);
+		final int primaryCount = modelElement instanceof final Chord chord
+				? Math.min(chord.getPositionCount(), heads.size())
+				: heads.size();
+		final NoteHeadItem.StemPosition primarySide;
+		if (direction == StemDirection.UP) {
+			primarySide = NoteHeadItem.StemPosition.RIGHT;
+		} else if (direction == StemDirection.DOWN) {
+			primarySide = NoteHeadItem.StemPosition.LEFT;
+		} else {
+			float furthest = 0;
+			for (int i = 0; i < primaryCount; i++) {
+				final float position = (float) heads.get(i).getPositionY();
+				if (Math.abs(position) > Math.abs(furthest)) {
+					furthest = position;
+				}
+			}
+			primarySide = furthest < 0 ? NoteHeadItem.StemPosition.RIGHT : NoteHeadItem.StemPosition.LEFT;
 		}
-		recomputeStem();
+		for (int i = 0; i < primaryCount; i++) {
+			final NoteHeadItem head = heads.get(i);
+			head.setStemDirection(direction);
+			head.setStemPosition(primarySide);
+		}
+		if (primaryCount < heads.size()) {
+			final NoteHeadItem.StemPosition secondarySide = primarySide == NoteHeadItem.StemPosition.RIGHT
+					? NoteHeadItem.StemPosition.LEFT
+					: NoteHeadItem.StemPosition.RIGHT;
+			final StemDirection secondaryDirection = switch (direction) {
+			case UP -> StemDirection.DOWN;
+			case DOWN -> StemDirection.UP;
+			case AUTO -> StemDirection.AUTO;
+			};
+			for (int i = primaryCount; i < heads.size(); i++) {
+				final NoteHeadItem head = heads.get(i);
+				head.setStemDirection(secondaryDirection);
+				head.setStemPosition(secondarySide);
+			}
+		}
 		refresh();
 	}
 

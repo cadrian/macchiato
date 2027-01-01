@@ -63,6 +63,7 @@ public final class ActionId {
 	// Notation entry
 	public static final String ENTER_NOTE = "enterNote";
 	public static final String ENTER_CHORD = "enterChord";
+	public static final String ENTER_SECONDARY_CHORD = "enterSecondaryChord";
 
 	// Durations & Accidentals
 	public static final String NOTE_COLOR = "notes.color";

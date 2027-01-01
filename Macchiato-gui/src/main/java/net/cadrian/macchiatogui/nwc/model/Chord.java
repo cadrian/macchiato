@@ -108,6 +108,39 @@ public class Chord extends SoundingElement {
 		setCourtesyAccidental(index, false);
 	}
 
+	public void addSecondNote(final float position, final Accidental accidental) {
+		insertSecondNote(positions2.size(), position, accidental, false, false);
+	}
+
+	public void insertSecondNote(final int index, final float position, final Accidental accidental, final boolean tie,
+			final boolean courtesyAccidental) {
+		normalizeSecondaryLists();
+		positions2.add(index, position);
+		ties2.add(index, tie);
+		accidentals2.add(index, accidental);
+		courtesyAccidentals2.add(index, courtesyAccidental);
+	}
+
+	public void removeSecondNote(final int index) {
+		normalizeSecondaryLists();
+		positions2.remove(index);
+		ties2.remove(index);
+		accidentals2.remove(index);
+		courtesyAccidentals2.remove(index);
+	}
+
+	private void normalizeSecondaryLists() {
+		while (ties2.size() < positions2.size()) {
+			ties2.add(false);
+		}
+		while (accidentals2.size() < positions2.size()) {
+			accidentals2.add(null);
+		}
+		while (courtesyAccidentals2.size() < positions2.size()) {
+			courtesyAccidentals2.add(false);
+		}
+	}
+
 	public void insertFirstNote(final int index, final float position, final Accidental accidental, final boolean tie,
 			final boolean courtesyAccidental) {
 		insertPosition(index, position);

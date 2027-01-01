@@ -10,10 +10,12 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
+import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
 import net.cadrian.macchiatogui.nwc.model.Score;
+import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
 public class TestChordNote {
@@ -161,6 +163,74 @@ public class TestChordNote {
 			// single note (not a chord) -> remove does nothing
 			cursor.setPosition(staff, staff.getElement(2).getPosition(), scoreEditor.getZoom());
 			Assert.assertNull(staff.removeChordNote(cursor, scoreEditor.getZoom()));
+		});
+	}
+
+	@Test
+	public void addSecondaryNoteheadToChordAndUndoRedo() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1|Opts:Stem=Up\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(-3, scoreEditor.getZoom());
+
+			final var edit = staff.enterSecondaryChord(cursor, Accidental.NATURAL, false, scoreEditor.getZoom());
+			Assert.assertNotNull(edit);
+			final PositionedMusicalElement chordView = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(3, chordView.getNoteHeads().size());
+			Assert.assertEquals(StemPosition.LEFT, chordView.getNoteHeads().get(2).getStemPosition());
+			final Chord model = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(1, model.getPosition2Count());
+			Assert.assertEquals(-3f, model.getPosition2(0), 0.001f);
+
+			edit.undo();
+			Assert.assertEquals(2, chordView.getNoteHeads().size());
+			Assert.assertEquals(0, model.getPosition2Count());
+
+			edit.redo();
+			Assert.assertEquals(3, chordView.getNoteHeads().size());
+			Assert.assertEquals(1, model.getPosition2Count());
+		});
+	}
+
+	@Test
+	public void removeSecondaryNoteheadPreservesPrimaryNotes() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1|Opts:Stem=Up|Pos2:-3\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(-3, scoreEditor.getZoom());
+
+			final var edit = staff.removeChordNote(cursor, scoreEditor.getZoom());
+			Assert.assertNotNull(edit);
+			final PositionedMusicalElement chordView = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(2, chordView.getNoteHeads().size());
+			final Chord model = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(0, model.getPosition2Count());
+			Assert.assertEquals(2, model.getPositionCount());
+		});
+	}
+
+	@Test
+	public void stemDirectionToggleKeepsSplitStemOpposite() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Chord|Dur:4th|Pos:0,1|Opts:Stem=Up|Pos2:-3\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			staff.restoreSelection(2, 2);
+			Assert.assertNotNull(scoreEditor.toggleStemDirectionOnSelection(StemDirection.DOWN));
+			final PositionedMusicalElement chordView = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(StemPosition.LEFT, chordView.getNoteHeads().get(0).getStemPosition());
+			Assert.assertEquals(StemPosition.RIGHT, chordView.getNoteHeads().get(2).getStemPosition());
 		});
 	}
 
