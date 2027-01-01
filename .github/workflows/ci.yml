@@ -20,13 +20,13 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: maven
-    - name: Install Xvfb and Maven if missing
+    - name: Install CI packages
       run: |
-        if ! command -v xvfb-run >/dev/null || ! command -v mvn >/dev/null; then
-          SUDO=""
-          if command -v sudo >/dev/null; then SUDO="sudo"; fi
-          $SUDO apt-get update
-          $SUDO apt-get install -y xvfb maven
-        fi
+        SUDO=""
+        if command -v sudo >/dev/null; then SUDO="sudo"; fi
+        $SUDO apt-get update
+        $SUDO apt-get install -y maven xvfb \
+          libxext6 libxi6 libxrandr2 libxrender1 libxtst6 \
+          fontconfig fonts-dejavu-core
     - name: Run tests
       run: ./ci.sh
