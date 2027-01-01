@@ -28,7 +28,6 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Properties;
 
 import net.cadrian.macchiatogui.nwc.model.PageOrientation;
@@ -44,7 +43,8 @@ public class ApplicationOptions {
 		return new ApplicationOptions();
 	}
 
-	private static final Path configDirectory;
+	private static final ApplicationDirectories DIRECTORIES = ApplicationDirectories.system();
+	private static final Path configDirectory = DIRECTORIES.getConfigDirectory();
 
 	public static final String USED_MIDI_DEVICES = "UsedMidiDevices";
 	public static final String FILE_HISTORY = "FileHistory";
@@ -53,6 +53,12 @@ public class ApplicationOptions {
 	public static final String PLAY_NOTES_ON_ENTRY = "PlayNotesOnEntry";
 	public static final String PLAY_FROM = "PlayFrom";
 	public static final String MIDI_PORT_USAGE = "MidiPortUsage";
+	public static final String SONG_FILES_FOLDER = "SongFilesFolder";
+	public static final String MIDI_FILES_FOLDER = "MidiFilesFolder";
+	public static final String TEMPLATES_FOLDER = "TemplatesFolder";
+	public static final String BACKUP_FILES_FOLDER = "BackupFilesFolder";
+	public static final String CONFIG_FILES_FOLDER = "ConfigFilesFolder";
+	public static final String AUTO_SAVE_RECOVERY_FOLDER = "AutoSaveRecoveryFolder";
 	public static final String INSTRUMENT_TREE_FOLDER = "InstrumentTreeFolder";
 	public static final String INSTRUMENT_TREE_FILE = "InstrumentTreeFile";
 	public static final String CUSTOM_EXPRESSION_ANCHOR = "CustomExpressionAnchor";
@@ -78,31 +84,6 @@ public class ApplicationOptions {
 	public static final double DEFAULT_OBJECT_ANCHOR_SIZE = 1.0;
 	public static final boolean DEFAULT_SHOW_CROSSHAIR = false;
 	public static final int DEFAULT_PLUGIN_TIMEOUT_MS = 1000;
-
-	static {
-		final Path configRootDirectory;
-		final String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
-		final String home = System.getProperty("user.home");
-
-		if (os.contains("win")) {
-			// Windows: %APPDATA% (e.g., C:\Users\Name\AppData\Roaming)
-			final String appData = System.getenv("APPDATA");
-			if (appData != null && !appData.isEmpty()) {
-				configRootDirectory = Paths.get(appData);
-			} else {
-				configRootDirectory = Paths.get(home, "AppData", "Roaming");
-			}
-		} else {
-			// Linux / Unix / macOS: Respect XDG_CONFIG_HOME, fallback to ~/.config
-			final String xdgConfig = System.getenv("XDG_CONFIG_HOME");
-			if (xdgConfig != null && !xdgConfig.isEmpty()) {
-				configRootDirectory = Paths.get(xdgConfig);
-			} else {
-				configRootDirectory = Paths.get(home, ".config");
-			}
-		}
-		configDirectory = configRootDirectory.resolve("macchiato");
-	}
 
 	private final Properties properties = new Properties();
 	/** Null for in-memory/test options, which must never touch the user config file. */
@@ -338,20 +319,108 @@ public class ApplicationOptions {
 		set(MIDI_PORT_USAGE, (portUsage == null ? DEFAULT_MIDI_PORT_USAGE : portUsage).name());
 	}
 
+	public static Path getDefaultSongFilesFolder() {
+		return DIRECTORIES.getDataDirectory().resolve("songs");
+	}
+
+	public static Path getDefaultMidiFilesFolder() {
+		return DIRECTORIES.getDataDirectory().resolve("midi");
+	}
+
+	public static Path getDefaultTemplatesFolder() {
+		return DIRECTORIES.getDataDirectory().resolve("templates");
+	}
+
+	public static Path getDefaultBackupFilesFolder() {
+		return DIRECTORIES.getDataDirectory().resolve("backups");
+	}
+
+	public static Path getDefaultConfigFilesFolder() {
+		return configDirectory;
+	}
+
+	public static Path getDefaultAutoSaveRecoveryFolder() {
+		return DIRECTORIES.getStateDirectory().resolve("recovery");
+	}
+
 	public static Path getDefaultInstrumentTreeFolder() {
 		return configDirectory.resolve("instruments");
 	}
 
+	public static Path getDefaultPluginFolder() {
+		return DIRECTORIES.getDataDirectory().resolve("plugins");
+	}
+
+	public Path getSongFilesFolder() {
+		return getFolder(SONG_FILES_FOLDER, getDefaultSongFilesFolder());
+	}
+
+	public void setSongFilesFolder(final String folder) {
+		setFolder(SONG_FILES_FOLDER, folder);
+	}
+
+	public Path getMidiFilesFolder() {
+		return getFolder(MIDI_FILES_FOLDER, getDefaultMidiFilesFolder());
+	}
+
+	public void setMidiFilesFolder(final String folder) {
+		setFolder(MIDI_FILES_FOLDER, folder);
+	}
+
+	public Path getTemplatesFolder() {
+		return getFolder(TEMPLATES_FOLDER, getDefaultTemplatesFolder());
+	}
+
+	public void setTemplatesFolder(final String folder) {
+		setFolder(TEMPLATES_FOLDER, folder);
+	}
+
+	public Path getBackupFilesFolder() {
+		return getFolder(BACKUP_FILES_FOLDER, getDefaultBackupFilesFolder());
+	}
+
+	public void setBackupFilesFolder(final String folder) {
+		setFolder(BACKUP_FILES_FOLDER, folder);
+	}
+
+	public Path getConfigFilesFolder() {
+		return getFolder(CONFIG_FILES_FOLDER, getDefaultConfigFilesFolder());
+	}
+
+	public void setConfigFilesFolder(final String folder) {
+		setFolder(CONFIG_FILES_FOLDER, folder);
+	}
+
+	public Path getAutoSaveRecoveryFolder() {
+		return getFolder(AUTO_SAVE_RECOVERY_FOLDER, getDefaultAutoSaveRecoveryFolder());
+	}
+
+	public void setAutoSaveRecoveryFolder(final String folder) {
+		setFolder(AUTO_SAVE_RECOVERY_FOLDER, folder);
+	}
+
 	public Path getInstrumentTreeFolder() {
-		final String value = get(INSTRUMENT_TREE_FOLDER);
-		if (value == null || value.isBlank()) {
-			return getDefaultInstrumentTreeFolder();
-		}
-		return Paths.get(value);
+		return getFolder(INSTRUMENT_TREE_FOLDER, getDefaultInstrumentTreeFolder());
 	}
 
 	public void setInstrumentTreeFolder(final String folder) {
-		set(INSTRUMENT_TREE_FOLDER, folder == null || folder.isBlank() ? null : folder);
+		setFolder(INSTRUMENT_TREE_FOLDER, folder);
+	}
+
+	private Path getFolder(final String key, final Path defaultValue) {
+		final String value = get(key);
+		if (value == null || value.isBlank()) {
+			return defaultValue;
+		}
+		try {
+			return Paths.get(value);
+		} catch (final InvalidPathException e) {
+			return defaultValue;
+		}
+	}
+
+	private void setFolder(final String key, final String folder) {
+		set(key, folder == null || folder.isBlank() ? null : folder);
 	}
 
 	public int getPluginTimeoutMs() {

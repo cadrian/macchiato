@@ -167,6 +167,57 @@ public class TestApplicationOptions {
 	}
 
 	@Test
+	public void folderOptionsUseDefaultsAndRoundTrip() {
+		final ApplicationOptions options = new ApplicationOptions(new Properties());
+		assertEquals(ApplicationOptions.getDefaultSongFilesFolder(), options.getSongFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultMidiFilesFolder(), options.getMidiFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultTemplatesFolder(), options.getTemplatesFolder());
+		assertEquals(ApplicationOptions.getDefaultBackupFilesFolder(), options.getBackupFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultConfigFilesFolder(), options.getConfigFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultAutoSaveRecoveryFolder(), options.getAutoSaveRecoveryFolder());
+		assertEquals(ApplicationOptions.getDefaultInstrumentTreeFolder(), options.getInstrumentTreeFolder());
+		assertEquals(Path.of("songs"), ApplicationOptions.getDefaultSongFilesFolder().getFileName());
+
+		options.setSongFilesFolder("/tmp/songs");
+		options.setMidiFilesFolder("/tmp/midi");
+		options.setTemplatesFolder("/tmp/templates");
+		options.setBackupFilesFolder("/tmp/backups");
+		options.setConfigFilesFolder("/tmp/config");
+		options.setAutoSaveRecoveryFolder("/tmp/recovery");
+		options.setInstrumentTreeFolder("/tmp/instruments");
+		assertEquals(Path.of("/tmp/songs"), options.getSongFilesFolder());
+		assertEquals(Path.of("/tmp/midi"), options.getMidiFilesFolder());
+		assertEquals(Path.of("/tmp/templates"), options.getTemplatesFolder());
+		assertEquals(Path.of("/tmp/backups"), options.getBackupFilesFolder());
+		assertEquals(Path.of("/tmp/config"), options.getConfigFilesFolder());
+		assertEquals(Path.of("/tmp/recovery"), options.getAutoSaveRecoveryFolder());
+		assertEquals(Path.of("/tmp/instruments"), options.getInstrumentTreeFolder());
+
+		options.setSongFilesFolder(" ");
+		assertEquals(ApplicationOptions.getDefaultSongFilesFolder(), options.getSongFilesFolder());
+	}
+
+	@Test
+	public void invalidFolderOptionsFallBackToDefaults() {
+		final Properties properties = new Properties();
+		properties.setProperty(ApplicationOptions.SONG_FILES_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.MIDI_FILES_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.TEMPLATES_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.BACKUP_FILES_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.CONFIG_FILES_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.AUTO_SAVE_RECOVERY_FOLDER, "\0");
+		properties.setProperty(ApplicationOptions.INSTRUMENT_TREE_FOLDER, "\0");
+		final ApplicationOptions options = new ApplicationOptions(properties);
+		assertEquals(ApplicationOptions.getDefaultSongFilesFolder(), options.getSongFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultMidiFilesFolder(), options.getMidiFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultTemplatesFolder(), options.getTemplatesFolder());
+		assertEquals(ApplicationOptions.getDefaultBackupFilesFolder(), options.getBackupFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultConfigFilesFolder(), options.getConfigFilesFolder());
+		assertEquals(ApplicationOptions.getDefaultAutoSaveRecoveryFolder(), options.getAutoSaveRecoveryFolder());
+		assertEquals(ApplicationOptions.getDefaultInstrumentTreeFolder(), options.getInstrumentTreeFolder());
+	}
+
+	@Test
 	public void portUsageAllowsNotesOnEntryExceptWhilePlaying() {
 		assertTrue(MidiPortUsage.ALWAYS.allowsNotesOnEntry());
 		assertTrue(MidiPortUsage.WHILE_ACTIVE.allowsNotesOnEntry());
