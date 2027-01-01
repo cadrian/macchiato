@@ -26,4 +26,4 @@ jobs:
             $SUDO apt-get install -y maven
           fi
       - name: Run PMD
-        run: mvn -B -ntp -pl Macchiato,Macchiato-gui pmd:pmd
+        run: mvn -B -ntp -pl Macchiato,Macchiato-gui -am -DskipTests package pmd:pmd

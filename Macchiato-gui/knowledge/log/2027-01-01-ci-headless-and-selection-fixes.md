@@ -37,6 +37,10 @@ Follow-up to `log/2027-01-01-ci-automatic-tests.md`.
   Local run: BUILD SUCCESS, reports in each module's `target/pmd.xml`.
 - Runner images lack Maven, so `pmd.yml` also installs `maven` when missing
   (same conditional apt step as `ci.yml`).
+- Bare `pmd:pmd` on `Macchiato-gui` needs the sibling `Macchiato` artifact,
+  absent from the runner's Maven repo; the workflow now runs
+  `mvn -B -ntp -pl Macchiato,Macchiato-gui -am -DskipTests package pmd:pmd`
+  (verified with `~/.m2/repository/net/cadrian/macchiato` hidden).
 
 # Test races
 
