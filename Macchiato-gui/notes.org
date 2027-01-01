@@ -106,3 +106,5 @@ These will impact the file format, hindering NWC compatibility
 * Agent scrapbook
 
 (placeholder when drafting prompts)
+
+Honor XDG and use the already existing .config/macchiato
