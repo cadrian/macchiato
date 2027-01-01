@@ -4,7 +4,7 @@
 
 - **NEVER write personal/home server hostnames, addresses, or private remote URLs in any repo file, knowledge entry, log, plan, README, or wiki page.** Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and suggest a one-line commit message if useful.
-- **Always read `../AIDD/AGENTS.md`** (one directory up from Macchiato-gui) at the start of every discussion, and always obey its instructions.
+- **Always read `../AIDD/AGENTS.md`** (one directory up from Macchiato-gui) at the start of every discussion, and always obey its instructions. If it is missing, initialize submodules first with `git submodule update --init --recursive`.
 - **Always read `knowledge/_index.md`** before starting any work on this project.
 - **Immediately append a dated entry to `knowledge/log/`** as soon as any implementation is finished and tests pass — do not wait for user validation or a reminder.
 - Follow the principle: **Design first, get explicit confirmation, then implement**.

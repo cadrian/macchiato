@@ -1,9 +1,0 @@
-{
-  "stage": "05-updated-domain",
-  "exit": 0,
-  "elapsedSeconds": 9.87,
-  "appTestsExit": 0,
-  "model": "openai/gpt-6-luna#low",
-  "backend": "ChatGPT subscription OAuth",
-  "apiKeyEnvironmentInherited": false
-}

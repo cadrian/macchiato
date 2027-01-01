@@ -258,6 +258,7 @@ All past and future design investigations live here as individually loadable fil
 - `2027-01-01-gui-packaging-phase-6-docs.md`
 - `2027-01-01-wiki-restructure-phase-5-exporter-links.md`
 - `2027-01-01-wiki-restructure-phase-6-verification.md`
+- `2027-01-01-aidd-subtree-to-submodule.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`

@@ -9,7 +9,8 @@ govern overall behavior; this file holds sub-project specifics.
 - **NEVER write personal/home server hostnames, addresses, or private remote URLs in any repo file, knowledge entry, log, plan, README, or wiki page.** Refer to them generically (for example "private Gitea" / "private remote").
 - **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and suggest a one-line commit message if useful.
 - **Always read `../AIDD/AGENTS.md`** (one directory up) at the start of every
-  discussion, and obey it.
+  discussion, and obey it. If it is missing, initialize submodules first with
+  `git submodule update --init --recursive`.
 - **Always read `knowledge/_index.md`** before starting work on this module.
 - **Append a dated entry to `knowledge/log/`** as soon as an implementation is
   finished and tests pass — don't wait for validation.

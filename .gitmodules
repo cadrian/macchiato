@@ -4,3 +4,7 @@
 [submodule "Macchiato-gui/src/main/resources/fonts/smufl"]
 	path = Macchiato-gui/src/main/resources/fonts/smufl
 	url = https://github.com/w3c/smufl.git
+[submodule "AIDD"]
+	path = AIDD
+	url = https://github.com/ai-driven-dev/framework.git
+	branch = main

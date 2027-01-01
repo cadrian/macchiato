@@ -12,6 +12,11 @@ sub-project's `AGENTS.md` or `knowledge/`, the sub-project's docs win.
 
 ## AIDD — mandatory
 
+**Before starting work, ensure the AIDD submodule is initialized:** run
+`git submodule update --init --recursive` (or clone with
+`--recurse-submodules`). If `AIDD/AGENTS.md` is missing, initialize the
+submodule before doing anything else.
+
 `AIDD/AGENTS.md` **MUST** be read and followed. It defines the working
 discipline for this repo: behavior (stay critical, anti-sycophantic, verify
 claims against the actual state), communication (answer first, evidence over
@@ -19,8 +24,8 @@ assertion, no preamble/recap), and action (surgical changes, don't commit or
 push unprompted, don't guess APIs — read the source). Read it before starting
 any work and obey it throughout.
 
-`AIDD/` is a git-subtree of `ai-driven-dev/framework`, updated via
-`update_aidd.sh`. Its `aidd_docs/memory/*.md` describe the AIDD framework
+`AIDD/` is a git submodule of `ai-driven-dev/framework` tracking `main`,
+updated via `update_aidd.sh`. Its `aidd_docs/memory/*.md` describe the AIDD framework
 itself (Node.js/pnpm/plugin marketplace), not Macchiato — load Macchiato facts
 from `Macchiato/knowledge/` and `Macchiato-gui/knowledge/`. AIDD's AGENTS.md
 discipline still applies.
@@ -30,7 +35,7 @@ discipline still applies.
 ```
 Macchiato/                 (parent dir, not a git repo)
 ├── macchiato/             ← this git repo (remotes: public, private, aidd-upstream, clawd)
-│   ├── AIDD/              git-subtree of ai-driven-dev/framework — read its AGENTS.md (mandatory)
+│   ├── AIDD/              git submodule of ai-driven-dev/framework — read its AGENTS.md (mandatory)
 │   ├── Macchiato/         MIDI filter/processor (own DSL + interpreter)
 │   ├── Macchiato-gui/     ACTIVE DEV — Swing NWC-replacement editor
 │   ├── Macchiato-Eclipse/ Eclipse scaffolding (unused)

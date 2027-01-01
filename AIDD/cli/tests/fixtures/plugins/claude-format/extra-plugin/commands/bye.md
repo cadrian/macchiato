@@ -1,3 +1,0 @@
-# bye
-
-Say goodbye.
