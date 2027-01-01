@@ -1,0 +1,122 @@
+name: Release
+
+# Manual-only release workflow. No tag-push trigger.
+# GitHub-only: Gitea reads .github/workflows directly, so the job is guarded
+# with a server-url check and this exception is documented in rules/ci.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (for example 0.1.0)'
+        required: true
+        type: string
+      publish:
+        description: 'Create tag and publish GitHub Release'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ inputs.version }}
+      PUBLISH: ${{ inputs.publish }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Install build and packaging packages
+        run: |
+          SUDO=""
+          if command -v sudo >/dev/null; then SUDO="sudo"; fi
+          $SUDO apt-get update
+          $SUDO apt-get install -y \
+            maven xvfb \
+            libxext6 libxi6 libxrandr2 libxrender1 libxtst6 \
+            fontconfig fonts-dejavu-core python3-fonttools \
+            debhelper devscripts default-jdk maven-debian-helper maven-repo-helper \
+            liblogback-java libslf4j-java junit4 \
+            nsis unzip curl ca-certificates
+
+      - name: Validate version and publish target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s\n' "$VERSION" | grep -Eq '^[0-9][0-9A-Za-z.+-]*$'; then
+            echo "Invalid release version: $VERSION" >&2
+            exit 1
+          fi
+          if [ "$PUBLISH" = "true" ]; then
+            case "$VERSION" in
+              *-SNAPSHOT)
+                echo "Refusing to publish snapshot version: $VERSION" >&2
+                exit 1
+                ;;
+            esac
+            if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+              echo "Tag v${VERSION} already exists; refusing to overwrite" >&2
+              exit 1
+            fi
+            if gh release view "v${VERSION}" >/dev/null 2>&1; then
+              echo "Release v${VERSION} already exists; refusing to overwrite" >&2
+              exit 1
+            fi
+          fi
+          echo "Release version: $VERSION (publish=$PUBLISH)"
+
+      - name: Set Maven project version
+        run: mvn -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+
+      - name: Run tests
+        run: ./ci.sh
+
+      - name: Build release artifacts
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/release-assets"
+          rm -rf "$assets"
+          mkdir -p "$assets"
+
+          ./packaging/linux/build-appimage.sh "$VERSION"
+          cp "Macchiato-gui/target/package/appimage/Macchiato-${VERSION}-x86_64.AppImage" "$assets/"
+
+          ./packaging/windows/build-installer.sh "$VERSION"
+          cp "Macchiato-gui/target/package/windows/Macchiato-${VERSION}-windows-x64-setup.exe" "$assets/"
+
+          ./pkg.sh "$VERSION"
+          cp "macchiato_${VERSION}-1_all.deb" "$assets/"
+          cp "libmacchiato-java_${VERSION}-1_all.deb" "$assets/"
+
+          (cd "$assets" && LC_ALL=C sha256sum * > SHA256SUMS)
+
+          echo "Built release artifacts:"
+          ls -lh "$assets"
+          (cd "$assets" && sha256sum -c SHA256SUMS)
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/release-assets"
+          gh release create "v${VERSION}" "$assets"/* \
+            --target "$GITHUB_SHA" \
+            --title "Macchiato ${VERSION}" \
+            --generate-notes
