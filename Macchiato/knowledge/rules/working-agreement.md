@@ -9,6 +9,9 @@ Applies to work on the `Macchiato/` MIDI processor. Root `AGENTS.md` and
 `AIDD/AGENTS.md` (mandatory) govern behavior; this file holds sub-project
 specifics.
 
+- **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits
+  and pushes. Leave changes in the working tree; suggest a one-line commit
+  message if useful.
 - **Design first**, get explicit confirmation, *then* implement.
 - **Append a dated entry to `knowledge/log/YYYY-MM-DD-<description>.md`**
   as soon as an implementation is finished and tests pass — before reporting

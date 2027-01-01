@@ -37,9 +37,10 @@ Requirements:
 
 # Implementation phases
 
-Each phase ends with its verification step and one commit containing only
-that phase's changes. Do not combine phases or commit before verification
-passes. Commit messages are one-line imperative subjects.
+Each phase ends with its verification step. The agent must NEVER commit:
+leave each phase's changes in the working tree and report a suggested
+one-line commit message for the human owner. Suggested messages are one-line
+imperative subjects.
 
 ## Phase 1: Dependency refresh and PDFBox 3 migration
 
@@ -48,7 +49,7 @@ passes. Commit messages are one-line imperative subjects.
   update `gui.sh` exec plugin version, and fix PDFBox 3 documentation
   references.
 - Verification: `./ci.sh`; PMD report command.
-- Commit: `Update dependencies and migrate PDF export to PDFBox 3`
+- Suggested commit message (owner commits): `Update dependencies and migrate PDF export to PDFBox 3`
 
 ## Phase 2: Packaging preparation and jar trimming
 
@@ -56,7 +57,7 @@ passes. Commit messages are one-line imperative subjects.
   icon assets, and establish the shared jar/lib staging layout. Verify fonts,
   instrument library, and PDF export still work after resource filtering.
 - Verification: `./ci.sh`; inspect packaged jar contents and size.
-- Commit: `Prepare packaging layout and trim GUI jar resources`
+- Suggested commit message (owner commits): `Prepare packaging layout and trim GUI jar resources`
 
 ## Phase 3: Linux AppImage
 
@@ -66,7 +67,7 @@ passes. Commit messages are one-line imperative subjects.
   AppImage.
 - Verification: build locally; launch under Xvfb without system Java, load
   fonts, and export a PDF.
-- Commit: `Add Linux AppImage build for Macchiato-gui`
+- Suggested commit message (owner commits): `Add Linux AppImage build for Macchiato-gui`
 
 ## Phase 4: Windows NSIS cross-build
 
@@ -76,7 +77,7 @@ passes. Commit messages are one-line imperative subjects.
   acceptance checklist.
 - Verification: build on Linux with no Wine/WiX/Windows tools; inspect
   payload and installer output. Manual Windows check follows before release.
-- Commit: `Add Linux-hosted Windows NSIS installer build`
+- Suggested commit message (owner commits): `Add Linux-hosted Windows NSIS installer build`
 
 ## Phase 5: Manual GitHub release workflow
 
@@ -87,7 +88,7 @@ passes. Commit messages are one-line imperative subjects.
   package build and verify its release-version handling.
 - Verification: workflow YAML review; local package commands; run a
   `publish=false` dispatch and confirm no tag/release is created.
-- Commit: `Add manual GitHub release workflow for packaged artifacts`
+- Suggested commit message (owner commits): `Add manual GitHub release workflow for packaged artifacts`
 
 ## Phase 6: Documentation and knowledge export
 
@@ -96,7 +97,7 @@ passes. Commit messages are one-line imperative subjects.
   and `README.md`. Append the dated implementation log, update its `_index.md`,
   and run `bin/export_doc.sh`.
 - Verification: export succeeds; review generated HTML links and content.
-- Commit: `Document packaging and release workflow`
+- Suggested commit message (owner commits): `Document packaging and release workflow`
 
 # Verified facts
 

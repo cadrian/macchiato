@@ -6,6 +6,7 @@ govern overall behavior; this file holds sub-project specifics.
 
 ## Critical Instructions (Never Overridable)
 
+- **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and suggest a one-line commit message if useful.
 - **Always read `../AIDD/AGENTS.md`** (one directory up) at the start of every
   discussion, and obey it.
 - **Always read `knowledge/_index.md`** before starting work on this module.

@@ -5,6 +5,10 @@ description: "Design-first workflow, log discipline, and staging rules for Macch
 ---
 
 
+- **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits
+  and pushes. Leave all changes in the working tree; suggesting a one-line
+  commit message in the final report is allowed, running any commit command is
+  forbidden.
 - **Design first**, get explicit confirmation, *then* implement.
 - Every design decision gets recorded in `knowledge/log/YYYY-MM-DD-<description>.md` as we go.
 - **Stage only what was changed in the session.** Never stage unrelated pre-existing files. If `git status` shows untracked files you didn't create, leave them unstaged.

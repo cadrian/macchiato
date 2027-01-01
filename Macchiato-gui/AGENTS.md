@@ -2,6 +2,7 @@
 
 ## Critical Instructions (Never Overridable)
 
+- **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and suggest a one-line commit message if useful.
 - **Always read `../AIDD/AGENTS.md`** (one directory up from Macchiato-gui) at the start of every discussion, and always obey its instructions.
 - **Always read `knowledge/_index.md`** before starting any work on this project.
 - **Immediately append a dated entry to `knowledge/log/`** as soon as any implementation is finished and tests pass — do not wait for user validation or a reminder.

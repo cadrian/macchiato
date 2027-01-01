@@ -121,6 +121,7 @@ the Macchiato (MIDI filter) DSL reference.
 
 ## Working agreement
 
+- **NEVER commit, amend, tag, rebase, or push.** Only the human owner commits and pushes. Leave changes in the working tree and, if useful, suggest a one-line commit message in the report.
 - Design first, get explicit confirmation, then implement.
 - After any implementation with passing tests, append a dated entry to
   `Macchiato-gui/knowledge/log/` and tell the user it changed.
