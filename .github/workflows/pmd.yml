@@ -17,5 +17,13 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
+      - name: Install Maven if missing
+        run: |
+          if ! command -v mvn >/dev/null; then
+            SUDO=""
+            if command -v sudo >/dev/null; then SUDO="sudo"; fi
+            $SUDO apt-get update
+            $SUDO apt-get install -y maven
+          fi
       - name: Run PMD
         run: mvn -B -ntp -pl Macchiato,Macchiato-gui pmd:pmd

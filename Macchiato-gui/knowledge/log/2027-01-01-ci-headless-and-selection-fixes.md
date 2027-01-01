@@ -35,6 +35,8 @@ Follow-up to `log/2027-01-01-ci-automatic-tests.md`.
   `mvn -B -ntp -pl Macchiato,Macchiato-gui pmd:pmd` (report-only, same
   `resources/ruleset.xml` via the parent POM). Drops GitHub-only SARIF upload.
   Local run: BUILD SUCCESS, reports in each module's `target/pmd.xml`.
+- Runner images lack Maven, so `pmd.yml` also installs `maven` when missing
+  (same conditional apt step as `ci.yml`).
 
 # Test races
 
