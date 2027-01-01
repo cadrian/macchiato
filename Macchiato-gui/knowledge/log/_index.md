@@ -92,6 +92,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-octave-cursor-stem-direction-selection-shift.md`
 - `2027-01-01-split-stem-chords.md`
 - `2027-01-01-bars-header-follows-focused-staff.md`
+- `2027-01-01-bars-header-phase-2-tests.md`
 
 # Documentation
 - `2026-12-29-architecture-docs-general-to-detailed-mermaid.md`
