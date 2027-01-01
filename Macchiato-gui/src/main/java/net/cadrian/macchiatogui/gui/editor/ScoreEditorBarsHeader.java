@@ -131,12 +131,9 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 			}
 		}
 
-		// Draw bar numbers
+		// Draw bar numbers: the editor header always shows measure numbers;
+		// PageSetup.BarNumbers controls print output and optional circle/box style.
 		final BarNumbers barNumberStyle = scoreEditor.getPageSetup().getBarNumbers();
-		if (barNumberStyle == BarNumbers.NONE) {
-			g2.dispose();
-			return;
-		}
 		final Font barnumFont = scoreEditor.getScoreFonts().getFont(FontStyle.STAFF_BOLD, 1.0, zoom);
 		g2.setFont(barnumFont);
 		final FontRenderContext frc = g2.getFontRenderContext();

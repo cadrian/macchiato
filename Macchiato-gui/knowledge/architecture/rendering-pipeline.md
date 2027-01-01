@@ -168,7 +168,9 @@ drawing paths.
   change (`ScoreEditor.focusStaff`, covering keyboard navigation, mouse clicks,
   and initial/restored focus) and after layout apply before the viewport anchor
   is restored. Staves with misaligned measures therefore keep independent
-  header layouts.
+  header layouts. The editor header always draws measure numbers;
+  `PageSetup.BarNumbers` selects the optional plain/circled/boxed decoration
+  and controls printed measure numbers.
 - **Staves header**: `ScoreEditorStavesHeader` paints staff labels, selecting
   the full label or abbreviation to fit the header width. Both headers are
   JScrollPane headers and paint only their intersecting clip band.

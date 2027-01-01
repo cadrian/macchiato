@@ -8,7 +8,11 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +25,7 @@ import org.junit.Test;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
+import net.cadrian.macchiatogui.nwc.model.BarNumbers;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
 
@@ -82,6 +87,49 @@ public class TestBarsHeaderCurrentStaff {
 			assertSame(second, editor.getScoreCursor().getStaff());
 			assertEquals(expected, editor.getScoreCursor().getPosition(), 0.001);
 		});
+	}
+
+
+	@Test
+	public void headerAlwaysDrawsBarNumbersWhenPageSetupStyleIsNone() throws Exception {
+		final ScoreEditor editor = buildMisalignedScore();
+		final ScoreEditorBarsHeader header = editor.getBarsHeaderComponent();
+		SwingUtilities.invokeAndWait(() -> {
+			final int width = Math.max(800, editor.getPreferredSize().width + 1);
+			final int height = (int) editor.getZoom();
+			editor.getPageSetup().setBarNumbers(BarNumbers.NONE);
+			final BufferedImage none = render(header, width, height);
+			editor.getPageSetup().setBarNumbers(BarNumbers.PLAIN);
+			final BufferedImage plain = render(header, width, height);
+			for (int y = 0; y < height; y++) {
+				for (int x = 0; x < width; x++) {
+					assertEquals("pixel " + x + "," + y, plain.getRGB(x, y), none.getRGB(x, y));
+				}
+			}
+			final int from = (int) Math.ceil(header.getBarPosition(1)) + 20;
+			final int to = (int) Math.floor(header.getBarPosition(2)) - 20;
+			int dark = 0;
+			for (int y = 0; y < height; y++) {
+				for (int x = from; x < to; x++) {
+					final Color color = new Color(none.getRGB(x, y));
+					if (color.getRed() + color.getGreen() + color.getBlue() < 200) {
+						dark++;
+					}
+				}
+			}
+			assertTrue("expected a drawn measure number in the first measure", dark > 0);
+		});
+	}
+
+	private static BufferedImage render(final ScoreEditorBarsHeader header, final int width, final int height) {
+		final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g2 = image.createGraphics();
+		g2.setColor(Color.WHITE);
+		g2.fillRect(0, 0, width, height);
+		header.setPreferredSize(new Dimension(width, height));
+		header.drawContent(g2, width, height);
+		g2.dispose();
+		return image;
 	}
 
 	private static void assertPositions(final List<Double> expected, final ScoreEditorBarsHeader header) {

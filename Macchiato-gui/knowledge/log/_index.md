@@ -94,6 +94,7 @@ All past and future design investigations live here as individually loadable fil
 - `2027-01-01-bars-header-follows-focused-staff.md`
 - `2027-01-01-bars-header-phase-2-tests.md`
 - `2027-01-01-bars-header-phase-3-docs.md`
+- `2027-01-01-bars-header-always-shows-bar-numbers.md`
 
 # Documentation
 - `2026-12-29-architecture-docs-general-to-detailed-mermaid.md`
