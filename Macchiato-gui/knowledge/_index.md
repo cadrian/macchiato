@@ -42,6 +42,7 @@ This folder contains all project knowledge organized by topic. **Read this file 
 - `rules/working-agreement.md` — Design first, then implement
 - `rules/coding-style.md` — Java 21, imports, KISS, GPL headers
 - `rules/build-gotchas.md` — exec:java chaining, fonts, PMD
+- `rules/ci.md` — GitHub/Gitea CI workflows, runner packages, PMD job, test timing
 - `rules/solver-safety.md` — Iteration caps, monotonicity
 - `rules/knowledge-maintenance.md` — OKF frontmatter, headings, links, Mermaid, export
 
