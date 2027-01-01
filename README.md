@@ -1,4 +1,4 @@
-[![CI](/cadrian/macchiato/actions/workflows/ci.yml/badge.svg)](/cadrian/macchiato/actions)
+[![CI](../../../../../cadrian/macchiato/actions/workflows/ci.yml/badge.svg)](../../../../../cadrian/macchiato/actions)
 
 **Macchiato is a MIDI file processor.**
 
