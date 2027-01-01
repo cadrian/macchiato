@@ -60,4 +60,32 @@ public class TestBarInsertCursor {
 		Assert.assertTrue(model.getElement(0) instanceof Clef);
 		Assert.assertTrue(model.getElement(1) instanceof Note);
 	}
+
+	@Test
+	public void ignoresBarInsertAtStaffEnd() throws Exception {
+		final Path file = Files.createTempFile("macchiato-bar-end", ".nwctxt");
+		final Score score;
+		try {
+			Files.writeString(file, "!NoteWorthyComposer(2.751)\n|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+					+ "|Note|Dur:4th|Pos:0\n!NoteWorthyComposer-End\n", StandardCharsets.UTF_8);
+			score = new NwcModelBuilder(file.toString()).read();
+		} finally {
+			Files.deleteIfExists(file);
+		}
+		final ScoreEditor[] holder = new ScoreEditor[1];
+		SwingUtilities.invokeAndWait(
+				() -> holder[0] = new ScoreEditor("test", score, new ApplicationContext(), null, null, null));
+		holder[0].awaitLayout();
+		final ScoreEditor editor = holder[0];
+		SwingUtilities.invokeAndWait(() -> {
+			final StaffEditor staff = editor.getStaves().get(0);
+			final double end = staff.getNextPosition(staff.getElement(2).getPosition());
+			editor.getScoreCursor().setPosition(staff, end, editor.getZoom());
+			Assert.assertNull(editor.insertBarLine());
+		});
+		final Staff model = editor.getStaves().get(0).getModelStaff();
+		for (int i = 0; i < model.getElementsCount(); i++) {
+			Assert.assertFalse(model.getElement(i) instanceof Bar);
+		}
+	}
 }

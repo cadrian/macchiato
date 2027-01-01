@@ -2017,6 +2017,16 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 	}
 
 	public UndoableEdit insertBarLine() {
+		if (focusedStaff < 0 || focusedStaff >= staves.size()) {
+			return null;
+		}
+		final StaffEditor staff = staves.get(focusedStaff);
+		final Staff model = staff.getModelStaff();
+		final int viewIndex = staff.findInsertionIndex(cursor.getPosition());
+		final int modelIndex = modelInsertionIndexAtViewIndex(staff, model, viewIndex);
+		if (model != null && modelIndex >= model.getElementsCount()) {
+			return null;
+		}
 		return insertElement(new Bar());
 	}
 
