@@ -31,43 +31,11 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 - MPC
 - Keyboard control (which is ingrained in my fingers)
 - nwctxt format
+- Lua plugins
 
 ** Maybe later
 
 - Native binary nwc retro-engineering
-- Lua plugins
-
-** WIP: next steps
-
-- [X] Used devices: should not be ordered -- because the device index is used for playback
-- [-] Staff groupings and labels
-  - [X] Staff name
-  - [X] Staff abbrev.
-  - [X] Staff group => useful only to show/hide staves (later)
-  - [X] System connections to Next Staff
-    - [X] Orchestral Bracket
-    - [X] Grand Staff Brace
-    - [X] Bars Connected
-    - [X] Layer with Next Staff (=> already done)
-  - [X] Staff Properties dialog (General/Visual/Midi/Instrument tabs, Ctrl+E with no selection)
-  - [ ] Layered Lower Voice Dot Placement (edited/saved; rendering semantics TBD)
-- [ ] MPC
-- [X] Staff lines (1-6 glyphs, dialogs/model)
-- [X] Headers
-  - [X] Top header (measure numbers) should always be visible (never scrolled out)
-  - [X] Staff header. NWC only shows the name or abbrev. -- should we keep the connections too?
-- [-] Edit mode
-  - [X] Cursor movements
-  - [X] Add note
-  - [X] Remove note
-  - [X] Add chord
-  - [X] Remove chord
-  - [X] Save
-  - [ ] Add staff
-  - [ ] Remove staff
-  - [X] Select notes
-  - [ ] Read-only if the file cannot be written to
-- [X] REFACTOR the actions system to match Swing's way
 
 * Improvement ideas
 
@@ -106,5 +74,3 @@ These will impact the file format, hindering NWC compatibility
 * Agent scrapbook
 
 (placeholder when drafting prompts)
-
-Honor XDG and use the already existing .config/macchiato
