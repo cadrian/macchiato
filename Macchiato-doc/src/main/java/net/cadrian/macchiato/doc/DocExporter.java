@@ -158,8 +158,9 @@ public final class DocExporter {
 					final String name = file.getFileName().toString();
 					if (name.endsWith(".md") && !isWikiSpecialFile(file)) {
 						final String rel = srcRoot.relativize(file).toString().replace('\\', '/');
-						final String html = rel.equals("_index.md") ? "index.html"
-							: rel.substring(0, rel.length() - 3) + ".html";
+						final String html = rel.endsWith("_index.md")
+								? rel.substring(0, rel.length() - "_index.md".length()) + "index.html"
+								: rel.substring(0, rel.length() - 3) + ".html";
 						out.add(new String[] { rel, html });
 					}
 				}

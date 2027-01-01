@@ -278,6 +278,35 @@ report the suggested message.
 - Suggested commit message (owner commits, wiki repo, only if fixes needed):
   `Fix wiki guide links and verification issues`
 
+# Outcome (2027-01-01)
+
+All six phases implemented:
+
+- Wiki repo (`../macchiato.wiki/`): restructured around a two-tool `Home.md`
+  landing page and `_Sidebar.md`; shared `Installation`, `Usage`, `Development`,
+  `License` pages; Macchiato user guide pages (`Macchiato-Installation`,
+  `Macchiato-Usage`, `Macchiato-Tutorial`, `Macchiato-Examples`,
+  `Macchiato-FAQ`); Macchiato-gui guide pages (Overview, Installation, Quick
+  Start, Editing Guide, Notation Reference, Keyboard Shortcuts, Options,
+  Playback, Printing and PDF, Scripting Guide, Plugin API, NWC Compatibility,
+  Troubleshooting); canonical `Syntax`/`Semantics`/`Design` page names
+  preserved with verified snippet/casing and argument-order fixes.
+- Main repo: `DocExporter` now skips `_Sidebar.md`/`_Footer.md`, maps nested
+  `_index.md` files to directory `index.html`, and labels the wiki root as
+  user guides plus DSL reference; `TestDocExporter` covers wiki export,
+  special-file skipping, wiki/knowledge cross-links, and nested index paths.
+  `README.md`, repository `AGENTS.md`, working agreements, and knowledge
+  references point to the restructured sibling wiki.
+- Verification: 26 wiki pages, all sidebar-linked; 204 Markdown links and
+  1864 generated HTML internal links checked with no broken targets; static
+  export hides `_Sidebar`/`_Footer` and includes all guide pages; full
+  `./ci.sh` passes (4 Macchiato, 716 Macchiato-gui, 5 Macchiato-doc).
+- Owner remaining action: preview/push the wiki repository to the private and
+  public GitHub wiki remotes; no commits made by the agent.
+
+Logs: `log/2027-01-01-wiki-restructure-phase-5-exporter-links.md`,
+`log/2027-01-01-wiki-restructure-phase-6-verification.md`.
+
 # Verification and acceptance
 
 - `../macchiato.wiki/` has a clear landing page, sidebar navigation, and

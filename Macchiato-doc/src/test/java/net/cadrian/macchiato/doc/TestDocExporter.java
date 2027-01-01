@@ -44,7 +44,10 @@ public class TestDocExporter {
 		write(wikiRoot.resolve("Macchiato-Usage.md"), "# Usage\n\nUsage details.\n");
 		write(wikiRoot.resolve("_Sidebar.md"), "* [Home](Home)\n");
 		write(wikiRoot.resolve("_Footer.md"), "Footer text\n");
-		write(knowledge.resolve("overview.md"), "# Overview\n\nSee [Macchiato usage](Macchiato-Usage.md).\n");
+		write(knowledge.resolve("overview.md"),
+				"# Overview\n\nSee [Macchiato usage](Macchiato-Usage.md) and the [log](log/_index.md).\n");
+		Files.createDirectories(knowledge.resolve("log"));
+		write(knowledge.resolve("log/_index.md"), "# Investigation Log\n\nLog index.\n");
 
 		DocExporter.main(new String[] { repoRoot.toString() });
 
@@ -73,6 +76,7 @@ public class TestDocExporter {
 		final String knowledgePage = Files.readString(out.resolve("Macchiato/overview.html"),
 				StandardCharsets.UTF_8);
 		assertTrue(knowledgePage.contains("href=\"../wiki/Macchiato-Usage.html\""));
+		assertTrue(knowledgePage.contains("href=\"log/index.html\""));
 
 		final String root = Files.readString(out.resolve("index.html"), StandardCharsets.UTF_8);
 		assertTrue(root.contains("User guides and Macchiato DSL reference"));
