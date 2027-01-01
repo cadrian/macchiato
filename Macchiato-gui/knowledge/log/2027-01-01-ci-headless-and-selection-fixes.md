@@ -26,6 +26,16 @@ Follow-up to `log/2027-01-01-ci-automatic-tests.md`.
   is ~63 KB. Large logs stress Gitea's SQLite log storage (`SQLITE_BUSY` seen
   earlier) and the task UI.
 
+# PMD workflow
+
+- `pmd.yml` failed on Gitea before the SARIF step: `pmd-github-action@v2`
+  internally uses `upload-artifact@v4`, which act rejects with
+  `GHESNotSupportedError`. The scan itself succeeded.
+- Replaced the action-based workflow with a portable Maven run:
+  `mvn -B -ntp -pl Macchiato,Macchiato-gui pmd:pmd` (report-only, same
+  `resources/ruleset.xml` via the parent POM). Drops GitHub-only SARIF upload.
+  Local run: BUILD SUCCESS, reports in each module's `target/pmd.xml`.
+
 # Test races
 
 - `StaffEditor.isSelected(MusicalElement)` mapped the element to its view index
