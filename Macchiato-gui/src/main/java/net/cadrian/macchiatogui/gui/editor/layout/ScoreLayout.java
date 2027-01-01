@@ -76,14 +76,6 @@ public class ScoreLayout {
 		return timeSlices;
 	}
 
-	/**
-	 * Apply the computed bar-line positions to the header. This mutates UI state
-	 * and must run on the event dispatch thread.
-	 */
-	public void apply(final List<TimeSlice> timeSlices) {
-		barsHeader.setTimeSlices(timeSlices);
-	}
-
 	private void invalidateClefKeyCaches() {
 		for (final StaffEditor staff : staves) {
 			staff.invalidateClefKeyCache();

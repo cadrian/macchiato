@@ -26,36 +26,11 @@ import java.awt.font.TextLayout;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import javax.swing.UIManager;
 
 import net.cadrian.macchiatogui.context.ApplicationContext;
 import net.cadrian.macchiatogui.context.Glyph;
 import net.cadrian.macchiatogui.context.MusicFont;
 import net.cadrian.macchiatogui.gui.editor.element.BarElement;
-import net.cadrian.macchiatogui.gui.editor.element.BoundaryElement;
-import net.cadrian.macchiatogui.gui.editor.element.FlowElement;
-import net.cadrian.macchiatogui.gui.editor.element.RestChordElement;
-import net.cadrian.macchiatogui.gui.editor.element.MarkerElement;
-import net.cadrian.macchiatogui.gui.editor.element.ClefElement;
-import net.cadrian.macchiatogui.gui.editor.element.DynamicElement;
-import net.cadrian.macchiatogui.gui.editor.element.DynamicVarianceElement;
-import net.cadrian.macchiatogui.gui.editor.element.EndingElement;
-import net.cadrian.macchiatogui.gui.editor.element.InstrumentChangeElement;
-import net.cadrian.macchiatogui.gui.editor.element.KeySignatureElement;
-import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
-import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestEndElement;
-import net.cadrian.macchiatogui.gui.editor.element.MpcElement;
-import net.cadrian.macchiatogui.gui.editor.element.MultiBarRestStartElement;
-import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
-import net.cadrian.macchiatogui.gui.editor.element.SustainPedalElement;
-import net.cadrian.macchiatogui.gui.editor.element.TempoElement;
-import net.cadrian.macchiatogui.gui.editor.element.TempoVarianceElement;
-import net.cadrian.macchiatogui.gui.editor.element.TextElement;
-import net.cadrian.macchiatogui.gui.editor.element.TimeSignatureElement;
-import net.cadrian.macchiatogui.gui.editor.element.UserObjectElement;
-import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 import net.cadrian.macchiatogui.gui.main.ThemeColor;
 import net.cadrian.macchiatogui.nwc.model.Bar;
 import net.cadrian.macchiatogui.nwc.model.BarNumbers;
@@ -82,130 +57,35 @@ public class ScoreEditorBarsHeader extends ScoreEditorAbstractHeader {
 		this.glyphs = glyphs.toString();
 	}
 
-	public void setTimeSlices(final List<TimeSlice> timeSlices) {
-		final AtomicInteger bar = new AtomicInteger();
-		barPositions = new ArrayList<>();
-		final List<Bar> barModels = new ArrayList<>();
-		final double[] lastPosition = { 0.0 };
-		final MusicalEventVisitor v = new MusicalEventVisitor() {
-
-			@Override
-			public void visitTimeSignatureElement(final TimeSignatureElement timeSignatureElement) {
-			}
-
-			@Override
-			public void visitUserObjectElement(final UserObjectElement userObjectElement) {
-			}
-
-			@Override
-			public void visitTempoElement(final TempoElement tempoElement) {
-			}
-
-			@Override
-			public void visitDynamicElement(final DynamicElement dynamicElement) {
-			}
-
-			@Override
-			public void visitPositionedMusicalElement(final PositionedMusicalElement positionedMusicalElement) {
-			}
-
-			@Override
-			public void visitMultiBarRestStartElement(final MultiBarRestStartElement multiBarRestElement) {
-			}
-
-			@Override
-			public void visitMultiBarRestEndElement(final MultiBarRestEndElement multiBarRestEndElement) {
-			}
-
-			@Override
-			public void visitKeySignatureElement(final KeySignatureElement keySignatureElement) {
-			}
-
-			@Override
-			public void visitClefElement(final ClefElement clefElement) {
-			}
-
-			@Override
-			public void visitSustainPedalElement(final SustainPedalElement sustainPedalElement) {
-			}
-
-			@Override
-			public void visitDynamicVarianceElement(final DynamicVarianceElement dynamicVarianceElement) {
-			}
-
-			@Override
-			public void visitEndingElement(final EndingElement endingElement) {
-			}
-
-			@Override
-			public void visitTextElement(final TextElement textElement) {
-			}
-
-			@Override
-			public void visitTempoVarianceElement(final TempoVarianceElement tempoVarianceElement) {
-			}
-
-			@Override
-			public void visitInstrumentChangeElement(final InstrumentChangeElement instrumentChangeElement) {
-			}
-
-			@Override
-			public void visitMpcElement(final MpcElement mpcElement) {
-			}
-
-			@Override
-			public void visitBoundaryElement(final BoundaryElement boundaryElement) {
-			}
-
-			@Override
-			public void visitMarkerElement(final MarkerElement markerElement) {
-			}
-
-			@Override
-			public void visitFlowElement(final FlowElement flowElement) {
-			}
-
-			@Override
-			public void visitRestChordElement(final RestChordElement restChordElement) {
-			}
-
-			@Override
-			public void visitBarElement(final BarElement barElement) {
-				final double position = barElement.getPosition();
-				if (position > lastPosition[0]) {
-					final int barPosition = bar.incrementAndGet();
-					while (barPositions.size() <= barPosition) {
-						barPositions.add(0.0);
-						barModels.add(null);
-					}
-					barPositions.set(barPosition, position);
-					barModels.set(barPosition, barElement.getModelElement());
-					lastPosition[0] = position;
-				}
-			}
-		};
-
-		for (final TimeSlice timeSlice : timeSlices) {
-			final int n = timeSlice.getEventsCount();
-			for (int i = 0; i < n; i++) {
-				final MusicalEvent event = timeSlice.getEvent(i);
-				if (event.getStaff().isFocused()) {
-					for (final MusicalEvent e : event.getElementsToDraw()) {
-						e.accept(v);
-					}
+	void updateForStaff(final StaffEditor staff) {
+		final List<Double> positions = new ArrayList<>();
+		final List<Bar> models = new ArrayList<>();
+		positions.add(0.0);
+		models.add(null);
+		double lastPosition = 0.0;
+		if (staff != null) {
+			for (final BarElement bar : staff.getBars()) {
+				final double position = bar.getPosition();
+				if (position > lastPosition) {
+					positions.add(position);
+					models.add(bar.getModelElement());
+					lastPosition = position;
 				}
 			}
 		}
-		barNumbers = new ArrayList<>(barPositions.size());
-		for (int i = 0; i < barPositions.size(); i++) {
-			barNumbers.add(MeasureCounter.NUMBER_NONE);
+		final List<Integer> numbers = new ArrayList<>(positions.size());
+		for (int i = 0; i < positions.size(); i++) {
+			numbers.add(MeasureCounter.NUMBER_NONE);
 		}
 		final MeasureCounter counter = new MeasureCounter(scoreEditor.getPageSetup().getStartingBar());
-		for (int barnum = 1; barnum < barPositions.size() - 1; barnum++) {
-			final Bar endingBar = barnum + 1 < barModels.size() ? barModels.get(barnum + 1) : null;
+		for (int barnum = 1; barnum < positions.size() - 1; barnum++) {
+			final Bar endingBar = barnum + 1 < models.size() ? models.get(barnum + 1) : null;
 			final boolean excluded = endingBar != null && endingBar.isExcludeFromBarCount();
-			barNumbers.set(barnum, counter.allocate(excluded));
+			numbers.set(barnum, counter.allocate(excluded));
 		}
+		barPositions = positions;
+		barNumbers = numbers;
+		repaint();
 	}
 
 	@Override

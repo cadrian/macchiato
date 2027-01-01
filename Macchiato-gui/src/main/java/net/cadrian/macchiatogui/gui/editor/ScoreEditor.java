@@ -3248,9 +3248,15 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		}
 		focusedStaff = index;
 		staves.get(index).setFocused(true);
+		updateBarsHeader();
 		if (context != null) {
 			context.getActionRegistry().setActiveEditor(this);
 		}
+	}
+
+	private void updateBarsHeader() {
+		final StaffEditor staff = focusedStaff >= 0 && focusedStaff < staves.size() ? staves.get(focusedStaff) : null;
+		barsHeader.updateForStaff(staff);
 	}
 
 	Rectangle positionIndicatorBounds(final StaffEditor staff, final int pos, final double zoom) {
@@ -3864,16 +3870,15 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		return new ScoreLayout(this, barsHeader, stavesHeader, stableStaves, vm, z);
 	}
 
-	boolean applyLayoutResult(final ScoreLayout layout, final List<TimeSlice> timeSlices,
-			final ViewportAnchorController.ViewportAnchor anchor, final boolean vm, final double z,
-			final long generation) {
+	boolean applyLayoutResult(final ScoreLayout layout, final ViewportAnchorController.ViewportAnchor anchor,
+			final boolean vm, final double z, final long generation) {
 		if (vm != viewerMode.get() || z != zoom || generation != layoutGeneration) {
 			return false;
 		}
 		pendingRebuildAnchor = null;
 		appliedLayoutGeneration = generation;
-		layout.apply(timeSlices);
 		layout.setSizes(0, 0);
+		updateBarsHeader();
 		applyPendingInitialCaret();
 		barsHeader.revalidate();
 		barsHeader.repaint();

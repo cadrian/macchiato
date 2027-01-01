@@ -16,7 +16,6 @@
 package net.cadrian.macchiatogui.gui.editor;
 
 import java.lang.reflect.InvocationTargetException;
-import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,7 +30,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.cadrian.macchiatogui.gui.editor.layout.ScoreLayout;
-import net.cadrian.macchiatogui.gui.editor.layout.TimeSlice;
 
 /**
  * Schedules coalesced background layout solves for one {@link ScoreEditor} and
@@ -122,25 +120,23 @@ final class ScoreEditorLayoutScheduler {
 		LAYOUT_EXECUTOR.execute(() -> {
 			final long w0 = System.nanoTime();
 			ScoreLayout layout = null;
-			List<TimeSlice> timeSlices = null;
 			RuntimeException failure = null;
 			try {
 				layout = editor.createLayout(state.staves(), state.viewerMode(), state.zoom());
-				timeSlices = layout.solve(0, 0);
+				layout.solve(0, 0);
 			} catch (final RuntimeException e) {
 				LOGGER.warn("Layout solve failed", e);
 				failure = e;
 			}
 			final long w1 = System.nanoTime();
 			final ScoreLayout solvedLayout = layout;
-			final List<TimeSlice> solvedSlices = timeSlices;
 			final RuntimeException solveFailure = failure;
 			SwingUtilities.invokeLater(() -> {
 				try {
 					final long a0 = System.nanoTime();
 					final boolean applied = solveFailure == null && solvedLayout != null
-							&& editor.applyLayoutResult(solvedLayout, solvedSlices, state.anchor(), state.viewerMode(),
-									state.zoom(), state.generation());
+							&& editor.applyLayoutResult(solvedLayout, state.anchor(), state.viewerMode(), state.zoom(),
+									state.generation());
 					final long a1 = System.nanoTime();
 					if (applied) {
 						LOGGER.info("layout EDT dispatch={}ms worker(build+solve)={}ms EDT apply={}ms",
