@@ -104,7 +104,8 @@ final class StaffPlaybackTimeline {
 			tiePitch.resolve(clef, barKeySignature, sounding.getPosition(i), sounding.getAccidental(i), false,
 					sounding.isTie() || sounding.isTie(i));
 		}
-		if (sounding instanceof final Chord chord && (chord.isGrace() || chord.getDuration2() != null)) {
+		if (sounding instanceof final Chord chord
+				&& (chord.isGrace() || chord.getDuration2() != null || chord.getPosition2Count() > 0)) {
 			final int secondaryCount = chord.getPosition2Count();
 			for (int i = 0; i < secondaryCount; i++) {
 				tiePitch.resolve(clef, barKeySignature, chord.getPosition2(i), chord.getAccidental2(i), true,

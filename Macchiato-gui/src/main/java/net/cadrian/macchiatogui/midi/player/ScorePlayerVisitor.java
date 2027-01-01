@@ -485,9 +485,10 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 		final long start = timestamp + graceDelay;
 		graceDelay = 0;
 		final long end = timestamp + duration;
-		final long duration2 = chord.getDuration2() == null ? 0 : computeDuration(chord.getDuration2());
+		final Duration secondaryDuration = chord.getDuration2() == null ? chord.getDuration() : chord.getDuration2();
+		final long duration2 = computeDuration(secondaryDuration);
 		final long end2 = timestamp + duration2;
-		final long nextTimestamp = chord.getDuration2() == null ? end : Math.min(end, end2);
+		final long nextTimestamp = Math.min(end, end2);
 		if (chord.isMuted()) {
 			messages.addUiMessage(start);
 			messages.addUiMessage(nextTimestamp);
@@ -507,14 +508,14 @@ final class ScorePlayerVisitor implements VisitableElementVisitor {
 			playNote(new NoteSpan(midiNote, start, soundingEnd, end, chord.isTie() || chord.isTie(i), velocityFactor));
 		}
 
-		if (chord.getDuration2() != null) {
+		final int n2 = chord.getPosition2Count();
+		if (n2 > 0) {
 			final long soundingEnd2 = start + soundingLength(chord, duration2);
-
-			final int n2 = chord.getPosition2Count();
 			for (int i = 0; i < n2; i++) {
 				final int midiNote = tiePitch.resolve(clef, barKeySignature, chord.getPosition2(i),
 						chord.getAccidental2(i), true, chord.isTie() || chord.isTie2(i));
-				playNote(new NoteSpan(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i), velocityFactor));
+				playNote(new NoteSpan(midiNote, start, soundingEnd2, end2, chord.isTie() || chord.isTie2(i),
+						velocityFactor));
 			}
 		}
 		tiePitch.endElement();
