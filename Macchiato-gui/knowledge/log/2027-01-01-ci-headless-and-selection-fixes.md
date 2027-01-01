@@ -18,6 +18,14 @@ Follow-up to `log/2027-01-01-ci-automatic-tests.md`.
 - Verified on Gitea: 715/716 GUI tests passed; the remaining error was the
   flaky `TestScoreEditorEditing.moveSelectionShiftsNotesAndChordsAndRestoresSelection`.
 
+# CI log size
+
+- Added `Macchiato-gui/src/test/resources/logback-test.xml` (root `warn`, same
+  as `Macchiato/src/test/resources/logback-test.xml`). Without it, test logs
+  were ~11 MB / 54k DEBUG lines per Gitea run; with it, a full `./ci.sh` log
+  is ~63 KB. Large logs stress Gitea's SQLite log storage (`SQLITE_BUSY` seen
+  earlier) and the task UI.
+
 # Test races
 
 - `StaffEditor.isSelected(MusicalElement)` mapped the element to its view index
@@ -37,3 +45,8 @@ Follow-up to `log/2027-01-01-ci-automatic-tests.md`.
   into EDT actions with `editor.awaitLayout()` between them.
 - Local `./ci.sh`: 4 + 716 + 4 tests, BUILD SUCCESS. 8 repeated full
   `Macchiato-gui` JUnitCore runs clean.
+- Gitea CI run #66: Maven `BUILD SUCCESS` in 35.6 s, Macchiato 4,
+  Macchiato-gui 716 (9 environment-dependent skips), Macchiato-doc 4; its
+  downloaded log ended abruptly in `Post actions/checkout` after 96 s while
+  the Gitea UI showed red at ~18 min. Cause not proven yet; the 11 MB log is
+  the main suspect with Gitea's SQLite backend.
