@@ -249,6 +249,7 @@ All past and future design investigations live here as individually loadable fil
 - `2026-12-28-linux-virtual-midi-devices-in-gui-sh.md`
 - `2026-12-29-plans-listing-date-order.md`
 - `2027-01-01-ci-automatic-tests.md`
+- `2027-01-01-ci-headless-and-selection-fixes.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`

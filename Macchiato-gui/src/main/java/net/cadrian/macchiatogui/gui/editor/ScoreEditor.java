@@ -2977,17 +2977,19 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 			}
 		});
 
-		computePreferredSize();
-
 		undoManager.setLimit(255);
 		cleanUndoTop = undoManager.undoTop();
 
+		// Initialize the cursor before layout starts: layout mutates element positions
+		// on the worker thread, and snapping the cursor to them here would race it.
 		cursor.setPos(0, zoom);
 		if (focusedStaff >= 0 && focusedStaff < staves.size()) {
-			cursor.setPosition(staves.get(focusedStaff), 0, zoom);
+			cursor.restorePosition(staves.get(focusedStaff), 0, zoom);
 		}
 		cursor.start();
 		pointerRevealPending = true;
+
+		computePreferredSize();
 	}
 
 	private static Score newBlankScore() {

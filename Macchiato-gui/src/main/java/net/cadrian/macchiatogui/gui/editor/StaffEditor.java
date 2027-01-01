@@ -1449,8 +1449,7 @@ public class StaffEditor {
 		if (!selection.hasSelection()) {
 			return false;
 		}
-		final MusicalElementQuery query = new MusicalElementQuery(0, 0, element.getPosition());
-		final int index = Collections.binarySearch(elements, query, ELEMENT_POSITION_COMPARATOR);
+		final int index = elements.indexOf(element);
 		return index >= 0 && selection.isSelected(index);
 	}
 

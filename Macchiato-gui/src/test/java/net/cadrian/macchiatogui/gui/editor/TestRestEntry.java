@@ -56,39 +56,56 @@ public class TestRestEntry {
 			modelStaff.addElement(note);
 			score.addStaff(modelStaff);
 			final ScoreEditor editor = build(score, context, durationButtons);
+			final StaffEditor[] staffHolder = new StaffEditor[1];
+			final int[] beforeElementsHolder = new int[1];
+			final double[] beforeCursorHolder = new double[1];
+			final Rest[] modelRestHolder = new Rest[1];
 			SwingUtilities.invokeAndWait(() -> {
 				final StaffEditor staff = editor.getStaves().get(0);
+				staffHolder[0] = staff;
 				final MusicalElement clefView = staff.findViewElement(clef);
 				final double insertPosition = staff.getNextPosition(clefView.getPosition());
 				editor.getScoreCursor().setPosition(staff, insertPosition, editor.getZoom());
-				final double beforeCursor = editor.getScoreCursor().getPosition();
-				final int beforeElements = modelStaff.getElementsCount();
+				beforeCursorHolder[0] = editor.getScoreCursor().getPosition();
+				beforeElementsHolder[0] = modelStaff.getElementsCount();
 
 				context.getToolBarActions().setDots(1);
 				final UndoableEdit edit = editor.enterRest();
 				assertNotNull(edit);
-				assertEquals(beforeElements + 1, modelStaff.getElementsCount());
-				final Rest modelRest = findNewRest(modelStaff, beforeElements);
+				assertEquals(beforeElementsHolder[0] + 1, modelStaff.getElementsCount());
+				final Rest modelRest = findNewRest(modelStaff, beforeElementsHolder[0]);
 				assertNotNull(modelRest);
+				modelRestHolder[0] = modelRest;
 				assertEquals(NoteDuration.HALF, modelRest.getDuration().getDuration());
 				assertEquals(1, modelRest.getDuration().getDotted());
 				final PositionedMusicalElement restView = (PositionedMusicalElement) staff
 						.findViewElement(modelRest);
 				assertNotNull(restView);
 				assertTrue(restView.isRest());
+			});
+			editor.awaitLayout();
+			SwingUtilities.invokeAndWait(() -> {
+				final StaffEditor staff = staffHolder[0];
+				final PositionedMusicalElement restView = (PositionedMusicalElement) staff
+						.findViewElement(modelRestHolder[0]);
 				assertTrue("cursor must move past the inserted rest",
 						editor.getScoreCursor().getPosition() > restView.getPosition());
 
 				editor.undo();
-				assertEquals(beforeElements, modelStaff.getElementsCount());
-				assertNull(staff.findViewElement(modelRest));
-				assertEquals(beforeCursor, editor.getScoreCursor().getPosition(), 0.01);
-
-				editor.redo();
-				assertEquals(beforeElements + 1, modelStaff.getElementsCount());
-				assertNotNull(staff.findViewElement(findNewRest(modelStaff, beforeElements)));
-				assertTrue(editor.getScoreCursor().getPosition()
-						> staff.findViewElement(findNewRest(modelStaff, beforeElements)).getPosition());
+				assertEquals(beforeElementsHolder[0], modelStaff.getElementsCount());
+				assertNull(staff.findViewElement(modelRestHolder[0]));
+			});
+			editor.awaitLayout();
+			SwingUtilities.invokeAndWait(() -> assertEquals(beforeCursorHolder[0],
+					editor.getScoreCursor().getPosition(), 0.01));
+			SwingUtilities.invokeAndWait(editor::redo);
+			editor.awaitLayout();
+			SwingUtilities.invokeAndWait(() -> {
+				assertEquals(beforeElementsHolder[0] + 1, modelStaff.getElementsCount());
+				final MusicalElement restView = staffHolder[0]
+						.findViewElement(findNewRest(modelStaff, beforeElementsHolder[0]));
+				assertNotNull(restView);
+				assertTrue(editor.getScoreCursor().getPosition() > restView.getPosition());
 			});
 		} finally {
 			context.getMidiPortManager().shutdown();
@@ -106,6 +123,7 @@ public class TestRestEntry {
 			modelStaff.addElement(note(NoteDuration.QUARTER));
 			score.addStaff(modelStaff);
 			final ScoreEditor editor = build(score, context, durationButtons);
+			final Rest[] modelRestHolder = new Rest[1];
 			SwingUtilities.invokeAndWait(() -> {
 				final int before = modelStaff.getElementsCount();
 				final InsertRestAction action = new InsertRestAction();
@@ -116,10 +134,14 @@ public class TestRestEntry {
 				assertEquals(before + 1, modelStaff.getElementsCount());
 				final Rest modelRest = findNewRest(modelStaff, before);
 				assertNotNull(modelRest);
+				modelRestHolder[0] = modelRest;
 				assertEquals(NoteDuration.EIGHTH, modelRest.getDuration().getDuration());
+			});
+			editor.awaitLayout();
+			SwingUtilities.invokeAndWait(() -> {
 				final StaffEditor staff = editor.getStaves().get(0);
 				final PositionedMusicalElement restView = (PositionedMusicalElement) staff
-						.findViewElement(modelRest);
+						.findViewElement(modelRestHolder[0]);
 				assertNotNull(restView);
 				assertTrue(editor.getScoreCursor().getPosition() > restView.getPosition());
 			});
