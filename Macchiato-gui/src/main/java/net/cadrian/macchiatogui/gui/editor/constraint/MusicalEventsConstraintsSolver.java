@@ -61,7 +61,7 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 	private static final Logger LOGGER = LoggerFactory.getLogger(MusicalEventsConstraintsSolver.class);
 
 	// Structural alignment wins when two cross-staff groups have conflicting order.
-	private static final List<String> ALIGNMENT_PRIORITY = List.of("Bar", "Timesig", "Keysig", "Clef",
+	private static final List<String> ALIGNMENT_PRIORITY = List.of("Bar", "BarEnd", "Timesig", "Keysig", "Clef",
 			"MultiBarRestStart", "MultiBarRestEnd", "Ending", "PositionedMusical", "Tempo", "TempoVariance",
 			"Dynamic", "DynamicVariance", "Text", "InstrumentChange", "Mpc", "SustainPedal");
 
@@ -301,9 +301,13 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 	@Override
 	public void visitBarElement(final BarElement barElement) {
-		if (!barElement.isSyntheticStart()) {
-			getComparableEventsFor("Bar").add(barElement);
+		if (barElement.isSyntheticStart()) {
+			return;
 		}
+		final StaffEditor staff = barElement.getStaff();
+		final boolean closing = staff != null && staff.getModelStaff() != null
+				&& staff.getModelStaff().getClosingBar() == barElement.getModelElement();
+		getComparableEventsFor(closing ? "BarEnd" : "Bar").add(barElement);
 	}
 
 	@Override
