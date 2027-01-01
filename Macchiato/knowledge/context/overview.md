@@ -31,7 +31,11 @@ C/Python/Go/Eiffel influences. The ruleset reacts to MIDI events by declaring
 *filters* (condition + block). The interpreter walks each MIDI event, runs the
 matching filters, and emits the original or transformed event.
 
-The full grammar and semantics are in the wiki (`macchiato.wiki/`):
+User documentation and the language reference are in the public wiki
+(`../macchiato.wiki/`, a separate git repo):
+- `Home.md` — landing page for both tools
+- `Macchiato-Installation.md`, `Macchiato-Usage.md`, `Macchiato-Tutorial.md`,
+  `Macchiato-Examples.md`, `Macchiato-FAQ.md` — Macchiato user guides
 - `Syntax.md` — instruction/expression reference
 - `Semantics.md` — events, native functions/objects, defs, modules, OOP
 - `Design.md` — formal grammar + technical design

@@ -13,8 +13,9 @@ govern overall behavior; this file holds sub-project specifics.
 - **Append a dated entry to `knowledge/log/`** as soon as an implementation is
   finished and tests pass — don't wait for validation.
 - **Design first, get explicit confirmation, then implement.**
-- The DSL spec is the wiki: `macchiato.wiki/{Syntax,Semantics,Design}.md`.
-  Read it before changing language behavior; don't guess.
+- The public wiki (sibling `../macchiato.wiki/`) holds user guides and the
+  canonical DSL spec (`{Syntax,Semantics,Design}.md`). Read it before changing
+  language behavior; don't guess.
 
 ## Quick start
 

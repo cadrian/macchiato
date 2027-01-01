@@ -18,10 +18,11 @@ specifics.
   completion. Never rewrite history in `log/`.
 - **Keep `knowledge/_index.md` current** when adding files (new log entries,
   new architecture pages).
-- **Wiki is the DSL spec.** If a grammar/semantics question arises, read
-  `macchiato.wiki/{Syntax,Semantics,Design}.md` rather than guessing; if the
-  implementation contradicts the wiki, flag it (do not silently "fix" the
-  wiki in the other repo).
+- **Wiki is user documentation and the DSL spec.** The sibling
+  `../macchiato.wiki/` repo hosts user guides plus canonical
+  `{Syntax,Semantics,Design}.md`. If a grammar/semantics question arises, read
+  those pages rather than guessing; if the implementation contradicts the
+  wiki, flag it (do not silently "fix" the wiki in the other repo).
 - **Coding style** (matches existing sources):
   - Java 21, KISS/YAGNI.
   - Imports + simple class names; no fully-qualified names in code.

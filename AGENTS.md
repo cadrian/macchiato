@@ -38,11 +38,11 @@ Macchiato/                 (parent dir, not a git repo)
 │   ├── docs/              ad-hoc docs (e.g. superpowers plans)
 │   ├── pom.xml            parent POM, modules = [Macchiato, Macchiato-gui]
 │   └── gui.sh / compile.sh / pkg.sh / update_aidd.sh
-├── macchiato.wiki/        GitHub wiki clone — Macchiato DSL docs
+├── macchiato.wiki/        GitHub wiki clone — user guides + Macchiato DSL docs
 └── test/                  ad-hoc MIDI test fixtures
 ```
 
-`macchiato/` is the only git repo here; `macchiato.wiki/` is a separate repo.
+`macchiato/` is the only git repo here; the sibling `../macchiato.wiki/` is a separate repo.
 The parent `Macchiato/` directory is a different project from `Macchiato-gui/` —
 when a task says "Macchiato" ambiguously, check which one is meant.
 
@@ -51,7 +51,8 @@ when a task says "Macchiato" ambiguously, check which one is meant.
 1. **`Macchiato/`** — MIDI file processor / "humanizer". Custom DSL (parser +
    two-stage interpreter: Simplify then Run) that rewrites MIDI files rule by
    rule. Production-ready. Package `net.cadrian.macchiato` (no `gui`).
-   Grammar/semantics: `macchiato.wiki/{Syntax,Semantics,Design}.md`.
+   User guides and grammar/semantics: `../macchiato.wiki/` (`Home.md`,
+   `Macchiato-*.md`, and canonical `{Syntax,Semantics,Design}.md`).
    Architecture, rules and logs: `Macchiato/knowledge/`.
 
 2. **`Macchiato-gui/`** — Swing score editor replacing NoteWorthy Composer while
@@ -97,8 +98,8 @@ holds the critical instructions and commands.
 - `log/` — dated investigation log (append after each fix; never rewrite)
 - `reference/` — file locations
 
-`macchiato.wiki/` is the canonical Macchiato DSL reference (syntax, semantics,
-design).
+`../macchiato.wiki/` hosts user guides for both tools plus the canonical
+Macchiato DSL reference (syntax, semantics, design).
 
 ## Macchiato-gui knowledge
 
@@ -116,8 +117,8 @@ holds the critical instructions and commands.
 - `reference/` — file locations, known issues
 - `nwc/` — NWC reference (what we emulate)
 
-`Macchiato-gui/notes.org` is the product vision / backlog; `macchiato.wiki/` is
-the Macchiato (MIDI filter) DSL reference.
+`Macchiato-gui/notes.org` is the product vision / backlog; `../macchiato.wiki/`
+hosts user guides for both tools and the Macchiato (MIDI filter) DSL reference.
 
 ## Working agreement
 

@@ -10,10 +10,13 @@ This folder contains all knowledge for the **Macchiato** sub-project (the MIDI
 filter/processor), organized by topic. **Read this file first** when starting
 work on `Macchiato/`.
 
-The canonical language reference (syntax + semantics + design rationale) is the
-**wiki**: `macchiato.wiki/{Syntax,Semantics,Design}.md` (separate git repo).
-This knowledge base summarizes and orients; the wiki is authoritative for the
-DSL itself.
+The public **wiki** (`../macchiato.wiki/`, a separate git repo) contains user
+guides for both tools plus the canonical language reference. Start users at
+`Home.md`; Macchiato user pages are `Macchiato-Installation.md`,
+`Macchiato-Usage.md`, `Macchiato-Tutorial.md`, `Macchiato-Examples.md`, and
+`Macchiato-FAQ.md`. The canonical language reference remains
+`{Syntax,Semantics,Design}.md`. This knowledge base summarizes and orients;
+the wiki is authoritative for user documentation and the DSL itself.
 
 ---
 

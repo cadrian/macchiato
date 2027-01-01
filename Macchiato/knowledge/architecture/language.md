@@ -5,10 +5,14 @@ description: "Orientation summary of the Macchiato DSL: program shape, modules, 
 ---
 
 
-> **Canonical reference is the wiki** (`macchiato.wiki/`):
+> **Canonical reference is the wiki** (`../macchiato.wiki/`):
 > `Syntax.md` (constructs), `Semantics.md` (events, native tools, defs,
-> modules, OOP, existence), `Design.md` (formal grammar + design).
+> modules, OOP, existence), `Design.md` (formal grammar + design). The same
+> wiki also hosts user guides (`Home.md`, `Macchiato-Usage.md`,
+> `Macchiato-Tutorial.md`, etc.).
 > This page is an orientation summary only — the wiki wins on details.
+> Identifiers and field names are case-sensitive; built-in `Event` fields use
+> exact capitalization (`Event.Type`, `Event.Channel`, `Event.Velocity`, ...).
 
 # Program shape
 
@@ -62,7 +66,7 @@ the whole track).
 `KeySig`, `Mode`, `Channel`, `Velocity`, `Pitch`, `Pressure`, `Mpc`, `Value`,
 `Patch`. Event *types* are upper-case constants (`NOTE_ON`, `NOTE_OFF`,
 `CONTROL_CHANGE`, `TEMPO`, `TIME_SIGNATURE`, …) which also act as creation
-functions (`NOTE_ON(channel, velocity, pitch)`, etc.). `CHANNEL_PREFIX` is not
+functions (`NOTE_ON(channel, pitch, velocity)`, etc.). `CHANNEL_PREFIX` is not
 yet implemented.
 
 # Native tools

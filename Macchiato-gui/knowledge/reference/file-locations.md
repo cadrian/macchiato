@@ -21,6 +21,8 @@ description: "Quick lookup of source, test, log, architecture, and documentation
 | Shared packaging staging | `packaging/common/stage-app.sh` |
 | Core Debian packaging | `pkg.sh` (optional version arg), `Macchiato/pom-debian.xml`, `Macchiato/debian/` |
 | CI / release workflows | `.github/workflows/{ci,pmd,release}.yml` |
+| Wiki user guide | `../macchiato.wiki/Macchiato-gui-*.md` (separate git repo; start at `Home.md`) |
+| Wiki/knowledge HTML export | `bin/export_doc.sh` → `docs/html/` (generated, ignored) |
 | Investigation Log | `Macchiato-gui/knowledge/log/` |
 | Architecture | `Macchiato-gui/knowledge/architecture/` |
 | Project Notes | `Macchiato-gui/notes.org` |

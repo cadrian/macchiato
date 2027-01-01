@@ -29,6 +29,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,6 +57,7 @@ public final class DocExporter {
 	private static final List<String> KNOWLEDGE_DIRS = Arrays.asList("Macchiato", "Macchiato-gui");
 
 	private static final String WIKI_DIR = "macchiato.wiki";
+	private static final Set<String> WIKI_SPECIAL_FILES = Set.of("_Sidebar.md", "_Footer.md");
 
 	private final Parser parser;
 	private final HtmlRenderer renderer;
@@ -154,7 +156,7 @@ public final class DocExporter {
 					}
 				} else {
 					final String name = file.getFileName().toString();
-					if (name.endsWith(".md")) {
+					if (name.endsWith(".md") && !isWikiSpecialFile(file)) {
 						final String rel = srcRoot.relativize(file).toString().replace('\\', '/');
 						final String html = rel.equals("_index.md") ? "index.html"
 							: rel.substring(0, rel.length() - 3) + ".html";
@@ -223,6 +225,10 @@ public final class DocExporter {
 		return path.getFileName().toString().startsWith(".");
 	}
 
+	private static boolean isWikiSpecialFile(final Path path) {
+		return WIKI_SPECIAL_FILES.contains(path.getFileName().toString());
+	}
+
 	private static String basename(final String rel) {
 		return rel.substring(rel.lastIndexOf('/') + 1);
 	}
@@ -233,6 +239,7 @@ public final class DocExporter {
 		try (final var stream = Files.list(src)) {
 			children = orderChildren(src, stream
 				.filter(p -> !hidden(p))
+				.filter(p -> !isWikiSpecialFile(p))
 				.sorted(Comparator.comparing(p -> p.getFileName().toString())).toList());
 		}
 
@@ -330,7 +337,7 @@ public final class DocExporter {
 		body.append("<li><a href=\"Macchiato/index.html\">Macchiato</a> — MIDI filter/processor</li>\n");
 		body.append("<li><a href=\"Macchiato-gui/index.html\">Macchiato-gui</a> — Swing score editor</li>\n");
 		if (wikiPresent) {
-			body.append("<li><a href=\"wiki/index.html\">Wiki</a> — Macchiato DSL reference</li>\n");
+			body.append("<li><a href=\"wiki/index.html\">Wiki</a> — User guides and Macchiato DSL reference</li>\n");
 		}
 		body.append("</ul>\n");
 		return PageTemplate.page("Macchiato — Knowledge", body.toString(), List.of(), false);
