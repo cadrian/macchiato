@@ -20,7 +20,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -36,9 +35,16 @@ import net.cadrian.macchiatogui.context.ApplicationOptions;
 class FoldersOptionsPanel extends AbstractOptionsPanel {
 
 	private static final long serialVersionUID = 3481291494365059200L;
+	private static final int FIELD_COLUMNS = 32;
 
-	private final JTextField instrumentTreeFolder = new JTextField(32);
-	private final JTextField pluginsFolder = new JTextField(32);
+	private final JTextField songFilesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField midiFilesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField templatesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField backupFilesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField configFilesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField autoSaveRecoveryFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField instrumentTreesFolder = new JTextField(FIELD_COLUMNS);
+	private final JTextField objectPluginsFolder = new JTextField(FIELD_COLUMNS);
 
 	FoldersOptionsPanel(final ApplicationContext context) {
 		super(context);
@@ -48,52 +54,59 @@ class FoldersOptionsPanel extends AbstractOptionsPanel {
 		final GridBagConstraints gbc = new GridBagConstraints();
 		gbc.anchor = GridBagConstraints.WEST;
 		gbc.insets = new Insets(4, 4, 4, 8);
-		gbc.gridx = 0;
-		gbc.gridy = 0;
-		add(new JLabel("Instrument Tree Folder:"), gbc);
-		gbc.gridx = 1;
-		gbc.fill = GridBagConstraints.HORIZONTAL;
-		gbc.weightx = 1.0;
-		add(instrumentTreeFolder, gbc);
-		final JButton browse = new JButton("Browse…");
-		browse.addActionListener(e -> chooseFolder());
-		gbc.gridx = 2;
-		gbc.weightx = 0.0;
-		add(browse, gbc);
-
-		gbc.gridx = 0;
-		gbc.gridy = 1;
-		gbc.gridwidth = 1;
-		add(new JLabel("Plugins Folder:"), gbc);
-		gbc.gridx = 1;
-		gbc.fill = GridBagConstraints.HORIZONTAL;
-		gbc.weightx = 1.0;
-		add(pluginsFolder, gbc);
-		final JButton browsePlugins = new JButton("Browse…");
-		browsePlugins.addActionListener(e -> chooseFolder(pluginsFolder, context.getOptions().getPluginFolders().isEmpty()
-				? context.getOptions().getInstrumentTreeFolder()
-				: context.getOptions().getPluginFolders().get(0)));
-		gbc.gridx = 2;
-		gbc.weightx = 0.0;
-		add(browsePlugins, gbc);
+		int row = 0;
+		addFolderRow(gbc, row++, "Song Files:", songFilesFolder);
+		addFolderRow(gbc, row++, "Midi Files:", midiFilesFolder);
+		addFolderRow(gbc, row++, "Templates:", templatesFolder);
+		addFolderRow(gbc, row++, "Backup Files:", backupFilesFolder);
+		addFolderRow(gbc, row++, "Config Files:", configFilesFolder);
+		addFolderRow(gbc, row++, "Auto Save/Recovery:", autoSaveRecoveryFolder);
+		addFolderRow(gbc, row++, "Instrument Trees:", instrumentTreesFolder);
+		addFolderRow(gbc, row++, "Object Plugins:", objectPluginsFolder);
 
 		final JPanel filler = new JPanel();
 		gbc.gridx = 0;
-		gbc.gridy = 2;
+		gbc.gridy = row;
 		gbc.gridwidth = 3;
+		gbc.weightx = 0.0;
 		gbc.weighty = 1.0;
 		gbc.fill = GridBagConstraints.BOTH;
 		add(filler, gbc);
 	}
 
-	private void chooseFolder() {
-		chooseFolder(instrumentTreeFolder, context.getOptions().getInstrumentTreeFolder());
+	private void addFolderRow(final GridBagConstraints gbc, final int row, final String label,
+			final JTextField field) {
+		gbc.gridx = 0;
+		gbc.gridy = row;
+		gbc.gridwidth = 1;
+		gbc.weightx = 0.0;
+		gbc.fill = GridBagConstraints.NONE;
+		add(new JLabel(label), gbc);
+
+		gbc.gridx = 1;
+		gbc.weightx = 1.0;
+		gbc.fill = GridBagConstraints.HORIZONTAL;
+		add(field, gbc);
+
+		final JButton browse = new JButton("Browse…");
+		browse.addActionListener(e -> chooseFolder(field));
+		gbc.gridx = 2;
+		gbc.weightx = 0.0;
+		gbc.fill = GridBagConstraints.NONE;
+		add(browse, gbc);
 	}
 
-	private void chooseFolder(final JTextField targetField, final Path initial) {
+	private void chooseFolder(final JTextField targetField) {
 		final JFileChooser chooser = new JFileChooser();
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		chooser.setSelectedFile(initial.toFile());
+		final String text = targetField.getText().trim();
+		if (!text.isEmpty()) {
+			try {
+				chooser.setSelectedFile(Path.of(text).toFile());
+			} catch (final InvalidPathException e) {
+				// start from the chooser default when the field contains an invalid path
+			}
+		}
 		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
 			targetField.setText(chooser.getSelectedFile().getAbsolutePath());
 		}
@@ -101,12 +114,26 @@ class FoldersOptionsPanel extends AbstractOptionsPanel {
 
 	@Override
 	protected void loadOptions(final ApplicationOptions options) {
-		instrumentTreeFolder.setText(options.getInstrumentTreeFolder().toString());
+		songFilesFolder.setText(options.getSongFilesFolder().toString());
+		midiFilesFolder.setText(options.getMidiFilesFolder().toString());
+		templatesFolder.setText(options.getTemplatesFolder().toString());
+		backupFilesFolder.setText(options.getBackupFilesFolder().toString());
+		configFilesFolder.setText(options.getConfigFilesFolder().toString());
+		autoSaveRecoveryFolder.setText(options.getAutoSaveRecoveryFolder().toString());
+		instrumentTreesFolder.setText(options.getInstrumentTreeFolder().toString());
 		final List<Path> pluginFolders = options.getPluginFolders();
-		pluginsFolder.setText(pluginFolders.isEmpty() ? "" : pluginFolders.get(0).toString());
+		objectPluginsFolder.setText(pluginFolders.isEmpty()
+				? ApplicationOptions.getDefaultPluginFolder().toString()
+				: pluginFolders.get(0).toString());
 		addOptionSaver(target -> {
-			target.setInstrumentTreeFolder(instrumentTreeFolder.getText());
-			final String pluginText = pluginsFolder.getText().trim();
+			target.setSongFilesFolder(songFilesFolder.getText());
+			target.setMidiFilesFolder(midiFilesFolder.getText());
+			target.setTemplatesFolder(templatesFolder.getText());
+			target.setBackupFilesFolder(backupFilesFolder.getText());
+			target.setConfigFilesFolder(configFilesFolder.getText());
+			target.setAutoSaveRecoveryFolder(autoSaveRecoveryFolder.getText());
+			target.setInstrumentTreeFolder(instrumentTreesFolder.getText());
+			final String pluginText = objectPluginsFolder.getText().trim();
 			if (pluginText.isEmpty()) {
 				target.setPluginFolders(List.of());
 			} else {
