@@ -146,3 +146,10 @@ with each voice using its own duration and noteheads.
 - `.nwctxt` and `.mgz` round-trip secondary positions, duration, ties,
   accidentals, and courtesy accidentals.
 - `./ci.sh` passes.
+
+# Outcome (2027-01-01)
+
+Implemented all four phases across rendering, playback, editing, round-trip,
+layout, and documentation. Split-stem layout now offsets colliding opposite-stem
+noteheads and aligns the stems between them; auto stem direction assigns the up
+stem to the upper-pitched voice. See `log/2027-01-01-split-stem-chords.md`.

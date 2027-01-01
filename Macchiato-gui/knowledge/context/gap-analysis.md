@@ -71,7 +71,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Grace notes | ✅ | ✅ | Layout (zero written time) + small rendering + playback + toggle/entry toolbar button (2026-12-28) |
 | Stem direction (up/down/auto) | ✅ | ✅ | Rendering rule matched; `Shift+Up/Down` and toolbar buttons toggle selection or global insert direction |
 | Notehead shapes (standard, X, harmonic, blank, non-pitched, diamond, shapes 1-7) | ✅ | ✅ | Parsed (`Opts:Notehead`), `.mgz` round-trip, `NoteDialog` combo, toolbar button + `Q` three-section menu with mnemonics; `NoteHeadItem` renders standard/X/harmonic/non-pitched/diamond/Aikin shape 1-7 SMuFL glyphs and suppresses blank glyphs while keeping layout footprint; targeted `EditNotehead` selection/undo/redo and entry default (2026-12-30) |
-| Split-stem chords | ✅ | ❌ | Not implemented |
+| Split-stem chords | ✅ | ✅ | Supported (2027-01-01): `Pos2`/`Dur2` parser/writer/`.mgz` round-trip, opposite-stem rendering with per-voice durations, minimum layout duration, secondary playback with `Dur` fallback, `Ctrl+Shift+Enter` secondary entry, opposite stem/duration auto-split, upper-voice-up auto orientation, and colliding cross-stem noteheads offset with centered stems |
 | Ties | ✅ | ✅ | Parse/render/playback (2026-09-02) + editing and full rule coverage (2026-12-30): canonical per-notehead ties, legacy `Opts:Tie` compatibility, selection/armed/chord-member edits, matched-pitch arc linking, broken ties, explicit accidental overrides, layout-independent `/` shortcut, and undo snapshots. Mismatched-pitch toggles are no-ops. |
 | Slurs | ✅ | ✅ | Parse/render/playback (2026-09-02) + edit (selection toggle, next-note arm, chord-level slur, 2026-11-23). nwctxt slur is whole-chord, so no per-member slur. Rest `Dur:...,Slur` tokens are tolerated on import. |
 | Beam groups | ✅ | ✅ | Rendering + selection beam edit (`Ctrl+B`, 2026-12-29): toggle/split/merge normalization, grace skip, rest gaps, undo/redo. |
@@ -324,7 +324,7 @@ Counts are derived from the feature tables above. `Full %` counts only ✅ featu
 
 | Category | Features | ✅ Full | 🟡 Partial | ❌ Missing | 📋 Planned | 🚫 Out of scope | Full % |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Notes & Rests | 15 | 12 | 0 | 3 | 0 | 0 | 80% |
+| Notes & Rests | 15 | 13 | 0 | 2 | 0 | 0 | 87% |
 | Accidentals | 6 | 6 | 0 | 0 | 0 | 0 | 100% |
 | Articulations & Expressions | 17 | 17 | 0 | 0 | 0 | 0 | 100% |
 | Staff & System Features | 17 | 13 | 1 | 3 | 0 | 0 | 76% |

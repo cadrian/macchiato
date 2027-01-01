@@ -21,9 +21,10 @@ This file documents the object types that appear in NWC scores. It is derived fr
 ## `Chord`
 - **Properties**: Same as Note but with multiple Positions (primary and secondary)
 - **Behavior**: Multiple noteheads vertically aligned, played simultaneously
-- **Entry**: First note normally, then Ctrl+Enter for additional members
-- **Removal**: Ctrl+Backspace on chord member
-- **Stem**: One shared stem (direction determined by furthest note from middle line in beam group)
+- **Split-stem chords**: A chord with secondary `Pos2`/`Dur2` positions renders two voices with opposite stems; layout duration is the minimum voice duration; colliding cross-stem noteheads are offset with stems aligned between them; upper voice takes the up stem in auto mode
+- **Entry**: First note normally, then `Ctrl+Enter` for additional members; `Ctrl+Shift+Enter` adds a secondary-voice member. Entering a chord member with an opposite stem direction or different duration creates a split-stem voice.
+- **Removal**: `Ctrl+Backspace` on a chord member removes from its voice
+- **Stem**: One shared stem per voice; primary direction follows the chord stem setting, secondary is opposite
 
 ## `Rest`
 - **Properties**: Duration, Position (vertical placement), Dots, Muted, Hidden
