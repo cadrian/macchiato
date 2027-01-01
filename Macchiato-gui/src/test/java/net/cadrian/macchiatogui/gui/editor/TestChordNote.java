@@ -14,6 +14,8 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Accidental;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Score;
 import net.cadrian.macchiatogui.nwc.model.StemDirection;
 import net.cadrian.macchiatogui.nwc.parser.NwcModelBuilder;
@@ -192,6 +194,37 @@ public class TestChordNote {
 
 			edit.undo();
 			Assert.assertTrue(scoreEditor.getScore().getStaff(0).getElement(1) instanceof net.cadrian.macchiatogui.nwc.model.Note);
+		});
+	}
+
+	@Test
+	public void differentEntryDurationCreatesSplitStemVoice() throws Exception {
+		final Editor editor = build("|AddStaff|Name:\"S\"\n|Clef|Type:Treble\n"
+				+ "|Note|Dur:4th|Pos:0\n|Note|Dur:4th|Pos:0\n");
+		SwingUtilities.invokeAndWait(() -> {
+			final ScoreEditor scoreEditor = editor.editor;
+			final StaffEditor staff = scoreEditor.getStaves().get(0);
+			final Cursor cursor = new Cursor(editor.context, scoreEditor);
+
+			cursor.setPosition(staff, staff.getElement(3).getPosition(), scoreEditor.getZoom());
+			cursor.setPos(2, scoreEditor.getZoom());
+			final var edit = staff.enterChord(cursor, Accidental.NATURAL, false, scoreEditor.getZoom(), false, false,
+					StemDirection.AUTO, NoteDuration.HALF);
+			Assert.assertNotNull(edit);
+
+			final Chord model = (Chord) scoreEditor.getScore().getStaff(0).getElement(1);
+			Assert.assertEquals(1, model.getPositionCount());
+			Assert.assertEquals(1, model.getPosition2Count());
+			Assert.assertEquals(NoteDuration.HALF, model.getDuration2().getDuration());
+			final PositionedMusicalElement chordView = (PositionedMusicalElement) staff.getElement(2);
+			Assert.assertEquals(2, chordView.getNoteHeads().size());
+			Assert.assertEquals(NoteDuration.HALF,
+					chordView.getNoteHeads().get(1).getItemDuration().getDuration());
+			Assert.assertNotEquals(chordView.getNoteHeads().get(0).getStemPosition(),
+					chordView.getNoteHeads().get(1).getStemPosition());
+
+			edit.undo();
+			Assert.assertTrue(scoreEditor.getScore().getStaff(0).getElement(1) instanceof Note);
 		});
 	}
 

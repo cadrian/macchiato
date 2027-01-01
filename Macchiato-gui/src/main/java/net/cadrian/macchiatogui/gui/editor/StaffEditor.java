@@ -1130,24 +1130,34 @@ public class StaffEditor {
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom, final boolean slur, final boolean tie) {
-		return enterChord(cursor, accidental, courtesy, zoom, slur, tie, StemDirection.AUTO);
+		return enterChord(cursor, accidental, courtesy, zoom, slur, tie, StemDirection.AUTO, null);
 	}
 
 	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom, final boolean slur, final boolean tie, final StemDirection entryStemDirection) {
+		return enterChord(cursor, accidental, courtesy, zoom, slur, tie, entryStemDirection, null);
+	}
+
+	UndoableEdit enterChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom, final boolean slur, final boolean tie, final StemDirection entryStemDirection,
+			final NoteDuration entryDuration) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
 			return null;
 		}
-		if (entryStemDirection != null && entryStemDirection != StemDirection.AUTO
-				&& ctx.chord.getModelElement() instanceof final SoundingElement existingSounding) {
-			final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
-			final StemPosition primarySide = primaryStemPosition(existingSounding, primaryHead);
-			final StemPosition requestedSide = entryStemDirection == StemDirection.UP ? StemPosition.RIGHT
-					: StemPosition.LEFT;
-			if (requestedSide != primarySide) {
-				return enterSecondaryChord(cursor, accidental, courtesy, zoom, entryStemDirection);
+		if (ctx.chord.getModelElement() instanceof final SoundingElement existingSounding) {
+			boolean secondary = entryDuration != null && existingSounding.getDuration() != null
+					&& entryDuration != existingSounding.getDuration().getDuration();
+			if (!secondary && entryStemDirection != null && entryStemDirection != StemDirection.AUTO) {
+				final NoteHeadItem primaryHead = ctx.chord.getNoteHeads().get(0);
+				final StemPosition primarySide = primaryStemPosition(existingSounding, primaryHead);
+				final StemPosition requestedSide = entryStemDirection == StemDirection.UP ? StemPosition.RIGHT
+						: StemPosition.LEFT;
+				secondary = requestedSide != primarySide;
+			}
+			if (secondary) {
+				return enterSecondaryChord(cursor, accidental, courtesy, zoom, entryStemDirection, entryDuration);
 			}
 		}
 		if (slur || tie) {
@@ -1182,11 +1192,16 @@ public class StaffEditor {
 
 	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom) {
-		return enterSecondaryChord(cursor, accidental, courtesy, zoom, StemDirection.AUTO);
+		return enterSecondaryChord(cursor, accidental, courtesy, zoom, StemDirection.AUTO, null);
 	}
 
 	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
 			final double zoom, final StemDirection requestedDirection) {
+		return enterSecondaryChord(cursor, accidental, courtesy, zoom, requestedDirection, null);
+	}
+
+	UndoableEdit enterSecondaryChord(final Cursor cursor, final Accidental accidental, final boolean courtesy,
+			final double zoom, final StemDirection requestedDirection, final NoteDuration requestedDuration) {
 		clearSelection();
 		final ChordContext ctx = chordContext(cursor);
 		if (ctx == null || ctx.chord.hasNoteHeadAt(cursor.getPos())) {
@@ -1212,7 +1227,8 @@ public class StaffEditor {
 		} else {
 			secondaryDirection = requestedDirection;
 		}
-		final Duration duration = copySecondaryDuration(ctx.chord, existingSounding);
+		final Duration duration = requestedDuration != null ? durationOf(requestedDuration)
+				: copySecondaryDuration(ctx.chord, existingSounding);
 		final NoteHeadItem noteHead = new NoteHeadItem(musicFont,
 				NoteHeadSpec.builder()
 					.position(cursor.getPos())
@@ -1318,6 +1334,12 @@ public class StaffEditor {
 	 */
 	private Duration copyDuration(final PositionedMusicalElement chord) {
 		return copyDuration(chord.getNoteHeads().get(0).getItemDuration());
+	}
+
+	private static Duration durationOf(final NoteDuration noteDuration) {
+		final Duration duration = new Duration();
+		duration.setDuration(noteDuration);
+		return duration;
 	}
 
 	private static Duration copyDuration(final Duration source) {

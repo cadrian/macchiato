@@ -13,6 +13,7 @@ import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem;
 import net.cadrian.macchiatogui.gui.editor.element.NoteHeadItem.StemPosition;
 import net.cadrian.macchiatogui.gui.editor.element.PositionedMusicalElement;
 import net.cadrian.macchiatogui.nwc.model.Chord;
+import net.cadrian.macchiatogui.nwc.model.Duration;
 import net.cadrian.macchiatogui.nwc.model.Note;
 import net.cadrian.macchiatogui.nwc.model.Staff;
 import net.cadrian.macchiatogui.nwc.model.VisibleElement;
@@ -99,6 +100,7 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 		}
 		modelSecondaryIndex = modelChord.getPosition2Count();
 		modelChord.addSecondNote((float) noteHead.getPositionY(), noteHead.getAccidental());
+		modelChord.setDuration2(copyDuration(noteHead.getItemDuration()));
 		if (courtesy) {
 			modelChord.replaceCourtesyAccidental2(modelSecondaryIndex, true);
 		}
@@ -110,6 +112,16 @@ class EditAddSecondaryChordNote extends AbstractUndoableEdit {
 		noteHead.setStemPosition(primaryStemPosition == StemPosition.RIGHT ? StemPosition.LEFT : StemPosition.RIGHT);
 		chord.addItem(noteHead);
 		reposition();
+	}
+
+	private static Duration copyDuration(final Duration source) {
+		final Duration copy = new Duration();
+		copy.setDuration(source.getDuration());
+		copy.setDotted(source.getDotted());
+		copy.setTupletDivisor(source.getTupletDivisor());
+		copy.setTupletTime(source.getTupletTime());
+		copy.setTupletPosition(source.getTupletPosition());
+		return copy;
 	}
 
 	private void reposition() {
