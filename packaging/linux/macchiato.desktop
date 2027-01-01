@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Macchiato
+Comment=Music score editor
+Exec=macchiato
+Icon=macchiato
+Terminal=false
+Categories=AudioVideo;Audio;Music;

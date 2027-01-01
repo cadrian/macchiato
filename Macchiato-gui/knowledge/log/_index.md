@@ -252,6 +252,7 @@ All past and future design investigations live here as individually loadable fil
 - `2027-01-01-ci-headless-and-selection-fixes.md`
 - `2027-01-01-gui-packaging-phase-1-dependencies-pdfbox3.md`
 - `2027-01-01-gui-packaging-phase-2-resources-staging.md`
+- `2027-01-01-gui-packaging-phase-3-appimage.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`

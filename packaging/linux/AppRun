@@ -1,0 +1,34 @@
+#!/bin/sh
+
+#
+# This file is part of Macchiato.
+#
+# Macchiato is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, version 3 of the License.
+#
+# Macchiato is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with Macchiato.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+set -eu
+
+if [ -z "${APPDIR:-}" ]; then
+	APPDIR="$(cd "$(dirname "$0")" && pwd)"
+fi
+
+exec "$APPDIR/usr/lib/macchiato/runtime/bin/java" \
+	-Dawt.useSystemAAFontSettings=on \
+	-Dsun.java2d.font.java2d=true \
+	-Dsun.java2d.opengl=false \
+	-Djdk.gtk.version=3 \
+	-Dsun.java2d.d3d=false \
+	-Dsun.java2d.noddraw=true \
+	-Dsun.java2d.pmoffscreen=false \
+	-cp "$APPDIR/usr/lib/macchiato/lib/*" \
+	net.cadrian.macchiatogui.MacchiatoGui "$@"
