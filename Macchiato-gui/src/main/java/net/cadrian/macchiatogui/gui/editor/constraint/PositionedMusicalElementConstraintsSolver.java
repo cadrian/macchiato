@@ -131,9 +131,30 @@ public class PositionedMusicalElementConstraintsSolver {
 		stemUpX = upLayout.getStemX();
 		final ChordLayout downLayout = new ChordLayout(downNotes, noteheadWidth, zoom, false,
 				extraAccidentalPixels);
-		stemDownX = downLayout.getStemX();
+		double downStemX = downLayout.getStemX();
+		if (hasCrossSideCollision() && !upNotes.isEmpty() && !downNotes.isEmpty()) {
+			for (final NoteHeadItem item : downNotes) {
+				item.setPosition(item.getPositionX() - noteheadWidth);
+				if (item.hasAccidental()) {
+					item.setAccidentalOffset(item.getAccidentalOffset() - noteheadWidth);
+				}
+			}
+			downStemX -= noteheadWidth;
+		}
+		stemDownX = downStemX;
 		this.extraNoteSpace = extraNoteSpace * noteheadWidth
 				- Math.max(upLayout.getSideAccSpace(), downLayout.getSideAccSpace());
+	}
+
+	private boolean hasCrossSideCollision() {
+		for (final NoteHeadItem up : upNotes) {
+			for (final NoteHeadItem down : downNotes) {
+				if (Math.abs(up.getPositionY() - down.getPositionY()) <= 1) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static double noteheadWidthOf(final List<PositionedMusicalItem> items, final double zoom) {

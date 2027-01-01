@@ -255,6 +255,21 @@ public class TestChordLayout {
 	}
 
 	@Test
+	public void testSolver_offsetsOppositeStemsOnSecond() {
+		final NoteHeadItem up = newItem(0, null, NoteDuration.QUARTER, NoteHeadItem.StemPosition.RIGHT);
+		final NoteHeadItem down = newItem(1, null, NoteDuration.QUARTER, NoteHeadItem.StemPosition.LEFT);
+		final List<PositionedMusicalItem> items = new ArrayList<>();
+		items.add(up);
+		items.add(down);
+		new PositionedMusicalElementConstraintsSolver(
+				new PositionedMusicalElementConstraintsSolver.Config(items, ZOOM, 0f),
+				PositionedMusicalElementConstraintsSolver.Sinks.NOOP);
+		final double noteheadWidth = up.getReferenceNoteheadWidth(ZOOM);
+		Assert.assertEquals(0, up.getPositionX(), 0.001);
+		Assert.assertEquals(-noteheadWidth, down.getPositionX(), 0.001);
+	}
+
+	@Test
 	public void testSolver_wholeOnly_stillLaidOut() {
 		final NoteHeadItem whole = newItem(2, null, NoteDuration.WHOLE, null);
 		final List<PositionedMusicalItem> items = new ArrayList<>();
