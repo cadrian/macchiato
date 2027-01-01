@@ -255,6 +255,7 @@ All past and future design investigations live here as individually loadable fil
 - `2027-01-01-gui-packaging-phase-3-appimage.md`
 - `2027-01-01-gui-packaging-phase-4-windows-nsis.md`
 - `2027-01-01-gui-packaging-phase-5-release-workflow.md`
+- `2027-01-01-gui-packaging-phase-6-docs.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`

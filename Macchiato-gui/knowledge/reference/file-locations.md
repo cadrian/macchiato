@@ -15,11 +15,18 @@ description: "Quick lookup of source, test, log, architecture, and documentation
 | Printing tests | `Macchiato-gui/src/test/java/net/cadrian/macchiatogui/gui/print/` (plus print action/dialog/measure/count tests) |
 | PDF export dependencies | `Macchiato-gui/pom.xml`: Maven Central `org.apache.pdfbox:pdfbox` 3.0.8 (FontBox transitive) and `de.rototor.pdfbox:graphics2d` 3.0.5 |
 | Bundled fonts | `Macchiato-gui/src/main/resources/fonts/` (Bravura SMuFL, Linux Libertine O, EB Garamond) |
+| Release packaging | `packaging/` (shared staging, Linux AppImage, Windows NSIS, icon assets) |
+| AppImage build | `packaging/linux/build-appimage.sh`, `AppRun`, `macchiato.desktop` |
+| Windows installer build | `packaging/windows/build-installer.sh`, `macchiato.nsi`, `README.md` |
+| Shared packaging staging | `packaging/common/stage-app.sh` |
+| Core Debian packaging | `pkg.sh` (optional version arg), `Macchiato/pom-debian.xml`, `Macchiato/debian/` |
+| CI / release workflows | `.github/workflows/{ci,pmd,release}.yml` |
 | Investigation Log | `Macchiato-gui/knowledge/log/` |
 | Architecture | `Macchiato-gui/knowledge/architecture/` |
 | Project Notes | `Macchiato-gui/notes.org` |
 | Build Config | `Macchiato-gui/pom.xml` |
 | Parent POM | `pom.xml` |
+| Packaging commands | `rules/build-gotchas.md` |
 
 ---
 

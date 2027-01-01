@@ -159,7 +159,9 @@ and applies page-format changes as undoable score edits on close.
   to outline glyphs. Export uses a sibling temp file and atomic move;
   `PdfExportRunner` handles save dialog, default sibling `.pdf`, overwrite
   confirmation, background export and errors. Printing shares this exporter and
-  cache; converted fonts are never stored in the repo or distributed.
+  cache; converted fonts are never stored in the repo or distributed. The GUI
+  jar ships only the referenced font files and licenses; packaged Linux and
+  Windows builds bundle the same jar with a Java 21 runtime.
 - **Actions/menu**: `File > Print Preview`, `Print…` (`Ctrl+P`), `Export PDF…`
   are wired through the action registry; preview export uses the working
   preview document/settings.

@@ -408,6 +408,33 @@ Update after implementation:
 - No Windows-native build dependency is introduced: no Wine, no WiX, no
   Windows JDK on the Linux build path.
 
+# Outcome (2027-01-01)
+
+All six phases implemented and logged:
+
+- Dependencies refreshed (PDFBox 3.0.8, graphics2d 3.0.5, current GUI libraries
+  and Maven plugins) with PDFBox 3 migration.
+- GUI jar trimmed from 27 MB to 4.2 MB; shared staging script and icon assets
+  added.
+- Linux AppImage built with JDK 21 `jlink` runtime and pinned appimagetool
+  1.9.1; verified launch without system Java and headless PDF export.
+- Windows NSIS installer cross-built on Linux from a pinned Temurin 21 JRE;
+  payload statically inspected, manual Windows checklist documented.
+- Core Debian packaging preserved and extended with optional release-version
+  rewriting in `pkg.sh`; versioned build verified locally.
+- Manual-only GitHub release workflow added with `publish=false` dry-run path,
+  artifact collection, `SHA256SUMS`, and guarded `publish=true` release.
+
+Logs: `log/2027-01-01-gui-packaging-phase-1-dependencies-pdfbox3.md`,
+`log/2027-01-01-gui-packaging-phase-2-resources-staging.md`,
+`log/2027-01-01-gui-packaging-phase-3-appimage.md`,
+`log/2027-01-01-gui-packaging-phase-4-windows-nsis.md`,
+`log/2027-01-01-gui-packaging-phase-5-release-workflow.md`,
+`log/2027-01-01-gui-packaging-phase-6-docs.md`.
+
+Remaining owner checks before first release: commit/push workflow, run a
+GitHub `publish=false` dispatch, perform the manual Windows installer check.
+
 # Risks and tradeoffs
 
 - PDFBox 3 may change PDF rendering or text extraction behavior in tests;

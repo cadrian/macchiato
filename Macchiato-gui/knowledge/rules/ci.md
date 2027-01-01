@@ -10,6 +10,11 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
   private Gitea. Gitea reads `.github/workflows` directly; do not add a
   `.gitea/workflows` copy. `ubuntu-latest` exists on both runners.
 - `.github/workflows/pmd.yml` — PMD report workflow, same portability rules.
+- `.github/workflows/release.yml` — manual-only GitHub release workflow.
+  GitHub-only exception: job is guarded with
+  `if: github.server_url == 'https://github.com'`, so Gitea reads but skips
+  it. Do not use `permissions:` or GitHub-only artifact actions in the shared
+  `ci.yml`/`pmd.yml`.
 - `ci.sh` — single test entry point used by `ci.yml`: `mvn -B -ntp verify`,
   wrapped in `xvfb-run -a` when `DISPLAY` is unset. Requires `xvfb-run` on
   headless machines.
@@ -40,6 +45,31 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
   `Could not find artifact net.cadrian.macchiato:Macchiato`.
 - `pmd.yml` also installs `maven` when missing (runner images lack it).
 - Reports land in each module's `target/pmd.xml`; SARIF upload is dropped.
+
+# Release workflow (`release.yml`)
+
+- Trigger: `workflow_dispatch` only; no tag-push trigger. Inputs are `version`
+  (required) and `publish` (boolean, default `false`).
+- Runs on `ubuntu-22.04` (older glibc for AppImage compatibility) with JDK 21
+  via `actions/setup-java@v4`, Maven cache, and apt packages for tests plus
+  packaging: X11/fonts/fontTools, `nsis`, Debian packaging toolchain and Java
+  libraries, `unzip`, `curl`.
+- Validation rejects invalid version syntax, `-SNAPSHOT` when `publish=true`,
+  and existing `v<version>` tags/releases.
+- Stages the version with `mvn versions:set -DnewVersion=<version>` in the
+  workspace (no commit), runs `./ci.sh`, then builds AppImage, Windows NSIS
+  installer, and core Debian packages via `pkg.sh <version>`.
+- Copies each artifact to `$RUNNER_TEMP/release-assets` before the next build
+  because `stage-app.sh` runs Maven `clean`; then writes and verifies
+  `SHA256SUMS`.
+- `publish=true` creates tag `v<version>` and the GitHub Release at
+  `$GITHUB_SHA` with `gh release create --generate-notes` and all assets.
+  `publish=false` stops after the checksum verification and artifact listing.
+- Needs `permissions: contents: write` for release creation; this is
+  intentionally absent from shared workflows.
+- Actual workflow dispatch must be run on GitHub by the owner after pushing
+  the workflow; local verification covers YAML parsing, version staging,
+  versioned Debian builds, and simulated artifact collection/checksums.
 
 # Portability constraints
 
@@ -79,6 +109,7 @@ Tests must not assume it is finished unless they wait for it:
 
 - Full test suite: `./ci.sh`.
 - PMD: `mvn -B -ntp -pl Macchiato,Macchiato-gui -am -DskipTests package pmd:pmd`.
+- Packaging commands and requirements: `rules/build-gotchas.md`.
 - Knowledge export after edits: `./bin/export_doc.sh`.
 
 # Gitea server notes
@@ -88,5 +119,6 @@ Tests must not assume it is finished unless they wait for it:
 - It uses SQLite; large logs or concurrent load can produce
   `SQLITE_BUSY`/500s. Migrate to PostgreSQL if it recurs.
 - History: `log/2027-01-01-ci-automatic-tests.md`,
-  `log/2027-01-01-ci-headless-and-selection-fixes.md`, and
+  `log/2027-01-01-ci-headless-and-selection-fixes.md`,
+  `log/2027-01-01-gui-packaging-phase-5-release-workflow.md`, and
   `plans/completed/2027-01-01-ci-automatic-tests.md`.
