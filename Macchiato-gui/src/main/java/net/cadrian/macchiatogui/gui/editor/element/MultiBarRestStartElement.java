@@ -200,7 +200,7 @@ public class MultiBarRestStartElement extends AbstractTimedMusicalElement {
 		int midx = (int) (xmin + lw) - 1;
 		g2.drawString(middleGlyphs, midx, posy);
 		while (midx < xmax - mw) {
-			midx += mw;
+			midx = (int) (midx + mw);
 			g2.drawString(middleGlyphs, midx, posy);
 		}
 		int midx2 = (int) (xmax + 1 - mw);
