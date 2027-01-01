@@ -140,3 +140,10 @@ Add these entries in NWC order, each persisted in `ApplicationOptions`:
   exists, otherwise `user.home`.
 - Existing Instrument Trees and Object Plugins behavior remains compatible.
 - `./ci.sh` passes.
+
+# Outcome (2027-01-01)
+
+Implemented all four phases: XDG resolver and directory options, NWC-ordered
+Folders panel, Song Files dialog wiring (including live update after Options
+OK), wiki documentation, log entry, and export. See
+`log/2027-01-01-options-folders-xdg.md`.

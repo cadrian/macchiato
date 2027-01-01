@@ -260,6 +260,7 @@ All past and future design investigations live here as individually loadable fil
 - `2027-01-01-wiki-restructure-phase-6-verification.md`
 - `2027-01-01-aidd-subtree-to-submodule.md`
 - `2027-01-01-dependabot-jsoup-override.md`
+- `2027-01-01-options-folders-xdg.md`
 
 # Housekeeping
 - `2026-07-11-housekeeping-two-open-items-closed.md`
