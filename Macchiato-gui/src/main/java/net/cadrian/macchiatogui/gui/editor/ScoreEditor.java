@@ -26,6 +26,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -2928,6 +2929,8 @@ public class ScoreEditor extends JComponent implements Scrollable, ScoreViewCont
 		setForeground(ThemeColor.INACTIVE_STAFF.getColor());
 		setOpaque(true);
 		setFocusable(true);
+		setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, Collections.emptySet());
+		setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, Collections.emptySet());
 		setPreferredSize(new Dimension(0, 0));
 
 		context.installKeyboardActions(getInputMap(JComponent.WHEN_FOCUSED), getActionMap());
