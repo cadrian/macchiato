@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -82,7 +83,7 @@ public class TestPdfExporter {
 			try (Stream<Path> files = Files.list(dir)) {
 				assertEquals(1, files.count());
 			}
-			try (PDDocument pdf = PDDocument.load(target.toFile())) {
+			try (PDDocument pdf = Loader.loadPDF(target.toFile())) {
 				assertEquals(document.getPageCount(), pdf.getNumberOfPages());
 				final PDPage page = pdf.getPage(0);
 				final PDRectangle box = page.getMediaBox();
@@ -119,7 +120,7 @@ public class TestPdfExporter {
 		final Path target = dir.resolve("landscape.pdf");
 		try {
 			PdfExporter.export(document, settings, score.getProperties().getSongInfo().copy(), target);
-			try (PDDocument pdf = PDDocument.load(target.toFile())) {
+			try (PDDocument pdf = Loader.loadPDF(target.toFile())) {
 				assertEquals(document.getPageCount(), pdf.getNumberOfPages());
 				for (int i = 0; i < pdf.getNumberOfPages(); i++) {
 					final PDRectangle box = pdf.getPage(i).getMediaBox();
@@ -174,7 +175,7 @@ public class TestPdfExporter {
 		final Path target = dir.resolve("visible.pdf");
 		try {
 			PdfExporter.export(document, settings, score.getProperties().getSongInfo().copy(), target);
-			try (PDDocument pdf = PDDocument.load(target.toFile())) {
+			try (PDDocument pdf = Loader.loadPDF(target.toFile())) {
 				final BufferedImage image = new PDFRenderer(pdf).renderImageWithDPI(0, 100);
 				int red = 0;
 				int dark = 0;

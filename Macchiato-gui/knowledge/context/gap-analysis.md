@@ -267,7 +267,7 @@ This is an unflinching comparison between NoteWorthy Composer 2.75a's full featu
 | Save *.nwctxt | ✅ | ❌ | |
 | Save native (*.mgz) | ❌ | ✅ | Macchiato-specific score format; NWC does not support it |
 | Export *.mid | ✅ | ❌ | |
-| Export PDF | ✅ | ✅ | Vector PDF via File → Export PDF… and Print Preview Export PDF (PDFBox 2 + Graphics2D; embedded TTF subsets / vector outlines) |
+| Export PDF | ✅ | ✅ | Vector PDF via File → Export PDF… and Print Preview Export PDF (PDFBox 3 + Graphics2D; embedded TTF subsets / vector outlines) |
 | Import *.mid | ✅ | ❌ | |
 | Clipboard nwctxt | ✅ | ❌ | |
 | Automatic save/recovery | ✅ | ❌ | |

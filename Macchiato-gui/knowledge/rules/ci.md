@@ -44,8 +44,9 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
 # Portability constraints
 
 - `Macchiato-gui` PDF dependencies are normal Maven Central coordinates
-  (`pdfbox`/`fontbox` 2.0.29, `graphics2d` 0.43, `commons-logging` 1.3.0), not
-  Debian `/usr/share/java` system-scope jars. Do not reintroduce system scope.
+  (`pdfbox` 3.0.8 with transitive `fontbox`, `graphics2d` 3.0.5,
+  `commons-logging` 1.4.0), not Debian `/usr/share/java` system-scope jars.
+  Do not reintroduce system scope.
 
 # Test logging
 

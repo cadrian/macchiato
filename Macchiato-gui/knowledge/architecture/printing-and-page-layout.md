@@ -25,7 +25,7 @@ flowchart TD
     DOC --> RENDER["PageRenderer\nreader-mode Java2D page painting"]
     RENDER --> PREVIEW["Print PreviewDialog"]
     RENDER --> PRINT["PrintDocumentPrintable + PrintJobRunner"]
-    RENDER --> PDF["PdfExporter (PDFBox 2 + Graphics2D)"]
+    RENDER --> PDF["PdfExporter (PDFBox 3 + Graphics2D)"]
 ```
 
 # Resolution and coordinate model
@@ -148,8 +148,8 @@ and applies page-format changes as undoable score edits on close.
   on Linux (named so PDF printers produce `<source>.pdf`); Java
   `PrintDocumentPrintable` remains the vector `Printable` fallback on other
   platforms.
-- **PDF export**: `PdfExporter` writes vector PDF via the Debian-packaged
-  Apache PDFBox 2.0.29 and PDFBox-Graphics2D 0.43 jars, one page per
+- **PDF export**: `PdfExporter` writes vector PDF via Apache PDFBox 3.0.8
+  and PDFBox-Graphics2D 3.0.5 from Maven Central, one page per
   `PrintPage`, MediaBox matching paper/orientation, metadata from `SongInfo`,
   and embedded Type0 font subsets. EB Garamond is embedded directly; Bravura,
   Bravura Text, and Linux Libertine OTF/CFF fonts are converted locally on

@@ -43,7 +43,7 @@ import net.cadrian.macchiatogui.nwc.model.SongInfo;
 
 /**
  * Exports a composed print document to a vector PDF using the Java2D renderer
- * and the Debian-packaged PDFBox 2 / PDFBox-Graphics2D stack.
+ * and the Apache PDFBox 3 / PDFBox-Graphics2D stack.
  */
 public final class PdfExporter {
 
