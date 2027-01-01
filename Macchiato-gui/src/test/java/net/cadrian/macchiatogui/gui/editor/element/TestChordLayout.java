@@ -261,12 +261,13 @@ public class TestChordLayout {
 		final List<PositionedMusicalItem> items = new ArrayList<>();
 		items.add(up);
 		items.add(down);
-		new PositionedMusicalElementConstraintsSolver(
+		final PositionedMusicalElementConstraintsSolver solver = new PositionedMusicalElementConstraintsSolver(
 				new PositionedMusicalElementConstraintsSolver.Config(items, ZOOM, 0f),
 				PositionedMusicalElementConstraintsSolver.Sinks.NOOP);
 		final double noteheadWidth = up.getReferenceNoteheadWidth(ZOOM);
 		Assert.assertEquals(0, up.getPositionX(), 0.001);
-		Assert.assertEquals(-noteheadWidth, down.getPositionX(), 0.001);
+		Assert.assertEquals(noteheadWidth, down.getPositionX(), 0.001);
+		Assert.assertEquals(solver.getStemUpX(), solver.getStemDownX(), 0.001);
 	}
 
 	@Test
