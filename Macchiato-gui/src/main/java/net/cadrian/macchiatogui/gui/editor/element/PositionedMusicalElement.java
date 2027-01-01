@@ -295,6 +295,18 @@ public class PositionedMusicalElement extends AbstractTimedMusicalElement {
 		if (heads.isEmpty()) {
 			return;
 		}
+		boolean hasLeft = false;
+		boolean hasRight = false;
+		for (final NoteHeadItem head : heads) {
+			if (head.getStemPosition() == NoteHeadItem.StemPosition.LEFT) {
+				hasLeft = true;
+			} else if (head.getStemPosition() == NoteHeadItem.StemPosition.RIGHT) {
+				hasRight = true;
+			}
+		}
+		if (hasLeft && hasRight) {
+			return;
+		}
 		final NoteHeadItem first = heads.get(0);
 		final StringBuilder debug = new StringBuilder("recomputeStem heads=[");
 		for (final NoteHeadItem head : heads) {

@@ -76,6 +76,7 @@ import net.cadrian.macchiatogui.nwc.model.MarkerTarget;
 import net.cadrian.macchiatogui.nwc.model.Mpc;
 import net.cadrian.macchiatogui.nwc.model.MultiRestBar;
 import net.cadrian.macchiatogui.nwc.model.Note;
+import net.cadrian.macchiatogui.nwc.model.NoteDuration;
 import net.cadrian.macchiatogui.nwc.model.Rest;
 import net.cadrian.macchiatogui.nwc.model.RestChord;
 import net.cadrian.macchiatogui.nwc.model.Score;
@@ -349,14 +350,13 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 	public void visitChord(final Chord chord) {
 		LOGGER.debug("    Chord: {}", chord);
 
+		final boolean splitStem = chord.getPosition2Count() > 0;
 		final StemPosition stemPosition;
 		final StemDirection stemDirection;
-		switch (chord.getDuration().getDuration()) {
-		case WHOLE:
+		if (!splitStem && chord.getDuration().getDuration() == NoteDuration.WHOLE) {
 			stemPosition = null;
 			stemDirection = null;
-			break;
-		default:
+		} else {
 			stemDirection = chord.getStemDirection();
 			switch (stemDirection) {
 			case DOWN:
@@ -375,6 +375,8 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 				throw new IllegalStateException("unexpected stem direction");
 			}
 		}
+		final StemPosition secondaryStemPosition = splitStem ? opposite(stemPosition) : null;
+		final StemDirection secondaryStemDirection = splitStem ? secondaryStemDirection(chord) : null;
 
 		final PositionedMusicalElement newNote = new PositionedMusicalElement(time, musicFont, ElementStyle.of(chord),
 				PositionedMusicalElement.LayoutSpec.of(chord));
@@ -412,13 +414,22 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 						.position(chord.getPosition2(i))
 						.duration(duration2)
 						.accidental(AccidentalMark.of(chord.getAccidental2(i), chord.isCourtesyAccidental2(i)))
-						.stemPosition(stemPosition)
-						.stemDirection(chord.getStemDirection())
+						.stemPosition(secondaryStemPosition)
+						.stemDirection(secondaryStemDirection)
 						.grace(GraceKind.of(grace))
 						.noteheadColor(chord.getNoteheadColor())
 						.noteheadShape(chord.getNoteheadShape())
 						.build());
 			newNote.addItem(noteHeadItem2);
+		}
+		if (splitStem) {
+			final List<NoteHeadItem> heads = newNote.getNoteHeads();
+			for (int p = 0; p < np; p++) {
+				heads.get(p).setStemPosition(stemPosition);
+			}
+			for (int i = 0; i < secondaryCount; i++) {
+				heads.get(np + i).setStemPosition(secondaryStemPosition);
+			}
 		}
 
 		final BeamPosition beam = chord.getBeamPosition();
@@ -433,6 +444,18 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 			time += newNote.getDuration();
 		}
 		bar = false;
+	}
+
+	private static StemPosition opposite(final StemPosition stemPosition) {
+		return stemPosition == StemPosition.RIGHT ? StemPosition.LEFT : StemPosition.RIGHT;
+	}
+
+	private static StemDirection secondaryStemDirection(final Chord chord) {
+		return switch (chord.getStemDirection()) {
+		case UP -> StemDirection.DOWN;
+		case DOWN -> StemDirection.UP;
+		case AUTO -> StemDirection.AUTO;
+		};
 	}
 
 	@Override
