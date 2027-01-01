@@ -183,7 +183,7 @@ public class NoteEditorBuider implements VisitableElementVisitor {
 		// Add a first bar on the left of the staff
 		final Bar startBar = new Bar();
 		startBar.setExcludeFromBarCount(true);
-		staffEditor.addElement(new BarElement(time, musicFont, startBar));
+		staffEditor.addElement(new BarElement(time, musicFont, startBar, true));
 
 		final int ne = staff.getElementsCount();
 		for (int e = 0; e < ne; e++) {

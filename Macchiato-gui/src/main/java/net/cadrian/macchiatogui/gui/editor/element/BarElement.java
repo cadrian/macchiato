@@ -40,16 +40,26 @@ public class BarElement extends AbstractTimelessMusicalElement {
 
 	private final Bar bar;
 	private final MusicFont musicFont;
+	private final boolean syntheticStart;
 
 	private String glyphs;
 
 	public BarElement(final long startTime, final MusicFont musicFont, final Bar bar) {
+		this(startTime, musicFont, bar, false);
+	}
+
+	public BarElement(final long startTime, final MusicFont musicFont, final Bar bar, final boolean syntheticStart) {
 		super(startTime, ElementStyle.of(bar));
 
 		this.bar = bar;
 		this.musicFont = musicFont;
+		this.syntheticStart = syntheticStart;
 
 		glyphs = getGlyphs(bar.getStyle(), musicFont).toString();
+	}
+
+	public boolean isSyntheticStart() {
+		return syntheticStart;
 	}
 
 	public void updateStyle() {

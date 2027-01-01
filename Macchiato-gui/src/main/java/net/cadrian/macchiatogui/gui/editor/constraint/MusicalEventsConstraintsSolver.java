@@ -301,7 +301,9 @@ public class MusicalEventsConstraintsSolver implements MusicalEventVisitor, Cons
 
 	@Override
 	public void visitBarElement(final BarElement barElement) {
-		getComparableEventsFor("Bar").add(barElement);
+		if (!barElement.isSyntheticStart()) {
+			getComparableEventsFor("Bar").add(barElement);
+		}
 	}
 
 	@Override
