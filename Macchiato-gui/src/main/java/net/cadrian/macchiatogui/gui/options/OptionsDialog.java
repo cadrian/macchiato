@@ -18,6 +18,8 @@ package net.cadrian.macchiatogui.gui.options;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -72,6 +74,7 @@ public class OptionsDialog extends JDialog {
 
 		final JButton okButton = new JButton("OK");
 		okButton.addActionListener(e -> {
+			final Path previousSongFilesFolder = context.getOptions().getSongFilesFolder();
 			try {
 				colorOptionsPanel.save();
 				editorOptionsPanel.save();
@@ -81,6 +84,7 @@ public class OptionsDialog extends JDialog {
 				midiOptionsPanel.save();
 				recordOptionsPanel.save();
 				context.getOptions().save();
+				applySongFilesFolder(context, previousSongFilesFolder);
 				context.getMidiPortManager().applyPolicy();
 				context.reloadInstrumentLibrary();
 			} catch (final IOException ex) {
@@ -119,6 +123,13 @@ public class OptionsDialog extends JDialog {
 		setMinimumSize(getSize());
 		setSize(Math.max(getWidth(), 720), Math.max(getHeight(), 500));
 		setLocationRelativeTo(parent);
+	}
+
+	private static void applySongFilesFolder(final ApplicationContext context, final Path previousSongFilesFolder) {
+		final Path songFilesFolder = context.getOptions().getSongFilesFolder();
+		if (!songFilesFolder.equals(previousSongFilesFolder) && Files.isDirectory(songFilesFolder)) {
+			context.setCurrentDirectory(songFilesFolder.toFile());
+		}
 	}
 
 }
