@@ -67,7 +67,40 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+        <includes>
+          <include>application.properties</include>
+          <include>instruments/**</include>
+          <include>fonts/bravura/LICENSE.txt</include>
+          <include>fonts/bravura/redist/OFL.txt</include>
+          <include>fonts/bravura/redist/OFL-FAQ.txt</include>
+          <include>fonts/bravura/redist/bravura_metadata.json</include>
+          <include>fonts/bravura/redist/otf/*.otf</include>
+          <include>fonts/smufl/metadata/glyphnames.json</include>
+          <include>fonts/text/**</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-runtime-dependencies</id>
+            <phase>package</phase>
+            <goals>
+              <goal>copy-dependencies</goal>
+            </goals>
+            <configuration>
+              <includeScope>runtime</includeScope>
+              <outputDirectory>${project.build.directory}/dist/lib</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
