@@ -56,15 +56,19 @@ These will impact the file format, hindering NWC compatibility
 
 - Option to disallow improvements not understood by NWC (for compatibility)
 
-- Chord: mute notes one by one
 - Stems: straight/reverse (to help compose chords on several staves)
 - Native n-uplets
 - Free/small notes
 - Staff size per staff
+- Chord: mute notes one by one
 - Clusters
 - More MPC
 - Save Device by name instead of by number in the options list (allows to reorder devices without having to modify old scores)
 - More colors (keep the default values: Default, Highlightx -- but allow the standard #rrggbb notation too)
+- i18n
+- Undo:
+  - add more undo levels
+  - save undo actions in *.mgz in a separate json file
 
 ** Extra features
 
