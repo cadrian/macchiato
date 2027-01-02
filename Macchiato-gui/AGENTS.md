@@ -38,9 +38,9 @@ mvn -pl Macchiato-gui test
 mvn -pl Macchiato-gui compile org.codehaus.mojo:exec-maven-plugin:java -Dexec.mainClass="net.cadrian.macchiatogui.MacchiatoGui"
 
 # Convenience scripts (from parent dir)
-./gui.sh        # run
-./compile.sh    # compile
-./pkg.sh        # package
+./bin/gui.sh        # run
+./bin/compile.sh    # compile
+./bin/pkg.sh        # package
 ```
 
 ### Build gotchas

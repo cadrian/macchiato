@@ -22,9 +22,9 @@ mvn -pl Macchiato-gui exec:java -Dexec.mainClass="net.cadrian.macchiatogui.Macch
 ## Run Scripts
 
 ```bash
-./gui.sh        # Linux/Mac script to run the GUI
-./compile.sh    # Compile script
-./pkg.sh [ver]  # Core Macchiato Debian package (optional release version)
+./bin/gui.sh        # Linux/Mac script to run the GUI
+./bin/compile.sh    # Compile script
+./bin/pkg.sh [ver]  # Core Macchiato Debian package (optional release version)
 ```
 
 ---
@@ -39,7 +39,7 @@ Requirements:
   `java` may be newer, so the script locates a JDK 21 explicitly.
 - Linux `nsis` (`makensis`), `unzip`, `curl`, `sha256sum` for the Windows
   installer.
-- Debian packaging tools for `pkg.sh`: `debhelper`, `devscripts`,
+- Debian packaging tools for `bin/pkg.sh`: `debhelper`, `devscripts`,
   `default-jdk`, `maven-debian-helper`, `maven-repo-helper`,
   `liblogback-java`, `libslf4j-java`, `junit4`.
 
@@ -93,10 +93,10 @@ building the next package.
 ## Core Debian package
 
 ```bash
-./pkg.sh [version]
+./bin/pkg.sh [version]
 ```
 
-- `pkg.sh` preserves the existing Debian packaging for the core `Macchiato`
+- `bin/pkg.sh` preserves the existing Debian packaging for the core `Macchiato`
   MIDI filter (`Macchiato/pom-debian.xml`, `Macchiato/debian/`).
 - With no version it behaves as before. With a version argument (or
   `DEB_VERSION` env), it rewrites only the staged `Macchiato.deb` copy's

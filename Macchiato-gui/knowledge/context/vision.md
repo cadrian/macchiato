@@ -35,7 +35,7 @@ Keep the NWC spirit of: good blend of free editing and powerful MIDI export. Use
 
 # MIDI on Linux
 
-`gui.sh` loads the virtual MIDI devices on Linux. To do it manually:
+`bin/gui.sh` loads the virtual MIDI devices on Linux. To do it manually:
 
 ```bash
 sudo modprobe snd-virmidi index=6

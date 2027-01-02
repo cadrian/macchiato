@@ -12,6 +12,8 @@ if [ -n "$deb_version" ]; then
     fi
 fi
 
+cd "$(dirname "$0")/.."
+
 cd Macchiato
 mvn package
 

@@ -32,4 +32,4 @@ jobs:
           libxext6 libxi6 libxrandr2 libxrender1 libxtst6 \
           fontconfig fonts-dejavu-core python3-fonttools
     - name: Run tests
-      run: ./ci.sh
+      run: ./bin/ci.sh

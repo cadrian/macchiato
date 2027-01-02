@@ -47,7 +47,7 @@ specifics.
 ```bash
 cd Macchiato/
 mvn -pl Macchiato compile      # or: mvn -pl Macchiato test
-mvn -pl Macchiato exec:java …  # see root AGENTS.md / gui.sh for full runs
+mvn -pl Macchiato exec:java …  # see root AGENTS.md / bin/gui.sh for full runs
 ```
 
 CLI: `macchiato <rules.mac> [<in.mid>] [<out.mid>] [-- <args>]` (out defaults

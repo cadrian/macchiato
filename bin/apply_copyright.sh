@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-find $(readlink -f $(dirname $0)) -name \*.java | while read f; do
+root="$(cd "$(dirname "$0")/.." && pwd)"
+find "$root" -name \*.java | while read f; do
     if [ $f~ -nt $f ]; then
         echo "Skipping $f: backup exists"
     else

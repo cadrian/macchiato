@@ -19,7 +19,8 @@ description: "Quick lookup of source, test, log, architecture, and documentation
 | AppImage build | `packaging/linux/build-appimage.sh`, `AppRun`, `macchiato.desktop` |
 | Windows installer build | `packaging/windows/build-installer.sh`, `macchiato.nsi`, `README.md` |
 | Shared packaging staging | `packaging/common/stage-app.sh` |
-| Core Debian packaging | `pkg.sh` (optional version arg), `Macchiato/pom-debian.xml`, `Macchiato/debian/` |
+| Core Debian packaging | `bin/pkg.sh` (optional version arg), `Macchiato/pom-debian.xml`, `Macchiato/debian/` |
+| Build / CI / packaging scripts | `bin/{compile,ci,pkg,gui,apply_copyright,update_aidd}.sh` |
 | CI / release workflows | `.github/workflows/{ci,pmd,release}.yml` |
 | Wiki user guide | `../macchiato.wiki/Macchiato-gui-*.md` (separate git repo; start at `Home.md`) |
 | Wiki/knowledge HTML export | `bin/export_doc.sh` → `docs/html/` (generated, ignored) |

@@ -45,7 +45,7 @@ User documentation and the language reference are in the public wiki
 - GPL v3 (`COPYING`, per-file headers).
 - Java 21+, Maven (`Macchiato/pom.xml`, parent `pom.xml`). No runtime deps
   beyond SLF4J + logback (see `Macchiato/src/conf/logback.xml`).
-- Debian packaging via `pkg.sh` → `Macchiato.deb/`; launch script
+- Debian packaging via `bin/pkg.sh` → `Macchiato.deb/`; launch script
   `Macchiato/src/bin/macchiato` (Debian paths; customize for other setups).
 
 # History note

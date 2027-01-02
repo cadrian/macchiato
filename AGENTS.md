@@ -25,7 +25,7 @@ push unprompted, don't guess APIs — read the source). Read it before starting
 any work and obey it throughout.
 
 `AIDD/` is a git submodule of `ai-driven-dev/framework` tracking `main`,
-updated via `update_aidd.sh`. Its `aidd_docs/memory/*.md` describe the AIDD framework
+updated via `bin/update_aidd.sh`. Its `aidd_docs/memory/*.md` describe the AIDD framework
 itself (Node.js/pnpm/plugin marketplace), not Macchiato — load Macchiato facts
 from `Macchiato/knowledge/` and `Macchiato-gui/knowledge/`. AIDD's AGENTS.md
 discipline still applies.
@@ -42,7 +42,7 @@ Macchiato/                 (parent dir, not a git repo)
 │   ├── old/, resources/   legacy + PMD ruleset / Eclipse profiles
 │   ├── docs/              ad-hoc docs (e.g. superpowers plans)
 │   ├── pom.xml            parent POM, modules = [Macchiato, Macchiato-gui]
-│   └── gui.sh / compile.sh / pkg.sh / update_aidd.sh
+│   └── bin/               helper scripts (gui.sh, compile.sh, pkg.sh, ci.sh, …)
 ├── macchiato.wiki/        GitHub wiki clone — user guides + Macchiato DSL docs
 └── test/                  ad-hoc MIDI test fixtures
 ```
@@ -77,12 +77,12 @@ Use the appropriate package when editing Java or writing run commands.
 
 ```bash
 cd macchiato/
-mvn -pl Macchiato,Macchiato-gui -am clean install   # = ./compile.sh
-./gui.sh                                             # builds + runs the Swing app
+mvn -pl Macchiato,Macchiato-gui -am clean install   # = ./bin/compile.sh
+./bin/gui.sh                                         # builds + runs the Swing app
 mvn -pl Macchiato-gui test                           # Macchiato-gui unit tests
 ```
 
-- Java 21+ / Maven. GUI runs with Linux AWT/Java2D flags tuned in `gui.sh`.
+- Java 21+ / Maven. GUI runs with Linux AWT/Java2D flags tuned in `bin/gui.sh`.
 - Parent POM configures a PMD ruleset (`resources/ruleset.xml`) but runs in
   `report` mode only — not enforced on build.
 - `Macchiato-gui` depends on `Macchiato` (module) + FlatLaf + Gson.

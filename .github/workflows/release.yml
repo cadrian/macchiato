@@ -84,7 +84,7 @@ jobs:
         run: mvn -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
 
       - name: Run tests
-        run: ./ci.sh
+        run: ./bin/ci.sh
 
       - name: Build release artifacts
         run: |
@@ -99,7 +99,7 @@ jobs:
           ./packaging/windows/build-installer.sh "$VERSION"
           cp "Macchiato-gui/target/package/windows/Macchiato-${VERSION}-windows-x64-setup.exe" "$assets/"
 
-          ./pkg.sh "$VERSION"
+          ./bin/pkg.sh "$VERSION"
           cp "macchiato_${VERSION}-1_all.deb" "$assets/"
           cp "libmacchiato-java_${VERSION}-1_all.deb" "$assets/"
 

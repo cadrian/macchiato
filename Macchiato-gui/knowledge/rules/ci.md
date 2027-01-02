@@ -15,7 +15,7 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
   `if: github.server_url == 'https://github.com'`, so Gitea reads but skips
   it. Do not use `permissions:` or GitHub-only artifact actions in the shared
   `ci.yml`/`pmd.yml`.
-- `ci.sh` — single test entry point used by `ci.yml`: `mvn -B -ntp verify`,
+- `bin/ci.sh` — single test entry point used by `ci.yml`: `mvn -B -ntp verify`,
   wrapped in `xvfb-run -a` when `DISPLAY` is unset. Requires `xvfb-run` on
   headless machines.
 
@@ -57,8 +57,8 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
 - Validation rejects invalid version syntax, `-SNAPSHOT` when `publish=true`,
   and existing `v<version>` tags/releases.
 - Stages the version with `mvn versions:set -DnewVersion=<version>` in the
-  workspace (no commit), runs `./ci.sh`, then builds AppImage, Windows NSIS
-  installer, and core Debian packages via `pkg.sh <version>`.
+  workspace (no commit), runs `./bin/ci.sh`, then builds AppImage, Windows NSIS
+  installer, and core Debian packages via `bin/pkg.sh <version>`.
 - Copies each artifact to `$RUNNER_TEMP/release-assets` before the next build
   because `stage-app.sh` runs Maven `clean`; then writes and verifies
   `SHA256SUMS`.
@@ -83,7 +83,7 @@ description: "How the shared GitHub/Gitea workflows, runner prerequisites, PMD j
 - `Macchiato-gui/src/test/resources/logback-test.xml` pins root level `warn`
   (same as the `Macchiato` module). Without it, a full run emits ~11 MB of
   DEBUG log; Gitea's SQLite log storage choked on that (run hung after tests,
-  marked red after ~18 min). With `warn`, full `./ci.sh` log is ~63 KB.
+  marked red after ~18 min). With `warn`, full `./bin/ci.sh` log is ~63 KB.
 - Keep test logging quiet in CI; it is infrastructure, not just noise.
 
 # Test timing and layout concurrency
@@ -107,7 +107,7 @@ Tests must not assume it is finished unless they wait for it:
 
 # Local checks
 
-- Full test suite: `./ci.sh`.
+- Full test suite: `./bin/ci.sh`.
 - PMD: `mvn -B -ntp -pl Macchiato,Macchiato-gui -am -DskipTests package pmd:pmd`.
 - Packaging commands and requirements: `rules/build-gotchas.md`.
 - Knowledge export after edits: `./bin/export_doc.sh`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 
-cd "${0%/*}"
+cd "$(dirname "$0")/.."
 pwd
 
 # Linux: load VirMIDI at fixed card index 6; the configured MIDI ports are

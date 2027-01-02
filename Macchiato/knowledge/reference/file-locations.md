@@ -15,7 +15,7 @@ description: "Quick lookup of source, test, fixture, example, script, and loggin
 | Logging config | `Macchiato/src/conf/logback.xml` |
 | Module POM | `Macchiato/pom.xml` |
 | Parent POM | `pom.xml` |
-| Debian packaging | `Macchiato/debian/`, `pkg.sh`, `Macchiato.deb/` |
+| Debian packaging | `Macchiato/debian/`, `bin/pkg.sh`, `Macchiato.deb/` |
 | Knowledge base | `Macchiato/knowledge/` (start at `_index.md`) |
 | Investigation log | `Macchiato/knowledge/log/` |
 | Wiki (user guides + DSL reference) | `../macchiato.wiki/` (separate git repo; start at `Home.md`) |
